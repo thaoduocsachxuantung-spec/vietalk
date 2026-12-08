@@ -2181,4 +2181,59 @@
   <item type="id" name="voice_profile_menu" />
   <string name="pref_restore_focus_on_back_key">pref_restore_focus_on_back</string>
   <string name="pref_scroll_to_restore_previous_focus_key">pref_scroll_to_restore_previous_focus</string>
+
+  <!-- Focus translation -->
+  <string name="shortcut_value_translate_focus" translatable="false">TRANSLATE_FOCUS</string>
+  <string name="pref_translate_focus_key" translatable="false">pref_translate_focus</string>
+  <string name="pref_translate_engine_key" translatable="false">pref_translate_engine</string>
+  <string name="pref_translate_engine_default" translatable="false">google</string>
+  <string-array name="pref_translate_engine_entries" translatable="false">
+    <item>@string/translate_engine_google</item>
+    <item>@string/translate_engine_ai</item>
+  </string-array>
+  <string-array name="pref_translate_engine_values" translatable="false">
+    <item>google</item>
+    <item>ai</item>
+  </string-array>
+  <string name="pref_translate_target_language_key" translatable="false">pref_translate_target_language</string>
+  <string name="pref_translate_target_language_default" translatable="false">vi</string>
+  <string-array name="pref_translate_target_language_entries" translatable="false">
+    <item>Tiếng Việt (vi)</item>
+    <item>English (en)</item>
+    <item>中文 (简体) (zh-CN)</item>
+    <item>日本語 (ja)</item>
+    <item>한국어 (ko)</item>
+    <item>Français (fr)</item>
+    <item>Deutsch (de)</item>
+    <item>Español (es)</item>
+    <item>ภาษาไทย (th)</item>
+    <item>Русский (ru)</item>
+    <item>@string/translate_target_language_system</item>
+  </string-array>
+  <string-array name="pref_translate_target_language_values" translatable="false">
+    <item>vi</item>
+    <item>en</item>
+    <item>zh-CN</item>
+    <item>ja</item>
+    <item>ko</item>
+    <item>fr</item>
+    <item>de</item>
+    <item>es</item>
+    <item>th</item>
+    <item>ru</item>
+    <item>system</item>
+  </string-array>
+
+  <!-- Macros -->
+  <string name="shortcut_value_open_macros" translatable="false">OPEN_MACROS</string>
+  <string name="pref_macros_key" translatable="false">pref_macros</string>
+  <string name="pref_macro_group_in_menu_key" translatable="false">pref_macro_group_in_menu</string>
+  <bool name="pref_macro_group_in_menu_default">true</bool>
+  <item type="id" name="macro_menu" />
+  <item type="id" name="macro_item" />
+
+  <!-- Clipboard reading & screen lock speech -->
+  <string name="shortcut_value_read_clipboard" translatable="false">READ_CLIPBOARD</string>
+  <string name="pref_stop_speech_on_screen_lock_key" translatable="false">pref_stop_speech_on_screen_lock</string>
+  <bool name="pref_stop_speech_on_screen_lock_default">true</bool>
 </resources>

@@ -304,7 +304,7 @@ public class DataFieldUtils {
   /** Class holding the parsed response from Gemini service. */
   @AutoValue
   public abstract static class GeminiResponse {
-    abstract @Nullable String text();
+    public abstract @Nullable String text();
 
     abstract @Nullable String finishReason();
 

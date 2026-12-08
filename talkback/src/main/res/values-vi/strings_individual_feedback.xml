@@ -39,4 +39,22 @@
   <string name="individual_vibration_gesture">Bắt đầu cử chỉ</string>
   <string name="individual_vibration_typo">Lỗi chính tả</string>
   <string name="individual_vibration_notification">Thông báo</string>
+
+  <!-- Bản dịch bổ sung tiếng Việt -->
+  <string name="individual_sound_screen_on">Bật màn hình</string>
+  <string name="individual_sound_rotor_next">Cài đặt tiếp theo</string>
+  <string name="individual_sound_rotor_previous">Cài đặt trước</string>
+  <string name="individual_sound_keyboard_show">Đã hiện bàn phím</string>
+  <string name="individual_sound_keyboard_hide">Đã ẩn bàn phím</string>
+  <string name="individual_sound_direct_touch_enter">Đã bật chạm trực tiếp</string>
+  <string name="individual_sound_direct_touch_exit">Đã tắt chạm trực tiếp</string>
+  <string name="individual_sound_wrap_forward">Đã vòng về đầu</string>
+  <string name="individual_sound_wrap_back">Đã vòng về cuối</string>
+  <string name="individual_sound_actions_available">Có tác vụ khả dụng</string>
+  <string name="individual_vibration_braille_character">Bàn phím Braille: đang nhập ký tự</string>
+  <string name="individual_vibration_braille_space">Bàn phím Braille: dấu cách hoặc xóa</string>
+  <string name="individual_vibration_braille_new_line">Bàn phím Braille: xuống dòng hoặc xóa một từ</string>
+  <string name="individual_vibration_braille_hold">Bàn phím Braille: đang giữ ngón tay</string>
+  <string name="individual_vibration_braille_gesture">Bàn phím Braille: cử chỉ khác</string>
+  <string name="individual_vibration_braille_nothing_to_delete">Bàn phím Braille: không có gì để xóa</string>
 </resources>

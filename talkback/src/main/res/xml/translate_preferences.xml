@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+      android:defaultValue="@string/pref_translate_engine_default"
+      android:dialogTitle="@string/title_pref_translate_engine"
+      android:entries="@array/pref_translate_engine_entries"
+      android:entryValues="@array/pref_translate_engine_values"
+      android:key="@string/pref_translate_engine_key"
+      android:summary="%s"
+      android:title="@string/title_pref_translate_engine" />
+
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+      android:defaultValue="@string/pref_translate_target_language_default"
+      android:dialogTitle="@string/title_pref_translate_target_language"
+      android:entries="@array/pref_translate_target_language_entries"
+      android:entryValues="@array/pref_translate_target_language_values"
+      android:key="@string/pref_translate_target_language_key"
+      android:summary="%s"
+      android:title="@string/title_pref_translate_target_language" />
+
+</PreferenceScreen>

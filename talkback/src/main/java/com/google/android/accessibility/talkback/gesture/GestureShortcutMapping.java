@@ -43,6 +43,8 @@ import static com.google.android.accessibility.utils.gestures.GestureManifold.GE
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.FingerprintGestureController;
 import android.annotation.SuppressLint;
+import com.google.android.accessibility.talkback.macro.Macro;
+import com.google.android.accessibility.talkback.macro.MacroStore;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
@@ -697,6 +699,9 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
     INSPECT_ITEM(R.string.shortcut_value_inspect_item, R.string.shortcut_inspect_item),
     COPY_SCREEN_TREE(R.string.shortcut_value_copy_screen_tree, R.string.shortcut_copy_screen_tree),
     TOGGLE_SCRIPTS(R.string.shortcut_value_toggle_scripts, R.string.shortcut_toggle_scripts),
+    TRANSLATE_FOCUS(R.string.shortcut_value_translate_focus, R.string.shortcut_translate_focus),
+    OPEN_MACROS(R.string.shortcut_value_open_macros, R.string.shortcut_open_macros),
+    READ_CLIPBOARD(R.string.shortcut_value_read_clipboard, R.string.shortcut_read_clipboard),
     ANNOUNCE_PHONETIC_PRONUNCIATION(
         R.string.shortcut_value_announce_phonetic_pronunciation,
         R.string.shortcut_announce_phonetic_pronunciation),
@@ -1186,6 +1191,13 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
     @Nullable String navigationLabel = NavigationGestureActions.label(context, actionKeyString);
     if (navigationLabel != null) {
       return navigationLabel;
+    }
+    if (actionKeyString != null && actionKeyString.startsWith("MACRO:")) {
+      String macroId = actionKeyString.substring("MACRO:".length());
+      Macro macro = MacroStore.getById(context, macroId);
+      if (macro != null) {
+        return macro.getName() + " (Macro)";
+      }
     }
     return context.getString(R.string.shortcut_unassigned);
   }

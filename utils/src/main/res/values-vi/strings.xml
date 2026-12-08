@@ -92,4 +92,8 @@
   <string name="color_cyan">màu lục lam</string>
   <string name="color_blue">xanh dương</string>
   <string name="color_purple">tím</string>
+
+  <!-- Bản dịch bổ sung tiếng Việt -->
+  <string name="template_text_appended">đã thêm vào bảng nhớ tạm, <xliff:g id="text">%1$s</xliff:g></string>
+  <string name="granularity_sentence">Câu</string>
 </resources>

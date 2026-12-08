@@ -33,6 +33,7 @@ import com.google.android.accessibility.talkback.actor.DimScreenActor;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration;
 import com.google.android.accessibility.talkback.contextmenu.ContextMenuItem.DeferredType;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
+import com.google.android.accessibility.talkback.macro.MacroMenuHelper;
 import com.google.android.accessibility.talkback.menurules.NodeMenuRuleProcessor;
 import com.google.android.accessibility.talkback.scripting.ItemInspector;
 import com.google.android.accessibility.talkback.scripting.ScriptMenuItem;
@@ -76,6 +77,7 @@ public class TalkbackMenuProcessor {
   private static final int ORDER_TYPO_SUGGESTIONS = 1;
   private static final int ORDER_ACTIONS = 2;
   private static final int ORDER_SCRIPT_COMMANDS = 3;
+  private static final int ORDER_MACROS = 3;
   private static final int ORDER_PAGE_NAVIGATION = 4;
   public static final int ORDER_LABELS = 5;
   public static final int ORDER_SUMMARIZE_VIEW = 6;
@@ -176,6 +178,7 @@ public class TalkbackMenuProcessor {
     // System Action
     addWindowActionMenu(menu);
     addScriptCommands(menu);
+    addMacrosMenu(menu);
     addScriptTool(
         menu,
         R.id.inspect_item,
@@ -236,6 +239,7 @@ public class TalkbackMenuProcessor {
     setSkipRefocusAndWindowAnnounce(menu, R.id.vibration_feedback, true);
 
     menu.sortItemsByOrder();
+    MenuOrderManager.applyOrder(service, menu);
 
     return true;
   }
@@ -658,6 +662,39 @@ public class TalkbackMenuProcessor {
     for (ScriptMenuItem scriptItem : Scripts.menuItems()) {
       addAfterMenuCloses(
           menu, R.id.script_command, ORDER_SCRIPT_COMMANDS, scriptItem.getTitle(), scriptItem::run);
+    }
+  }
+
+  private void addMacrosMenu(ContextMenu menu) {
+    menu.removeItem(R.id.macro_menu);
+    menu.removeItem(R.id.macro_item);
+    SharedPreferences prefs = SharedPreferencesUtils.getSharedPreferences(service);
+    boolean groupInMenu =
+        SharedPreferencesUtils.getBooleanPref(
+            prefs,
+            service.getResources(),
+            R.string.pref_macro_group_in_menu_key,
+            R.bool.pref_macro_group_in_menu_default);
+    if (groupInMenu) {
+      ListSubMenu subMenu =
+          menu.addSubMenu(
+              /* groupId= */ 0,
+              /* itemId= */ R.id.macro_menu,
+              ORDER_MACROS,
+              service.getString(R.string.title_pref_macros));
+      MacroMenuHelper.populateSubMenu(service, pipeline, null, subMenu);
+    } else {
+      for (com.google.android.accessibility.talkback.macro.Macro macro :
+          MacroMenuHelper.getMacrosForCurrentApp(service)) {
+        addAfterMenuCloses(
+            menu,
+            R.id.macro_item,
+            ORDER_MACROS,
+            macro.getName(),
+            node ->
+                com.google.android.accessibility.talkback.macro.MacroRunner.run(
+                    service, pipeline, null, macro));
+      }
     }
   }
 

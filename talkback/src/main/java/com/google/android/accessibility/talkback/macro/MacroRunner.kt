@@ -1,0 +1,390 @@
+/*
+ * Copyright 2026 Backtalk contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not
+ * use this file except in compliance with the License. You may obtain a copy of
+ * the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ */
+
+package com.google.android.accessibility.talkback.macro
+
+import android.accessibilityservice.AccessibilityService
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.google.android.accessibility.talkback.Feedback
+import com.google.android.accessibility.talkback.Pipeline
+import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.actor.SystemActionPerformer
+import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFocusMonitor
+import com.google.android.accessibility.talkback.translate.FocusTranslator
+import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
+import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
+import com.google.android.libraries.accessibility.utils.log.LogUtils
+
+/** Executes a [Macro] step-by-step against the active accessibility tree. */
+object MacroRunner {
+  private const val TAG = "MacroRunner"
+  private const val POLL_INTERVAL_MS = 150L
+  private const val WAIT_TIMEOUT_MS = 1200L
+  private const val SCROLL_SETTLE_MS = 450L
+  private const val MAX_AUTO_SCROLLS = 4
+  private const val MAX_TREE_NODES = 1500
+
+  private val handler = Handler(Looper.getMainLooper())
+  private var activeRunId = 0
+
+  @JvmStatic
+  fun run(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    focusMonitor: AccessibilityFocusMonitor?,
+    macro: Macro,
+  ) {
+    activeRunId++
+    val runId = activeRunId
+    handler.removeCallbacksAndMessages(null)
+
+    if (macro.steps.isEmpty()) {
+      speak(pipeline, service.getString(R.string.macro_unavailable))
+      return
+    }
+    val currentPkg = service.rootInActiveWindow?.packageName
+    if (!macro.matchesPackage(currentPkg)) {
+      speak(pipeline, service.getString(R.string.macro_wrong_app))
+      return
+    }
+
+    runStep(service, pipeline, focusMonitor, macro, index = 0, runId = runId)
+  }
+
+  private fun runStep(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    focusMonitor: AccessibilityFocusMonitor?,
+    macro: Macro,
+    index: Int,
+    runId: Int,
+  ) {
+    if (runId != activeRunId || index >= macro.steps.size) return
+    val step = macro.steps[index]
+    LogUtils.d(TAG, "Macro '%s' step %d: %s", macro.name, index + 1, step.type)
+
+    val onDone: (Boolean) -> Unit = { success ->
+      if (runId == activeRunId) {
+        if (success) {
+          if (step.onSuccess == MacroSuccessAction.STOP || index + 1 >= macro.steps.size) {
+            // Completed cleanly.
+          } else {
+            scheduleNext(service, pipeline, focusMonitor, macro, index + 1, step.delayAfterMs, runId)
+          }
+        } else {
+          if (step.onFailure == MacroFailureAction.CONTINUE && index + 1 < macro.steps.size) {
+            scheduleNext(service, pipeline, focusMonitor, macro, index + 1, step.delayAfterMs, runId)
+          } else {
+            speak(pipeline, service.getString(R.string.macro_unavailable))
+          }
+        }
+      }
+    }
+
+    when (step.type) {
+      MacroStepType.CLICK_LABEL ->
+        findAndAct(
+          service,
+          step,
+          action = AccessibilityNodeInfoCompat.ACTION_CLICK,
+          actionArgs = null,
+          fallbackToFocused = false,
+          focusMonitor = focusMonitor,
+          runId = runId,
+          onDone = onDone,
+        )
+      MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED ->
+        findAndAct(
+          service,
+          step,
+          action = AccessibilityNodeInfoCompat.ACTION_LONG_CLICK,
+          actionArgs = null,
+          fallbackToFocused = true,
+          focusMonitor = focusMonitor,
+          runId = runId,
+          onDone = onDone,
+        )
+      MacroStepType.CLICK_FOCUSED -> {
+        val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
+        val ok = focused != null && performActionClimbing(focused, AccessibilityNodeInfoCompat.ACTION_CLICK, null)
+        onDone(ok)
+      }
+      MacroStepType.LONG_CLICK_FOCUSED -> {
+        val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
+        val ok =
+          focused != null &&
+            performActionClimbing(focused, AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, null)
+        onDone(ok)
+      }
+      MacroStepType.SET_TEXT -> {
+        val args =
+          Bundle().apply {
+            putCharSequence(
+              AccessibilityNodeInfoCompat.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+              step.inputText,
+            )
+          }
+        if (step.targetLabels.isBlank()) {
+          val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = true)
+          val ok =
+            focused != null &&
+              focused.performAction(AccessibilityNodeInfoCompat.ACTION_SET_TEXT, args)
+          onDone(ok)
+        } else {
+          findAndAct(
+            service,
+            step,
+            action = AccessibilityNodeInfoCompat.ACTION_SET_TEXT,
+            actionArgs = args,
+            fallbackToFocused = false,
+            focusMonitor = focusMonitor,
+            runId = runId,
+            onDone = onDone,
+          )
+        }
+      }
+      MacroStepType.SCROLL_FORWARD -> {
+        val ok = scrollScreen(service, AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD)
+        onDone(ok)
+      }
+      MacroStepType.SCROLL_BACKWARD -> {
+        val ok = scrollScreen(service, AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD)
+        onDone(ok)
+      }
+      MacroStepType.SYSTEM_BACK -> {
+        val ok = pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.systemAction(AccessibilityService.GLOBAL_ACTION_BACK))
+        onDone(ok)
+      }
+      MacroStepType.SYSTEM_HOME -> {
+        val ok = pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.systemAction(SystemActionPerformer.GLOBAL_ACTION_HOME))
+        onDone(ok)
+      }
+      MacroStepType.SCREEN_SEARCH -> {
+        val ok = pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.universalSearch(Feedback.UniversalSearch.Action.TOGGLE_SEARCH))
+        onDone(ok)
+      }
+      MacroStepType.TRANSLATE_FOCUS -> {
+        val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
+        FocusTranslator.get(service).translate(focused) { translated -> speak(pipeline, translated) }
+        onDone(true)
+      }
+      MacroStepType.SPEAK -> {
+        if (step.inputText.isNotBlank()) speak(pipeline, step.inputText)
+        onDone(true)
+      }
+      MacroStepType.DELAY -> onDone(true)
+    }
+  }
+
+  private fun scheduleNext(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    focusMonitor: AccessibilityFocusMonitor?,
+    macro: Macro,
+    nextIndex: Int,
+    delayMs: Long,
+    runId: Int,
+  ) {
+    if (delayMs <= 0L) {
+      runStep(service, pipeline, focusMonitor, macro, nextIndex, runId)
+    } else {
+      handler.postDelayed(
+        { runStep(service, pipeline, focusMonitor, macro, nextIndex, runId) },
+        delayMs,
+      )
+    }
+  }
+
+  private fun findAndAct(
+    service: TalkBackService,
+    step: MacroStep,
+    action: Int,
+    actionArgs: Bundle?,
+    fallbackToFocused: Boolean,
+    focusMonitor: AccessibilityFocusMonitor?,
+    runId: Int,
+    onDone: (Boolean) -> Unit,
+  ) {
+    val labels =
+      step.targetLabels
+        .split("|")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+
+    val startTime = System.currentTimeMillis()
+    fun attempt(scrollsDone: Int) {
+      if (runId != activeRunId) return
+
+      val match = if (labels.isNotEmpty()) findNodeByLabels(service, labels) else null
+      if (match != null && performActionClimbing(match, action, actionArgs)) {
+        onDone(true)
+        return
+      }
+
+      if (fallbackToFocused) {
+        val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
+        if (focused != null && performActionClimbing(focused, action, actionArgs)) {
+          onDone(true)
+          return
+        }
+      }
+
+      val elapsed = System.currentTimeMillis() - startTime
+      if (elapsed < WAIT_TIMEOUT_MS && labels.isNotEmpty()) {
+        handler.postDelayed({ attempt(scrollsDone) }, POLL_INTERVAL_MS)
+        return
+      }
+
+      if (step.autoScroll && scrollsDone < MAX_AUTO_SCROLLS && labels.isNotEmpty()) {
+        if (scrollScreen(service, AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD)) {
+          handler.postDelayed({ attempt(scrollsDone + 1) }, SCROLL_SETTLE_MS)
+          return
+        }
+      }
+
+      onDone(false)
+    }
+
+    attempt(scrollsDone = 0)
+  }
+
+  private fun findNodeByLabels(
+    service: TalkBackService,
+    labels: List<String>,
+  ): AccessibilityNodeInfoCompat? {
+    val roots = collectRoots(service)
+    if (roots.isEmpty()) return null
+
+    val allNodes = ArrayList<AccessibilityNodeInfoCompat>()
+    for (root in roots) {
+      collectVisibleNodes(root, allNodes)
+    }
+
+    for (label in labels) {
+      // Exact match first (text or contentDescription)
+      val exact =
+        allNodes.firstOrNull { node ->
+          matchesText(node.text, label, exact = true) ||
+            matchesText(node.contentDescription, label, exact = true)
+        }
+      if (exact != null) return exact
+
+      // Partial/contains match fallback
+      val partial =
+        allNodes.firstOrNull { node ->
+          matchesText(node.text, label, exact = false) ||
+            matchesText(node.contentDescription, label, exact = false)
+        }
+      if (partial != null) return partial
+    }
+    return null
+  }
+
+  private fun collectRoots(service: TalkBackService): List<AccessibilityNodeInfoCompat> {
+    val result = ArrayList<AccessibilityNodeInfoCompat>()
+    val active = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap)
+    if (active != null) result.add(active)
+    for (window in service.windows) {
+      val root = window.root?.let(AccessibilityNodeInfoCompat::wrap) ?: continue
+      if (root != active) result.add(root)
+    }
+    return result
+  }
+
+  private fun collectVisibleNodes(
+    node: AccessibilityNodeInfoCompat,
+    out: MutableList<AccessibilityNodeInfoCompat>,
+  ) {
+    if (out.size >= MAX_TREE_NODES) return
+    if (!node.isVisibleToUser) return
+    out.add(node)
+    for (i in 0 until node.childCount) {
+      val child = node.getChild(i) ?: continue
+      collectVisibleNodes(child, out)
+    }
+  }
+
+  private fun matchesText(value: CharSequence?, query: String, exact: Boolean): Boolean {
+    val text = value?.toString()?.trim() ?: return false
+    if (text.isEmpty()) return false
+    return if (exact) {
+      text.equals(query, ignoreCase = true)
+    } else {
+      text.contains(query, ignoreCase = true)
+    }
+  }
+
+  private fun performActionClimbing(
+    node: AccessibilityNodeInfoCompat,
+    action: Int,
+    args: Bundle?,
+  ): Boolean {
+    var current: AccessibilityNodeInfoCompat? = node
+    var depth = 0
+    while (current != null && depth < 5) {
+      val supported =
+        when (action) {
+          AccessibilityNodeInfoCompat.ACTION_CLICK -> current.isClickable
+          AccessibilityNodeInfoCompat.ACTION_LONG_CLICK -> current.isLongClickable
+          else -> true
+        }
+      if (supported && current.performAction(action, args)) {
+        return true
+      }
+      current = current.parent
+      depth++
+    }
+    return node.performAction(action, args)
+  }
+
+  private fun scrollScreen(service: TalkBackService, directionAction: Int): Boolean {
+    val root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap) ?: return false
+    val nodes = ArrayList<AccessibilityNodeInfoCompat>()
+    collectVisibleNodes(root, nodes)
+    val scrollable =
+      nodes.firstOrNull {
+        it.isScrollable &&
+          AccessibilityNodeInfoUtils.supportsAction(it, directionAction)
+      }
+    return scrollable?.performAction(directionAction) == true
+  }
+
+  private fun getFocusedNode(
+    service: TalkBackService,
+    focusMonitor: AccessibilityFocusMonitor?,
+    useInputFocusIfEmpty: Boolean,
+  ): AccessibilityNodeInfoCompat? {
+    if (focusMonitor != null) {
+      return focusMonitor.getAccessibilityFocus(useInputFocusIfEmpty)
+    }
+    val a11y = service.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)
+    if (a11y != null) return AccessibilityNodeInfoCompat.wrap(a11y)
+    if (useInputFocusIfEmpty) {
+      val input = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+      if (input != null) return AccessibilityNodeInfoCompat.wrap(input)
+    }
+    return null
+  }
+
+  private fun speak(pipeline: Pipeline.FeedbackReturner, text: CharSequence) {
+    pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(text))
+  }
+}

@@ -352,11 +352,25 @@ public class RingerModeAndScreenMonitor extends SameThreadBroadcastReceiver
             televisionNavigationController.resetToNavigateMode();
           }
 
-          // Stop queued speech and events. AccessibilityEventProcessor will block new events.
-          service.clearQueues();
-
-          if (screenOffFeedback != null) {
-            pipeline.returnFeedback(eventId, screenOffFeedback);
+          // Stop queued speech and events unless user disabled stopping speech on screen lock.
+          boolean stopOnLock =
+              SharedPreferencesUtils.getBooleanPref(
+                  prefs,
+                  service.getResources(),
+                  R.string.pref_stop_speech_on_screen_lock_key,
+                  R.bool.pref_stop_speech_on_screen_lock_default);
+          if (stopOnLock) {
+            service.clearQueues();
+            if (screenOffFeedback != null) {
+              pipeline.returnFeedback(eventId, screenOffFeedback);
+            }
+          } else if (screenOffFeedback != null) {
+            Feedback.Part part = screenOffFeedback.build();
+            if (part.sound() != null) {
+              // Play only the screen-off sound without interrupting ongoing speech.
+              pipeline.returnFeedback(
+                  eventId, Feedback.part().setSound(part.sound()));
+            }
           }
         });
   }

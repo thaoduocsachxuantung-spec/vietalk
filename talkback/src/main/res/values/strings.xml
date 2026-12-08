@@ -3,14 +3,14 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools">
 
     <!--The human-readable name of this service. Do not translate. -->
-    <string name="talkback_title" translatable="false">Backtalk</string>
+    <string name="talkback_title" translatable="false">Vietalk</string>
 
     <!--
       Source: A brief description of TalkBack.
       Description: This is presented to the user on the accessibility settings view. [CHAR LIMIT=NONE]
     -->
     <string name="talkback_service_description">
-      When Backtalk is on, it provides spoken feedback so that you can use your device without looking at the screen. This can be helpful for people who are blind or have low vision.\n\nTo navigate using Backtalk:\n•  Swipe right or left to move between items\n•  Double-tap to activate an item\n•  Drag two fingers to scroll\n\nTo turn off Backtalk:\n•  Tap the switch. You’ll see an outline. Double-tap the switch.\n•  On the confirmation message, tap OK. Then double-tap OK.
+      When Vietalk is on, it provides spoken feedback so that you can use your device without looking at the screen. This can be helpful for people who are blind or have low vision.\n\nTo navigate using Vietalk:\n•  Swipe right or left to move between items\n•  Double-tap to activate an item\n•  Drag two fingers to scroll\n\nTo turn off Vietalk:\n•  Tap the switch. You’ll see an outline. Double-tap the switch.\n•  On the confirmation message, tap OK. Then double-tap OK.
     </string>
 
     <!-- TODO: Try to remove nbsp following li. -->
@@ -19,7 +19,7 @@
       Description: This is presented in html to the user on the accessibility settings view. [CHAR_LIMIT=NONE]
     -->
     <string name="talkback_service_html_description">
-      <![CDATA[When Backtalk is on, it provides spoken feedback so that you can use your device without looking at the screen. Backtalk is intended for situations or people who have difficulty seeing the screen.<br><br><b>How to use Backtalk</b><br>• Swipe right or left to move between items<br>• Double-tap to activate an item<br>• Drag 2 fingers to scroll<br><b>How to turn off Backtalk</b><br>1. In Settings, tap <b>Use Backtalk</b>. There will be an outline. Double-tap it.<br>2. On the confirmation message, tap <b>Stop</b>. There will be an outline. Double-tap it.]]>
+      <![CDATA[When Vietalk is on, it provides spoken feedback so that you can use your device without looking at the screen. Vietalk is intended for situations or people who have difficulty seeing the screen.<br><br><b>How to use Vietalk</b><br>• Swipe right or left to move between items<br>• Double-tap to activate an item<br>• Drag 2 fingers to scroll<br><b>How to turn off Vietalk</b><br>1. In Settings, tap <b>Use Vietalk</b>. There will be an outline. Double-tap it.<br>2. On the confirmation message, tap <b>Stop</b>. There will be an outline. Double-tap it.]]>
     </string>
 
     <!--
@@ -32,7 +32,7 @@
       Source: Title for the activity that manages TalkBack settings.
       Description: This is presented to the user when managing TalkBack settings. [CHAR_LIMIT=NONE]
     -->
-    <string name="talkback_preferences_title">Backtalk settings</string>
+    <string name="talkback_preferences_title">Vietalk settings</string>
 
     <!--
       Source: Screen title of TalkBack settings shown as a breadcrumb like TalkBack > Settings
@@ -72,7 +72,7 @@
     -->
     <string name="title_pref_voice_profiles">Voice profiles</string>
     <!-- Name of the voice profile that uses the text-to-speech settings. It can't be removed. [CHAR LIMIT=NONE] -->
-    <string name="voice_profile_default">Backtalk default</string>
+    <string name="voice_profile_default">Vietalk default</string>
     <!--
       Summary under Voice profiles in the text-to-speech settings, naming the voice profile in use.
       Shown only while one is, as the other text-to-speech settings then don't change how it sounds.
@@ -180,13 +180,13 @@
     -->
     <string name="summary_pref_speak_in_phrases">For speech engines that are slow to stop, such as Gryphon, so swiping away stops long text at once. Many engines pause longer between sentences sent separately, so leave this off if yours stops quickly.</string>
     <!-- Title of the notification shown once on phones whose battery saver can stop Backtalk, when battery optimization is on for it. [CHAR LIMIT=NONE] -->
-    <string name="battery_optimization_notification_title">Battery optimization can stop Backtalk</string>
+    <string name="battery_optimization_notification_title">Battery optimization can stop Vietalk</string>
     <!-- Text of the notification shown once on phones whose battery saver can stop Backtalk. Tapping it opens the system list of battery optimization. [CHAR LIMIT=NONE] -->
-    <string name="battery_optimization_notification_text">On this phone, the battery saver can stop Backtalk after the screen turns off, so it falls silent until it is restarted. Tap to open battery optimization, choose All apps, find Backtalk and choose Don\'t optimize.</string>
+    <string name="battery_optimization_notification_text">On this phone, the battery saver can stop Vietalk after the screen turns off, so it falls silent until it is restarted. Tap to open battery optimization, choose All apps, find Vietalk and choose Don\'t optimize.</string>
     <!-- Title of the setting that keeps speech the user did not ask for, such as notifications, quiet while another app records with the microphone. [CHAR LIMIT=NONE] -->
     <string name="title_pref_mute_speech_while_recording">Quiet while recording</string>
     <!-- Summary of the setting that keeps speech the user did not ask for quiet while another app records with the microphone. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_mute_speech_while_recording">While an app records without headphones connected, Backtalk only speaks in answer to your gestures, keys and typing, and stays quiet for things such as notifications, so that they are not recorded.</string>
+    <string name="summary_pref_mute_speech_while_recording">While an app records without headphones connected, Vietalk only speaks in answer to your gestures, keys and typing, and stays quiet for things such as notifications, so that they are not recorded.</string>
     <!--
       Source: Title for the "switch languages" toggle.
       Description: When on, text that an app marks as another language is spoken in that language. [CHAR LIMIT=NONE]
@@ -240,7 +240,7 @@
     <string name="manage_label">Manage label</string>
 
     <!-- A message on the label manager package summary screen when there are no packages with labels. [CHAR_LIMIT=NONE] [BACKUP_MESSAGE_ID: 305927220428084385]-->
-    <string name="label_manager_no_packages_message">There are currently no custom labels\n\n<b>How to create a custom label</b>\nNavigate to an unlabeled image and add a label from the Backtalk menu</string>
+    <string name="label_manager_no_packages_message">There are currently no custom labels\n\n<b>How to create a custom label</b>\nNavigate to an unlabeled image and add a label from the Vietalk menu</string>
     <!-- A label for the timestamp of when a custom label was stored or last modified. -->
     <string name="label_manager_timestamp_text">Last modified <xliff:g id="timestamp" example="1/1/11 11:11 AM">%1$s</xliff:g></string>
     <!-- Spoken when the search is canceled. -->
@@ -330,7 +330,7 @@
     <!-- Settings for what Backtalk says when the screen turns off or on and when the phone is unlocked. [CHAR LIMIT=NONE] -->
     <string name="title_pref_screen_announcements">Screen on and off</string>
     <!-- [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_screen_announcements">Choose what Backtalk says when the screen turns off or on, and when the phone is unlocked</string>
+    <string name="summary_pref_screen_announcements">Choose what Vietalk says when the screen turns off or on, and when the phone is unlocked</string>
     <!-- Heading for the settings used when the screen turns off. [CHAR LIMIT=NONE] -->
     <string name="title_screen_announcements_screen_off">When the screen turns off</string>
     <!-- Heading for the settings used when the screen turns on. [CHAR LIMIT=NONE] -->
@@ -398,7 +398,7 @@
     <!-- Title of a switch in Advanced Settings on Wear OS watches. Reserves two-finger single and double taps for Samsung's Vibration Watch feature, which tells the time through vibrations. [CHAR LIMIT=NONE] -->
     <string name="title_pref_reserve_vibration_watch_gestures">Reserve gestures for Vibration Watch</string>
     <!-- Summary of the Vibration Watch gesture switch. Backtalk stops handling the two gestures; the user must separately enable Samsung's Vibration Watch feature in the watch's accessibility settings. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_reserve_vibration_watch_gestures">Stops Backtalk handling two-finger single and double taps so Samsung Vibration Watch can use them. Enable Vibration Watch in your watch’s accessibility settings.</string>
+    <string name="summary_pref_reserve_vibration_watch_gestures">Stops Vietalk handling two-finger single and double taps so Samsung Vibration Watch can use them. Enable Vibration Watch in your watch’s accessibility settings.</string>
     <!-- Explanation shown instead of a gesture's assigned action when the Vibration Watch switch in Advanced Settings makes its two-finger single or double tap unavailable to Backtalk. [CHAR LIMIT=NONE] -->
     <string name="shortcut_reserved_for_vibration_watch">Reserved for Vibration Watch in Advanced Settings</string>
     <!-- Title of the setting that moves calls to the speaker when the phone is away from the ear. [CHAR LIMIT=NONE] -->
@@ -414,27 +414,27 @@
     <!-- Title of the setting that lets other apps speak through Backtalk. [CHAR LIMIT=NONE] -->
     <string name="title_pref_speech_control">Let other apps speak</string>
     <!-- Summary of that setting. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_speech_control">Apps that you allow can say text in your Backtalk voice. Nothing is said while the device is locked.</string>
+    <string name="summary_pref_speech_control">Apps that you allow can say text in your Vietalk voice. Nothing is said while the device is locked.</string>
     <!-- Heading of the list of apps that asked to speak through Backtalk. [CHAR LIMIT=NONE] -->
     <string name="speech_control_apps_category">Apps</string>
     <!-- Shown in that list before any app has asked to speak. [CHAR LIMIT=NONE] -->
     <string name="speech_control_no_apps">No apps have asked to speak yet.</string>
     <!-- Title of the notification that asks whether an app may speak through Backtalk. The app's name is filled in. [CHAR LIMIT=NONE] -->
-    <string name="speech_control_ask_title">Allow <xliff:g id="app" example="Tasker">%1$s</xliff:g> to speak through Backtalk?</string>
+    <string name="speech_control_ask_title">Allow <xliff:g id="app" example="Tasker">%1$s</xliff:g> to speak through Vietalk?</string>
     <!-- Text of that notification. [CHAR LIMIT=NONE] -->
-    <string name="speech_control_ask_text">It can say text in your Backtalk voice. You can change this in Advanced settings.</string>
+    <string name="speech_control_ask_text">It can say text in your Vietalk voice. You can change this in Advanced settings.</string>
     <!-- Button in that notification that lets the app speak. [CHAR LIMIT=30] -->
     <string name="speech_control_allow">Allow</string>
     <!-- Button in that notification that stops the app from speaking. [CHAR LIMIT=30] -->
     <string name="speech_control_deny">Don\'t allow</string>
     <!-- Name of the permission that apps ask for to speak through Backtalk, shown in the app's permission list. [CHAR LIMIT=NONE] -->
-    <string name="permission_speak_label">speak through Backtalk</string>
+    <string name="permission_speak_label">speak through Vietalk</string>
     <!-- Description of that permission. [CHAR LIMIT=NONE] -->
-    <string name="permission_speak_description">Lets the app ask to say text in your Backtalk voice. Backtalk asks you before the app can speak.</string>
+    <string name="permission_speak_description">Lets the app ask to say text in your Vietalk voice. Vietalk asks you before the app can speak.</string>
     <!-- Name of the permission that an app needs to ask to be a braille display for Backtalk, shown in the app's permission list. [CHAR LIMIT=NONE] -->
-    <string name="permission_braille_display_label">ask to be a braille display for Backtalk</string>
+    <string name="permission_braille_display_label">ask to be a braille display for Vietalk</string>
     <!-- Description of that permission. [CHAR LIMIT=NONE] -->
-    <string name="permission_braille_display_description">Lets the app ask to be a braille display for Backtalk. If you allow it in Backtalk, it can read everything on the screen and control your device. Backtalk asks you first.</string>
+    <string name="permission_braille_display_description">Lets the app ask to be a braille display for Vietalk. If you allow it in Vietalk, it can read everything on the screen and control your device. Vietalk asks you first.</string>
 
     <!--
       Source: Preference for speaking phonetic letter for letters.
@@ -484,7 +484,7 @@
     <!--
       Source: Emoji preference choice: Backtalk sends the speech engine each emoji's name. [CHAR LIMIT=45]
     -->
-    <string name="emoji_speech_names">Read by Backtalk</string>
+    <string name="emoji_speech_names">Read by Vietalk</string>
     <!--
       Source: Emoji preference choice: emoji are left out of speech. [CHAR LIMIT=45]
     -->
@@ -601,7 +601,7 @@
     <!-- Title of dialog to confirm the typing focus delay reduction which enables the Lift-to-type to do the CLICK. [CHAR LIMIT=NONE] -->
     <string name="confirm_the_typing_focus_delay_reduction_dialog_title">Switch to lift-to-type?</string>
     <!-- Description what the side effect would be when focus delay decreased, and TalkBack would enable the Lift-to-type. [CHAR LIMIT=NONE] -->
-    <string name="message_of_typing_focus_delay_reduction_confirm_dialog">When typing focus delay is set below 0.3 seconds, double-tap to type will be very difficult to perform. Choose \"Switch\" to automatically switch to lift to type.\n\nTo use lift-to-type, hold your finger to select any key, then lift for typing.\n\nYou can customize this in Backtalk settings.</string>
+    <string name="message_of_typing_focus_delay_reduction_confirm_dialog">When typing focus delay is set below 0.3 seconds, double-tap to type will be very difficult to perform. Choose \"Switch\" to automatically switch to lift to type.\n\nTo use lift-to-type, hold your finger to select any key, then lift for typing.\n\nYou can customize this in Vietalk settings.</string>
     <!-- A warning message to tell the situation user cannot change typing focus delay. [CHAR LIMIT=NONE] -->
     <string name="gestures_announce_typing_focus_wont_change">Typing focus delay is not functioning without Lift-to-type.</string>
 
@@ -701,7 +701,7 @@
     <!-- Category for tutorial & help. [CHAR LIMIT=40] -->
     <string name="title_pref_category_tutorial_and_help">Tutorial &#38; help</string>
     <!-- Category summary for reduce latency. [CHAR LIMIT=NONE] -->
-    <string name="title_pref_category_reduce_latency_summary">These settings make Backtalk respond faster after you touch the screen</string>
+    <string name="title_pref_category_reduce_latency_summary">These settings make Vietalk respond faster after you touch the screen</string>
     <!-- Label for the reset latency settings. [CHAR LIMIT=NONE]-->
     <string name="reset_latency_settings_title">Reset all delay settings</string>
     <!-- Preference for single-tap activation. When enabled, the user can place accessibility focus on an item and activate it using a single tap, rather than the default double-tap. [CHAR LIMIT=NONE]-->
@@ -726,7 +726,7 @@
     <!-- Label for the button to launch an activity for managing TalkBack's custom view labels. [CHAR LIMIT=70] -->
     <string name="title_pref_manage_labels">Custom labels</string>
     <!-- Label for the button to launch an activity for managing TalkBack's custom menus. [CHAR LIMIT=100] -->
-    <string name="title_pref_category_context_menu">Backtalk menu</string>
+    <string name="title_pref_category_context_menu">Vietalk menu</string>
     <!-- Label for the button to launch an activity for managing TalkBack's custom menus. [CHAR LIMIT=100] -->
     <string name="title_pref_category_selector_menu">Reading controls</string>
     <!-- Label for the button to launch an activity for managing TalkBack's navigation options menus. [CHAR LIMIT=100] -->
@@ -741,7 +741,7 @@
     Source: Summary subtext for TalkBack context menu setting in XR.
     Description: Explains how TalkBack context menu is opened on XR devices. [CHAR LIMIT=NONE]
     -->
-    <string name="pref_category_context_menu_summary_xr">To use the Backtalk menu, turn your secondary palm in and pinch.</string>
+    <string name="pref_category_context_menu_summary_xr">To use the Vietalk menu, turn your secondary palm in and pinch.</string>
     <!--
     Source: Summary subtext for TalkBack context menu setting.
     Description: Explains how TalkBack context menu is opened without multifinger support. [CHAR LIMIT=NONE]
@@ -770,7 +770,7 @@
     <!-- The preference title of GUP support [CHAR_LIMIT=NONE]-->
     <string name="title_pref_gup">Contact Google Disability support</string>
     <!-- The preference subtitle of GUP support [CHAR_LIMIT=NONE]-->
-    <string name="subtitle_pref_gup">Get help using Backtalk or report issues</string>
+    <string name="subtitle_pref_gup">Get help using Vietalk or report issues</string>
     <!-- The label of a settings item that displays legal information about the licenses used in this app. [CHAR LIMIT=NONE] -->
     <string name="pref_item_licenses">Open Source Licenses</string>
     <!-- Label for the button to show tutorial [CHAR LIMIT=40] -->
@@ -784,7 +784,7 @@
     <!-- Category for assigning shortcuts to fingerprint sensor gestures. [CHAR LIMIT=40] -->
     <string name="title_pref_category_fingerprint_touch_shortcuts">Fingerprint gestures</string>
     <!-- Category for tutorial, the tutorial page contains help and feedback. [CHAR LIMIT=60] -->
-    <string name="title_pref_category_tutorial">Backtalk tutorial</string>
+    <string name="title_pref_category_tutorial">Vietalk tutorial</string>
     <!-- Category for helping page or feedback. [CHAR LIMIT=60] -->
     <string name="title_pref_category_help_no_tutorial">Help</string>
     <!-- Category for typing settings. [CHAR LIMIT=60] -->
@@ -795,14 +795,14 @@
       Source: Preference for showing mis-trigger prevention watermark on screen.
       Description: The user can check or not check this. [CHAR LIMIT=120]
     -->
-    <string name="title_pref_show_exit_watermark">Show instructions for turning off Backtalk</string>
+    <string name="title_pref_show_exit_watermark">Show instructions for turning off Vietalk</string>
     <!--
       Source: Summary subtext for showing mis-trigger prevention watermark on screen.
       Description: Explains whether to show the banner. [CHAR LIMIT=NONE]
     -->
-    <string name="summary_pref_show_exit_watermark">When Backtalk turns on, show how to turn it off</string>
+    <string name="summary_pref_show_exit_watermark">When Vietalk turns on, show how to turn it off</string>
     <!-- Title of the switch that makes the Notifications action open Backtalk's own list of notifications instead of the system's notification shade. [CHAR_LIMIT=NONE] -->
-    <string name="title_pref_notification_list">Use Backtalk\'s notification list</string>
+    <string name="title_pref_notification_list">Use Vietalk\'s notification list</string>
     <!-- Title of the screen that chooses which parts of a notification Backtalk's notification list speaks, and their order. [CHAR_LIMIT=NONE] -->
     <string name="title_pref_notification_parts">Notification details</string>
     <!-- A part of a notification that Backtalk's notification list can speak: its title. [CHAR_LIMIT=NONE] -->
@@ -849,11 +849,11 @@
         <item quantity="other">%d notifications</item>
     </plurals>
     <!-- The text of TalkBack mis-trigger-prevention watermark. [CHAR_LIMIT=NONE]-->
-    <string name="talkback_exit_watermark_text">Backtalk on. Hold 2 fingers on screen for 5 seconds to turn off. To stop showing this message, tap with 3 fingers to open the Backtalk menu.</string>
+    <string name="talkback_exit_watermark_text">Vietalk on. Hold 2 fingers on screen for 5 seconds to turn off. To stop showing this message, tap with 3 fingers to open the Vietalk menu.</string>
     <!-- The hint text of TalkBack mis-trigger-prevention watermark. [CHAR_LIMIT=NONE]-->
-    <string name="talkback_exit_watermark_hint_text">Showing banner indicating Backtalk is on. To turn off Backtalk, hold 2 fingers on the screen for 5 seconds. To remove this banner, go to Backtalk Settings.</string>
+    <string name="talkback_exit_watermark_hint_text">Showing banner indicating Vietalk is on. To turn off Vietalk, hold 2 fingers on the screen for 5 seconds. To remove this banner, go to Vietalk Settings.</string>
     <!-- The text of the Backtalk-on banner when no 3-finger tap opens the Backtalk menu. [CHAR_LIMIT=NONE]-->
-    <string name="talkback_exit_watermark_text_no_menu_gesture">Backtalk on. Hold 2 fingers on screen for 5 seconds to turn off. To stop showing this message, turn off Backtalk settings &gt; Advanced settings &gt; Show instructions for turning off Backtalk.</string>
+    <string name="talkback_exit_watermark_text_no_menu_gesture">Vietalk on. Hold 2 fingers on screen for 5 seconds to turn off. To stop showing this message, turn off Vietalk settings &gt; Advanced settings &gt; Show instructions for turning off Vietalk.</string>
 
     <!-- Label for the reset gesture settings. [CHAR_LIMIT=66] -->
     <string name="reset_gesture_settings_title">Reset gesture settings</string>
@@ -890,7 +890,7 @@
 
     <!-- Keyboard key map changes items. -->
     <!-- TalkBack keyboard shortcut keymap changes. The title for Activity and Notification to notify user there is another keymap support more shortcut actions worth to try. [CHAR LIMIT=60] -->
-    <string name="keycombo_keymap_changes_instruction_title">Update your Backtalk keymap</string>
+    <string name="keycombo_keymap_changes_instruction_title">Update your Vietalk keymap</string>
     <!-- TalkBack keyboard shortcut keymap changes. The content for Activity and Notification to notify user there is another keymap support more shortcut actions worth to try. [CHAR LIMIT=200] -->
     <string name="keycombo_keymap_changes_activity_content"><![CDATA[To keep using keyboard shortcuts, go to Settings and switch from the classic keymap to the default keymap.
       <br><br><b>What\'s different about the default keymap?</b>
@@ -901,7 +901,7 @@
     <!-- TalkBack keyboard go to settings button. Click the button will open the TalkBack keyboard settings. [CHAR LIMIT=40] -->
     <string name="keycombo_go_to_settings">Go to Settings</string>
     <!-- TalkBack keyboard shortcut keymap changes notification content. [CHAR LIMIT=300] -->
-    <string name="keycombo_keymap_changes_notifications_content">Backtalk is getting ready to remove the classic keymap. To keep using keyboard shortcuts, switch to the default keymap.</string>
+    <string name="keycombo_keymap_changes_notifications_content">Vietalk is getting ready to remove the classic keymap. To keep using keyboard shortcuts, switch to the default keymap.</string>
     <!-- TalkBack keyboard shortcut keymap changes notification action button. Click the button will open the instruction activity. [CHAR LIMIT=40] -->
     <string name="keycombo_keymap_changes_notifications_action">Learn more</string>
     <!-- Keyboard new key map notification dialog. -->
@@ -915,15 +915,15 @@
     <!-- Title of the dialog to notify classic keymap users. [CHAR LIMIT=60] -->
     <string name="keycombo_new_keymap_notification_dialog_title_for_classic_keymap">Classic keymap is no longer supported</string>
     <!-- Message of the dialog to notify classic keymap users. [CHAR LIMIT=200] -->
-    <string name="keycombo_new_keymap_notification_dialog_message_for_classic_keymap">You\'re now using the Backtalk default keymap. There is also a new enhanced keymap that has many new commands. Learn more in the help center or switch to the new keymap in Settings.</string>
+    <string name="keycombo_new_keymap_notification_dialog_message_for_classic_keymap">You\'re now using the Vietalk default keymap. There is also a new enhanced keymap that has many new commands. Learn more in the help center or switch to the new keymap in Settings.</string>
     <!-- Keyboard new key map notification dialog for default keymap users. -->
     <!-- Title of the dialog to notify default keymap users. [CHAR LIMIT=60] -->
     <string name="keycombo_new_keymap_notification_dialog_title_for_default_keymap">New keymap available</string>
     <!-- Message of the dialog to notify default keymap users. [CHAR LIMIT=200] -->
-    <string name="keycombo_new_keymap_notification_dialog_message_for_default_keymap">The new Backtalk enhanced keymap adds many new commands. Learn more in the help center or switch to the new keymap in Settings.</string>
+    <string name="keycombo_new_keymap_notification_dialog_message_for_default_keymap">The new Vietalk enhanced keymap adds many new commands. Learn more in the help center or switch to the new keymap in Settings.</string>
     <!-- Keyboard update modifier keys. -->
     <!-- TalkBack keyboard shortcut keymap update modifier keys. The title for dialog and notification to notify user had better to update the modifier keys. [CHAR LIMIT=60] -->
-    <string name="keycombo_update_modifier_key_warning_title">Update your Backtalk modifier key</string>
+    <string name="keycombo_update_modifier_key_warning_title">Update your Vietalk modifier key</string>
     <!-- TalkBack keyboard shortcut keymap update modifier keys. The title for dialog and notification to notify user had better to update the modifier keys. [CHAR LIMIT=60] -->
     <string name="keycombo_update_modifier_keys_warning_negative_button">Not now</string>
     <!-- TalkBack keyboard update modifier key dialog. -->
@@ -932,7 +932,7 @@
     <!-- Title of TalkBack keyboard update modifier key dialog. [CHAR LIMIT=40] -->
     <string name="keycombo_warning_dialog_title">Update your modifier key</string>
     <!-- Message of TalkBack keyboard update modifier key dialog. [CHAR LIMIT=400] -->
-    <string name="keycombo_warning_dialog_message">For Backtalk\'s keyboard shortcuts to work correctly, update your modifier key from Action to Alt.\n\nIf you keep using the Action modifier key, some shortcuts will take different actions for this version of Android.</string>
+    <string name="keycombo_warning_dialog_message">For Vietalk\'s keyboard shortcuts to work correctly, update your modifier key from Action to Alt.\n\nIf you keep using the Action modifier key, some shortcuts will take different actions for this version of Android.</string>
     <!-- Button on TalkBack keyboard update modifier key dialog. [CHAR LIMIT=30] -->
     <string name="keycombo_warning_dialog_close_button">@string/close_string</string>
 
@@ -950,7 +950,7 @@
     <!-- Title of alert dialog to reset keymap for changing trigger modifier [CHAR LIMIT=60] -->
     <string name="keycombo_menu_alert_title_trigger_modifier">Use <xliff:g id="new_trigger_modifier" example="Action">%1$s</xliff:g> as your modifier key?</string>
     <!-- Message of alert dialog to reset keymap for changing trigger modifier [CHAR LIMIT=200] -->
-    <string name="keycombo_menu_alert_message_trigger_modifier">Backtalk currently uses <xliff:g id="current_trigger_modifier" example="Alt">%1$s</xliff:g> as the modifier key.</string>
+    <string name="keycombo_menu_alert_message_trigger_modifier">Vietalk currently uses <xliff:g id="current_trigger_modifier" example="Alt">%1$s</xliff:g> as the modifier key.</string>
     <!-- Button of alert dialog to reset keymap for changing trigger modifier [CHAR LIMIT=40] -->
     <string name="keycombo_menu_alert_button_trigger_modifier">Use <xliff:g id="new_trigger_modifier" example="Action">%1$s</xliff:g></string>
     <!-- Announce that modifier key is changed -->
@@ -1095,7 +1095,7 @@
     <string name="keycombo_menu_other_show_table_list">Show tables list</string>
     <!-- Keyboard key combination assignment for Show TalkBack Menu action
     TalkBack menu actions are related to whole application [CHAR LIMIT=130] [BACKUP_MESSAGE_ID: 8053375494161376217] -->
-    <string name="keycombo_menu_other_talkback_context_menu">Show Backtalk menu</string>
+    <string name="keycombo_menu_other_talkback_context_menu">Show Vietalk menu</string>
     <!-- Keyboard key combination assignment for opening the list of custom actions [CHAR LIMIT=60] -->
     <string name="keycombo_menu_other_custom_actions">Show actions</string>
     <!-- Keyboard key combination assignment for opening the list of TTS languages installed by the user. [CHAR LIMIT=60] -->
@@ -1109,7 +1109,7 @@
     <!-- Keyboard key combination assignment for opening the TTS settings. [CHAR LIMIT=60] -->
     <string name="keycombo_menu_other_open_tts_settings">Open text-to-speech settings</string>
     <!-- Keyboard key combination assignment for opening TalkBack settings. [CHAR LIMIT=60] -->
-    <string name="keycombo_menu_other_open_talkback_settings">Open Backtalk settings</string>
+    <string name="keycombo_menu_other_open_talkback_settings">Open Vietalk settings</string>
     <!-- Keyboard key combination assignment for opening the Tutorial page. [CHAR LIMIT=60] -->
     <string name="keycombo_menu_other_show_tutorial" translatable="false">@string/shortcut_show_tutorial</string>
     <!-- Keyboard key combination assignment for toggle braille contracted mode. [CHAR LIMIT=60] -->
@@ -1329,7 +1329,7 @@
       Source: Summary subtext for the "Reduce latency" setting.
       Description: go to a sub-page which contains settings for TalkBack latency. [CHAR LIMIT=NONE]
     -->
-    <string name="talkback_latency_reduction_summary">Make Backtalk respond faster after you touch the screen</string>
+    <string name="talkback_latency_reduction_summary">Make Vietalk respond faster after you touch the screen</string>
     <!--
       Source: Summary subtext for the "Use pitch changes" setting.
       Description: Explains that feedback from the keyboard, e.g. when a user deletes an "A" and the phone speaks "A deleted", will be spoken in a higer pitched voice. [CHAR LIMIT=NONE]
@@ -1381,12 +1381,12 @@
     -->
     <string name="title_pref_audio_output_device">Audio output device</string>
     <!-- Summary for the reading control that changes the audio output device. [CHAR LIMIT=70] -->
-    <string name="summary_selector_audio_output_device">Change where Backtalk speaks, like the phone speaker or headphones</string>
+    <string name="summary_selector_audio_output_device">Change where Vietalk speaks, like the phone speaker or headphones</string>
     <!--
       Source: Dialog title when choosing the audio output device.
       Description: Dialog title for selecting audio output target. [CHAR LIMIT=45]
     -->
-    <string name="dialog_title_audio_output_device">Choose where to play Backtalk sound</string>
+    <string name="dialog_title_audio_output_device">Choose where to play Vietalk sound</string>
     <!--
       Source: Entry in the audio output device list for using system default.
       Description: Follows Android system default audio routing. [CHAR LIMIT=30]
@@ -1454,7 +1454,7 @@
     -->
     <string name="pref_reduce_window_delay_title">Turn off animations</string>
     <!-- Summary of the setting that turns off animations so that Backtalk reads new screens faster. [CHAR LIMIT=NONE] -->
-    <string name="pref_reduce_window_delay_summary">Backtalk reads new screens faster when animations are off. This turns off animations for the whole phone.</string>
+    <string name="pref_reduce_window_delay_summary">Vietalk reads new screens faster when animations are off. This turns off animations for the whole phone.</string>
 
     <!--
       Source: Preference title.
@@ -1520,7 +1520,7 @@
       Source: Message for the preference that allows user to type focus latency.
       Description: The user can check or not check this. In another seekbar preference, the user can adjust the slider to change latency value. [CHAR LIMIT=NONE]
      -->
-    <string name="message_pref_touch_explore_latency">A shorter delay makes Backtalk speak sooner after you touch the keyboard.
+    <string name="message_pref_touch_explore_latency">A shorter delay makes Vietalk speak sooner after you touch the keyboard.
 
 Choose a delay</string>
     <!--
@@ -1533,19 +1533,19 @@ Choose a delay</string>
       Description: This preference that shows summary of touch focus time. [CHAR_LIMIT=NONE]
     -->
     <string name="summary_pref_touch_focus_time">"
-Controls how quickly Backtalk speaks after focus moves. A shorter delay makes Backtalk feel faster, but can make double- and triple-taps harder to perform.\n\n
+Controls how quickly Vietalk speaks after focus moves. A shorter delay makes Vietalk feel faster, but can make double- and triple-taps harder to perform.\n\n
 Delays below 0.3 seconds will change double-tap to activate to two-finger tap to activate.
       "</string>
     <!--
       Source: Preference title.
       Description: This preference turns on TalkBack gesture detection. [CHAR_LIMIT=96]
       -->
-    <string name="title_pref_talkback_gesture_detection">Handle gestures in Backtalk</string>
+    <string name="title_pref_talkback_gesture_detection">Handle gestures in Vietalk</string>
     <!--
       Source: Toast.
       Description: Hint text when turning on TalkBack gesture detection. [CHAR LIMIT=80]
        -->
-    <string name="toast_pref_talkback_gesture_detection">Turn Backtalk off then on again to activate the setting.</string>
+    <string name="toast_pref_talkback_gesture_detection">Turn Vietalk off then on again to activate the setting.</string>
 
     <!--
       Source: Preference title.
@@ -1569,7 +1569,7 @@ Delays below 0.3 seconds will change double-tap to activate to two-finger tap to
   Source: Preference title.
   Description: This preference to download icon detection module and enable/disable the feature. [CHAR_LIMIT=NONE]
 -->
-  <string name="title_pref_category_automatic_description_summary">Get detailed AI image descriptions when you select \“Describe image\” from the Backtalk menu.\n\nYou can also get automatic descriptions when you focus on an image or icon. Automatic descriptions work without an internet connection.
+  <string name="title_pref_category_automatic_description_summary">Get detailed AI image descriptions when you select \“Describe image\” from the Vietalk menu.\n\nYou can also get automatic descriptions when you focus on an image or icon. Automatic descriptions work without an internet connection.
 </string>
 
   <!--
@@ -1610,7 +1610,7 @@ Delays below 0.3 seconds will change double-tap to activate to two-finger tap to
     Source: Preference title.
     Description: This preference to enable/disable the recognize text in images. [CHAR_LIMIT=NONE]
   -->
-  <string name="summary_pref_ai_description">Hear longer descriptions when you select \"<xliff:g id="Backtalk menu item" example="Describe image">%1$s</xliff:g>\" from the Backtalk menu</string>
+  <string name="summary_pref_ai_description">Hear longer descriptions when you select \"<xliff:g id="Backtalk menu item" example="Describe image">%1$s</xliff:g>\" from the Vietalk menu</string>
 
   <!-- Message for dialog shown when a user wants to enable detailed image description. [CHAR LIMIT=NONE]  -->
   <string name="dialog_message_detailed_ai_description">Selected images are sent to Google\'s Gemini API to be described. With On-device AI turned on, they\'re described on this phone instead and aren\'t sent.\n\nWith a free API key, Google may keep what it receives, use it to improve its products, and have people review it. Generative AI is experimental, so it will make mistakes. The <xliff:g id="Gemini API terms" example="Gemini API Additional Terms of Service">%1$s</xliff:g> apply.</string>
@@ -1640,7 +1640,7 @@ Delays below 0.3 seconds will change double-tap to activate to two-finger tap to
   <!-- Message for AI feature downloading with the download progress. [CHAR LIMIT=NONE]  -->
   <string name="message_aifeature_downloading_with_progress">Downloading still in progress. <xliff:g id="Download progress" example="50">%1$d</xliff:g> of <xliff:g id="Feature size" example="4096">%2$d</xliff:g>MB downloaded.</string>
   <!-- Message for AI feature download completed. [CHAR LIMIT=NONE]  -->
-  <string name="message_aifeature_download_complete">AI model downloaded. Backtalk can now generate image descriptions.</string>
+  <string name="message_aifeature_download_complete">AI model downloaded. Vietalk can now generate image descriptions.</string>
 
   <!--
     Source: Summary subtext for the "Automatic descriptions" setting.
@@ -1755,7 +1755,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   -->
   <string name="title_pref_disable_auto_icon_detection">Don\'t describe icons</string>
   <!-- Message for dialog shown when a user wants to enable detailed image description. [CHAR LIMIT=NONE]  -->
-  <string name="dialog_message_detailed_ai_promotion">Detailed image descriptions are powered by generative AI. Selected images are sent to Google\'s Gemini API to be described. With On-device AI turned on, they\'re described on this phone instead and aren\'t sent.\n\nWith a free API key, Google may keep what it receives, use it to improve its products, and have people review it. Generative AI is experimental, so it will make mistakes. You can turn off detailed image descriptions anytime in Backtalk settings.\n\nThe <xliff:g id="Gemini API terms" example="Gemini API Additional Terms of Service">%1$s</xliff:g> apply.</string>
+  <string name="dialog_message_detailed_ai_promotion">Detailed image descriptions are powered by generative AI. Selected images are sent to Google\'s Gemini API to be described. With On-device AI turned on, they\'re described on this phone instead and aren\'t sent.\n\nWith a free API key, Google may keep what it receives, use it to improve its products, and have people review it. Generative AI is experimental, so it will make mistakes. You can turn off detailed image descriptions anytime in Vietalk settings.\n\nThe <xliff:g id="Gemini API terms" example="Gemini API Additional Terms of Service">%1$s</xliff:g> apply.</string>
 
   <!-- Message for dialog shown when a user wants to enable screen description. [CHAR LIMIT=NONE]  -->
   <string name="dialog_message_screen_overview_promotion">A screenshot of the screen is sent to Google\'s Gemini API to be described, which takes several seconds. With On-device AI turned on, it\'s described on this phone instead and isn\'t sent.\n\nWith a free API key, Google may keep what it receives, use it to improve its products, and have people review it. Generative AI is experimental, so it will make mistakes. The <xliff:g id="Gemini API terms" example="Gemini API Additional Terms of Service">%1$s</xliff:g> apply.</string>
@@ -1801,11 +1801,11 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!--
       Text that is temporary displayed on the screen when user chose screen dimming option. [CHAR_LIMIT=NONE]
     -->
-    <string name="screen_dimming_exit_instruction_line1">Backtalk accessibility service has hidden the screen</string>
+    <string name="screen_dimming_exit_instruction_line1">Vietalk accessibility service has hidden the screen</string>
     <!--
       Text that is temporary displayed on the screen for showing the screen from hidden mode. [CHAR_LIMIT=NONE]
     -->
-    <string name="screen_dimming_exit_instruction_line2">To change this, <xliff:g id="gesture" example="tap with 3 fingers">%1$s</xliff:g> to open the Backtalk menu, select \"<xliff:g id="menu item" example="show screen">%2$s</xliff:g>\", then double-tap.</string>
+    <string name="screen_dimming_exit_instruction_line2">To change this, <xliff:g id="gesture" example="tap with 3 fingers">%1$s</xliff:g> to open the Vietalk menu, select \"<xliff:g id="menu item" example="show screen">%2$s</xliff:g>\", then double-tap.</string>
 
     <!-- Category for shortcuts related to basic navigation. [CHAR_LIMIT=40] -->
     <string name="shortcut_title_basic_navigation">Basic Navigation</string>
@@ -1873,7 +1873,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Label for the shortcut that opens the custom action menu. [CHAR_LIMIT=40] -->
     <string name="shortcut_show_custom_actions">Show custom actions</string>
     <!-- Label for the shortcut that opens the TalkBack context breakout menu [CHAR_LIMIT=100] -->
-    <string name="shortcut_talkback_breakout">Open Backtalk menu</string>
+    <string name="shortcut_talkback_breakout">Open Vietalk menu</string>
     <!-- Label for the shortcut that pauses all feedback from TalkBack. [CHAR_LIMIT=69] -->
     <string name="shortcut_pause_or_resume_feedback">Pause or resume speech</string>
     <!-- Label for the shortcut that toggle voice feedback from TalkBack. [CHAR_LIMIT=72] -->
@@ -1921,13 +1921,13 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Label for the shortcut that performs long click on focused item action. [CHAR_LIMIT=60] -->
     <string name="shortcut_perform_long_click_action">Touch and hold</string>
     <!-- Title for dialog with general TalkBack actions and focused node actions [CHAR_LIMIT=40] -->
-    <string name="talkback_menu_title">Backtalk menu</string>
+    <string name="talkback_menu_title">Vietalk menu</string>
     <!-- Text of TalkBack menu Close button. [CHAR_LIMIT=40] -->
     <string name="talkback_menu_close_button_text">@string/close_string</string>
     <!-- Text of TalkBack menu more options. [CHAR_LIMIT=NONE] -->
     <string name="talkback_menu_more_options_text">More menu options are available after you finish setup or unlock your device</string>
   <!-- Title content description for dialog with general TalkBack actions and focused node actions [CHAR_LIMIT=200] -->
-  <string name="talkback_menu_title_content_description">Backtalk menu. Swipe right to explore options in the Backtalk menu.\n\nTo go back to the tutorial, use 2 fingers to swipe left or right from the edge of your screen.</string>
+  <string name="talkback_menu_title_content_description">Vietalk menu. Swipe right to explore options in the Vietalk menu.\n\nTo go back to the tutorial, use 2 fingers to swipe left or right from the edge of your screen.</string>
   <!-- Label for the shortcut that opens the language option menu. [CHAR_LIMIT=40] -->
   <string name="shortcut_show_language_options">Change spoken language</string>
   <!--Label for the shortcut that selects the next setting [CHAR_LIMIT=100]-->
@@ -2114,7 +2114,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Label for the context menu containing keyboard shortcuts. [CHAR_LIMIT=100] -->
     <string name="title_show_keyboard_shortcuts">Keyboard shortcuts</string>
     <!-- Label for the context menu containing TalkBack settings. [CHAR_LIMIT=70] -->
-    <string name="talkback_show_talkback_settings">Backtalk settings</string>
+    <string name="talkback_show_talkback_settings">Vietalk settings</string>
     <!-- Label for the context menu containing braille display settings. [CHAR_LIMIT=70] -->
     <string name="title_show_braille_display_settings">Braille display settings</string>
 
@@ -2168,16 +2168,16 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <string name="summary_read_from_current">Starting from the focused item, read all items on the screen</string>
     <!-- Summary for the menu item that lets the user copies the last spoken phrase. [CHAR_LIMIT=NONE] -->
     <!-- Summary of the setting that shows Add last spoken phrase to clipboard in the Backtalk menu. [CHAR LIMIT=NONE] -->
-    <string name="summary_append_last_spoken_phrase">Add the last phrase Backtalk said to the text you copied, on a new line, to copy several phrases together</string>
-    <string name="summary_copy_last_spoken_phrase">Copy the last phrase Backtalk said to the clipboard so you can paste the text</string>
+    <string name="summary_append_last_spoken_phrase">Add the last phrase Vietalk said to the text you copied, on a new line, to copy several phrases together</string>
+    <string name="summary_copy_last_spoken_phrase">Copy the last phrase Vietalk said to the clipboard so you can paste the text</string>
     <!-- Summary for the menu item that lets the user spells the last spoken phrase. [CHAR_LIMIT=NONE] -->
-    <string name="summary_spell_last_spoken_phrase">Spell each letter of the last phrase that Backtalk said</string>
+    <string name="summary_spell_last_spoken_phrase">Spell each letter of the last phrase that Vietalk said</string>
     <!-- Summary for the menu item that lets the user repeats the last spoken phrase. [CHAR_LIMIT=NONE] -->
-    <string name="summary_repeat_last_spoken_phrase">Hear the last phrase that Backtalk said again</string>
+    <string name="summary_repeat_last_spoken_phrase">Hear the last phrase that Vietalk said again</string>
     <!-- Summary for user to performs screen search keyword. [CHAR_LIMIT=NONE] -->
     <string name="summary_perform_screen_search">Enter a search term to find that text on the screen</string>
     <!-- Summary for user to control TalkBack by voice. [CHAR_LIMIT=NONE] -->
-    <string name="summary_voice_commands">Control Backtalk with your voice</string>
+    <string name="summary_voice_commands">Control Vietalk with your voice</string>
     <!-- Summary for the context menu containing show or hide screen. [CHAR_LIMIT=NONE] -->
     <string name="summary_show_hide_screen">Hide the display so your screen is not visible to others in public places. After hiding your screen, return it to a normal state.</string>
     <!-- Summary for user to control speaking time while waking up the device. [CHAR_LIMIT=NONE] -->
@@ -2185,7 +2185,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Summary for the menu item that open TalkBack keyboard shortcuts dialog. [CHAR_LIMIT=NONE] -->
     <string name="summary_show_keyboard_shortcuts_preferences">Open list of keyboard shortcuts</string>
     <!-- Summary for the activity that manages TalkBack settings. [CHAR_LIMIT=NONE] -->
-    <string name="summary_talkback_preferences">Open Backtalk settings</string>
+    <string name="summary_talkback_preferences">Open Vietalk settings</string>
   <!-- Summary for the activity that manages braille display settings. [CHAR_LIMIT=NONE] -->
   <string name="summary_braile_display_preferences">Open braille display settings</string>
     <!-- Summary for the menu item that opens the dialog with system actions available on device from R. [CHAR_LIMIT=NONE] -->
@@ -2271,7 +2271,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Summary for the navigation options menu containing default granularity. [CHAR_LIMIT=NONE] -->
     <string name="summary_granularity_default">Read one item at a time</string>
     <!-- Summary for the quick menu containing speech rate. [CHAR_LIMIT=70] -->
-    <string name="summary_speech_rate">Change how quickly Backtalk speaks</string>
+    <string name="summary_speech_rate">Change how quickly Vietalk speaks</string>
     <!-- Summary for the quick menu containing verbosity. [CHAR_LIMIT=70] -->
     <string name="summary_selector_menu_verbosity">Change whether keys, usage hints, and more are read aloud</string>
     <!-- Summary for the quick menu containing punctuation. [CHAR_LIMIT=70] -->
@@ -2285,7 +2285,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Summary for the quick menu containing hide screen. [CHAR_LIMIT=70] -->
     <string name="summary_hide_screen">Hide the display so your screen isn\'t visible to others</string>
     <!-- Summary for the quick menu containing audio ducking. [CHAR_LIMIT=70] -->
-    <string name="summary_audio_ducking">Lower volume of other audio playing when Backtalk speaks</string>
+    <string name="summary_audio_ducking">Lower volume of other audio playing when Vietalk speaks</string>
     <!-- Summary for the quick menu containing scrolling. [CHAR_LIMIT=NONE] -->
     <string name="summary_support_scroll_seq">Scroll forward or backward</string>
     <!-- Summary for the quick menu containing Accessibility volume change. [CHAR_LIMIT=70] -->
@@ -2311,7 +2311,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Summary for the menu item to provide spelling suggestion for the misspelled word. [CHAR_LIMIT=70] -->
     <string name="summary_typo_suggestions">Shows when the cursor is on a typo</string>
 
-    <string name="summary_cache_keyboard_keys">Backtalk pre-loads announcements to reduce delay when you type</string>
+    <string name="summary_cache_keyboard_keys">Vietalk pre-loads announcements to reduce delay when you type</string>
     <string name="summary_cache_keyboard_keys_disabled">Use Google Text-to-Speech to use this feature</string>
 
     <!-- Label for the direction of the "swipe down" gesture. For instance, this is used in the tutorial to inform the user of how to perform a specific gesture. [CHAR_LIMIT=40] -->
@@ -2574,12 +2574,12 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Reduce delays: switch that plays sounds and speech through the fastest audio path. [CHAR LIMIT=50] -->
     <string name="title_pref_low_latency_audio">Low-latency audio</string>
     <!-- Reduce delays: summary of the low-latency audio switch. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_low_latency_audio">Play Backtalk\'s sounds and speech through the phone\'s fastest audio path, so you hear them sooner. Turn it off if speech or sounds break up or sound wrong.</string>
+    <string name="summary_pref_low_latency_audio">Play Vietalk\'s sounds and speech through the phone\'s fastest audio path, so you hear them sooner. Turn it off if speech or sounds break up or sound wrong.</string>
 
     <!-- Reduce delays: switch that moves to the next item as soon as a swipe starts. [CHAR LIMIT=50] -->
     <string name="title_pref_swipe_before_lift">Move before you lift your finger</string>
     <!-- Reduce delays: summary of the switch that moves to the next item as soon as a swipe starts. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_swipe_before_lift">Move to the next or previous item as soon as your finger starts a swipe, rather than when it lifts. If the swipe turns into another gesture, such as right then down, you may briefly hear the next item before Backtalk moves back.</string>
+    <string name="summary_pref_swipe_before_lift">Move to the next or previous item as soon as your finger starts a swipe, rather than when it lifts. If the swipe turns into another gesture, such as right then down, you may briefly hear the next item before Vietalk moves back.</string>
 
     <!-- Label for touch explore time out. [CHAR LIMIT=NONE]-->
     <string name="value_touch_explore_time_out_150ms">0.15 seconds</string>
@@ -2712,7 +2712,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <!-- Order of item details settings: spoken when the user lets go of a dragged detail. The position is template_list_position. [CHAR LIMIT=NONE] -->
     <string name="template_item_details_order_dropped">Dropped <xliff:g id="detail" example="Name">%1$s</xliff:g>. <xliff:g id="position" example="Position 2 of 3">%2$s</xliff:g></string>
     <!-- Order of item details settings: text below the list that explains how to reorder it. [CHAR LIMIT=NONE] -->
-    <string name="item_details_order_footer">Backtalk says an item\'s details in this order. To change it, touch and hold a detail, then drag it up or down. With Backtalk on, double-tap and hold, then drag. You can also use the Move up and Move down actions.</string>
+    <string name="item_details_order_footer">Vietalk says an item\'s details in this order. To change it, touch and hold a detail, then drag it up or down. With Vietalk on, double-tap and hold, then drag. You can also use the Move up and Move down actions.</string>
 
     <!-- Label for preference specifying that TalkBack should announce time in the format used by the paired device. [CHAR LIMIT=120] -->
     <string name="pref_time_feedback_format_entries_default">Use device time format</string>
@@ -2725,7 +2725,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
       Source: Title of a notification that TalkBack's gestures have been changed.
       Description: Displays a more detailed notification with information about gesture changes [CHAR_LIMIT=30]
     -->
-    <string name="notification_title_talkback_gestures_changed">Backtalk gestures changed</string>
+    <string name="notification_title_talkback_gestures_changed">Vietalk gestures changed</string>
 
     <!--
       Source: Description of a notification that TalkBack's gestures have been changed.
@@ -2751,7 +2751,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     <string name="label_dialog_edit_hint">Label text</string>
     <!-- Text that appears in the label management menu item, that allow user to import custom labels to TalkBack -->
     <string name="label_import">Import custom labels</string>
-    <string name="label_import_dialog_title">Import custom labels to Backtalk</string>
+    <string name="label_import_dialog_title">Import custom labels to Vietalk</string>
     <string name="label_import_dialog_message">Choose whether you want to override or skip existing labels in the case of conflict</string>
     <string name="label_import_dialog_skip">Skip</string>
     <string name="label_import_dialog_override">Override</string>
@@ -2771,18 +2771,18 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
       Source: Description of a notification that TalkBack's gestures have been changed.
       Description: Displays a more detailed notification with information about gesture changes [CHAR LIMIT=NONE]
      -->
-    <string name="talkback_gesture_change_details">This version of Backtalk includes changes to the default accessibility gestures.  The actions associated with these gestures can be customized within Backtalk settings.  When Explore by touch is enabled, you can use the following gestures to perform certain actions.\n\n<xliff:g id="mappings">%1$s</xliff:g></string>
+    <string name="talkback_gesture_change_details">This version of Vietalk includes changes to the default accessibility gestures.  The actions associated with these gestures can be customized within Vietalk settings.  When Explore by touch is enabled, you can use the following gestures to perform certain actions.\n\n<xliff:g id="mappings">%1$s</xliff:g></string>
 
     <!-- Title for the alert shown when a user attempts to set option that turns the phone screen dark to provide provide privacy. [CHAR_LIMIT=50] -->
     <string name="dialog_title_dim_screen">Hide screen?</string>
     <!-- Message for the alert shown when a user attempts to set option that turns the phone screen dark to provide provide privacy. [CHAR_LIMIT=NONE] -->
-    <string name="dialog_message_dim_screen">This turns off the display to improve privacy. Some content may still be shown, like messages for turning the display back on, or menus for accessibility features like Backtalk.</string>
+    <string name="dialog_message_dim_screen">This turns off the display to improve privacy. Some content may still be shown, like messages for turning the display back on, or menus for accessibility features like Vietalk.</string>
 
     <!--
       Source: Description of a notification that some of TalkBack's built-in gestures have been changed.
       Description: Displays a more detailed notification with information about gesture changes [CHAR LIMIT=NONE]
      -->
-    <string name="talkback_built_in_gesture_change_details">This version of Backtalk includes changes to the default accessibility gestures.\n\nThe up-then-down gesture will allow you to move to the first item on the screen, and the down-then-up gesture will move to the last item.\n\nThe reading granularity can now be changed by focusing an item, then selecting a granularity from the talkback context menu.\n\nYou can change the actions performed by these gestures in Backtalk Settings.</string>
+    <string name="talkback_built_in_gesture_change_details">This version of Vietalk includes changes to the default accessibility gestures.\n\nThe up-then-down gesture will allow you to move to the first item on the screen, and the down-then-up gesture will move to the last item.\n\nThe reading granularity can now be changed by focusing an item, then selecting a granularity from the talkback context menu.\n\nYou can change the actions performed by these gestures in Vietalk Settings.</string>
 
     <!--
       Source: Description of a notification that some of TalkBack's built-in gestures have been removed.
@@ -2800,12 +2800,12 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
       Source: Description of a notification that TalkBack's built-in swipe-up and swipe-down gestures have been changed in TalkBack 4.5.
       Description: Displays a more detailed notification with information about gesture changes [CHAR LIMIT=NONE]
      -->
-    <string name="talkback_built_in_gesture_change_details_45">This version of Backtalk includes changes to the default accessibility gestures.\n\nThe up gesture now moves to the previous navigation setting, and the down gesture now moves to the next navigation setting.</string>
+    <string name="talkback_built_in_gesture_change_details_45">This version of Vietalk includes changes to the default accessibility gestures.\n\nThe up gesture now moves to the previous navigation setting, and the down gesture now moves to the next navigation setting.</string>
 
     <!--
       Notification that TalkBack's side-tap and shake shortcuts have been removed. [CHAR_LIMIT=1300]
      -->
-    <string name="side_tap_shortcuts_removed_details">These settings are removed from Backtalk, due to reliability issues:\n• Tap on side of device gestures\n• Shake to start continuous reading</string>
+    <string name="side_tap_shortcuts_removed_details">These settings are removed from Vietalk, due to reliability issues:\n• Tap on side of device gestures\n• Shake to start continuous reading</string>
 
     <!-- Label for the gesture change notificaiton dialog button to accept the suggested gesture mapping -->
     <string name="button_accept_changed_gesture_mappings">Accept gestures</string>
@@ -2849,7 +2849,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- Title for requesting phone permission in TalkBack. [CHAR LIMIT=NONE] -->
     <string name="title_request_phone_permission">Allow phone access?</string>
     <!-- Message for requesting phone permission in TalkBack. It tells the reason for the users. [CHAR LIMIT=NONE] -->
-    <string name="message_request_phone_permission">This helps Backtalk reduce announcements when you\'re on a call</string>
+    <string name="message_request_phone_permission">This helps Vietalk reduce announcements when you\'re on a call</string>
     <!-- Label for continue button. [CHAR_LIMIT=30] -->
     <string name="continue_button">Continue</string>
 
@@ -3027,7 +3027,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
     Source: Message for the preference that allows user to focus latency.
     Description: The user can check or not check this. In another seekbar preference, the user can adjust the slider to change latency value. [CHAR LIMIT=NONE]
    -->
-  <string name="message_pref_touch_focus_latency">A shorter delay makes Backtalk speak sooner after you touch the screen</string>
+  <string name="message_pref_touch_focus_latency">A shorter delay makes Vietalk speak sooner after you touch the screen</string>
   <!--
     Source: Message for the preference that allows user to focus latency.
     Description: The user can check or not check this. In another seekbar preference, the user can adjust the slider to change latency value. [CHAR LIMIT=NONE]
@@ -3166,21 +3166,21 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- Title for continuous reading mode tutorial read from top/next -->
   <string name="dialog_title_continuous_reading_mode">How continuous reading works</string>
   <!-- Message for continuous reading mode tutorial, lists available gestures. -->
-  <string name="dialog_message_continuous_reading_mode">After selecting \"Read from top\" or \"Read from focused item\", you can still navigate to the previous or next item while the text is being read. This lets you go back or skip ahead with ease.\n\nTo adjust the volume while Backtalk speaks, press the volume up or volume down key.</string>
+  <string name="dialog_message_continuous_reading_mode">After selecting \"Read from top\" or \"Read from focused item\", you can still navigate to the previous or next item while the text is being read. This lets you go back or skip ahead with ease.\n\nTo adjust the volume while Vietalk speaks, press the volume up or volume down key.</string>
   <!-- Checkbox text for always displaying the dialog -->
   <string name="always_show_this_message_label">Always show this message</string>
 
   <!-- Title for voice commands, first-time use dialog [CHAR_LIMIT=80] -->
-  <string name="dialog_title_voice_commands">Use voice commands to control Backtalk</string>
+  <string name="dialog_title_voice_commands">Use voice commands to control Vietalk</string>
   <!-- Message for voice commands, first-time use dialog [CHAR_LIMIT=NONE] -->
-  <string name="dialog_message_voice_commands">Here are some things you can say:\n\n• Copy\n• Read from focused item\n• Find [save]\n• Speak [faster]\n• Backtalk settings\n\nSay \"<xliff:g example="help" id="voice_help_cmd">%1$s</xliff:g>\" for a list of all voice commands</string>
+  <string name="dialog_message_voice_commands">Here are some things you can say:\n\n• Copy\n• Read from focused item\n• Find [save]\n• Speak [faster]\n• Vietalk settings\n\nSay \"<xliff:g example="help" id="voice_help_cmd">%1$s</xliff:g>\" for a list of all voice commands</string>
   <!-- Label for use voice commands, first-time use dialog [CHAR_LIMIT=40] -->
   <string name="start_voice_command">Use voice commands</string>
 
   <!-- Title for pass through mode, first-time use dialog. [CHAR_LIMIT=NONE] -->
-  <string name="dialog_title_pass_through_mode">Skip Backtalk gestures to use system gestures</string>
+  <string name="dialog_title_pass_through_mode">Skip Vietalk gestures to use system gestures</string>
   <!-- Message for pass-through mode tutorial. [CHAR_LIMIT=NONE] [BACKUP_MESSAGE_ID: 2757739143933456348]-->
-  <string name="dialog_message_pass_through_mode">When you hear a chime, you can use a system gesture that isn\'t supported by Backtalk. This is known as a pass-through gesture.</string>
+  <string name="dialog_message_pass_through_mode">When you hear a chime, you can use a system gesture that isn\'t supported by Vietalk. This is known as a pass-through gesture.</string>
 
   <!-- Title for voice input download dialog. [CHAR_LIMIT=NONE] -->
   <string name="dialog_title_voice_input_download">Update Gboard to use voice input</string>
@@ -3210,7 +3210,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- Notification channel name of TalkBack. [CHAR_LIMIT=40] -->
   <string name="talkback_notification_channel_name">@string/talkback_label</string>
   <!-- Notification channel description of TalkBack. [CHAR_LIMIT=42] -->
-  <string name="talkback_notification_channel_description">The Notification Channel of Backtalk</string>
+  <string name="talkback_notification_channel_description">The Notification Channel of Vietalk</string>
 
   <!-- For selector summary. -->
   <!--
@@ -3256,20 +3256,20 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- Usage hint for how to use the selected action. This is spoken to the user. [CHAR_LIMIT=150] -->
   <string name="use_action_hint">Double-tap to perform the action</string>
   <!-- Usage hint for how to assign gesture for the quick menu. This is spoken to the user. [CHAR_LIMIT=280] -->
-  <string name="no_adjust_setting_gesture">To use this, go to Backtalk settings and add a gesture for \'<xliff:g example="selected setting next action">%1$s</xliff:g>\'</string>
+  <string name="no_adjust_setting_gesture">To use this, go to Vietalk settings and add a gesture for \'<xliff:g example="selected setting next action">%1$s</xliff:g>\'</string>
   <!-- Usage hint for how to assign gesture for the navigate typo. This is spoken to the user. [CHAR_LIMIT=280] -->
-  <string name="no_navigate_typo_gesture">To use this, go to Backtalk settings and add a gesture for spell check</string>
+  <string name="no_navigate_typo_gesture">To use this, go to Vietalk settings and add a gesture for spell check</string>
   <!-- Usage hint for how to use the selected spelling suggestions. This is spoken to the user. [CHAR_LIMIT=NONE] -->
   <string name="use_spelling_suggestion_hint">Double-tap to replace text</string>
   <!-- Usage hint for screen-search keyword. [CHAR_LIMIT=NONE] -->
   <string name="screen_search_keyword_hint">keyword is <xliff:g example="keyword">%1$s</xliff:g></string>
   <!-- Usage hint for no screen-search keyword. [CHAR_LIMIT=NONE] -->
-  <string name="screen_search_no_keyword_hint">No keyword yet. To start a new search, tap and hold with 3 fingers or open screen search from the Backtalk menu.</string>
+  <string name="screen_search_no_keyword_hint">No keyword yet. To start a new search, tap and hold with 3 fingers or open screen search from the Vietalk menu.</string>
   <!-- Usage hint for no screen-search keyword. [CHAR_LIMIT=NONE] -->
-  <string name="screen_search_no_keyword_hint_pre_r">No keyword yet. To start a new search, swipe left then down or open screen search from the Backtalk menu.</string>
+  <string name="screen_search_no_keyword_hint_pre_r">No keyword yet. To start a new search, swipe left then down or open screen search from the Vietalk menu.</string>
 
   <!-- Announced when can't switching to braille keyboard . [CHAR_LIMIT=150] -->
-  <string name="switch_to_braille_keyboard_failure_msg">Braille keyboard isn\'t turned on. Go to Backtalk settings, set up Braille keyboard, and try again.</string>
+  <string name="switch_to_braille_keyboard_failure_msg">Braille keyboard isn\'t turned on. Go to Vietalk settings, set up Braille keyboard, and try again.</string>
   <!-- Announced when the popup window is shown. [CHAR_LIMIT=50]-->
   <string name="suggestions_window_available">Suggestions available</string>
   <!-- Announced when the popup window is shown. The user can performs a quick gesture to navigate to the suggestions window. [CHAR_LIMIT=150]-->
@@ -3300,27 +3300,27 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <string name="training_tip">Tip</string>
 
   <!-- For training on TV -->
-  <string name="tv_training_overview_step_title">How Backtalk works</string>
-  <string name="tv_training_overview_step_summary">Backtalk is a screen reader based on Google\'s TalkBack. It reads aloud the text on the screen and gives you spoken feedback, so that you can use your device without looking at the screen.\n\nWith Backtalk on, a selected item on the screen is spoken aloud, sometimes with additional information or context added.\n\nPress Select to continue. The Select button is located at the center of the directional pad, which is the large, circular button at the top of your remote.</string>
+  <string name="tv_training_overview_step_title">How Vietalk works</string>
+  <string name="tv_training_overview_step_summary">Vietalk is a screen reader based on Google\'s Vietalk. It reads aloud the text on the screen and gives you spoken feedback, so that you can use your device without looking at the screen.\n\nWith Vietalk on, a selected item on the screen is spoken aloud, sometimes with additional information or context added.\n\nPress Select to continue. The Select button is located at the center of the directional pad, which is the large, circular button at the top of your remote.</string>
   <string name="tv_training_remote_step_title">Using your remote</string>
   <string name="tv_training_remote_step_summary">Move around the screen using the circle-shaped directional button at the top of your remote. To select, press the center of the directional button at the top of your remote.\n\nIn the second row on the left, you have the back button. On the right you have the voice Assistant button.\n\nIn the third row on the left, you have the home button. On the right is the mute button.\n\nIn the fourth row on the left, you have the YouTube shortcut. On the right is the Netflix shortcut.\n\nIn the bottom row there are two small buttons. The left button is the power button. The right will open your TV’s input menu.\n\nThe volume buttons are located at the right side of the remote.\n\nPress Select to continue.</string>
-  <string name="tv_training_shortcut_step_title">Backtalk shortcut</string>
-  <string name="tv_training_shortcut_step_summary">To access the Backtalk shortcut, press the down and back buttons at the same time and hold them down for 3 seconds. This will either turn on or turn off Backtalk.\n\nYou can also access this shortcut within your TV settings.\n\nPress Select to continue.</string>
+  <string name="tv_training_shortcut_step_title">Vietalk shortcut</string>
+  <string name="tv_training_shortcut_step_summary">To access the Vietalk shortcut, press the down and back buttons at the same time and hold them down for 3 seconds. This will either turn on or turn off Vietalk.\n\nYou can also access this shortcut within your TV settings.\n\nPress Select to continue.</string>
 
   <!-- For on-boarding. -->
   <!-- A item in settings page to introduce TalkBack new features. [CHAR_LIMIT=NONE]-->
-  <string name="new_feature_in_talkback_title">New features in Backtalk</string>
+  <string name="new_feature_in_talkback_title">New features in Vietalk</string>
   <!-- The title of a dialog that is shown when exiting the tutorial. [CHAR_LIMIT=45]-->
   <string name="exit_tutorial_title">Finished reviewing?</string>
   <!-- The content of the exit tutorial page dialog. [CHAR_LIMIT=NONE]-->
-  <string name="exit_tutorial_content">You can come back to the tutorial anytime in Backtalk settings.</string>
+  <string name="exit_tutorial_content">You can come back to the tutorial anytime in Vietalk settings.</string>
   <!-- The content of the exit the onboarding page dialog. [CHAR_LIMIT=NONE]-->
-  <string name="exit_onboarding_content">You can come back to review new features anytime in Backtalk settings.</string>
+  <string name="exit_onboarding_content">You can come back to review new features anytime in Vietalk settings.</string>
   <!-- The text of the button that is for keep reviewing the tutorial. [CHAR_LIMIT=50]-->
   <string name="keep_reviewing_tutorial_button">Keep reviewing</string>
   <!-- For welcome to the update TalkBack page in on-boarding. -->
   <!-- The page title of welcome to updated TalkBack. [CHAR_LIMIT=NONE]-->
-  <string name="welcome_to_updated_talkback_title">Welcome to the updated Backtalk</string>
+  <string name="welcome_to_updated_talkback_title">Welcome to the updated Vietalk</string>
   <!-- For navigation and setting selector page in on-boarding. -->
   <!-- Navigation subtitle. The translation should be the same as "navigation" in jump_between_headings_text and jump_between_headings_text_pre_r.[CHAR_LIMIT=NONE]-->
   <string name="navigation_heading">Navigation</string>
@@ -3331,7 +3331,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The text to introduce how to pause or play media. [CHAR_LIMIT=NONE]-->
   <string name="new_shortcut_gesture_pause_or_play_media_subtext">Other apps may use this gesture for things like answering or ending a phone call. This gesture may not be supported by all apps.</string>
   <!-- The button text bring user to the tutorial page. [CHAR_LIMIT=NONE]-->
-  <string name="onboarding_link_to_talkback_tutorials">View all Backtalk tutorials</string>
+  <string name="onboarding_link_to_talkback_tutorials">View all Vietalk tutorials</string>
 
   <!--
   Source: Announces when media paused or playing.
@@ -3339,12 +3339,12 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   -->
   <string name="new_shortcut_gesture_pause_media_announcement">Media paused or playing. Usually, this will pause or play the current video or music. Swipe right to continue.</string>
   <!-- The text to introduce how to stop TalkBack speech. [CHAR_LIMIT=NONE]-->
-  <string name="new_shortcut_gesture_stop_speech_text">To stop Backtalk from talking temporarily, tap with 2 fingers.</string>
+  <string name="new_shortcut_gesture_stop_speech_text">To stop Vietalk from talking temporarily, tap with 2 fingers.</string>
   <!--
   Source: Announces when TalkBack speech stopped.
   Description: This is spoken to the user. In RTL language, "right" and "left" should be translated reverse. [CHAR_LIMIT=NONE]
   -->
-  <string name="new_shortcut_gesture_stop_speech_announcement">Backtalk speech stopped. Usually, this will stop the current phrase that Backtalk is saying. Swipe right to continue.</string>
+  <string name="new_shortcut_gesture_stop_speech_announcement">Vietalk speech stopped. Usually, this will stop the current phrase that Vietalk is saying. Swipe right to continue.</string>
   <!-- The text to introduce how to copy text. This is spoken to the user. [CHAR_LIMIT=NONE]-->
   <string name="new_shortcut_gesture_copy_text_text">To copy text, double-tap with 3 fingers.</string>
   <!--
@@ -3376,32 +3376,32 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The text to introduce how to use reading controls. [CHAR_LIMIT=NONE]-->
   <string name="new_shortcut_gesture_reading_menu_text">To use the reading controls, swipe left or right with 3 fingers. You can also swipe up or down with 3 fingers.</string>
   <!-- A text to notify that gestures might not be correct because some gestures are customized. [CHAR_LIMIT=NONE]-->
-  <string name="new_shortcut_gesture_note">Note: You have customized some of your gestures, so this information may not be accurate. To review your gestures, go to Backtalk settings.</string>
+  <string name="new_shortcut_gesture_note">Note: You have customized some of your gestures, so this information may not be accurate. To review your gestures, go to Vietalk settings.</string>
   <!-- For welcome page when user updates to R. -->
   <!-- The title of welcome to TalkBack on Android 11 page. [CHAR_LIMIT=NONE]-->
-  <string name="welcome_to_android11">Welcome to Backtalk on Android 11</string>
+  <string name="welcome_to_android11">Welcome to Vietalk on Android 11</string>
   <!-- The text about what's new in TalkBack on Android 11. [CHAR_LIMIT=NONE]-->
-  <string name="welcome_to_android11_text">New gestures have been added to make Backtalk faster and easier to use.\n\nOn this screen, you can try the new gestures. You can review this information in Backtalk settings at any time.</string>
+  <string name="welcome_to_android11_text">New gestures have been added to make Vietalk faster and easier to use.\n\nOn this screen, you can try the new gestures. You can review this information in Vietalk settings at any time.</string>
   <!-- The title of notification that to notify TalkBack supports new gestures. [CHAR_LIMIT=NONE]-->
-  <string name="new_gesture_notification_title">New gestures in Backtalk</string>
+  <string name="new_gesture_notification_title">New gestures in Vietalk</string>
   <!-- The content text of notification that to notify TalkBack supports new gestures. [CHAR_LIMIT=NONE]-->
-  <string name="new_gesture_notification_content">Tap to learn how to use Backtalk faster with new gestures.</string>
+  <string name="new_gesture_notification_content">Tap to learn how to use Vietalk faster with new gestures.</string>
   <!-- Announces when user dump the node tree log. This is spoken to the user. [CHAR_LIMIT=NONE]-->
   <string name="dump_node_tree_description">Node tree has been printed to logs.</string>
   <!-- The hint description provided to users to report gesture issues. [CHAR_LIMIT=NONE]-->
   <string name="report_gesture_description">Here are gestures performed recently, please report which gesture is wrong and what is expected.</string>
   <!-- For TalkBack 16.0 onboarding. -->
   <!-- The first item of the welcome to the updated TalkBack page. [CHAR_LIMIT=NONE]-->
-  <string name="update_welcome_text_content">You can now connect to braille displays via HID, a way to connect to bluetooth devices. Make sure you have the latest firmware drivers from your manufacturer, then turn on Bluetooth on your braille display. Go to Backtalk settings > Braille display and turn on \"Use braille display\". Find your device in the devices list, and connect to it. </string>
+  <string name="update_welcome_text_content">You can now connect to braille displays via HID, a way to connect to bluetooth devices. Make sure you have the latest firmware drivers from your manufacturer, then turn on Bluetooth on your braille display. Go to Vietalk settings > Braille display and turn on \"Use braille display\". Find your device in the devices list, and connect to it. </string>
   <!-- The first item of the welcome to the updated TalkBack page for TTS. [CHAR_LIMIT=NONE]-->
-  <string name="update_welcome_text_content_tts">You can now connect to braille displays via HID, a way to connect to bluetooth devices. Make sure you have the latest firmware drivers from your manufacturer, then turn on Bluetooth on your braille display. Go to Backtalk settings then Braille display and turn on \"Use braille display\". Find your device in the devices list, and connect to it. </string>
+  <string name="update_welcome_text_content_tts">You can now connect to braille displays via HID, a way to connect to bluetooth devices. Make sure you have the latest firmware drivers from your manufacturer, then turn on Bluetooth on your braille display. Go to Vietalk settings then Braille display and turn on \"Use braille display\". Find your device in the devices list, and connect to it. </string>
   <!-- The first item of the welcome to the updated TalkBack page. [CHAR_LIMIT=NONE]-->
-  <string name="update_welcome_text_content_with_link">Learn how to use your braille display with Backtalk.</string>
+  <string name="update_welcome_text_content_with_link">Learn how to use your braille display with Vietalk.</string>
 
   <!-- The text about what's new in TalkBack 16.1. [CHAR_LIMIT=NONE]-->
-  <string name="update_welcome_talkback_16.1">This Backtalk update introduces support for Describe screen in more languages and other quality improvements that make Backtalk easier to use.\n\nYou\'ll learn more about these changes in the next few screens.\n\nYou can review this information later in Backtalk settings > New features in Backtalk.</string>
+  <string name="update_welcome_talkback_16.1">This Vietalk update introduces support for Describe screen in more languages and other quality improvements that make Vietalk easier to use.\n\nYou\'ll learn more about these changes in the next few screens.\n\nYou can review this information later in Vietalk settings > New features in Vietalk.</string>
   <!-- The speech of the text about what's new in TalkBack 16.1. [CHAR_LIMIT=NONE]-->
-  <string name="update_welcome_talkback_16.1_tts">This Backtalk update introduces support for Describe screen in more languages and other quality improvements that make Backtalk easier to use.\n\nYou\'ll learn more about these changes in the next few screens.\n\nYou can review this information later in Backtalk settings then New features in Backtalk.</string>
+  <string name="update_welcome_talkback_16.1_tts">This Vietalk update introduces support for Describe screen in more languages and other quality improvements that make Vietalk easier to use.\n\nYou\'ll learn more about these changes in the next few screens.\n\nYou can review this information later in Vietalk settings then New features in Vietalk.</string>
   <!-- The title of the Shortcut for describe screen page. [CHAR_LIMIT=NONE]-->
   <string name="describe_screen_and_qna_title">New languages for Describe screen and Ask Gemini</string>
   <!-- The content of the Shortcut for describe screen page. [CHAR_LIMIT=NONE]-->
@@ -3417,37 +3417,37 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The title of the Keyboard page. [CHAR_LIMIT=NONE]-->
   <string name="keyboard_title">Keyboard</string>
   <!-- The content of the Keyboard page. [CHAR_LIMIT=NONE]-->
-  <string name="keyboard_content">Backtalk now has an \"Enhanced keymap\" for its keyboard, with a variety of new commands and shortcuts. This enhancement, which includes \"browse mode\" for more efficient web navigation, streamlines navigation and interaction for Backtalk users who rely on physical keyboards. You can switch to \"Enhanced keymap\" in Backtalk settings > Advanced settings > Keyboard shortcuts.</string>
+  <string name="keyboard_content">Vietalk now has an \"Enhanced keymap\" for its keyboard, with a variety of new commands and shortcuts. This enhancement, which includes \"browse mode\" for more efficient web navigation, streamlines navigation and interaction for Vietalk users who rely on physical keyboards. You can switch to \"Enhanced keymap\" in Vietalk settings > Advanced settings > Keyboard shortcuts.</string>
   <!-- The speech of the text about the Keyboard page. [CHAR_LIMIT=NONE]-->
-  <string name="keyboard_content_tts">Backtalk now has an \"Enhanced keymap\" for its keyboard, with a variety of new commands and shortcuts. This enhancement, which includes \"browse mode\" for more efficient web navigation, streamlines navigation and interaction for Backtalk users who rely on physical keyboards. You can switch to \"Enhanced keymap\" in Backtalk settings then Advanced settings then Keyboard shortcuts.</string>
+  <string name="keyboard_content_tts">Vietalk now has an \"Enhanced keymap\" for its keyboard, with a variety of new commands and shortcuts. This enhancement, which includes \"browse mode\" for more efficient web navigation, streamlines navigation and interaction for Vietalk users who rely on physical keyboards. You can switch to \"Enhanced keymap\" in Vietalk settings then Advanced settings then Keyboard shortcuts.</string>
   <!-- The title of the Reduce delay page. [CHAR_LIMIT=NONE]-->
   <string name="reduce_delay_title">Reduce delay</string>
   <!-- The content of the Reduce delay page. [CHAR_LIMIT=NONE]-->
-  <string name="reduce_delay_content">You can now reduce Backtalk announcement delays for touch exploration and typing. To view these settings, go to Backtalk settings > Advanced settings > Reduce delay.</string>
+  <string name="reduce_delay_content">You can now reduce Vietalk announcement delays for touch exploration and typing. To view these settings, go to Vietalk settings > Advanced settings > Reduce delay.</string>
   <!-- The speech of the text about the Reduce delay page. [CHAR_LIMIT=NONE]-->
-  <string name="reduce_delay_content_tts">You can now reduce Backtalk announcement delays for touch exploration and typing. To view these settings, go to Backtalk settings then Advanced settings then Reduce delay.</string>
+  <string name="reduce_delay_content_tts">You can now reduce Vietalk announcement delays for touch exploration and typing. To view these settings, go to Vietalk settings then Advanced settings then Reduce delay.</string>
   <!-- The title of the Customize braille keyboard improvements page. [CHAR_LIMIT=NONE]-->
   <string name="customize_braille_keyboard_improvements_title">Customize braille keyboard gestures</string>
   <!-- The content of the Customize braille keyboard improvements page. [CHAR_LIMIT=NONE]-->
-  <string name="customize_braille_keyboard_improvements_content">It\'s now possible to customize gestures for the virtual on-screen braille keyboard. To customize, go to Backtalk settings > Braille keyboard > Gestures.</string>
+  <string name="customize_braille_keyboard_improvements_content">It\'s now possible to customize gestures for the virtual on-screen braille keyboard. To customize, go to Vietalk settings > Braille keyboard > Gestures.</string>
   <!-- The speech of the text about the Customize braille keyboard improvements page. [CHAR_LIMIT=NONE]-->
-  <string name="customize_braille_keyboard_improvements_content_tts">It\'s now possible to customize gestures for the virtual on-screen braille keyboard. To customize, go to Backtalk settings then Braille keyboard then Gestures.</string>
+  <string name="customize_braille_keyboard_improvements_content_tts">It\'s now possible to customize gestures for the virtual on-screen braille keyboard. To customize, go to Vietalk settings then Braille keyboard then Gestures.</string>
   <!-- Click link to get more information about braille keyboard. [CHAR_LIMIT=NONE]-->
   <string name="learn_more_about_braille_keyboard">Learn more about braille keyboard</string>
   <!-- The title of the Other changes page. [CHAR_LIMIT=NONE]-->
   <string name="other_changes_title">Other changes</string>
   <!-- The content of the Other changes page. [CHAR_LIMIT=NONE]-->
-  <string name="other_changes_content">An on-screen message now helps you quickly turn off Backtalk if it\'s accidentally turned on. You can turn this off in Backtalk settings > Show instructions for turning off Backtalk.</string>
+  <string name="other_changes_content">An on-screen message now helps you quickly turn off Vietalk if it\'s accidentally turned on. You can turn this off in Vietalk settings > Show instructions for turning off Vietalk.</string>
   <!-- The speech of the text of the Other changes page. [CHAR_LIMIT=NONE]-->
-  <string name="other_changes_content_tts">An on-screen message now helps you quickly turn off Backtalk if it\'s accidentally turned on. You can turn this off in Backtalk settings then Show instructions for turning off Backtalk.</string>
+  <string name="other_changes_content_tts">An on-screen message now helps you quickly turn off Vietalk if it\'s accidentally turned on. You can turn this off in Vietalk settings then Show instructions for turning off Vietalk.</string>
   <!-- The speech of the text of the keymap page. [CHAR_LIMIT=NONE]-->
   <string name="keymap_changes_content">Classic keymap has been switched to default keymap, which includes more shortcuts.</string>
   <!-- The title of the Announcing text formatting page. [CHAR_LIMIT=NONE]-->
   <string name="announcing_text_formatting_title">Announcing text formatting</string>
   <!-- The header content of the Announcing text formatting page. [CHAR_LIMIT=NONE]-->
-  <string name="announcing_text_formatting_header">Backtalk can now announce changes in text formatting, like bold, italics, and text color. To get started:</string>
+  <string name="announcing_text_formatting_header">Vietalk can now announce changes in text formatting, like bold, italics, and text color. To get started:</string>
   <!-- The first instruction of the Announcing text formatting page. [CHAR_LIMIT=NONE]-->
-  <string name="announcing_text_formatting_option1">Focus on the item with formatting, open the Backtalk menu, and select \"Describe text formatting\", or</string>
+  <string name="announcing_text_formatting_option1">Focus on the item with formatting, open the Vietalk menu, and select \"Describe text formatting\", or</string>
   <!-- The second instruction of the Announcing text formatting page. [CHAR_LIMIT=NONE]-->
   <string name="announcing_text_formatting_option2">Add a reading control for text formatting that will turn on or off the announcement of formatting changes.</string>
   <!-- The middle content of the Announcing text formatting page. [CHAR_LIMIT=NONE]-->
@@ -3455,9 +3455,9 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The tail content of the Announcing text formatting page. [CHAR_LIMIT=NONE]-->
   <string name="announcing_text_formatting_tail">If you want to change how formatted text is announced, you can go to <xliff:g id="settings_path">%1$s</xliff:g>.</string>
   <!-- The path of the text formatting options in TalkBack Settings.  [CHAR_LIMIT=NONE]-->
-  <string name="text_formatting_options_settings_path">Backtalk settings > Verbosity > Text formatting options</string>
+  <string name="text_formatting_options_settings_path">Vietalk settings > Verbosity > Text formatting options</string>
   <!-- The speech of the path of the text formatting options in TalkBack Settings.  [CHAR_LIMIT=NONE]-->
-  <string name="text_formatting_options_settings_path_tts">Backtalk settings then Verbosity then Text formatting options</string>
+  <string name="text_formatting_options_settings_path_tts">Vietalk settings then Verbosity then Text formatting options</string>
   <!-- An example to test announcing text formatting feature. [CHAR_LIMIT=NONE]-->
   <string name="announcing_text_formatiing_sample"><![CDATA[This text is in <b>bold</b>, a confident shout,
 <br>While this is <u>underlined</u>, a whisper, no doubt.<br>
@@ -3470,9 +3470,9 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
 <br>Colors can splash, a vibrant display,
 <br>From <font color="#db372d">fiery red</font> to <font color="#128937">verdant green\'s</font> gentle sway.]]></string>
   <!-- The text about what's new in TalkBack 16.2. [CHAR_LIMIT=NONE]-->
-  <string name="update_welcome_talkback_16.2">This Backtalk update introduces a new \"Enhanced keymap\" for physical keyboards, support for text formatting announcements, and a redesigned settings layout, along with other improvements to make Backtalk easier to use.\n\nYou will learn more about these changes in the next few screens.\n\nYou can review this information later in Backtalk settings > New features in Backtalk.</string>
+  <string name="update_welcome_talkback_16.2">This Vietalk update introduces a new \"Enhanced keymap\" for physical keyboards, support for text formatting announcements, and a redesigned settings layout, along with other improvements to make Vietalk easier to use.\n\nYou will learn more about these changes in the next few screens.\n\nYou can review this information later in Vietalk settings > New features in Vietalk.</string>
   <!-- The sppech about what's new in TalkBack 16.2. [CHAR_LIMIT=NONE]-->
-  <string name="update_welcome_talkback_16.2_tts">This Backtalk update introduces a new \"Enhanced keymap\" for physical keyboards, support for text formatting announcements, and a redesigned settings layout, along with other improvements to make Backtalk easier to use.\n\nYou will learn more about these changes in the next few screens.\n\nYou can review this information later in Backtalk settings then New features in Backtalk.</string>
+  <string name="update_welcome_talkback_16.2_tts">This Vietalk update introduces a new \"Enhanced keymap\" for physical keyboards, support for text formatting announcements, and a redesigned settings layout, along with other improvements to make Vietalk easier to use.\n\nYou will learn more about these changes in the next few screens.\n\nYou can review this information later in Vietalk settings then New features in Vietalk.</string>
   <!-- The title about new settings layout page. [CHAR_LIMIT=NONE]-->
   <string name="new_settings_layout_title">New settings layout</string>
   <!-- The text about new settings layout page. [CHAR_LIMIT=NONE]-->
@@ -3484,54 +3484,54 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The title about enhanced keymap for keyboard page. [CHAR_LIMIT=NONE]-->
   <string name="keyboard_enhanced_keymap_title">Keyboard: Enhanced keymap</string>
   <!-- The text about enhanced keymap for keyboard page. [CHAR_LIMIT=NONE]-->
-  <string name="keyboard_enhanced_keymap_text">Backtalk now has an "Enhanced keymap" for physical keyboards, featuring a variety of new commands and shortcuts. This enhancement includes a \"browse mode\" for more efficient web navigation, streamlining navigation and interaction for Backtalk users who rely on physical keyboards. You can switch to the \"Enhanced keymap\" in <xliff:g id="settings_path">%1$s</xliff:g>.\n\nIf you use a Braille display, you can also use new browse mode shortcuts to traverse through content directly from your Braille display. Some Braille display shortcuts were changed to accommodate this change. You can see a list of all Braille display shortcuts in <xliff:g id="braille_display_settings_path">%2$s</xliff:g>.</string>
+  <string name="keyboard_enhanced_keymap_text">Vietalk now has an "Enhanced keymap" for physical keyboards, featuring a variety of new commands and shortcuts. This enhancement includes a \"browse mode\" for more efficient web navigation, streamlining navigation and interaction for Vietalk users who rely on physical keyboards. You can switch to the \"Enhanced keymap\" in <xliff:g id="settings_path">%1$s</xliff:g>.\n\nIf you use a Braille display, you can also use new browse mode shortcuts to traverse through content directly from your Braille display. Some Braille display shortcuts were changed to accommodate this change. You can see a list of all Braille display shortcuts in <xliff:g id="braille_display_settings_path">%2$s</xliff:g>.</string>
   <!-- The path of keyboard shortcuts in TalkBack Settings. [CHAR_LIMIT=NONE]-->
-  <string name="keyboard_shortcuts_link">Backtalk settings > Keyboard shortcuts</string>
+  <string name="keyboard_shortcuts_link">Vietalk settings > Keyboard shortcuts</string>
   <!-- The speech of the path of keyboard shortcuts in TalkBack Settings. [CHAR_LIMIT=NONE]-->
-  <string name="keyboard_shortcuts_link_tts">Backtalk settings then Keyboard shortcuts</string>
+  <string name="keyboard_shortcuts_link_tts">Vietalk settings then Keyboard shortcuts</string>
   <!-- The text of braille display settings. [CHAR_LIMIT=NONE]-->
   <string name="braille_display_settings_link">Braille display settings</string>
   <!-- The title about smart browse mode for keyboard page. [CHAR_LIMIT=NONE]-->
   <string name="keyboard_smart_browse_mode_title">Keyboard: Smart browse mode</string>
   <!-- The text about smart browse mode for keyboard page. [CHAR_LIMIT=NONE]-->
-  <string name="keyboard_smart_browse_mode_text">Backtalk smart browse mode turns off browse mode on an edit field to help you type with a physical keyboard when you browse the web. It then turns it back on when you jump to a non-edit field on the web so that you can continue browsing efficiently. You can turn \"Smart browse mode\" on or off in <xliff:g id="settings_path">%1$s</xliff:g>.</string>
+  <string name="keyboard_smart_browse_mode_text">Vietalk smart browse mode turns off browse mode on an edit field to help you type with a physical keyboard when you browse the web. It then turns it back on when you jump to a non-edit field on the web so that you can continue browsing efficiently. You can turn \"Smart browse mode\" on or off in <xliff:g id="settings_path">%1$s</xliff:g>.</string>
   <!-- The path of advanced settings in TalkBack Settings. [CHAR_LIMIT=NONE]-->
-  <string name="advanced_settings_link">Backtalk settings > Advanced settings</string>
+  <string name="advanced_settings_link">Vietalk settings > Advanced settings</string>
   <!-- The speech of the path of advanced settings  in TalkBack Settings. [CHAR_LIMIT=NONE]-->
-  <string name="advanced_settings_link_tts">Backtalk settings then Advanced settings</string>
+  <string name="advanced_settings_link_tts">Vietalk settings then Advanced settings</string>
   <!-- The title about keyboard tutorial page. [CHAR_LIMIT=NONE]-->
   <string name="keyboard_tutorial_title">Keyboard tutorial</string>
   <!-- The text about keyboard tutorial page. [CHAR_LIMIT=NONE]-->
-  <string name="keyboard_tutorial_text">Backtalk now includes a Keyboard Tutorial designed to help you learn the keyboard shortcuts and commands for the Enhanced keymap when using a physical keyboard. To access the tutorial, navigate to: <xliff:g id="settings_path">%1$s</xliff:g>.</string>
+  <string name="keyboard_tutorial_text">Vietalk now includes a Keyboard Tutorial designed to help you learn the keyboard shortcuts and commands for the Enhanced keymap when using a physical keyboard. To access the tutorial, navigate to: <xliff:g id="settings_path">%1$s</xliff:g>.</string>
   <!-- The path of TalkBack tutorial in TalkBack Settings. [CHAR_LIMIT=NONE]-->
-  <string name="tutorial_link">Backtalk settings > Backtalk tutorial</string>
+  <string name="tutorial_link">Vietalk settings > Vietalk tutorial</string>
   <!-- The speech of the path of TalkBack tutorial in TalkBack Settings. [CHAR_LIMIT=NONE]-->
-  <string name="tutorial_link_tts">Backtalk settings then Backtalk tutorial</string>
+  <string name="tutorial_link_tts">Vietalk settings then Vietalk tutorial</string>
 
   <!-- For tutorial. -->
   <!-- An item in settings page to explain how to use TalkBack. [CHAR_LIMIT=25]-->
   <string name="tutorial_entry_point_title">Tutorial</string>
   <!-- For welcome page in tutorial. -->
   <!-- The title of welcoming to use TalkBack. [CHAR_LIMIT=NONE]-->
-  <string name="welcome_to_talkback_title">Welcome to Backtalk</string>
+  <string name="welcome_to_talkback_title">Welcome to Vietalk</string>
   <!-- The title of TalkBack is on. [CHAR_LIMIT=NONE]-->
-  <string name="talkback_is_on">Backtalk is on</string>
+  <string name="talkback_is_on">Vietalk is on</string>
   <!-- The description of TalkBack is on. [CHAR_LIMIT=NONE]-->
-  <string name="talkback_turn_off_description">Backtalk reads content on your screen aloud and changes how navigation works on your device. To turn it off, tap “Turn off Backtalk” 2 times.</string>
+  <string name="talkback_turn_off_description">Vietalk reads content on your screen aloud and changes how navigation works on your device. To turn it off, tap “Turn off Vietalk” 2 times.</string>
   <!-- The text of TalkBack exit button. [CHAR_LIMIT=NONE]-->
-  <string name="turn_off_talkback">Turn off Backtalk</string>
+  <string name="turn_off_talkback">Turn off Vietalk</string>
   <!-- The text of TalkBack exit button that taps again to turn off TalkBack. [CHAR_LIMIT=NONE]-->
   <string name="tap_again_to_turn_off">Tap again to turn off</string>
   <!-- The description of TalkBack is on with both touch screen and pointer. [CHAR_LIMIT=NONE]-->
-  <string name="talkback_turn_off_description_pointer_and_touch">Backtalk reads content on your screen aloud and changes how navigation works on your device. To turn it off, select \"Turn off Backtalk\" or tap it 2 times.</string>
+  <string name="talkback_turn_off_description_pointer_and_touch">Vietalk reads content on your screen aloud and changes how navigation works on your device. To turn it off, select \"Turn off Vietalk\" or tap it 2 times.</string>
 
   <!--
   Source: The text of introducing TalkBack.
   Description: In RTL language, "right" and "left" should be translated reverse. [CHAR_LIMIT=NONE]
   -->
-  <string name="welcome_to_talkback_text">Backtalk provides spoken feedback so that you can use your device without looking at the screen. Backtalk can be helpful for people who have difficulty seeing the screen. \n\nIf you want to quickly turn Backtalk on or off using your volume keys, you can set up a shortcut in Backtalk settings > Backtalk shortcut.\n\nWhen Backtalk is on, the focused item on the screen is spoken out loud.\n\nSwiping right will move to the next item, and swiping left will move to the previous item.\n\nSwipe right now to find the next button.</string>
+  <string name="welcome_to_talkback_text">Vietalk provides spoken feedback so that you can use your device without looking at the screen. Vietalk can be helpful for people who have difficulty seeing the screen. \n\nIf you want to quickly turn Vietalk on or off using your volume keys, you can set up a shortcut in Vietalk settings > Vietalk shortcut.\n\nWhen Vietalk is on, the focused item on the screen is spoken out loud.\n\nSwiping right will move to the next item, and swiping left will move to the previous item.\n\nSwipe right now to find the next button.</string>
   <!-- Source: The text of introducing TalkBack for TTS span. [CHAR_LIMIT=NONE] [BACKUP_MESSAGE_ID: 943803475813273517]-->
-  <string name="welcome_to_talkback_text_tts">Backtalk provides spoken feedback so that you can use your device without looking at the screen. Backtalk can be helpful for people who have difficulty seeing the screen. \n\nIf you want to quickly turn Backtalk on or off using your volume keys, you can set up a shortcut in Backtalk settings then Backtalk shortcut.\n\nWhen Backtalk is on, the focused item on the screen is spoken out loud.\n\nSwiping right will move to the next item, and swiping left will move to the previous item.\n\nSwipe right now to find the next button.</string>
+  <string name="welcome_to_talkback_text_tts">Vietalk provides spoken feedback so that you can use your device without looking at the screen. Vietalk can be helpful for people who have difficulty seeing the screen. \n\nIf you want to quickly turn Vietalk on or off using your volume keys, you can set up a shortcut in Vietalk settings then Vietalk shortcut.\n\nWhen Vietalk is on, the focused item on the screen is spoken out loud.\n\nSwiping right will move to the next item, and swiping left will move to the previous item.\n\nSwipe right now to find the next button.</string>
   <!-- The idle announcement talkback tutorial welcome page. [CHAR_LIMIT=NONE] -->
   <string name="welcome_to_talkback_page_idle_announcement">Swipe right now to find the next button</string>
   <!-- For touch explore page in tutorial. -->
@@ -3552,7 +3552,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The title of system gestures page. [CHAR_LIMIT=NONE]-->
   <string name="system_gestures_title">Add 1 finger to system gestures</string>
   <!-- The text to introduce some useful gestures in TalkBack. [CHAR_LIMIT=NONE]-->
-  <string name="system_gestures_text">This means when using Backtalk, you can go to the home screen by swiping up from the bottom with 2 fingers instead of 1.\n\nTrying these gestures now will close the tutorial. You may want to wait until you have completed the tutorial.</string>
+  <string name="system_gestures_text">This means when using Vietalk, you can go to the home screen by swiping up from the bottom with 2 fingers instead of 1.\n\nTrying these gestures now will close the tutorial. You may want to wait until you have completed the tutorial.</string>
   <!-- The text to explain how to go Home via gesture. [CHAR_LIMIT=NONE]-->
   <string name="system_gestures_home_text">To go to your home screen, swipe up from the bottom of your screen with 2 fingers.</string>
   <!-- The text to explain how to go to the recent apps via gesture. [CHAR_LIMIT=NONE]-->
@@ -3569,7 +3569,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The title of adjusting volume page. [CHAR_LIMIT=NONE]-->
   <string name="adjusting_volume_title">Adjust the volume</string>
   <!-- The head text introduce TalkBack how to adjust volume. [CHAR_LIMIT=NONE]-->
-  <string name="adjusting_volume_head">The volume for Backtalk speech is called the accessibility volume. It\'s adjusted separately from the media volume.\n\nTo adjust the accessibility volume:</string>
+  <string name="adjusting_volume_head">The volume for Vietalk speech is called the accessibility volume. It\'s adjusted separately from the media volume.\n\nTo adjust the accessibility volume:</string>
   <!-- The first instruction text introduce TalkBack how to adjust volume append after the head text. [CHAR_LIMIT=NONE]-->
   <string name="adjusting_volume_first_instruction">Hold 1 finger on the screen</string>
   <!-- The second instruction text introduce TalkBack how to adjust volume append after the first instruction. [CHAR_LIMIT=NONE]-->
@@ -3581,17 +3581,17 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The title of menus page. [CHAR_LIMIT=NONE]-->
   <string name="menus_title">Use menus and controls</string>
   <!-- The text to introduce TalkBack menu and how to open it via multi-fingers gestures. [CHAR_LIMIT=NONE]-->
-  <string name="menus_talkback_menu_text">The Backtalk menu includes settings and controls that you may need often.\n\nOpen the Backtalk menu now by tapping the screen with 3 fingers.</string>
+  <string name="menus_talkback_menu_text">The Vietalk menu includes settings and controls that you may need often.\n\nOpen the Vietalk menu now by tapping the screen with 3 fingers.</string>
   <!-- The text to introduce TalkBack menu and how to open it via single finger gestures. [CHAR_LIMIT=NONE]-->
-  <string name="menus_talkback_menu_text_pre_r">The Backtalk menu includes settings and controls that you may need often.\n\nOpen the Backtalk menu now by swiping down then right.</string>
+  <string name="menus_talkback_menu_text_pre_r">The Vietalk menu includes settings and controls that you may need often.\n\nOpen the Vietalk menu now by swiping down then right.</string>
   <!-- The text to introduce how to adjust reading settings quickly via multi-fingers gestures. [CHAR_LIMIT=NONE]-->
-  <string name="menus_selector_text">These shortcuts can help you quickly change settings, like switching your navigation from characters to words or changing Backtalk\'s speech rate.\n\nTo quickly change your reading controls, swipe left with 3 fingers or swipe right with 3 fingers.\n\nYou can customize the Backtalk menu and your reading controls later in Backtalk settings.</string>
+  <string name="menus_selector_text">These shortcuts can help you quickly change settings, like switching your navigation from characters to words or changing Vietalk\'s speech rate.\n\nTo quickly change your reading controls, swipe left with 3 fingers or swipe right with 3 fingers.\n\nYou can customize the Vietalk menu and your reading controls later in Vietalk settings.</string>
   <!-- The text to introduce how to adjust reading settings quickly via single finger gestures. [CHAR_LIMIT=NONE]-->
-  <string name="menus_selector_text_pre_r">These shortcuts can help you quickly change settings, like switching your navigation from characters to words or changing Backtalk\'s speech rate.\n\nTo quickly change your reading controls, swipe down and then back up.\n\nYou can customize the Backtalk menu and your reading controls later in Backtalk settings.</string>
+  <string name="menus_selector_text_pre_r">These shortcuts can help you quickly change settings, like switching your navigation from characters to words or changing Vietalk\'s speech rate.\n\nTo quickly change your reading controls, swipe down and then back up.\n\nYou can customize the Vietalk menu and your reading controls later in Vietalk settings.</string>
   <!-- The title of all set page. [CHAR_LIMIT=NONE]-->
   <string name="all_set_title">All set!</string>
   <!-- The text to notify user tutorial is finished. [CHAR_LIMIT=NONE]-->
-  <string name="all_set_text">You are ready to use Backtalk.\n\nKeep learning about other topics now, or review this info anytime in Backtalk settings.</string>
+  <string name="all_set_text">You are ready to use Vietalk.\n\nKeep learning about other topics now, or review this info anytime in Vietalk settings.</string>
   <!-- For tutorial index page. -->
   <!-- The title of talkback tutorial. [CHAR_LIMIT=NONE] -->
   <string name="talkback_tutorial_title" translatable="false">@string/title_pref_category_tutorial</string>
@@ -3599,7 +3599,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   Source: The description on the tutorial index page.
   Description: In RTL language, "right" and "left" should be translated reverse. [CHAR_LIMIT=NONE]
   -->
-  <string name="talkback_tutorial_text">Swipe right to select a topic. For the best experience, turn on Backtalk before getting started.</string>
+  <string name="talkback_tutorial_text">Swipe right to select a topic. For the best experience, turn on Vietalk before getting started.</string>
   <!-- The text of basic navigation on the index page. [CHAR_LIMIT=NONE]-->
   <string name="basic_navigation_link_text">Basic navigation</string>
   <!-- The subtext of basic navigation on the index page. [CHAR_LIMIT=NONE]-->
@@ -3621,7 +3621,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The text of voice commands on the index page. [CHAR_LIMIT=NONE]-->
   <string name="voice_commands_link_text">Voice commands</string>
   <!-- The subtext of voice commands on the index page. [CHAR_LIMIT=NONE]-->
-  <string name="voice_commands_link_subtext">Control Backtalk with your voice</string>
+  <string name="voice_commands_link_subtext">Control Vietalk with your voice</string>
   <!-- The text of "Find on screen" on the index page. [CHAR_LIMIT=NONE]-->
   <string name="screen_search_link_text">Find on screen</string>
   <!-- The subtext of "Find on screen" search on the index page. [CHAR_LIMIT=NONE]-->
@@ -3635,10 +3635,10 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The subtext of practice gestures on the index page. [CHAR_LIMIT=NONE]-->
   <string name="practice_gestures_link_subtext">Try different gestures to learn what they do</string>
   <!-- The subtext of help and feedback on the index page. [CHAR_LIMIT=NONE]-->
-  <string name="help_and_feedback_link_subtext">Learn more about Backtalk and send feedback</string>
+  <string name="help_and_feedback_link_subtext">Learn more about Vietalk and send feedback</string>
 
   <!-- The title of the keyboard tutorial choose tutorial page. [CHAR_LIMIT=NONE]-->
-  <string name="choose_tutorial_title">Choose how you would like to interact with Backtalk</string>
+  <string name="choose_tutorial_title">Choose how you would like to interact with Vietalk</string>
   <!-- The button of the touch tutorial. [CHAR_LIMIT=NONE]-->
   <string name="touch_tutorial_button">Touch tutorial</string>
   <!-- The button of the keyboard tutorial. [CHAR_LIMIT=NONE]-->
@@ -3661,15 +3661,15 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The description about how to type text. [CHAR_LIMIT=NONE]-->
   <string name="typing_text_text">Move your finger across the keyboard. When you hear the letter you want to type, lift your finger.\n\nTry activating the text box below and type your name.</string>
   <!-- The description about how to type with braille keyboard. [CHAR_LIMIT=NONE]-->
-  <string name="typing_text_with_braille_keyboard_text">You can also type with the braille keyboard. Find it in Backtalk settings.</string>
+  <string name="typing_text_with_braille_keyboard_text">You can also type with the braille keyboard. Find it in Vietalk settings.</string>
   <!-- The sub title of other ways to type in typing text page. [CHAR_LIMIT=NONE]-->
   <string name="other_ways_to_type_title">Other ways to type</string>
   <!-- The description of other ways to type in typing text page. [CHAR_LIMIT=NONE]-->
-  <string name="other_ways_to_type_text">There are other ways to type in Backtalk. For example, you can use double tap to enter a letter.</string>
+  <string name="other_ways_to_type_text">There are other ways to type in Vietalk. For example, you can use double tap to enter a letter.</string>
   <!-- The description of other ways to type in typing text page. [CHAR_LIMIT=NONE]-->
-  <string name="basic_other_ways_to_type_text">There are other ways to type in Backtalk. For example, you can use double tap to enter a letter. You can change this later in Backtalk settings > On-screen keyboard > Typing method.</string>
+  <string name="basic_other_ways_to_type_text">There are other ways to type in Vietalk. For example, you can use double tap to enter a letter. You can change this later in Vietalk settings > On-screen keyboard > Typing method.</string>
   <!-- Source: The text of introducing TalkBack for TTS span. [CHAR_LIMIT=NONE] [BACKUP_MESSAGE_ID: 380750154623317254]-->
-  <string name="basic_other_ways_to_type_text_tts">There are other ways to type in Backtalk. For example, you can use double tap to enter a letter. You can change this later in Backtalk settings then On-screen keyboard then Typing method.</string>
+  <string name="basic_other_ways_to_type_text_tts">There are other ways to type in Vietalk. For example, you can use double tap to enter a letter. You can change this later in Vietalk settings then On-screen keyboard then Typing method.</string>
   <!-- The text of change typing preference button in typing text page. [CHAR_LIMIT=NONE]-->
   <string name="change_typing_preference_text">Change typing preference</string>
   <!-- The title of moving cursor page. [CHAR_LIMIT=NONE]-->
@@ -3677,13 +3677,13 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The description about how to move cursor. [CHAR_LIMIT=NONE]-->
   <string name="moving_cursor_text">When you have activated a text box, you can move the cursor between letters by swiping up or down.\n\nTry it in the text box below.</string>
   <!-- The text in edit box to try some editing actions, like copy and paste. [CHAR_LIMIT=NONE]-->
-  <string name="edit_box_text">Welcome to Backtalk</string>
+  <string name="edit_box_text">Welcome to Vietalk</string>
   <!-- The title of selecting text from edit box. [CHAR_LIMIT=NONE]-->
   <string name="selecting_text_title">Selecting text</string>
   <!-- The description about how to select the text via gesture. [CHAR_LIMIT=NONE]-->
   <string name="selecting_text_text">In a text box, move the cursor to the beginning of the text you want to select.\n\nDouble-tap and hold with 2 fingers to start selection mode. Then move the cursor to the end of the text. Double-tap and hold with 2 fingers again to end selection mode.\n\nTry to select the word \"Welcome\" in the text box below.</string>
   <!-- The description about how to select the text via gesture. [CHAR_LIMIT=NONE]-->
-  <string name="selecting_text_text_pre_r">In a text box, move the cursor to the beginning of the text you want to select.\n\nSwipe down and then right to open the Backtalk menu. Double-tap actions and then start selection mode. Move the cursor to the end of the text.\n\nOpen the Backtalk menu again, then double-tap actions to end selection mode.\n\nTry to select the word \"Welcome\" in the text box below.</string>
+  <string name="selecting_text_text_pre_r">In a text box, move the cursor to the beginning of the text you want to select.\n\nSwipe down and then right to open the Vietalk menu. Double-tap actions and then start selection mode. Move the cursor to the end of the text.\n\nOpen the Vietalk menu again, then double-tap actions to end selection mode.\n\nTry to select the word \"Welcome\" in the text box below.</string>
   <!-- The title of coping, cutting and pasting text. [CHAR_LIMIT=NONE]-->
   <string name="copy_cut_paste_title">Copy, cut, and paste</string>
   <!-- The description about how to copy text. [CHAR_LIMIT=NONE]-->
@@ -3691,9 +3691,9 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The description about how to cut or paste text. [CHAR_LIMIT=NONE]-->
   <string name="cut_paste_text">To cut text, double-tap and hold with 3 fingers.\n\nTo paste text, triple-tap with 3 fingers.\n\nTry to paste a word in the text box below.</string>
   <!-- The description about how to copy text. [CHAR_LIMIT=NONE]-->
-  <string name="copy_text_pre_r">After selecting text, you can copy it in the Backtalk menu. Swipe down and then right to open the Backtalk menu. Double-tap actions and then copy.\n\nTry to copy a word in the text box below.</string>
+  <string name="copy_text_pre_r">After selecting text, you can copy it in the Vietalk menu. Swipe down and then right to open the Vietalk menu. Double-tap actions and then copy.\n\nTry to copy a word in the text box below.</string>
   <!-- The description about how to cut or paste text. [CHAR_LIMIT=NONE]-->
-  <string name="cut_paste_text_pre_r">To cut or paste text, open the Backtalk menu and double-tap actions.\n\nTry to paste a word in the text box below.</string>
+  <string name="cut_paste_text_pre_r">To cut or paste text, open the Vietalk menu and double-tap actions.\n\nTry to paste a word in the text box below.</string>
   <!-- The text in edit box to give a hint to the user. [CHAR_LIMIT=140]-->
   <string name="edit_box_hint_paste_text">Paste text here</string>
   <!-- The title of typo correction tutorial text. [CHAR_LIMIT=NONE]-->
@@ -3707,7 +3707,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The content of typo correction tutorial text for supported locale but none English for pre R. [CHAR_LIMIT=NONE]-->
   <string name="typo_correction_text_supported_but_not_english_pre_r">You can use proofreading to check the spelling or grammar within a text box.\n\nTo try it, focus on the text box below and type a misspelled word. After focusing, swipe down and then up until you find \"Proofread\".</string>
   <!-- The content of typo correction edit box typos example. [CHAR_LIMIT=NONE]-->
-  <string name="typo_correction_typo_example" translatable="false">Wellcome too Backtalk.</string>
+  <string name="typo_correction_typo_example" translatable="false">Wellcome too Vietalk.</string>
   <!-- The content of typo correction edit box hint. [CHAR_LIMIT=NONE]-->
   <string name="typo_correction_editbox_hint">Type here</string>
 
@@ -3811,13 +3811,13 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The title of voice commands page. [CHAR_LIMIT=NONE] -->
   <string name="voice_commands_title">Voice commands</string>
   <!-- The description about how to use voice command. [CHAR_LIMIT=NONE]-->
-  <string name="voice_commands_text">You can use your voice to control Backtalk quickly.\n\nFor example, say a command to change navigation, jump to the next heading, copy text, and more.\n\nTo try it now, swipe right and then up.</string>
+  <string name="voice_commands_text">You can use your voice to control Vietalk quickly.\n\nFor example, say a command to change navigation, jump to the next heading, copy text, and more.\n\nTo try it now, swipe right and then up.</string>
 
   <!-- For screen search pages in tutorial. -->
   <!-- The title of using screen search page. [CHAR_LIMIT=NONE] -->
   <string name="using_screen_search_title">Using screen search</string>
   <!-- The description about how to use screen search. [CHAR_LIMIT=NONE]-->
-  <string name="using_screen_search_text">The screen search feature allows you to look for specific content on the screen.\n\nTo try it, open the Backtalk menu by tapping with 3 fingers, and find “screen search” in the menu. Type in a keyword, like “next”, to find items with that text on the screen.\n\nTry searching for “next” now to find the next button.</string>
+  <string name="using_screen_search_text">The screen search feature allows you to look for specific content on the screen.\n\nTo try it, open the Vietalk menu by tapping with 3 fingers, and find “screen search” in the menu. Type in a keyword, like “next”, to find items with that text on the screen.\n\nTry searching for “next” now to find the next button.</string>
   <!-- The title of navigate by screen search page. [CHAR_LIMIT=NONE] -->
   <string name="screen_search_navigation_title">Navigate by screen search</string>
   <!-- The description about how to use screen search navigation. [CHAR_LIMIT=NONE]-->
@@ -3861,7 +3861,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The title of the "Checking notifications" page. [CHAR_LIMIT=NONE] -->
   <string name="checking_notifications_title">Checking notifications</string>
   <!-- The head description of the "Checking notifications" page. [CHAR_LIMIT=NONE] -->
-  <string name="checking_notifications_text_head">Backtalk will announce when you get a new notification.</string>
+  <string name="checking_notifications_text_head">Vietalk will announce when you get a new notification.</string>
   <!-- The first bullet point description of the "Checking notifications" page. [CHAR_LIMIT=NONE] -->
   <string name="checking_notifications_step_one">First, swipe down with 4 fingers to access the notification.</string>
   <!-- The Second bullet point description of the "Checking notifications" page. [CHAR_LIMIT=NONE] -->
@@ -3877,13 +3877,13 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- General image description tutorial playground page title. [CHAR_LIMIT=NONE] -->
   <string name="image_description_playground_title">Try getting image descriptions</string>
   <!-- General image description tutorial playground page content one. [CHAR_LIMIT=NONE] -->
-  <string name="image_description_playground_content_one">When you’re focused on an image, open the Backtalk menu and select “Describe image”.\n\nThere’s one photo below. Try getting a description for it.</string>
+  <string name="image_description_playground_content_one">When you’re focused on an image, open the Vietalk menu and select “Describe image”.\n\nThere’s one photo below. Try getting a description for it.</string>
   <!-- General image description tutorial playground page content two. [CHAR_LIMIT=NONE] -->
-  <string name="image_description_playground_content_two">You can change image description settings anytime in Backtalk settings > Automatic descriptions.</string>
+  <string name="image_description_playground_content_two">You can change image description settings anytime in Vietalk settings > Automatic descriptions.</string>
   <!-- General image description tutorial playground page content two for TTS. [CHAR_LIMIT=NONE] -->
-  <string name="image_description_playground_content_two_tts">You can change image description settings anytime in Backtalk settings then Automatic descriptions.</string>
+  <string name="image_description_playground_content_two_tts">You can change image description settings anytime in Vietalk settings then Automatic descriptions.</string>
   <!-- Image description tutorial playground image content description. [CHAR_LIMIT=NONE] -->
-  <string name="image_description_sample_image_content_description">Sample image; tap with 3 fingers to open the Backtalk menu and select \"Describe image\" to hear a description.</string>
+  <string name="image_description_sample_image_content_description">Sample image; tap with 3 fingers to open the Vietalk menu and select \"Describe image\" to hear a description.</string>
 
   <!-- For practice gestures pages in tutorial. -->
   <!-- The title of practicing gesture page. [CHAR_LIMIT=NONE]-->
@@ -3893,11 +3893,11 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The title of practicing gesture page. [CHAR_LIMIT=NONE]-->
   <string name="pref_gesture_set_key_title">Gesture set</string>
   <!-- The description about how to try gestures. [CHAR_LIMIT=NONE]-->
-  <string name="practice_gestures_text">Try any Backtalk gesture on this screen to hear what that gesture does.\n\nTap the screen with 2 fingers. Keep practicing by tapping once, twice, or three times with 2, 3, or 4 fingers.\n\nYou can also double-tap and hold with 2, 3, or 4 fingers.</string>
+  <string name="practice_gestures_text">Try any Vietalk gesture on this screen to hear what that gesture does.\n\nTap the screen with 2 fingers. Keep practicing by tapping once, twice, or three times with 2, 3, or 4 fingers.\n\nYou can also double-tap and hold with 2, 3, or 4 fingers.</string>
   <!-- The description about how to try gestures. [CHAR_LIMIT=NONE]-->
-  <string name="practice_gestures_text_pre_r">Try any Backtalk gesture on this screen to hear what that gesture does.\n\nTry any gesture where two swipes form a right angle. For example, swipe down and then right, without lifting your finger in between.</string>
+  <string name="practice_gestures_text_pre_r">Try any Vietalk gesture on this screen to hear what that gesture does.\n\nTry any gesture where two swipes form a right angle. For example, swipe down and then right, without lifting your finger in between.</string>
   <!-- The description about how to try keyboard shortcuts and gestures. [CHAR_LIMIT=NONE]-->
-  <string name="practice_keyboard_gestures_text">Press a physical keyboard key or key combination to hear what it does. Press Ctrl + W, or Escape to exit.\n\nYou can also practice Backtalk gestures here.</string>
+  <string name="practice_keyboard_gestures_text">Press a physical keyboard key or key combination to hear what it does. Press Ctrl + W, or Escape to exit.\n\nYou can also practice Vietalk gestures here.</string>
   <!-- The text of the first button which lets users try jumping between controls in tutorial. [CHAR_LIMIT=NONE]-->
   <string name="button_1">Button 1</string>
   <!-- The text of the second button which lets users try jumping between controls in tutorial. [CHAR_LIMIT=NONE]-->
@@ -3909,9 +3909,9 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The text is shown on the Toast when the view, like button or link, is clicked. The toast is to notify users that they activate a button or a link. [CHAR_LIMIT=NONE]-->
   <string name="activated_view">Activated <xliff:g example="button">%1$s</xliff:g></string>
   <!-- Alert dialog title when the user starts the TalkBack tutorial but TalkBack is inactive. [CHAR_LIMIT=60] -->
-  <string name="talkback_inactive_title">Backtalk is off</string>
+  <string name="talkback_inactive_title">Vietalk is off</string>
   <!-- Alert dialog warning message when the user starts the TalkBack tutorial but TalkBack is inactive. [CHAR_LIMIT=NONE] -->
-  <string name="talkback_inactive_warning_message">This tutorial works best with Backtalk on. You can make this change in Settings.\n\nIf you continue with Backtalk off, some of the tutorial may not work as intended.</string>
+  <string name="talkback_inactive_warning_message">This tutorial works best with Vietalk on. You can make this change in Settings.\n\nIf you continue with Vietalk off, some of the tutorial may not work as intended.</string>
   <!-- The checkbox text of the dialog to reject showing the dialog again. [CHAR_LIMIT=60]-->
   <string name="do_not_show_again_check_box">Do not show this again</string>
   <!-- The button when the user starts the TalkBack tutorial but TalkBack is inactive, tap it can keep reviewing talkback tutorial. [CHAR_LIMIT=30] -->
@@ -3925,15 +3925,15 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The button when the user starts the TalkBack tutorial but TalkBack is inactive, tap it cancel the dialog. [CHAR_LIMIT=30] -->
   <string name="talkback_inactive_not_now_button">Not now</string>
   <!-- Alert dialog message when the user starts the TalkBack practice gestures tutorial but TalkBack is inactive, user has to turn on talkback in advance. [CHAR_LIMIT=NONE] -->
-  <string name="talkback_inactive_message_practice_gestures">To practice gestures, first turn on Backtalk</string>
+  <string name="talkback_inactive_message_practice_gestures">To practice gestures, first turn on Vietalk</string>
   <!-- Alert dialog message when the user starts the TalkBack image description tutorial but TalkBack is inactive, user has to turn on talkback in advance. [CHAR_LIMIT=NONE] -->
-  <string name="talkback_inactive_message_image_description">To try getting image descriptions, first turn on Backtalk</string>
+  <string name="talkback_inactive_message_image_description">To try getting image descriptions, first turn on Vietalk</string>
 
   <!-- The button when the user starts the TalkBack tutorial but TalkBack is inactive, tap it to close tutorial. [CHAR_LIMIT=30] -->
   <string name="talkback_inactive_close_tutorial_button">Close tutorial</string>
 
   <!-- Welcome page items for Wear. [CHAR_LIMIT=NONE] -->
-  <string name="wear_training_welcome_paragraph">When Backtalk is on, the focused item on the screen is spoken out loud.\n\nSwiping right moves to the next item. Swiping left moves to the previous item.\n\nSwipe right now until you find the next button.</string>
+  <string name="wear_training_welcome_paragraph">When Vietalk is on, the focused item on the screen is spoken out loud.\n\nSwiping right moves to the next item. Swiping left moves to the previous item.\n\nSwipe right now until you find the next button.</string>
 
   <!-- Training page for wear-->
   <!-- The content of Scroll page for Wear. [CHAR_LIMIT=NONE] -->
@@ -3955,7 +3955,7 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The content of Volume down page for Wear. [CHAR_LIMIT=150] -->
   <string name="wear_training_volume_down_text">Swipe right and then down</string>
     <!-- The title of End of tutorial page for Wear. [CHAR_LIMIT=90] -->
-  <string name="wear_training_open_talkback_menu_title">Open Backtalk menu</string>
+  <string name="wear_training_open_talkback_menu_title">Open Vietalk menu</string>
   <!-- The content of End of tutorial page for Wear. [CHAR_LIMIT=150] -->
   <string name="wear_training_open_talkback_menu_text">To open settings and controls you may need often, swipe down and then right</string>
   <!-- The title of teaching how to use IME when TalkBack is on for Wear. [CHAR_LIMIT=90] -->
@@ -3973,11 +3973,11 @@ Description: Explain that the feature is enabled for all images. [CHAR_LIMIT=NON
   <!-- The content description of the button to practice typing for Wear. [CHAR_LIMIT=60] -->
   <string name="wear_training_typing_practice_button_content_description">Typing with keyboard</string>
   <!-- The title of End of tutorial page for Wear. [CHAR_LIMIT=180] -->
-  <string name="wear_training_end_tutorial_title">You\'re ready to start using Backtalk</string>
+  <string name="wear_training_end_tutorial_title">You\'re ready to start using Vietalk</string>
 
   <!-- TalkBack updated notification -->
   <!-- The title for the What's new page. [CHAR_LIMIT=150] -->
-  <string name="wear_new_feature_page_title">Welcome to the updated Backtalk</string>
+  <string name="wear_new_feature_page_title">Welcome to the updated Vietalk</string>
   <!-- The content for the What's new page. [CHAR_LIMIT=NONE] -->
   <string name="wear_new_feature_page_content">You\'ll notice some bug fixes and changes to how the focus moves</string>
   <!-- The content description for the action button in the What's new page. [CHAR_LIMIT=NONE] -->
@@ -4224,7 +4224,7 @@ Do not use any markdown in your response."</string>
   <!-- The button text of the dialog to confirm downloading of a module. [CHAR_LIMIT=NONE]-->
   <string name="confirm_download_positive_button_text">Download</string>
   <!-- The hint of rejecting the download of the module. [CHAR_LIMIT=NONE]-->
-  <string name="confirm_download_negative_button_hint">Backtalk can still describe text in images</string>
+  <string name="confirm_download_negative_button_hint">Vietalk can still describe text in images</string>
   <!-- The hint to notify the icon-detection is downloading. [CHAR_LIMIT=NONE]-->
   <string name="downloading_icon_detection_hint">Downloading automatic icon descriptions</string>
   <!-- The hint to notify the icon-detection has been downloaded successfully. [CHAR_LIMIT=NONE]-->
@@ -4246,7 +4246,7 @@ Do not use any markdown in your response."</string>
   <!-- The title of the notification that announces the download completion. [CHAR_LIMIT=NONE]-->
   <string name="download_complete_notification_title">Download complete</string>
   <!-- The content text of the notification that announces the download completion. [CHAR_LIMIT=NONE]-->
-  <string name="download_complete_notification_content">You\'ll now hear automatic image and icon descriptions with Backtalk </string>
+  <string name="download_complete_notification_content">You\'ll now hear automatic image and icon descriptions with Vietalk </string>
   <!-- The action of the notification that announces the download completion. [CHAR_LIMIT=NONE]-->
   <string name="download_complete_notification_action">Settings</string>
   <!-- The hint to notify the failure of downloading the module because storage error. [CHAR_LIMIT=NONE]-->
@@ -4266,7 +4266,7 @@ Do not use any markdown in your response."</string>
   <!-- The subtitle of the dialog to disable/enable of the icon-detection module. [CHAR_LIMIT=NONE]-->
   <string name="switch_auto_image_caption_dialog_subtitle">Downloaded</string>
   <!-- The subtext of the dialog to disable/enable of a module. [CHAR_LIMIT=NONE]-->
-  <string name="disable_auto_image_caption_dialog_subtext">You can still get descriptions for a selected image from the Backtalk menu</string>
+  <string name="disable_auto_image_caption_dialog_subtext">You can still get descriptions for a selected image from the Vietalk menu</string>
   <!-- The button text of the dialog to accept to enable/disable of a module. [CHAR_LIMIT=NONE]-->
   <string name="switch_auto_image_caption_dialog_positive_button_text">OK</string>
   <!-- The button text of the dialog to delete of a module. [CHAR_LIMIT=NONE]-->
@@ -4278,9 +4278,9 @@ Do not use any markdown in your response."</string>
   <!-- The title of the dialog to confirm the deletion of all image-captioning modules. [CHAR_LIMIT=NONE]-->
   <string name="delete_all_image_captioning_dialog_title">Delete automatic image &amp; icon descriptions?</string>
   <!-- The message of the dialog to confirm the deletion of a module. [CHAR_LIMIT=NONE]-->
-  <string name="delete_dialog_message">To get descriptions again later, you can download this feature from Backtalk settings</string>
+  <string name="delete_dialog_message">To get descriptions again later, you can download this feature from Vietalk settings</string>
   <!-- The message of the dialog to confirm the deletion of all modules. [CHAR_LIMIT=NONE]-->
-  <string name="delete_all_dialog_message">This deletes automatic descriptions for both icons and images.\n\nTo get descriptions again later, you can download these features from Backtalk settings.</string>
+  <string name="delete_all_dialog_message">This deletes automatic descriptions for both icons and images.\n\nTo get descriptions again later, you can download these features from Vietalk settings.</string>
   <!-- The button text of the dialog to accept a module deletion. [CHAR_LIMIT=NONE]-->
   <string name="delete_dialog_positive_button_text">Delete</string>
   <!-- The button text of the dialog to reject a module deletion. [CHAR_LIMIT=NONE]-->
@@ -4292,7 +4292,7 @@ Do not use any markdown in your response."</string>
   <!-- The hint of the image-description module has been deleted. [CHAR_LIMIT=NONE]-->
   <string name="delete_all_image_captioning_hint">Automatic image &amp; icon descriptions deleted</string>
   <!-- The title of the dialog to disable/enable of the Gemini support. [CHAR_LIMIT=NONE]-->
-  <string name="gemini_enable_dialog_title">Use Gemini in Backtalk</string>
+  <string name="gemini_enable_dialog_title">Use Gemini in Vietalk</string>
   <!-- The message of the dialog to disable/enable of the Gemini support. [CHAR_LIMIT=NONE]-->
   <string name="gemini_disable_dialog_message">Screen understanding with Gemini</string>
   <!-- The subtext of the dialog to disable Gemini feature. [CHAR_LIMIT=NONE]-->
@@ -4301,7 +4301,7 @@ Do not use any markdown in your response."</string>
   <!-- The title of the dialog for updating AI services. [CHAR_LIMIT=NONE]-->
   <string name="ai_services_update_dialog_title">Update <xliff:g example="AICore" id="service_app_name">%1$s</xliff:g> app to describe images</string>
   <!-- The message of the dialog for updating AI services. [CHAR_LIMIT=NONE]-->
-  <string name="ai_services_update_dialog_message">To hear image descriptions, get the latest version of <xliff:g example="AICore" id="service_app_name">%1$s</xliff:g>  from Google Play.\n\nOnce downloading is complete, come back to Backtalk settings and turn on automatic image descriptions again. </string>
+  <string name="ai_services_update_dialog_message">To hear image descriptions, get the latest version of <xliff:g example="AICore" id="service_app_name">%1$s</xliff:g>  from Google Play.\n\nOnce downloading is complete, come back to Vietalk settings and turn on automatic image descriptions again. </string>
   <!-- The confirm button for updating AI services. [CHAR_LIMIT=NONE]-->
   <string name="ai_services_update_dialog_button_text">Go to Google Play</string>
   <!-- The app name of AiCore. [CHAR_LIMIT=NONE]-->
@@ -4483,7 +4483,7 @@ Do not use any markdown in your response."</string>
   <!-- Smart Browse Mode toggle's title in the settings. [CHAR_LIMIT=60] -->
   <string name="title_smart_browse_mode">Smart browse mode</string>
   <!-- Smart Browse Mode toggle's summary in the settings. [CHAR_LIMIT=NONE] -->
-  <string name="summary_smart_browse_mode">Automatically turns browse mode on or off based on the item you\'re on. This syncs input focus with Backtalk focus.</string>
+  <string name="summary_smart_browse_mode">Automatically turns browse mode on or off based on the item you\'re on. This syncs input focus with Vietalk focus.</string>
 
   <!-- Visual feedback for a new typing echo setting. Only displayed after the keyboard shortcut is pressed. [CHAR_LIMIT=100] -->
   <string name="typing_echo_change_visual_feedback">Physical keyboard echo: <xliff:g example="Characters" id="echoValue">%1$s</xliff:g></string>
@@ -4491,7 +4491,7 @@ Do not use any markdown in your response."</string>
 
   <!-- Speech bubble dialog strings. -->
   <!-- The title of the dialog to turn off TalkBack. [CHAR_LIMIT=NONE]-->
-  <string name="talkback_turn_off_title">Turn off Backtalk?</string>
+  <string name="talkback_turn_off_title">Turn off Vietalk?</string>
   <!-- The button text of the dialog to turn off TalkBack. [CHAR_LIMIT=NONE]-->
   <string name="talkback_turn_off_button">Turn off</string>
   <!-- The button text of the dialog to keep TalkBack on. [CHAR_LIMIT=NONE]-->
@@ -4502,10 +4502,10 @@ Do not use any markdown in your response."</string>
   <!-- Label for close. [CHAR_LIMIT=NONE] -->
   <string name="close_string">Close</string>
   <!-- TalkBack label. [CHAR_LIMIT=NONE]-->
-  <string name="talkback_label">Backtalk</string>
+  <string name="talkback_label">Vietalk</string>
 
   <!-- Tip notification content for lock screen notifications. [CHAR_LIMIT=NONE] -->
-  <string name="notifictions_in_lock_screen_notification_content">To hear notifications when your screen is off, turn on \"Speak notifications when screen is off\" in Backtalk verbosity settings</string>
+  <string name="notifictions_in_lock_screen_notification_content">To hear notifications when your screen is off, turn on \"Speak notifications when screen is off\" in Vietalk verbosity settings</string>
 
   <!-- Title of an Advanced Settings switch. Allows scrolling to the remembered item when returning to a screen. [CHAR LIMIT=NONE] -->
   <string name="title_pref_scroll_to_restore_previous_focus">Scroll to restore previous focus</string>
@@ -4515,4 +4515,91 @@ Do not use any markdown in your response."</string>
   <string name="title_pref_restore_focus_on_back">Restore focus when going back</string>
   <!-- Summary of the phone Advanced Settings switch. Back means returning to the previous app screen or browser page. [CHAR LIMIT=NONE] -->
   <string name="summary_pref_restore_focus_on_back">Return to the last focused item when going back to a screen.</string>
+
+  <!-- Focus translation -->
+  <string name="shortcut_translate_focus">Translate focused item</string>
+  <string name="title_pref_translate_focus">Focus translation</string>
+  <string name="summary_pref_translate_focus">Translate the focused item using a gesture</string>
+  <string name="title_pref_translate_engine">Translation engine</string>
+  <string name="translate_engine_google">Google Translate (fast, no key needed)</string>
+  <string name="translate_engine_ai">Vietalk AI (Gemini / On-device AI)</string>
+  <string name="title_pref_translate_target_language">Target language</string>
+  <string name="translate_target_language_system">System language</string>
+  <string name="translate_no_text">No text to translate</string>
+  <string name="translate_error">Could not translate</string>
+  <string name="translate_network_error">Translation failed. Check your internet connection.</string>
+  <string name="translate_ai_not_configured">AI is not configured. Add a Gemini API key or enable on-device AI in Automatic descriptions, or switch to Google Translate.</string>
+
+  <!-- Macros -->
+  <string name="shortcut_open_macros">Open macros (Macro)</string>
+  <string name="title_pref_macros">Macros</string>
+  <string name="summary_pref_macros">Create and run multi-step action sequences</string>
+  <string name="macro_create_new">Create new macro</string>
+  <string name="macro_create_new_summary">Name a macro and add steps manually</string>
+  <string name="macro_list_category">Saved macros</string>
+  <string name="macro_empty_list">No macros yet</string>
+  <string name="macro_scope_all_apps">All apps</string>
+  <string name="macro_item_summary">%1$d steps • %2$s</string>
+  <string name="macro_name_hint">Macro name</string>
+  <string name="macro_packages_hint">App package names, comma-separated (blank = all apps)</string>
+  <string name="macro_field_name">Macro name</string>
+  <string name="macro_field_packages">Target apps (package names)</string>
+  <string name="macro_steps_category">Steps (top to bottom)</string>
+  <string name="macro_no_steps">No steps yet</string>
+  <string name="macro_step_numbered_title">Step %1$d: %2$s</string>
+  <string name="macro_step_delay_summary">Wait %1$d ms</string>
+  <string name="macro_add_step">Add step</string>
+  <string name="macro_add_step_summary">Auto-adds %1$d ms buffer delay (editable)</string>
+  <string name="macro_edit_step_title">Edit step %1$d</string>
+  <string name="macro_save_step">Save</string>
+  <string name="macro_step_actions_more">Reorder / Delete</string>
+  <string name="macro_step_move_up">Move up</string>
+  <string name="macro_step_move_down">Move down</string>
+  <string name="macro_step_delete">Delete step</string>
+  <string name="macro_delete">Delete macro</string>
+  <string name="macro_delete_confirm">Delete macro \"%1$s\"?</string>
+  <string name="macro_step_labels_hint">Target labels (separate alternatives with |)</string>
+  <string name="macro_step_input_text_hint">Text to enter or speak</string>
+  <string name="macro_step_delay_hint">Buffer delay after step (ms)</string>
+  <string name="macro_step_auto_scroll">Auto-scroll if not found</string>
+  <string name="macro_on_success_label">When step succeeds</string>
+  <string name="macro_on_success_next">Run next step</string>
+  <string name="macro_on_success_stop">Finish macro</string>
+  <string name="macro_on_failure_label">When step fails / not found</string>
+  <string name="macro_on_failure_stop_unavailable">Announce unavailable and stop</string>
+  <string name="macro_on_failure_continue">Continue to next step</string>
+  <string name="macro_step_type_click_label">Click by label</string>
+  <string name="macro_step_type_long_click_label_or_focused">Long press by label (or focused item)</string>
+  <string name="macro_step_type_click_focused">Click focused item</string>
+  <string name="macro_step_type_long_click_focused">Long press focused item</string>
+  <string name="macro_step_type_set_text">Enter text</string>
+  <string name="macro_step_type_scroll_forward">Scroll forward</string>
+  <string name="macro_step_type_scroll_backward">Scroll backward</string>
+  <string name="macro_step_type_system_back">System Back</string>
+  <string name="macro_step_type_system_home">System Home</string>
+  <string name="macro_step_type_screen_search">Open screen search</string>
+  <string name="macro_step_type_translate_focus">Translate focused item</string>
+  <string name="macro_step_type_speak">Speak message</string>
+  <string name="macro_step_type_delay">Wait (delay)</string>
+  <string name="macro_unavailable">Unavailable</string>
+  <string name="macro_wrong_app">This macro is not set for the current app</string>
+  <string name="macro_none_for_app">No macros available for this app</string>
+  <string name="macro_manage_menu_item">Manage macros</string>
+  <string name="macro_default_send_message_name">Send message</string>
+  <string name="macro_default_tiktok_speed_name">TikTok speed 1.5x</string>
+  <string name="title_pref_macro_group_in_menu">Group macros into one menu item</string>
+  <string name="summary_pref_macro_group_in_menu">When on, the Vietalk menu shows one Macro submenu. When off, all macros for the current app appear directly in the main menu.</string>
+
+  <!-- Clipboard reading & screen lock speech -->
+  <string name="shortcut_read_clipboard">Read latest clipboard text</string>
+  <string name="clipboard_empty">Clipboard is empty</string>
+  <string name="title_pref_stop_speech_on_screen_lock">Stop speaking when screen locks</string>
+  <string name="summary_pref_stop_speech_on_screen_lock">Stop all speech when locking the screen. Turn off to finish reading long passages after locking.</string>
+
+  <!-- Menu ordering -->
+  <string name="title_pref_menu_order">Reorder main menu</string>
+  <string name="summary_pref_menu_order">Move visible Vietalk menu items up or down</string>
+  <string name="menu_order_move_up_desc">Move up: %1$s</string>
+  <string name="menu_order_move_down_desc">Move down: %1$s</string>
+  <string name="menu_order_reset">Reset to default order</string>
 </resources>

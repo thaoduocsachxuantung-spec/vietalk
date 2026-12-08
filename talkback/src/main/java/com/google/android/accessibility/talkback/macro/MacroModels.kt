@@ -1,0 +1,277 @@
+/*
+ * Copyright 2026 Backtalk contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not
+ * use this file except in compliance with the License. You may obtain a copy of
+ * the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ */
+
+package com.google.android.accessibility.talkback.macro
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.utils.SharedPreferencesUtils
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+enum class MacroStepType(val labelRes: Int) {
+  CLICK_LABEL(R.string.macro_step_type_click_label),
+  LONG_CLICK_LABEL_OR_FOCUSED(R.string.macro_step_type_long_click_label_or_focused),
+  CLICK_FOCUSED(R.string.macro_step_type_click_focused),
+  LONG_CLICK_FOCUSED(R.string.macro_step_type_long_click_focused),
+  SET_TEXT(R.string.macro_step_type_set_text),
+  SCROLL_FORWARD(R.string.macro_step_type_scroll_forward),
+  SCROLL_BACKWARD(R.string.macro_step_type_scroll_backward),
+  SYSTEM_BACK(R.string.macro_step_type_system_back),
+  SYSTEM_HOME(R.string.macro_step_type_system_home),
+  SCREEN_SEARCH(R.string.macro_step_type_screen_search),
+  TRANSLATE_FOCUS(R.string.macro_step_type_translate_focus),
+  SPEAK(R.string.macro_step_type_speak),
+  DELAY(R.string.macro_step_type_delay);
+
+  fun needsTargetLabels(): Boolean =
+    this == CLICK_LABEL || this == LONG_CLICK_LABEL_OR_FOCUSED || this == SET_TEXT
+
+  fun needsInputText(): Boolean = this == SET_TEXT || this == SPEAK
+
+  fun supportsAutoScroll(): Boolean = this == CLICK_LABEL || this == SET_TEXT
+
+  fun supportsBranching(): Boolean =
+    this == CLICK_LABEL ||
+      this == LONG_CLICK_LABEL_OR_FOCUSED ||
+      this == CLICK_FOCUSED ||
+      this == LONG_CLICK_FOCUSED ||
+      this == SET_TEXT ||
+      this == SCROLL_FORWARD ||
+      this == SCROLL_BACKWARD
+}
+
+enum class MacroSuccessAction(val labelRes: Int) {
+  NEXT(R.string.macro_on_success_next),
+  STOP(R.string.macro_on_success_stop),
+}
+
+enum class MacroFailureAction(val labelRes: Int) {
+  STOP_UNAVAILABLE(R.string.macro_on_failure_stop_unavailable),
+  CONTINUE(R.string.macro_on_failure_continue),
+}
+
+data class MacroStep(
+  val type: MacroStepType,
+  val targetLabels: String = "",
+  val inputText: String = "",
+  val autoScroll: Boolean = false,
+  val delayAfterMs: Long = DEFAULT_DELAY_MS,
+  val onSuccess: MacroSuccessAction = MacroSuccessAction.NEXT,
+  val onFailure: MacroFailureAction = MacroFailureAction.STOP_UNAVAILABLE,
+) {
+  fun toJson(): JSONObject =
+    JSONObject().apply {
+      put("type", type.name)
+      put("targetLabels", targetLabels)
+      put("inputText", inputText)
+      put("autoScroll", autoScroll)
+      put("delayAfterMs", delayAfterMs)
+      put("onSuccess", onSuccess.name)
+      put("onFailure", onFailure.name)
+    }
+
+  companion object {
+    const val DEFAULT_DELAY_MS = 400L
+
+    fun fromJson(obj: JSONObject): MacroStep {
+      val type =
+        runCatching { MacroStepType.valueOf(obj.optString("type")) }
+          .getOrDefault(MacroStepType.CLICK_LABEL)
+      val onSuccess =
+        runCatching { MacroSuccessAction.valueOf(obj.optString("onSuccess")) }
+          .getOrDefault(MacroSuccessAction.NEXT)
+      val onFailure =
+        runCatching { MacroFailureAction.valueOf(obj.optString("onFailure")) }
+          .getOrDefault(MacroFailureAction.STOP_UNAVAILABLE)
+      return MacroStep(
+        type = type,
+        targetLabels = obj.optString("targetLabels", ""),
+        inputText = obj.optString("inputText", ""),
+        autoScroll = obj.optBoolean("autoScroll", false),
+        delayAfterMs = obj.optLong("delayAfterMs", DEFAULT_DELAY_MS).coerceAtLeast(0L),
+        onSuccess = onSuccess,
+        onFailure = onFailure,
+      )
+    }
+  }
+}
+
+data class Macro(
+  val id: String = UUID.randomUUID().toString(),
+  val name: String,
+  val appPackages: List<String> = emptyList(),
+  val steps: List<MacroStep> = emptyList(),
+) {
+  fun matchesPackage(packageName: CharSequence?): Boolean {
+    if (appPackages.isEmpty()) return true
+    val pkg = packageName?.toString()?.trim().orEmpty()
+    if (pkg.isEmpty()) return false
+    return appPackages.any { it.equals(pkg, ignoreCase = true) }
+  }
+
+  fun toJson(): JSONObject =
+    JSONObject().apply {
+      put("id", id)
+      put("name", name)
+      put("appPackages", JSONArray(appPackages))
+      put("steps", JSONArray().apply { steps.forEach { put(it.toJson()) } })
+    }
+
+  companion object {
+    fun fromJson(obj: JSONObject): Macro {
+      val pkgs = ArrayList<String>()
+      val pkgArray = obj.optJSONArray("appPackages")
+      if (pkgArray != null) {
+        for (i in 0 until pkgArray.length()) {
+          val p = pkgArray.optString(i).trim()
+          if (p.isNotEmpty()) pkgs.add(p)
+        }
+      }
+      val steps = ArrayList<MacroStep>()
+      val stepArray = obj.optJSONArray("steps")
+      if (stepArray != null) {
+        for (i in 0 until stepArray.length()) {
+          stepArray.optJSONObject(i)?.let { steps.add(MacroStep.fromJson(it)) }
+        }
+      }
+      return Macro(
+        id = obj.optString("id").ifEmpty { UUID.randomUUID().toString() },
+        name = obj.optString("name", ""),
+        appPackages = pkgs,
+        steps = steps,
+      )
+    }
+  }
+}
+
+object MacroStore {
+  private const val PREF_MACROS_JSON = "pref_macros_json"
+  private const val PREF_MACROS_SEEDED = "pref_macros_seeded"
+
+  @JvmStatic
+  fun getAll(context: Context): List<Macro> {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    ensureSeeded(context, prefs)
+    val raw = prefs.getString(PREF_MACROS_JSON, null) ?: return emptyList()
+    return try {
+      val arr = JSONArray(raw)
+      buildList {
+        for (i in 0 until arr.length()) {
+          arr.optJSONObject(i)?.let { add(Macro.fromJson(it)) }
+        }
+      }
+    } catch (_: Exception) {
+      emptyList()
+    }
+  }
+
+  @JvmStatic
+  fun getForPackage(context: Context, packageName: CharSequence?): List<Macro> =
+    getAll(context).filter { it.matchesPackage(packageName) }
+
+  @JvmStatic
+  fun getById(context: Context, id: String): Macro? = getAll(context).firstOrNull { it.id == id }
+
+  @JvmStatic
+  fun save(context: Context, macro: Macro) {
+    val list = getAll(context).toMutableList()
+    val idx = list.indexOfFirst { it.id == macro.id }
+    if (idx >= 0) {
+      list[idx] = macro
+    } else {
+      list.add(macro)
+    }
+    saveAll(context, list)
+  }
+
+  @JvmStatic
+  fun delete(context: Context, id: String) {
+    val list = getAll(context).filterNot { it.id == id }
+    saveAll(context, list)
+  }
+
+  @JvmStatic
+  fun saveAll(context: Context, macros: List<Macro>) {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val arr = JSONArray().apply { macros.forEach { put(it.toJson()) } }
+    prefs.edit().putBoolean(PREF_MACROS_SEEDED, true).putString(PREF_MACROS_JSON, arr.toString()).apply()
+  }
+
+  private fun ensureSeeded(context: Context, prefs: SharedPreferences) {
+    if (prefs.getBoolean(PREF_MACROS_SEEDED, false)) return
+    val defaults = createDefaultMacros(context)
+    val arr = JSONArray().apply { defaults.forEach { put(it.toJson()) } }
+    prefs.edit().putBoolean(PREF_MACROS_SEEDED, true).putString(PREF_MACROS_JSON, arr.toString()).apply()
+  }
+
+  private fun createDefaultMacros(context: Context): List<Macro> =
+    listOf(
+      Macro(
+        id = "default_send_message",
+        name = context.getString(R.string.macro_default_send_message_name),
+        appPackages = emptyList(),
+        steps =
+          listOf(
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "Gửi tin nhắn | Gửi | Send | Gửi ngay",
+              delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            )
+          ),
+      ),
+      Macro(
+        id = "default_tiktok_speed",
+        name = context.getString(R.string.macro_default_tiktok_speed_name),
+        appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
+        steps =
+          listOf(
+            MacroStep(
+              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+              targetLabels = "Cửa sổ TikTok | TikTok window",
+              delayAfterMs = 600L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "1.5x",
+              delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.CONTINUE,
+            ),
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "Tốc độ phát lại | Playback speed",
+              delayAfterMs = 500L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "1.5x | 2.0x | 2x",
+              delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+          ),
+      ),
+    )
+}

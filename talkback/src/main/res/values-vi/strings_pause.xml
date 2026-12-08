@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="title_pause_backtalk">Tạm dừng Vietalk</string>
+  <string name="summary_pause_backtalk">Tắt lời nói, cử chỉ và khám phá bằng thao tác chạm cho đến khi bạn tiếp tục Vietalk</string>
+  <string name="keycombo_menu_global_pause_backtalk">Tạm dừng hoặc tiếp tục Vietalk</string>
+  <string name="backtalk_paused">Đã tạm dừng Vietalk</string>
+  <string name="backtalk_resumed">Đã tiếp tục Vietalk</string>
+  <string name="notification_title_backtalk_paused">Vietalk đang tạm dừng</string>
+  <string name="notification_message_backtalk_paused">Nhấn để tiếp tục</string>
+  <string name="notification_channel_backtalk_paused">Đã tạm dừng Vietalk</string>
+  <string name="dialog_title_pause_backtalk">Tạm dừng Vietalk?</string>
+  <string name="dialog_button_pause_backtalk">Tạm dừng</string>
+  <string name="dialog_message_pause_backtalk">Trong khi Vietalk tạm dừng, ứng dụng sẽ không đọc hay phản hồi cử chỉ, và màn hình hoạt động như khi không bật trình đọc màn hình.</string>
+  <string name="message_resume_keyguard">Để tiếp tục, hãy nhấn vào thông báo Vietalk đang tạm dừng, nhấn nhanh nút giảm âm lượng 3 lần, hoặc khóa rồi đánh thức điện thoại để hiện màn hình khóa.</string>
+  <string name="message_resume_screen_on">Để tiếp tục, hãy nhấn vào thông báo Vietalk đang tạm dừng, nhấn nhanh nút giảm âm lượng 3 lần, hoặc tắt rồi bật lại màn hình.</string>
+  <string name="message_resume_manual">Để tiếp tục, hãy nhấn vào thông báo Vietalk đang tạm dừng hoặc nhấn nhanh nút giảm âm lượng 3 lần.</string>
+  <string name="message_resume_key_combo">Bạn cũng có thể nhấn <xliff:g id="key_combo" example="Alt + P">%1$s</xliff:g>.</string>
+  <string name="title_pref_resume_backtalk">Tiếp tục Vietalk</string>
+  <string name="value_resume_keyguard">Khi màn hình khóa hiển thị</string>
+  <string name="value_resume_screen_on">Khi màn hình bật lên</string>
+  <string name="value_resume_manual">Chỉ từ thông báo hoặc lối tắt</string>
+</resources>

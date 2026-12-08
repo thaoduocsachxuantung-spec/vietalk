@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title_pref_control_sounds">Âm thanh và độ rung của điều khiển</string>
+  <string name="summary_pref_control_sounds">Gán cho mỗi loại điều khiển (như nút, hộp kiểm, trường chỉnh sửa và mục danh sách) âm thanh và độ rung riêng từ chủ đề, thay cho âm thanh và độ rung tiêu điểm, tương tự như Unspoken cho NVDA. Âm thanh phát ra theo vị trí của điều khiển trên màn hình và Vietalk sẽ bỏ qua việc đọc loại điều khiển.</string>
+  <string name="title_pref_control_sounds_speak_roles">Vẫn đọc loại điều khiển</string>
+  <string name="summary_pref_control_sounds_speak_roles">Khi âm thanh điều khiển phát, vẫn đọc loại điều khiển là gì, chẳng hạn như nút. Áp dụng cho mọi chủ đề âm thanh.</string>
+  <string name="title_pref_control_sounds_3d">Âm thanh 3D</string>
+  <string name="pref_control_sounds_3d_headphones">Khi dùng tai nghe</string>
+  <string name="pref_control_sounds_3d_always">Luôn luôn</string>
+  <string name="pref_control_sounds_3d_never">Không bao giờ, chỉ trái và phải</string>
+  <string name="individual_sound_control_button">Âm thanh điều khiển: nút</string>
+  <string name="individual_sound_control_checkbox">Âm thanh điều khiển: hộp kiểm</string>
+  <string name="individual_sound_control_radio_button">Âm thanh điều khiển: nút chọn</string>
+  <string name="individual_sound_control_edit_text">Âm thanh điều khiển: trường chỉnh sửa</string>
+  <string name="individual_sound_control_combo_box">Âm thanh điều khiển: danh sách thả xuống</string>
+  <string name="individual_sound_control_slider">Âm thanh điều khiển: thanh trượt</string>
+  <string name="individual_sound_control_link">Âm thanh điều khiển: đường liên kết</string>
+  <string name="individual_sound_control_image">Âm thanh điều khiển: hình ảnh</string>
+  <string name="individual_sound_control_clock">Âm thanh điều khiển: đồng hồ</string>
+  <string name="individual_sound_control_tab">Âm thanh điều khiển: thẻ</string>
+  <string name="individual_sound_control_menu_item">Âm thanh điều khiển: mục menu</string>
+  <string name="individual_sound_control_list_item">Âm thanh điều khiển: mục danh sách</string>
+  <string name="individual_sound_control_tree_item">Âm thanh điều khiển: mục dạng cây</string>
+</resources>

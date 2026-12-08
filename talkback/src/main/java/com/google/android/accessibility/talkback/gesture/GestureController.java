@@ -112,12 +112,18 @@ import com.google.android.accessibility.talkback.scripting.ItemInspector;
 import com.google.android.accessibility.talkback.scripting.Scripts;
 import com.google.android.accessibility.talkback.selector.MediaAction;
 import com.google.android.accessibility.talkback.selector.MediaControls;
+import com.google.android.accessibility.talkback.macro.Macro;
+import com.google.android.accessibility.talkback.macro.MacroMenuHelper;
+import com.google.android.accessibility.talkback.macro.MacroRunner;
+import com.google.android.accessibility.talkback.macro.MacroStore;
 import com.google.android.accessibility.talkback.selector.SelectorController;
+import com.google.android.accessibility.talkback.speech.ClipboardReader;
 import com.google.android.accessibility.talkback.selector.SelectorController.AnnounceType;
 import com.google.android.accessibility.talkback.selector.SelectorController.Setting;
 import com.google.android.accessibility.talkback.status.StatusReader;
 import com.google.android.accessibility.talkback.trainingcommon.TrainingActivity;
 import com.google.android.accessibility.talkback.trainingcommon.content.TutorialGestureUses;
+import com.google.android.accessibility.talkback.translate.FocusTranslator;
 import com.google.android.accessibility.talkback.utils.DateTimeUtils;
 import com.google.android.accessibility.talkback.utils.DebugProperties;
 import com.google.android.accessibility.talkback.utils.FocusIndicatorUtils;
@@ -746,6 +752,28 @@ public class GestureController {
               : scriptsOn ? R.string.scripts_now_on : R.string.scripts_now_off;
       result =
           pipeline.returnFeedback(eventId, Feedback.requestedSpeech(service.getString(message)));
+    } else if (action.equals(service.getString(R.string.shortcut_value_translate_focus))) {
+      AccessibilityNodeInfoCompat focused =
+          accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);
+      FocusTranslator.get(service)
+          .translate(
+              focused,
+              translated ->
+                  pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(translated)));
+    } else if (action.equals(service.getString(R.string.shortcut_value_open_macros))) {
+      MacroMenuHelper.showPickerDialog(service, pipeline, accessibilityFocusMonitor);
+    } else if (action.startsWith("MACRO:")) {
+      String macroId = action.substring("MACRO:".length());
+      Macro macro = MacroStore.getById(service, macroId);
+      if (macro != null) {
+        MacroRunner.run(service, pipeline, accessibilityFocusMonitor, macro);
+      } else {
+        pipeline.returnFeedback(
+            EVENT_ID_UNTRACKED,
+            Feedback.requestedSpeech(service.getString(R.string.macro_unavailable)));
+      }
+    } else if (action.equals(service.getString(R.string.shortcut_value_read_clipboard))) {
+      ClipboardReader.readLatest(service, pipeline);
     } else if (FeatureFlagReader.enableAnnounceCurrentTitle(service)
         && action.equals(service.getString(R.string.shortcut_value_announce_current_title))) {
       result =

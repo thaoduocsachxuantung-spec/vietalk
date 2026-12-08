@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="settings_backup_title">Sao lưu và khôi phục</string>
+  <string name="settings_backup_export">Xuất cài đặt</string>
+  <string name="settings_backup_export_summary">Lưu tất cả cài đặt của bạn vào một file.</string>
+  <string name="settings_backup_import">Nhập cài đặt</string>
+  <string name="settings_backup_import_summary">Thay thế cài đặt của bạn bằng cài đặt trong file bạn đã xuất. Các cài đặt gắn với điện thoại này, chẳng hạn như màn hình Braille đã ghép nối và API key Gemini của bạn, sẽ được giữ nguyên.</string>
+  <string name="settings_backup_export_done">Đã xuất cài đặt</string>
+  <string name="settings_backup_export_failed">Không thể xuất cài đặt</string>
+  <string name="settings_backup_import_done">Đã nhập cài đặt</string>
+  <string name="settings_backup_import_restart">Một số cài đặt bạn đã nhập cần tắt rồi bật lại Vietalk để có hiệu lực.</string>
+  <string name="settings_backup_import_failed">Không thể đọc file đó</string>
+</resources>

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vietalk — Trình đọc màn hình tối ưu cho người Việt</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --border: #cbd5e1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --muted: #cbd5e1;
+        --accent: #14b8a6;
+        --accent-hover: #2dd4bf;
+        --border: #334155;
+      }
+    }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      margin: 0;
+      padding: 24px 16px;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 1.9rem;
+    }
+    h2 {
+      font-size: 1.3rem;
+      margin-top: 0;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.85rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    button, .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-block;
+      text-decoration: none;
+    }
+    button:hover, .btn:hover {
+      background: var(--accent-hover);
+    }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 3px solid #f59e0b;
+      outline-offset: 2px;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="card">
+      <span class="badge">Phiên bản v1.1206</span>
+      <h1>Vietalk</h1>
+      <p>
+        <strong>Vietalk</strong> là trình đọc màn hình mã nguồn mở dành cho Android (phát triển trên nền tảng Backtalk / TalkBack),
+        tối ưu tốc độ phản hồi, giao diện tiếng Việt đầy đủ và bổ sung các tiện ích thực tế cho người khiếm thị Việt Nam.
+      </p>
+
+      <h2>Tính năng nổi bật</h2>
+      <ul>
+        <li><strong>Phản hồi nhanh &amp; độ trễ thấp:</strong> Đọc ngay khi vuốt, hỗ trợ đường dẫn âm thanh độ trễ thấp và ngắt câu thông minh.</li>
+        <li><strong>Dịch tiêu điểm:</strong> Gán cử chỉ để dịch văn bản tại tiêu điểm hiện tại sang tiếng Việt (qua Google Dịch hoặc AI).</li>
+        <li><strong>Macro đa bước:</strong> Tự tạo chuỗi thao tác theo nhãn nút (có thời gian nghỉ đệm, tự cuộn, rẽ nhánh dự phòng) và gán vào menu hoặc cử chỉ.</li>
+        <li><strong>Sắp xếp menu chính:</strong> Đẩy lên/xuống từng mục trong menu Vietalk bằng nút bấm thân thiện, không cần kéo thả.</li>
+        <li><strong>Đọc Clipboard an toàn:</strong> Đọc văn bản sao chép gần nhất có chia đoạn chống treo máy; tùy chọn tiếp tục đọc khi khóa màn hình.</li>
+        <li><strong>AI trên thiết bị &amp; Script:</strong> Hỗ trợ mô tả ảnh/màn hình qua Gemini API hoặc Gemma 4 offline, cùng hệ thống Script JavaScript mở rộng theo từng ứng dụng.</li>
+      </ul>
+
+      <p>
+        <button id="toggleFeedbackBtn" type="button" aria-expanded="false" aria-controls="feedbackSection">
+          Gửi phản hồi / Góp ý
+        </button>
+      </p>
+    </section>
+
+    <section id="feedbackSection" class="card" hidden aria-labelledby="feedbackHeading">
+      <h2 id="feedbackHeading">Gửi phản hồi &amp; Góp ý</h2>
+      <p class="muted">
+        Điền tiêu đề và nội dung câu hỏi hoặc góp ý của bạn. Hệ thống sẽ tạo một mục góp ý công khai trên GitHub của dự án (không để lộ email cá nhân).
+      </p>
+      <form id="feedbackForm">
+        <div class="form-group">
+          <label for="fbTitle">Tiêu đề</label>
+          <input id="fbTitle" name="title" type="text" required placeholder="Ví dụ: Góp ý về tính năng Macro hoặc Dịch tiêu điểm" />
+        </div>
+        <div class="form-group">
+          <label for="fbMessage">Nội dung góp ý / Câu hỏi</label>
+          <textarea id="fbMessage" name="message" required placeholder="Mô tả chi tiết góp ý, lỗi gặp phải hoặc tính năng bạn mong muốn..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="fbContact">Tên hoặc thông tin liên hệ (tùy chọn)</label>
+          <input id="fbContact" name="contact" type="text" placeholder="Ví dụ: Tên của bạn hoặc Zalo/Telegram nếu muốn nhận phản hồi" />
+        </div>
+        <div class="form-group">
+          <label for="fbDevice">Thông tin thiết bị &amp; phiên bản (tự động điền khi mở từ Vietalk)</label>
+          <input id="fbDevice" name="device" type="text" placeholder="Ví dụ: Samsung S23 - Vietalk v1.1206" />
+        </div>
+        <button type="submit">Gửi phản hồi qua GitHub</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var REPO_ISSUES_URL = "https://github.com/thaoduocsachxuantung-spec/vietalk/issues/new";
+      var toggleBtn = document.getElementById("toggleFeedbackBtn");
+      var section = document.getElementById("feedbackSection");
+      var form = document.getElementById("feedbackForm");
+      var titleInput = document.getElementById("fbTitle");
+      var messageInput = document.getElementById("fbMessage");
+      var contactInput = document.getElementById("fbContact");
+      var deviceInput = document.getElementById("fbDevice");
+
+      var params = new URLSearchParams(window.location.search);
+      var device = params.get("device") || "";
+      var version = params.get("version") || "";
+      var uid = params.get("uid") || "";
+      var infoParts = [];
+      if (device) infoParts.push("Thiết bị: " + device);
+      if (version) infoParts.push("Phiên bản: " + version);
+      if (uid) infoParts.push("Mã máy ẩn danh: " + uid);
+      if (infoParts.length > 0) {
+        deviceInput.value = infoParts.join(" | ");
+      }
+
+      function openForm(focusTitle) {
+        section.hidden = false;
+        toggleBtn.setAttribute("aria-expanded", "true");
+        if (focusTitle) {
+          titleInput.focus();
+        }
+      }
+
+      toggleBtn.addEventListener("click", function () {
+        var isHidden = section.hidden;
+        if (isHidden) {
+          openForm(true);
+        } else {
+          section.hidden = true;
+          toggleBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      if (params.get("feedback") === "1" || window.location.hash === "#feedback") {
+        openForm(true);
+      }
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var title = titleInput.value.trim();
+        var message = messageInput.value.trim();
+        var contact = contactInput.value.trim();
+        var deviceInfo = deviceInput.value.trim();
+
+        var bodyLines = [message, ""];
+        if (contact) bodyLines.push("**Liên hệ:** " + contact);
+        if (deviceInfo) bodyLines.push("**Thông tin thiết bị:** " + deviceInfo);
+
+        var issueUrl =
+          REPO_ISSUES_URL +
+          "?title=" + encodeURIComponent(title) +
+          "&body=" + encodeURIComponent(bodyLines.join("\n"));
+
+        window.open(issueUrl, "_blank", "noopener");
+      });
+    })();
+  </script>
+</body>
+</html>

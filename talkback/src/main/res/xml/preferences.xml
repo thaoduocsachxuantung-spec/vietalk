@@ -23,6 +23,11 @@
         android:summary="@string/summary_pref_auto_image_captioning"
         android:title="@string/title_pref_auto_image_captioning"/>
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.translate.TranslateSettingsFragment"
+        android:key="@string/pref_translate_focus_key"
+        android:summary="@string/summary_pref_translate_focus"
+        android:title="@string/title_pref_translate_focus"/>
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.preference.base.SoundAndVibrationFragment"
         android:key="@string/pref_sound_and_vibration_key"
         android:title="@string/title_pref_sound_and_vibration" />
@@ -30,6 +35,11 @@
         android:fragment="com.google.android.accessibility.talkback.preference.base.FocusIndicatorPrefFragment"
         android:key="@string/pref_category_manage_focus_indicator_key"
         android:title="@string/title_pref_category_manage_focus_indicator" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_stop_speech_on_screen_lock_default"
+        android:key="@string/pref_stop_speech_on_screen_lock_key"
+        android:summary="@string/summary_pref_stop_speech_on_screen_lock"
+        android:title="@string/title_pref_stop_speech_on_screen_lock" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_category_controls_key"
@@ -110,6 +120,11 @@
         android:title="@string/title_pref_scripts"
         android:summary="@string/summary_pref_scripts"
         android:fragment="com.google.android.accessibility.talkback.scripting.ScriptsFragment" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="@string/pref_macros_key"
+        android:title="@string/title_pref_macros"
+        android:summary="@string/summary_pref_macros"
+        android:fragment="com.google.android.accessibility.talkback.macro.MacroFragment" />
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:key="@string/pref_manage_labels_key"
         android:title="@string/title_pref_manage_labels" >

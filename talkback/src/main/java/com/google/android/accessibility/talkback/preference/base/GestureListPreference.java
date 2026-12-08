@@ -34,6 +34,8 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguratio
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.gesture.GestureShortcutMapping;
 import com.google.android.accessibility.talkback.gesture.NavigationGestureActions;
+import com.google.android.accessibility.talkback.macro.Macro;
+import com.google.android.accessibility.talkback.macro.MacroStore;
 import com.google.android.accessibility.talkback.utils.TalkbackFeatureSupport;
 import com.google.android.accessibility.utils.FeatureSupport;
 import com.google.android.accessibility.utils.FormFactorUtils;
@@ -541,6 +543,32 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
         new ActionItem(
             resources.getString(R.string.shortcut_toggle_scripts),
             resources.getString(R.string.shortcut_value_toggle_scripts),
+            TYPE_ACTION_ITEM));
+
+    builder.add(
+        new ActionItem(
+            resources.getString(R.string.shortcut_translate_focus),
+            resources.getString(R.string.shortcut_value_translate_focus),
+            TYPE_ACTION_ITEM));
+
+    builder.add(
+        new ActionItem(
+            resources.getString(R.string.shortcut_open_macros),
+            resources.getString(R.string.shortcut_value_open_macros),
+            TYPE_ACTION_ITEM));
+
+    for (Macro macro : MacroStore.getAll(getContext())) {
+      builder.add(
+          new ActionItem(
+              macro.getName() + " (Macro)",
+              "MACRO:" + macro.getId(),
+              TYPE_ACTION_ITEM));
+    }
+
+    builder.add(
+        new ActionItem(
+            resources.getString(R.string.shortcut_read_clipboard),
+            resources.getString(R.string.shortcut_value_read_clipboard),
             TYPE_ACTION_ITEM));
 
     if (FeatureFlagReader.enableAnnounceCurrentTimeAndDate(getContext())) {

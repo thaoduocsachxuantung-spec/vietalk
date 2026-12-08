@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="title_pref_gemini_api_key">API key Gemini</string>
+  <string name="summary_pref_gemini_api_key_set">Đã đặt. Tính năng mô tả hình ảnh và mô tả màn hình sử dụng Gemini</string>
+  <string name="summary_pref_gemini_api_key_built_in">Đang dùng khóa tích hợp sẵn trong ứng dụng này</string>
+  <string name="summary_pref_gemini_api_key_not_set">Chưa đặt. Nếu không có khóa, tính năng mô tả hình ảnh chỉ đọc văn bản và mô tả màn hình cần có AI trên thiết bị</string>
+  <string name="gemini_api_key_dialog_message">Lấy API key miễn phí từ Google AI Studio tại aistudio.google.com/apikey và dán vào đây. Để xóa khóa, hãy xóa trống trường này rồi lưu.\n\nHình ảnh và màn hình bạn yêu cầu mô tả sẽ được gửi tới Google. Ở gói miễn phí, Google có thể sử dụng chúng để cải thiện sản phẩm của mình.</string>
+  <string name="gemini_api_key_hint">API key</string>
+  <string name="gemini_api_key_save">Lưu</string>
+  <string name="gemini_api_key_get">Lấy khóa</string>
+  <string name="gemini_api_terms_link">Điều khoản dịch vụ bổ sung của API Gemini</string>
+  <string name="image_qna_button_text_ai">Hỏi AI</string>
+  <string name="image_qna_typing_button_text_ai">Nhập câu hỏi cho AI</string>
+  <string name="title_pref_ai_service">Dịch vụ AI khác</string>
+  <string name="summary_pref_ai_service_set">Mô tả hình ảnh và mô tả màn hình sử dụng <xliff:g id="model" example="google/gemma-3-27b-it">%1$s</xliff:g></string>
+  <string name="summary_pref_ai_service_not_set">Chưa đặt. Đang sử dụng Gemini</string>
+  <string name="ai_service_dialog_message">Dịch vụ có API trò chuyện tương thích với OpenAI và hỗ trợ đầu vào hình ảnh, chẳng hạn như OpenRouter (https://openrouter.ai/api/v1), Groq (https://api.groq.com/openai/v1), Mistral (https://api.mistral.ai/v1), Ollama Cloud (https://ollama.com/v1) hoặc Claude (https://api.anthropic.com/v1). Hình ảnh và câu hỏi sẽ được gửi đến dịch vụ này. Để dùng lại Gemini, hãy xóa trống địa chỉ.</string>
+  <string name="ai_service_address_hint">Địa chỉ, ví dụ: https://openrouter.ai/api/v1</string>
+  <string name="ai_service_model_hint">Mô hình</string>
+  <string name="ai_service_api_key_hint">API key</string>
+  <string name="ai_service_address_invalid">Địa chỉ phải bắt đầu bằng https://. Chưa có gì được lưu.</string>
+  <string name="dialog_message_ai_service_consent">Hình ảnh và ảnh chụp màn hình được gửi tới <xliff:g id="host" example="openrouter.ai">%1$s</xliff:g> để mô tả, quá trình này mất vài giây. Điều khoản và chính sách quyền riêng tư của dịch vụ đó sẽ được áp dụng. AI tạo sinh đang trong giai đoạn thử nghiệm nên có thể mắc lỗi.</string>
+  <string name="ai_service_error_api_key">Dịch vụ AI không chấp nhận API key. Hãy kiểm tra mục Dịch vụ AI khác trong cài đặt Mô tả tự động.</string>
+  <string name="ai_service_error_quota">Dịch vụ AI đã đạt giới hạn sử dụng. Vui lòng thử lại sau.</string>
+  <string name="ai_service_error_busy">Dịch vụ AI hiện đang bận. Vui lòng thử lại sau giây lát.</string>
+  <string name="ai_service_error_timeout">Dịch vụ AI phản hồi quá lâu. Vui lòng thử lại.</string>
+  <string name="ai_service_error_with_code">Dịch vụ AI không thể trả lời, lỗi <xliff:g id="http_status" example="404">%1$d</xliff:g>.</string>
+  <string name="ai_service_error_with_details">Dịch vụ AI không thể trả lời, lỗi <xliff:g id="http_status" example="404">%1$d</xliff:g>: <xliff:g id="details" example="The model does not exist.">%2$s</xliff:g></string>
+  <string name="summary_pref_gemini_api_key_other_service">Không dùng khi Dịch vụ AI khác đang được thiết lập</string>
+  <string name="title_pref_gemini_model">Mô hình Gemini</string>
+  <string name="gemini_model_dialog_message">Nếu Gemini liên tục báo bận hoặc báo mô hình không tồn tại, hãy nhập tên một mô hình khác từ Google AI Studio, chẳng hạn như gemini-3.5-flash. Xóa trống trường này rồi lưu để sử dụng lại <xliff:g id="model" example="gemini-3.5-flash">%1$s</xliff:g>.</string>
+</resources>

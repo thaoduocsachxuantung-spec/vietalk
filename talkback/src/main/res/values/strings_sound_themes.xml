@@ -5,9 +5,9 @@
     <!-- Sound themes: heading above the installed themes. [CHAR LIMIT=50] -->
     <string name="sound_themes_installed_category">Installed themes</string>
     <!-- Sound themes: name of the theme of Backtalk's own sounds and vibrations. [CHAR LIMIT=50] -->
-    <string name="sound_theme_backtalk">Backtalk</string>
+    <string name="sound_theme_backtalk">Vietalk</string>
     <!-- Sound themes: description of the theme of Backtalk's own sounds and vibrations. [CHAR LIMIT=NONE] -->
-    <string name="sound_theme_backtalk_description">Backtalk\'s own sounds and vibrations, and any sounds of your own.</string>
+    <string name="sound_theme_backtalk_description">Vietalk\'s own sounds and vibrations, and any sounds of your own.</string>
     <!-- Sound themes: said of the theme that is in use. [CHAR LIMIT=50] -->
     <string name="sound_theme_in_use">In use</string>
     <!-- Sound themes: who made a theme, such as "By Bryan Smart". [CHAR LIMIT=NONE] -->
@@ -45,7 +45,7 @@
         <item quantity="other">Saved the theme, with <xliff:g id="count" example="13">%d</xliff:g> sounds.</item>
     </plurals>
     <!-- Sound themes: message when a theme file could not be saved. [CHAR LIMIT=NONE] -->
-    <string name="sound_theme_export_failed">Backtalk couldn\'t save the theme file.</string>
+    <string name="sound_theme_export_failed">Vietalk couldn\'t save the theme file.</string>
     <!-- Sound themes: message when there is no app to choose or save files with. [CHAR LIMIT=NONE] -->
     <string name="sound_theme_no_picker">There is no app on this device to choose files with.</string>
 
@@ -57,11 +57,11 @@
     <!-- Sound themes: entry that installs a theme from a file. [CHAR LIMIT=50] -->
     <string name="title_pref_sound_theme_install_file">From a file</string>
     <!-- Sound themes: summary of the entry that installs a theme from a file. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_sound_theme_install_file">A theme file is a ZIP file. You can also open one, or share it, with Backtalk from another app.</string>
+    <string name="summary_pref_sound_theme_install_file">A theme file is a ZIP file. You can also open one, or share it, with Vietalk from another app.</string>
     <!-- Sound themes: entry that installs a theme from a link. [CHAR LIMIT=50] -->
     <string name="title_pref_sound_theme_install_link">From a link</string>
     <!-- Sound themes: summary of the entry that installs a theme from a link. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_sound_theme_install_link">A link to a theme file, or to a GitHub repository with a theme in it. You can also share a link with Backtalk from your browser.</string>
+    <string name="summary_pref_sound_theme_install_link">A link to a theme file, or to a GitHub repository with a theme in it. You can also share a link with Vietalk from your browser.</string>
     <!-- Sound themes: entry that opens the list of repositories to install themes from. [CHAR LIMIT=50] -->
     <string name="title_pref_sound_theme_install_source">From a source</string>
     <!-- Sound themes: summary of the entry that opens the list of repositories to install themes from. [CHAR LIMIT=NONE] -->
@@ -100,24 +100,24 @@
     <!-- Sound themes: message when the installer was opened without a file or link. [CHAR LIMIT=NONE] -->
     <string name="sound_theme_install_nothing">There is no sound theme to install.</string>
     <!-- Sound themes: message when a file is not a sound theme, with why. [CHAR LIMIT=NONE] -->
-    <string name="sound_theme_install_not_a_theme">This is not a sound theme Backtalk can use: <xliff:g id="reason" example="it has no theme.json">%1$s</xliff:g>.</string>
+    <string name="sound_theme_install_not_a_theme">This is not a sound theme Vietalk can use: <xliff:g id="reason" example="it has no theme.json">%1$s</xliff:g>.</string>
     <!-- Sound themes: message when a theme cannot be read, downloaded or installed, with why. [CHAR LIMIT=NONE] -->
-    <string name="sound_theme_install_failed">Backtalk couldn\'t install the sound theme. <xliff:g id="reason" example="HTTP 404">%1$s</xliff:g></string>
+    <string name="sound_theme_install_failed">Vietalk couldn\'t install the sound theme. <xliff:g id="reason" example="HTTP 404">%1$s</xliff:g></string>
     <!-- Sound themes: why a link cannot be used. [CHAR LIMIT=NONE] -->
     <string name="sound_theme_install_https_only">Links to sound themes must start with https.</string>
 
     <!-- Theme sounds: title of the screen of the sounds of the theme in use, such as "Sounds of Unspoken". [CHAR LIMIT=NONE] -->
     <string name="title_pref_theme_sounds_of">Sounds of <xliff:g id="theme" example="Unspoken">%1$s</xliff:g></string>
     <!-- Theme sounds: entry that goes back to Backtalk's own sounds in the theme in use. [CHAR LIMIT=50] -->
-    <string name="title_pref_theme_sounds_reset">Use Backtalk\'s sounds for all</string>
+    <string name="title_pref_theme_sounds_reset">Use Vietalk\'s sounds for all</string>
     <!-- Theme sounds: question before removing every sound of the theme in use. [CHAR LIMIT=NONE] -->
-    <string name="theme_sounds_reset_confirm">Remove all the sounds of this theme and use Backtalk\'s own?</string>
+    <string name="theme_sounds_reset_confirm">Remove all the sounds of this theme and use Vietalk\'s own?</string>
     <!-- Theme sounds: button that removes every sound of the theme in use. [CHAR LIMIT=30] -->
     <string name="theme_sounds_reset_button">Remove</string>
     <!-- Theme sounds: heading above the list of sounds. [CHAR LIMIT=40] -->
     <string name="theme_sounds_category">Sounds</string>
     <!-- Theme sounds: summary of a sound that plays Backtalk's own sound. [CHAR LIMIT=60] -->
-    <string name="theme_sound_summary_default">Backtalk\'s sound</string>
+    <string name="theme_sound_summary_default">Vietalk\'s sound</string>
     <!-- Theme sounds: summary of a sound the theme replaces. [CHAR LIMIT=60] -->
     <string name="theme_sound_summary_custom">Theme sound</string>
     <!-- Theme sounds: summary of a control sound, which Backtalk has no sound for, that the theme has no file for. [CHAR LIMIT=NONE] -->
@@ -147,15 +147,15 @@
     <!-- Theme sounds: accessibility action that sets an event to play no sound. [CHAR LIMIT=50] -->
     <string name="theme_sound_action_set_none">Set to no sound</string>
     <!-- Theme sounds: choice that goes back to Backtalk's own sound. [CHAR LIMIT=50] -->
-    <string name="theme_sound_use_default">Use Backtalk\'s sound</string>
+    <string name="theme_sound_use_default">Use Vietalk\'s sound</string>
     <!-- Theme sounds: choice that removes the file of a control sound, which Backtalk has no sound for. [CHAR LIMIT=50] -->
     <string name="theme_sound_remove">Remove the sound</string>
     <!-- Theme sounds: message when the chosen file is too large. [CHAR LIMIT=NONE] -->
     <string name="theme_sound_too_large">That file is too large. A sound can be up to 5 MB.</string>
     <!-- Theme sounds: message when the chosen file cannot be played. [CHAR LIMIT=NONE] -->
-    <string name="theme_sound_not_audio">Backtalk can\'t play that file. Choose a WAV, OGG, MP3 or FLAC sound.</string>
+    <string name="theme_sound_not_audio">Vietalk can\'t play that file. Choose a WAV, OGG, MP3 or FLAC sound.</string>
     <!-- Theme sounds: message when the chosen file cannot be read. [CHAR LIMIT=NONE] -->
-    <string name="theme_sound_failed">Backtalk couldn\'t read that file.</string>
+    <string name="theme_sound_failed">Vietalk couldn\'t read that file.</string>
     <!-- Setting: when the actions available sound plays. [CHAR LIMIT=60] -->
     <string name="title_pref_actions_sound_timing">Actions available sound</string>
     <!-- Setting choice: the sound plays as the item gets focus. [CHAR LIMIT=60] -->

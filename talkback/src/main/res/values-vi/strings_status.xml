@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="shortcut_announce_status" ns0:ignore="MissingTranslation">Đọc trạng thái</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" xmlns:ns1="urn:oasis:names:tc:xliff:document:1.2" name="template_status_bars" ns0:ignore="MissingTranslation"><ns1:g id="level" example="3">%1$d</ns1:g> trên <ns1:g id="max_level" example="4">%2$d</ns1:g> vạch</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_wifi_off" ns0:ignore="MissingTranslation">Wi-Fi đang tắt</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_wifi_not_connected" ns0:ignore="MissingTranslation">Chưa kết nối Wi-Fi</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" xmlns:ns1="urn:oasis:names:tc:xliff:document:1.2" name="template_status_wifi" ns0:ignore="MissingTranslation">Wi-Fi, <ns1:g id="bars" example="3 of 4 bars">%1$s</ns1:g></string>
+  <string xmlns:ns0="http://schemas.android.com/tools" xmlns:ns1="urn:oasis:names:tc:xliff:document:1.2" name="template_status_wifi_named" ns0:ignore="MissingTranslation">Wi-Fi <ns1:g id="network_name" example="Home">%1$s</ns1:g>, <ns1:g id="bars" example="3 of 4 bars">%2$s</ns1:g></string>
+  <string xmlns:ns0="http://schemas.android.com/tools" xmlns:ns1="urn:oasis:names:tc:xliff:document:1.2" name="template_status_mobile" ns0:ignore="MissingTranslation"><ns1:g id="network" example="T-Mobile, 5G">%1$s</ns1:g>, <ns1:g id="bars" example="2 of 4 bars">%2$s</ns1:g></string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_mobile" ns0:ignore="MissingTranslation">Mạng di động</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_mobile_no_service" ns0:ignore="MissingTranslation">Không có dịch vụ di động</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_do_not_disturb" ns0:ignore="MissingTranslation">Không làm phiền</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_ringer_vibrate" ns0:ignore="MissingTranslation">Rung</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_ringer_silent" ns0:ignore="MissingTranslation">Im lặng</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_airplane_mode" ns0:ignore="MissingTranslation">Chế độ trên máy bay</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="title_pref_status_readout" ns0:ignore="MissingTranslation">Đọc thông tin trạng thái</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_time" ns0:ignore="MissingTranslation">Thời gian</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_time_summary" ns0:ignore="MissingTranslation">Thời gian hiện tại</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_battery" ns0:ignore="MissingTranslation">Pin</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_battery_summary" ns0:ignore="MissingTranslation">Mức pin, trạng thái sạc và trình tiết kiệm pin</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_wifi" ns0:ignore="MissingTranslation">Wi-Fi</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_wifi_summary" ns0:ignore="MissingTranslation">Tên mạng và cường độ tín hiệu</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_mobile" ns0:ignore="MissingTranslation">Mạng di động</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_mobile_summary" ns0:ignore="MissingTranslation">Nhà mạng, loại mạng và cường độ tín hiệu</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_ringer" ns0:ignore="MissingTranslation">Chuông và Không làm phiền</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_ringer_summary" ns0:ignore="MissingTranslation">Chỉ đọc khi chuông không ở chế độ đổ chuông hoặc khi đang bật Không làm phiền</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_airplane_mode" ns0:ignore="MissingTranslation">Chế độ trên máy bay</string>
+  <string xmlns:ns0="http://schemas.android.com/tools" name="status_item_airplane_mode_summary" ns0:ignore="MissingTranslation">Chỉ đọc khi đang bật chế độ trên máy bay</string>
+</resources>

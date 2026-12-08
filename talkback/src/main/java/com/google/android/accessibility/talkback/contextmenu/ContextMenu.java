@@ -364,4 +364,18 @@ public class ContextMenu implements Menu {
     Collections.sort(
         items, (item1, item2) -> Integer.valueOf(item1.getOrder()).compareTo(item2.getOrder()));
   }
+
+  /** Reorders items according to [orderedIds], keeping unlisted items in relative order at the end. */
+  public void reorderByIds(List<Integer> orderedIds) {
+    Collections.sort(
+        items,
+        (a, b) -> {
+          int idxA = orderedIds.indexOf(a.getItemId());
+          int idxB = orderedIds.indexOf(b.getItemId());
+          if (idxA == -1 && idxB == -1) return 0;
+          if (idxA == -1) return 1;
+          if (idxB == -1) return -1;
+          return Integer.compare(idxA, idxB);
+        });
+  }
 }

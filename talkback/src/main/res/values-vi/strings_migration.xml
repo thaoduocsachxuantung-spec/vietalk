@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="update_move_title">Vietalk đang chuyển sang ứng dụng mới</string>
+  <string name="update_move_notification_text">Hãy cài đặt Vietalk mới; cài đặt của bạn sẽ được giữ nguyên. Nhấn để cài đặt.</string>
+  <string name="update_move_dialog_message">Vietalk đang chuyển sang ID ứng dụng mới để có thể cài đặt trên nhiều điện thoại hơn. Hãy cài đặt Vietalk mới; các cài đặt của bạn sẽ được giữ nguyên. Sau đó hãy bật ứng dụng mới, ứng dụng này sẽ tự tắt.</string>
+  <string name="update_move_installing">Vietalk đang chuyển sang ID ứng dụng mới. Hãy cài đặt Vietalk mới; các cài đặt của bạn sẽ được giữ nguyên.</string>
+  <string name="update_move_turn_on">Hãy bật Vietalk mới, sau đó phiên bản cũ sẽ tự tắt.</string>
+  <string name="update_wrong_package">File tải xuống không phải là bản cập nhật của Vietalk nên chưa được cài đặt</string>
+  <string name="migration_moved_title">Vietalk đã chuyển sang ứng dụng mới</string>
+  <string name="migration_moved_text">Nhấn để gỡ bỏ phiên bản cũ.</string>
+</resources>
