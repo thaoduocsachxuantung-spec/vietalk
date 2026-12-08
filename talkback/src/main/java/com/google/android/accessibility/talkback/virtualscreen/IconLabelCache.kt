@@ -29,6 +29,8 @@ import org.json.JSONObject
 object IconLabelCache {
   private const val PREF_KEY = "pref_virtual_screen_icon_cache"
   private const val MAX_ENTRIES = 1000
+  /** Allow up to 6 differing bits out of 64 (~90% visual similarity) for minor theme/shift changes. */
+  private const val MAX_HAMMING_DISTANCE = 6
 
   @JvmStatic
   fun computeAverageHash(bitmap: Bitmap): String {
@@ -59,10 +61,31 @@ object IconLabelCache {
   @JvmStatic
   fun lookup(context: Context, packageName: String, iconBitmap: Bitmap): String? {
     if (packageName.isEmpty()) return null
-    val hash = computeAverageHash(iconBitmap)
-    val key = "$packageName:$hash"
+    val targetHex = computeAverageHash(iconBitmap)
+    val prefix = "$packageName:"
     val json = loadJson(context)
-    return json.optString(key, "").ifEmpty { null }
+
+    // Exact match first
+    val exact = json.optString(prefix + targetHex, "")
+    if (exact.isNotEmpty()) return exact
+
+    // Fuzzy match by Hamming distance (<= 6 bits out of 64)
+    val targetBits = java.lang.Long.parseUnsignedLong(targetHex, 16)
+    var bestDistance = MAX_HAMMING_DISTANCE + 1
+    var bestLabel: String? = null
+    val keys = json.keys()
+    while (keys.hasNext()) {
+      val k = keys.next()
+      if (!k.startsWith(prefix)) continue
+      val storedHex = k.substring(prefix.length)
+      val storedBits = runCatching { java.lang.Long.parseUnsignedLong(storedHex, 16) }.getOrNull() ?: continue
+      val dist = java.lang.Long.bitCount(targetBits xor storedBits)
+      if (dist < bestDistance) {
+        bestDistance = dist
+        bestLabel = json.optString(k, "").ifEmpty { null }
+      }
+    }
+    return bestLabel
   }
 
   @JvmStatic

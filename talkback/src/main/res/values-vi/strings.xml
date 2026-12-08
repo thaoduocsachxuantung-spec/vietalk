@@ -1892,4 +1892,5 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="virtual_screen_always_app_off">Luôn dùng Màn hình ảo cho ứng dụng này: Đang tắt</string>
   <string name="virtual_screen_auto_label_on">Tự động gắn nhãn và ghi nhớ: Đang bật</string>
   <string name="virtual_screen_auto_label_off">Tự động gắn nhãn và ghi nhớ: Đang tắt</string>
+  <string name="title_direct_click_focused">Nhấn trực tiếp mục đang chọn</string>
 </resources>

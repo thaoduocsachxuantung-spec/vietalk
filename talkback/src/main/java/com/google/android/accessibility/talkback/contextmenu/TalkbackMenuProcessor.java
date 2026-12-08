@@ -185,6 +185,7 @@ public class TalkbackMenuProcessor {
     addMacrosMenu(menu);
     addAiAssistantMenu(menu);
     addVirtualScreenMenu(menu);
+    addDirectClickMenu(menu);
     addScriptTool(
         menu,
         R.id.inspect_item,
@@ -772,6 +773,26 @@ public class TalkbackMenuProcessor {
                         nowOn
                             ? R.string.virtual_screen_auto_label_on
                             : R.string.virtual_screen_auto_label_off)));
+          });
+    }
+  }
+
+  private void addDirectClickMenu(ContextMenu menu) {
+    menu.removeItem(R.id.direct_click_focused);
+    if (currentNode != null) {
+      addAfterMenuCloses(
+          menu,
+          R.id.direct_click_focused,
+          ORDER_ACTIONS,
+          service.getString(R.string.title_direct_click_focused),
+          node -> {
+            if (node != null) {
+              android.graphics.Rect bounds = new android.graphics.Rect();
+              node.getBoundsInScreen(bounds);
+              if (!bounds.isEmpty()) {
+                VirtualScreenManager.clickAt(service, bounds);
+              }
+            }
           });
     }
   }

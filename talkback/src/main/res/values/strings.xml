@@ -4673,4 +4673,5 @@ Do not use any markdown in your response."</string>
   <string name="virtual_screen_always_app_off">Always use Virtual screen for this app: Off</string>
   <string name="virtual_screen_auto_label_on">Auto-label &amp; remember icons: On</string>
   <string name="virtual_screen_auto_label_off">Auto-label &amp; remember icons: Off</string>
+  <string name="title_direct_click_focused">Direct tap focused item</string>
 </resources>
