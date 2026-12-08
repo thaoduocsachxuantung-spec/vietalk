@@ -1899,4 +1899,14 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="summary_pref_stay_in_scroll_before_ime">Khi vuốt đọc trong vùng cuộn (như tin nhắn), ưu tiên cuộn tiếp trước khi nhảy sang bàn phím. Tắt để dùng hành vi cũ.</string>
   <string name="title_pref_focus_new_popup_or_dialog">Tự động bắt tiêu điểm menu và hộp thoại mới</string>
   <string name="summary_pref_focus_new_popup_or_dialog">Tự động chuyển tiêu điểm vào mục đầu tiên khi mở menu, hộp thoại hoặc danh sách thả xuống (không áp dụng cho bàn phím). Tắt để dùng hành vi cũ.</string>
+
+  <!-- Kiểm tra cài đặt & xung đột khi khởi động -->
+  <string name="startup_other_screen_reader_fallback">trình đọc màn hình khác</string>
+  <string name="startup_conflict_title">Cảnh báo xung đột trình đọc màn hình</string>
+  <string name="startup_conflict_warning">Cảnh báo: %1$s đang bật song song. Hãy tắt trình đọc màn hình kia trong phần Hỗ trợ tiếp cận để tránh xung đột.</string>
+  <string name="startup_open_accessibility">Mở Hỗ trợ tiếp cận</string>
+  <string name="startup_setup_title">Cài đặt cần thiết trước khi dùng Vietalk</string>
+  <string name="startup_setup_message">Để Vietalk hoạt động ổn định, bạn nên kiểm tra các mục sau:\n\n1. Tắt tối ưu hóa pin / Chọn mức Pin Không hạn chế (trong Thông tin ứng dụng → Pin) để máy không tắt ngầm Vietalk khi khóa màn hình.\n2. Bật Phím tắt Vietalk (trong Cài đặt → Hỗ trợ tiếp cận → Vietalk → Phím tắt) để nhấn giữ đồng thời 2 phím Tăng + Giảm âm lượng 3 giây giúp bật/tắt nhanh.\n3. Trên Android 13 trở lên, nếu cài từ file APK ngoài cửa hàng, hãy vào Thông tin ứng dụng → biểu tượng 3 chấm → Cho phép cài đặt bị hạn chế.</string>
+  <string name="startup_disable_battery_opt">Tắt tối ưu hóa pin</string>
+  <string name="startup_setup_done">Đã hiểu</string>
 </resources>

@@ -259,6 +259,7 @@ import com.google.android.accessibility.talkback.utils.NotificationUtils;
 import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer;
 import com.google.android.accessibility.talkback.utils.TalkbackFeatureSupport;
 import com.google.android.accessibility.talkback.focusmanagement.PopupFocusHelper;
+import com.google.android.accessibility.talkback.updatetasks.StartupSetupChecker;
 import com.google.android.accessibility.talkback.utils.VerbosityPreferences;
 import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager;
 import com.google.android.accessibility.utils.AccessibilityEventListener;
@@ -2076,6 +2077,8 @@ public class TalkBackService extends AccessibilityServiceCompat
     }
 
     initializeInfrastructure();
+    StartupSetupChecker.checkOnStartup(
+        this, pipeline != null ? pipeline.getFeedbackReturner() : null);
 
     // Configure logs.
     LogUtils.setTagPrefix("talkback: ");

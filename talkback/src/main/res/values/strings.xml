@@ -4680,4 +4680,14 @@ Do not use any markdown in your response."</string>
   <string name="summary_pref_stay_in_scroll_before_ime">When swiping in a scrollable area (such as messages), scroll forward before jumping to the keyboard. Turn off for original behavior.</string>
   <string name="title_pref_focus_new_popup_or_dialog">Auto-focus new menus and dialogs</string>
   <string name="summary_pref_focus_new_popup_or_dialog">Automatically focus the first item when a menu, dialog, or dropdown opens (ignores the keyboard). Turn off for original behavior.</string>
+
+  <!-- Startup setup & conflict warning -->
+  <string name="startup_other_screen_reader_fallback">another screen reader</string>
+  <string name="startup_conflict_title">Screen reader conflict</string>
+  <string name="startup_conflict_warning">Warning: %1$s is currently running at the same time. Please turn off the other screen reader in Accessibility settings to avoid conflicts.</string>
+  <string name="startup_open_accessibility">Open Accessibility</string>
+  <string name="startup_setup_title">Recommended Vietalk setup</string>
+  <string name="startup_setup_message">To keep Vietalk running reliably:\n\n1. Set Battery usage to Unrestricted (disable battery optimization) so the system does not stop Vietalk when the screen locks.\n2. Enable the Vietalk shortcut in Accessibility settings (hold both Volume Up + Down for 3 seconds to turn on/off).\n3. On Android 13+, allow Restricted Settings in App Info if installed from an APK file.</string>
+  <string name="startup_disable_battery_opt">Disable battery optimization</string>
+  <string name="startup_setup_done">Got it</string>
 </resources>
