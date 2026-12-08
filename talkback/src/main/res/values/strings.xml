@@ -4674,4 +4674,10 @@ Do not use any markdown in your response."</string>
   <string name="virtual_screen_auto_label_on">Auto-label &amp; remember icons: On</string>
   <string name="virtual_screen_auto_label_off">Auto-label &amp; remember icons: Off</string>
   <string name="title_direct_click_focused">Direct tap focused item</string>
+
+  <!-- Focus improvements -->
+  <string name="title_pref_stay_in_scroll_before_ime">Keep focus in scrollable area before keyboard</string>
+  <string name="summary_pref_stay_in_scroll_before_ime">When swiping in a scrollable area (such as messages), scroll forward before jumping to the keyboard. Turn off for original behavior.</string>
+  <string name="title_pref_focus_new_popup_or_dialog">Auto-focus new menus and dialogs</string>
+  <string name="summary_pref_focus_new_popup_or_dialog">Automatically focus the first item when a menu, dialog, or dropdown opens (ignores the keyboard). Turn off for original behavior.</string>
 </resources>

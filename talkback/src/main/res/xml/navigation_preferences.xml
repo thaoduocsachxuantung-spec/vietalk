@@ -35,4 +35,14 @@
       android:key="@string/pref_smart_browse_mode_key"
       android:title="@string/title_smart_browse_mode"
       android:summary="@string/summary_smart_browse_mode" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="@bool/pref_stay_in_scroll_before_ime_default"
+      android:key="@string/pref_stay_in_scroll_before_ime_key"
+      android:title="@string/title_pref_stay_in_scroll_before_ime"
+      android:summary="@string/summary_pref_stay_in_scroll_before_ime" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="@bool/pref_focus_new_popup_or_dialog_default"
+      android:key="@string/pref_focus_new_popup_or_dialog_key"
+      android:title="@string/title_pref_focus_new_popup_or_dialog"
+      android:summary="@string/summary_pref_focus_new_popup_or_dialog" />
 </PreferenceScreen>

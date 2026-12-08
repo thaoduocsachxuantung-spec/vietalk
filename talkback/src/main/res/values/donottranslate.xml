@@ -2263,4 +2263,10 @@
   <item type="id" name="virtual_screen_always_app" />
   <item type="id" name="virtual_screen_auto_label" />
   <item type="id" name="direct_click_focused" />
+
+  <!-- Focus improvements -->
+  <string name="pref_stay_in_scroll_before_ime_key" translatable="false">pref_stay_in_scroll_before_ime</string>
+  <bool name="pref_stay_in_scroll_before_ime_default">true</bool>
+  <string name="pref_focus_new_popup_or_dialog_key" translatable="false">pref_focus_new_popup_or_dialog</string>
+  <bool name="pref_focus_new_popup_or_dialog_default">true</bool>
 </resources>

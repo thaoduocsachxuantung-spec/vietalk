@@ -258,6 +258,7 @@ import com.google.android.accessibility.talkback.utils.FocusIndicatorUtils;
 import com.google.android.accessibility.talkback.utils.NotificationUtils;
 import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer;
 import com.google.android.accessibility.talkback.utils.TalkbackFeatureSupport;
+import com.google.android.accessibility.talkback.focusmanagement.PopupFocusHelper;
 import com.google.android.accessibility.talkback.utils.VerbosityPreferences;
 import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager;
 import com.google.android.accessibility.utils.AccessibilityEventListener;
@@ -1156,6 +1157,9 @@ public class TalkBackService extends AccessibilityServiceCompat
     }
     if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pipeline != null) {
       VirtualScreenManager.onWindowPackageChanged(this, pipeline.getFeedbackReturner(), event.getPackageName());
+    }
+    if (pipeline != null) {
+      PopupFocusHelper.onAccessibilityEvent(this, pipeline.getFeedbackReturner(), event);
     }
     if (audioDeviceRouter != null) {
       audioDeviceRouter.ensureRouting();

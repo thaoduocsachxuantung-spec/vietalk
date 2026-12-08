@@ -1893,4 +1893,10 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="virtual_screen_auto_label_on">Tự động gắn nhãn và ghi nhớ: Đang bật</string>
   <string name="virtual_screen_auto_label_off">Tự động gắn nhãn và ghi nhớ: Đang tắt</string>
   <string name="title_direct_click_focused">Nhấn trực tiếp mục đang chọn</string>
+
+  <!-- Cải tiến điều hướng tiêu điểm -->
+  <string name="title_pref_stay_in_scroll_before_ime">Bám vùng cuộn trước khi sang bàn phím</string>
+  <string name="summary_pref_stay_in_scroll_before_ime">Khi vuốt đọc trong vùng cuộn (như tin nhắn), ưu tiên cuộn tiếp trước khi nhảy sang bàn phím. Tắt để dùng hành vi cũ.</string>
+  <string name="title_pref_focus_new_popup_or_dialog">Tự động bắt tiêu điểm menu và hộp thoại mới</string>
+  <string name="summary_pref_focus_new_popup_or_dialog">Tự động chuyển tiêu điểm vào mục đầu tiên khi mở menu, hộp thoại hoặc danh sách thả xuống (không áp dụng cho bàn phím). Tắt để dùng hành vi cũ.</string>
 </resources>

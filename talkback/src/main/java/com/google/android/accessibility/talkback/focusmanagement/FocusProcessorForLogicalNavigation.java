@@ -2169,6 +2169,12 @@ public class FocusProcessorForLogicalNavigation {
         continue;
       }
 
+      if (logicalDirection == TraversalStrategy.SEARCH_FOCUS_FORWARD
+          && ScrollBeforeImeHelper.tryScrollContainerInsteadOfEnteringIme(
+              service, pipeline, targetWindow, currentFocus)) {
+        return null;
+      }
+
       // Skip the suggestions window when the current focus is not the same as the anchor node
       // to prevent the suggestions window navigable repeatedly.
       AccessibilityNodeInfoCompat anchorNode = AccessibilityWindowInfoUtils.getAnchor(targetWindow);
