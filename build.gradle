@@ -38,6 +38,12 @@ android {
             resValue "string", "talkback_title", "Vietalk Test"
         }
     }
+    signingConfigs {
+        debug {
+            enableV1Signing = true
+            enableV2Signing = true
+        }
+    }
     buildTypes {
         // The published builds are debug builds, signed with the debug key. Android runs a
         // debuggable app without compiling it, which makes navigation several times slower on

@@ -264,7 +264,7 @@ public class EditingAndSelectingMenu implements NodeMenu {
     }
 
     EditingMenuItemClickListener listener =
-        new EditingMenuItemClickListener(node, pipeline, analytics);
+        new EditingMenuItemClickListener(context, node, pipeline, analytics);
     for (ContextMenuItem item : items) {
       item.setOnMenuItemClickListener(listener);
       // Skip window and focued event for edit options, REFERTO.
@@ -277,11 +277,15 @@ public class EditingAndSelectingMenu implements NodeMenu {
   /** Listener may be shared by multi-contextItems. */
   private static class EditingMenuItemClickListener extends AbstractOnContextMenuItemClickListener {
 
+    private final Context context;
+
     public EditingMenuItemClickListener(
+        Context context,
         AccessibilityNodeInfoCompat node,
         Pipeline.FeedbackReturner pipeline,
         TalkBackAnalytics analytics) {
       super(node, pipeline, analytics);
+      this.context = context;
     }
 
     @Override
