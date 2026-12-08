@@ -42,6 +42,7 @@ import com.google.android.accessibility.talkback.Pipeline.FeedbackReturner;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.TalkBackService;
 import com.google.android.accessibility.talkback.audio.AudioDeviceRouter;
+import com.google.android.accessibility.talkback.backup.AutoBackupManager;
 import com.google.android.accessibility.talkback.contextmenu.ListMenuManager;
 import com.google.android.accessibility.talkback.controller.TelevisionNavigationController;
 import com.google.android.accessibility.talkback.status.StatusReader;
@@ -399,6 +400,7 @@ public class RingerModeAndScreenMonitor extends SameThreadBroadcastReceiver
 
   /** Handles when the screen is interactive. */
   private void handleScreenOn(EventId eventId) {
+    AutoBackupManager.runIfDueAsync(service);
     if (!isWatch && ringerMode == AudioManager.RINGER_MODE_NORMAL) {
       final float volume;
       final float talkbackVolume =

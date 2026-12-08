@@ -1862,4 +1862,19 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="ai_assistant_missing_info_message">Cần bổ sung thông tin cho thao tác: %1$s. Hãy nhập bên dưới rồi xác nhận:</string>
   <string name="ai_assistant_confirm_continue">Xác nhận tiếp tục</string>
   <string name="ai_assistant_cancelled">Đã hủy thực thi</string>
+
+  <!-- Sao lưu tự động -->
+  <string name="title_pref_auto_backup">Tự động sao lưu</string>
+  <string name="summary_pref_auto_backup">Tự động sao lưu định kỳ khi pin còn từ 30% trở lên và đang kết nối Wi-Fi</string>
+  <string name="title_pref_auto_backup_interval">Chu kỳ sao lưu</string>
+  <string name="auto_backup_interval_1">1 ngày một lần</string>
+  <string name="auto_backup_interval_3">3 ngày một lần</string>
+  <string name="auto_backup_interval_7">7 ngày một lần</string>
+  <string name="auto_backup_interval_14">14 ngày một lần</string>
+  <string name="auto_backup_interval_30">30 ngày một lần</string>
+  <string name="settings_backup_auto_restore">Khôi phục từ bản sao lưu tự động</string>
+  <string name="settings_backup_auto_restore_summary">Chọn từ tối đa 2 bản sao lưu tự động gần nhất</string>
+  <string name="settings_backup_auto_none">Chưa có bản sao lưu tự động nào</string>
+  <string name="settings_backup_policy_title">Lưu ý về sao lưu tự động</string>
+  <string name="settings_backup_policy_summary">Hệ thống chỉ giữ lại 2 bản sao lưu tự động gần nhất và tự động xóa bản cũ hơn khi tạo bản mới. Chỉ chạy khi pin ≥ 30% và đang dùng Wi-Fi. Android Auto Backup sẽ đồng bộ dữ liệu lên Google Drive khi máy sạc và có Wi-Fi.</string>
 </resources>

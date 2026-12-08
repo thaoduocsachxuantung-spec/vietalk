@@ -24,10 +24,15 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
+import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.SwitchPreferenceCompat
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Saves all settings to a file, and restores them from one. */
 class BackupRestoreFragment : TalkbackBaseFragment() {
@@ -69,6 +74,46 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
         shareBackupToDrive()
       }
     )
+
+    screen.addPreference(
+      SwitchPreferenceCompat(context).apply {
+        key = AutoBackupManager.PREF_ENABLED
+        setDefaultValue(false)
+        title = getString(R.string.title_pref_auto_backup)
+        summary = getString(R.string.summary_pref_auto_backup)
+      }
+    )
+
+    screen.addPreference(
+      ListPreference(context).apply {
+        key = AutoBackupManager.PREF_INTERVAL_DAYS
+        setDefaultValue("7")
+        title = getString(R.string.title_pref_auto_backup_interval)
+        dialogTitle = getString(R.string.title_pref_auto_backup_interval)
+        entries = resources.getStringArray(R.array.pref_auto_backup_interval_entries)
+        entryValues = resources.getStringArray(R.array.pref_auto_backup_interval_values)
+        summary = "%s"
+      }
+    )
+
+    screen.addPreference(
+      actionPreference(
+        context,
+        R.string.settings_backup_auto_restore,
+        R.string.settings_backup_auto_restore_summary,
+      ) {
+        showAutoBackupRestoreDialog()
+      }
+    )
+
+    screen.addPreference(
+      Preference(context).apply {
+        isPersistent = false
+        isSelectable = false
+        title = getString(R.string.settings_backup_policy_title)
+        summary = getString(R.string.settings_backup_policy_summary)
+      }
+    )
     preferenceScreen = screen
   }
 
@@ -83,6 +128,37 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
         true
       }
     }
+
+  private fun showAutoBackupRestoreDialog() {
+    val context = requireContext()
+    val backups = AutoBackupManager.listBackups(context)
+    if (backups.isEmpty()) {
+      toast(R.string.settings_backup_auto_none)
+      return
+    }
+    val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+    val labels = backups.map { fmt.format(Date(it.lastModified())) }.toTypedArray()
+    AlertDialog.Builder(context)
+      .setTitle(R.string.settings_backup_auto_restore)
+      .setItems(labels) { _, which ->
+        val json = runCatching { backups[which].readText() }.getOrNull()
+        val result =
+          if (json == null) SettingsBackup.ImportResult.FAILED
+          else SettingsBackup.import(SettingsBackup.stores(context), json)
+        when (result) {
+          SettingsBackup.ImportResult.FAILED -> toast(R.string.settings_backup_import_failed)
+          SettingsBackup.ImportResult.RESTORED -> toast(R.string.settings_backup_import_done)
+          SettingsBackup.ImportResult.RESTORED_NEEDS_RESTART -> {
+            AlertDialog.Builder(context)
+              .setMessage(R.string.settings_backup_import_restart)
+              .setPositiveButton(android.R.string.ok, null)
+              .show()
+          }
+        }
+      }
+      .setNegativeButton(android.R.string.cancel, null)
+      .show()
+  }
 
   private fun shareBackupToDrive() {
     val context = requireContext()

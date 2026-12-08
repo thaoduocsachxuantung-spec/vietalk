@@ -4643,4 +4643,19 @@ Do not use any markdown in your response."</string>
   <string name="ai_assistant_missing_info_message">More information is needed for: %1$s. Enter text below and confirm:</string>
   <string name="ai_assistant_confirm_continue">Confirm &amp; continue</string>
   <string name="ai_assistant_cancelled">Execution cancelled</string>
+
+  <!-- Auto backup -->
+  <string name="title_pref_auto_backup">Automatic backup</string>
+  <string name="summary_pref_auto_backup">Automatically back up settings on schedule when battery is at least 30% and Wi-Fi is connected</string>
+  <string name="title_pref_auto_backup_interval">Backup frequency</string>
+  <string name="auto_backup_interval_1">Every 1 day</string>
+  <string name="auto_backup_interval_3">Every 3 days</string>
+  <string name="auto_backup_interval_7">Every 7 days</string>
+  <string name="auto_backup_interval_14">Every 14 days</string>
+  <string name="auto_backup_interval_30">Every 30 days</string>
+  <string name="settings_backup_auto_restore">Restore from automatic backup</string>
+  <string name="settings_backup_auto_restore_summary">Choose from the 2 most recent automatic backups</string>
+  <string name="settings_backup_auto_none">No automatic backups yet</string>
+  <string name="settings_backup_policy_title">Automatic backup notes</string>
+  <string name="settings_backup_policy_summary">Keeps the 2 most recent automatic backups and automatically deletes older ones. Runs only when battery is 30% or higher and Wi-Fi is connected. System Auto Backup syncs app data to Google Drive when charging on Wi-Fi.</string>
 </resources>

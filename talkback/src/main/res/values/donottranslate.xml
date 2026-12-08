@@ -2240,4 +2240,20 @@
   <!-- AI Assistant -->
   <string name="shortcut_value_ai_assistant" translatable="false">AI_ASSISTANT</string>
   <item type="id" name="ai_assistant_menu" />
+
+  <!-- Auto backup intervals -->
+  <string-array name="pref_auto_backup_interval_entries" translatable="false">
+    <item>@string/auto_backup_interval_1</item>
+    <item>@string/auto_backup_interval_3</item>
+    <item>@string/auto_backup_interval_7</item>
+    <item>@string/auto_backup_interval_14</item>
+    <item>@string/auto_backup_interval_30</item>
+  </string-array>
+  <string-array name="pref_auto_backup_interval_values" translatable="false">
+    <item>1</item>
+    <item>3</item>
+    <item>7</item>
+    <item>14</item>
+    <item>30</item>
+  </string-array>
 </resources>
