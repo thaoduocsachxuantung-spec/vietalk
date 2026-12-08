@@ -112,6 +112,8 @@ import com.google.android.accessibility.talkback.scripting.ItemInspector;
 import com.google.android.accessibility.talkback.scripting.Scripts;
 import com.google.android.accessibility.talkback.selector.MediaAction;
 import com.google.android.accessibility.talkback.selector.MediaControls;
+import com.google.android.accessibility.talkback.aiassistant.AiAssistantActivity;
+import com.google.android.accessibility.talkback.aiassistant.AiAssistantSession;
 import com.google.android.accessibility.talkback.macro.Macro;
 import com.google.android.accessibility.talkback.macro.MacroMenuHelper;
 import com.google.android.accessibility.talkback.macro.MacroRunner;
@@ -636,13 +638,9 @@ public class GestureController {
           pipeline.returnFeedback(
               eventId, Feedback.performBrailleDisplayAction(TOGGLE_BRAILLE_DISPLAY_ON_OR_OFF));
     } else if (action.equals(service.getString(R.string.shortcut_value_screen_overview))) {
-      result =
-          pipeline.returnFeedback(
-              EVENT_ID_UNTRACKED,
-              GeminiCommandUtils.feedbackForScreenOverview(
-                  service,
-                  accessibilityFocusMonitor.getAccessibilityFocus(
-                      /* useInputFocusIfEmpty= */ false)));
+      AiAssistantSession.captureFromService(service, pipeline, accessibilityFocusMonitor);
+      AiAssistantActivity.launch(service, true);
+      result = true;
     } else if (action.equals(service.getString(R.string.shortcut_value_describe_image))) {
       result =
           pipeline.returnFeedback(
@@ -774,6 +772,9 @@ public class GestureController {
       }
     } else if (action.equals(service.getString(R.string.shortcut_value_read_clipboard))) {
       ClipboardReader.readLatest(service, pipeline);
+    } else if (action.equals(service.getString(R.string.shortcut_value_ai_assistant))) {
+      AiAssistantSession.captureFromService(service, pipeline, accessibilityFocusMonitor);
+      AiAssistantActivity.launch(service, false);
     } else if (FeatureFlagReader.enableAnnounceCurrentTitle(service)
         && action.equals(service.getString(R.string.shortcut_value_announce_current_title))) {
       result =

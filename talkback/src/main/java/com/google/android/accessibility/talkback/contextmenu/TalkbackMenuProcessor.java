@@ -31,6 +31,8 @@ import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.TalkBackService;
 import com.google.android.accessibility.talkback.actor.DimScreenActor;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration;
+import com.google.android.accessibility.talkback.aiassistant.AiAssistantActivity;
+import com.google.android.accessibility.talkback.aiassistant.AiAssistantSession;
 import com.google.android.accessibility.talkback.contextmenu.ContextMenuItem.DeferredType;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.macro.MacroMenuHelper;
@@ -179,6 +181,7 @@ public class TalkbackMenuProcessor {
     addWindowActionMenu(menu);
     addScriptCommands(menu);
     addMacrosMenu(menu);
+    addAiAssistantMenu(menu);
     addScriptTool(
         menu,
         R.id.inspect_item,
@@ -696,6 +699,19 @@ public class TalkbackMenuProcessor {
                     service, pipeline, null, macro));
       }
     }
+  }
+
+  private void addAiAssistantMenu(ContextMenu menu) {
+    menu.removeItem(R.id.ai_assistant_menu);
+    addAfterMenuCloses(
+        menu,
+        R.id.ai_assistant_menu,
+        ORDER_SUMMARIZE_VIEW,
+        service.getString(R.string.title_ai_assistant),
+        node -> {
+          AiAssistantSession.captureFromService(service, pipeline, null);
+          AiAssistantActivity.launch(service, false);
+        });
   }
 
   private void addScriptTool(

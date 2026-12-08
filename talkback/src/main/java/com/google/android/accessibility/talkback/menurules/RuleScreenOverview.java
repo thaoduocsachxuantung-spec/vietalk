@@ -26,7 +26,10 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.talkback.Feedback;
 import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.R;
+import com.google.android.accessibility.talkback.TalkBackService;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration;
+import com.google.android.accessibility.talkback.aiassistant.AiAssistantActivity;
+import com.google.android.accessibility.talkback.aiassistant.AiAssistantSession;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiFunctionUtils;
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics;
 import com.google.android.accessibility.talkback.contextmenu.AbstractOnContextMenuItemClickListener;
@@ -112,6 +115,11 @@ public class RuleScreenOverview extends NodeMenuRule {
 
     @Override
     public boolean onMenuItemClick(MenuItem item) {
+      if (context instanceof TalkBackService service) {
+        AiAssistantSession.captureFromService(service, pipeline, null);
+        AiAssistantActivity.launch(service, true);
+        return true;
+      }
       Feedback.Part.Builder feedback =
           GeminiFunctionUtils.getPreferredScreenOverviewFeedback(context, node);
       return feedback != null && pipeline.returnFeedback(EVENT_ID_UNTRACKED, feedback);

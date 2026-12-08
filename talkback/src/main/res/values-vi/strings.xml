@@ -1821,4 +1821,45 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="menu_order_move_up_desc">Đẩy lên: %1$s</string>
   <string name="menu_order_move_down_desc">Đẩy xuống: %1$s</string>
   <string name="menu_order_reset">Khôi phục thứ tự mặc định</string>
+
+  <!-- Chia sẻ sao lưu lên Google Drive -->
+  <string name="settings_backup_share_drive">Gửi bản sao lưu lên Google Drive</string>
+  <string name="settings_backup_share_drive_summary">Chia sẻ cài đặt, cử chỉ, Macro và các câu lệnh AI đã lưu thẳng lên Google Drive</string>
+
+  <!-- Trợ lý AI điều khiển -->
+  <string name="title_ai_assistant">Trợ lý AI điều khiển</string>
+  <string name="shortcut_ai_assistant">Trợ lý AI điều khiển</string>
+  <string name="ai_assistant_welcome">Nhập lệnh, chọn câu lệnh sẵn có, hoặc đính kèm ảnh/tài liệu để bắt đầu trao đổi.</string>
+  <string name="ai_assistant_saved_prompts_label">Câu lệnh sẵn có</string>
+  <string name="ai_prompt_use">Dùng</string>
+  <string name="ai_prompt_add">Thêm</string>
+  <string name="ai_prompt_edit">Sửa</string>
+  <string name="ai_prompt_delete">Xóa</string>
+  <string name="ai_prompt_title_hint">Tên câu lệnh</string>
+  <string name="ai_prompt_body_hint">Nội dung câu lệnh</string>
+  <string name="ai_prompt_default_summarize_title">Tóm tắt màn hình</string>
+  <string name="ai_prompt_default_summarize_body">Hãy tóm tắt nội dung chính và các nút thao tác quan trọng trên màn hình này.</string>
+  <string name="ai_prompt_default_send_title">Tìm và bấm Gửi</string>
+  <string name="ai_prompt_default_send_body">Tìm nút Gửi tin nhắn trên màn hình hiện tại và bấm vào đó.</string>
+  <string name="ai_prompt_default_translate_title">Dịch màn hình sang tiếng Việt</string>
+  <string name="ai_prompt_default_translate_body">Dịch toàn bộ nội dung chính trên màn hình này sang tiếng Việt.</string>
+  <string name="ai_assistant_attach_file">Đính kèm tài liệu / ảnh</string>
+  <string name="ai_assistant_clear_attachment">Gỡ bỏ</string>
+  <string name="ai_assistant_attached_name">Đã đính kèm: %1$s</string>
+  <string name="ai_assistant_auto_simple">Tự động thực thi lệnh đơn giản (1–2 bước an toàn)</string>
+  <string name="ai_assistant_input_hint">Nhập lệnh hoặc câu hỏi cho AI...</string>
+  <string name="ai_assistant_send">Gửi tin nhắn</string>
+  <string name="ai_assistant_execute">Thực thi</string>
+  <string name="ai_assistant_user_prefix">Bạn: %1$s</string>
+  <string name="ai_assistant_bot_prefix">Trợ lý AI: %1$s</string>
+  <string name="ai_assistant_plan_header">Kế hoạch các bước:</string>
+  <string name="ai_assistant_describe_screen_prompt">Hãy mô tả rõ ràng nội dung trên màn hình này và liệt kê các thao tác chính tôi có thể làm.</string>
+  <string name="ai_assistant_empty_reply">AI không trả về kết quả.</string>
+  <string name="ai_assistant_quota_exceeded">Đã hết hạn mức API. Đã dừng thực thi.</string>
+  <string name="ai_assistant_no_steps">Chưa có bước nào để thực thi.</string>
+  <string name="ai_assistant_sensitive_title">Xác nhận thao tác nhạy cảm</string>
+  <string name="ai_assistant_sensitive_message">Vietalk sắp thực hiện: %1$s. Bạn có chắc muốn tiếp tục không?</string>
+  <string name="ai_assistant_missing_info_message">Cần bổ sung thông tin cho thao tác: %1$s. Hãy nhập bên dưới rồi xác nhận:</string>
+  <string name="ai_assistant_confirm_continue">Xác nhận tiếp tục</string>
+  <string name="ai_assistant_cancelled">Đã hủy thực thi</string>
 </resources>

@@ -17,14 +17,17 @@
 package com.google.android.accessibility.talkback.backup
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.FileProvider
 import androidx.preference.Preference
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
+import java.io.File
 
 /** Saves all settings to a file, and restores them from one. */
 class BackupRestoreFragment : TalkbackBaseFragment() {
@@ -57,6 +60,15 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
         openBackup.launch(arrayOf("application/json", "text/plain"))
       }
     )
+    screen.addPreference(
+      actionPreference(
+        context,
+        R.string.settings_backup_share_drive,
+        R.string.settings_backup_share_drive_summary,
+      ) {
+        shareBackupToDrive()
+      }
+    )
     preferenceScreen = screen
   }
 
@@ -71,6 +83,31 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
         true
       }
     }
+
+  private fun shareBackupToDrive() {
+    val context = requireContext()
+    val file = File(context.cacheDir, SettingsBackup.FILE_NAME)
+    val ok =
+      try {
+        file.writeText(SettingsBackup.export(SettingsBackup.stores(context)))
+        true
+      } catch (_: Exception) {
+        false
+      }
+    if (!ok) {
+      toast(R.string.settings_backup_export_failed)
+      return
+    }
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+    val shareIntent =
+      Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT, SettingsBackup.FILE_NAME)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+    startActivity(Intent.createChooser(shareIntent, getString(R.string.settings_backup_share_drive)))
+  }
 
   private fun writeBackup(uri: Uri) {
     val context = requireContext()

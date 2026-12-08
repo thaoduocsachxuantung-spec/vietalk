@@ -212,6 +212,13 @@
             </intent-filter>
         </service>
 
+        <activity
+            android:name="com.google.android.accessibility.talkback.aiassistant.AiAssistantActivity"
+            android:exported="false"
+            android:label="@string/title_ai_assistant"
+            android:theme="@style/TalkBackSettings"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- TalkBack Preferences -->
         <activity
             android:name="com.google.android.accessibility.talkback.preference.TalkBackPreferencesActivity"

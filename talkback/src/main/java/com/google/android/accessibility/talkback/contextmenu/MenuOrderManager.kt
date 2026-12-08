@@ -55,6 +55,7 @@ object MenuOrderManager {
       MenuOrderEntry("labeling", R.id.labeling_breakout_add_label, R.string.title_labeling_controls, R.string.pref_show_context_menu_labeling_setting_key, R.bool.pref_show_context_menu_labeling_default),
       MenuOrderEntry("image_caption", R.id.image_caption_menu, R.string.title_image_caption, R.string.pref_show_context_menu_image_caption_setting_key, R.bool.pref_show_context_menu_image_caption_default),
       MenuOrderEntry("summarize_view", R.id.summarize_view_menu, R.string.title_summarize_view, R.string.pref_show_context_menu_summarize_view_setting_key, R.bool.pref_show_context_menu_summarize_view_default),
+      MenuOrderEntry("ai_assistant", R.id.ai_assistant_menu, R.string.title_ai_assistant),
       MenuOrderEntry("granularity", R.id.granularity_menu, R.string.title_granularity, R.string.pref_show_context_menu_granularity_setting_key, R.bool.pref_show_context_menu_granularity_default),
       MenuOrderEntry("read_from_top", R.id.read_from_top, R.string.shortcut_read_from_top, R.string.pref_show_context_menu_read_from_top_setting_key, R.bool.pref_show_context_menu_read_from_top_default),
       MenuOrderEntry("read_from_current", R.id.read_from_current, R.string.shortcut_read_from_current, R.string.pref_show_context_menu_read_from_next_setting_key, R.bool.pref_show_context_menu_read_from_next_default),

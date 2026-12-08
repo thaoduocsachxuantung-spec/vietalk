@@ -4602,4 +4602,45 @@ Do not use any markdown in your response."</string>
   <string name="menu_order_move_up_desc">Move up: %1$s</string>
   <string name="menu_order_move_down_desc">Move down: %1$s</string>
   <string name="menu_order_reset">Reset to default order</string>
+
+  <!-- Google Drive share backup -->
+  <string name="settings_backup_share_drive">Share backup to Google Drive</string>
+  <string name="settings_backup_share_drive_summary">Send your settings, gestures, macros, and saved AI prompts directly to Google Drive</string>
+
+  <!-- AI Assistant -->
+  <string name="title_ai_assistant">AI Control Assistant</string>
+  <string name="shortcut_ai_assistant">AI Control Assistant</string>
+  <string name="ai_assistant_welcome">Enter a command, pick a saved prompt, or attach an image/text file to begin.</string>
+  <string name="ai_assistant_saved_prompts_label">Saved prompts</string>
+  <string name="ai_prompt_use">Use</string>
+  <string name="ai_prompt_add">Add</string>
+  <string name="ai_prompt_edit">Edit</string>
+  <string name="ai_prompt_delete">Delete</string>
+  <string name="ai_prompt_title_hint">Prompt title</string>
+  <string name="ai_prompt_body_hint">Prompt text</string>
+  <string name="ai_prompt_default_summarize_title">Summarize screen</string>
+  <string name="ai_prompt_default_summarize_body">Summarize the main content and available actions on this screen.</string>
+  <string name="ai_prompt_default_send_title">Find &amp; press Send</string>
+  <string name="ai_prompt_default_send_body">Find the Send message button on this screen and press it.</string>
+  <string name="ai_prompt_default_translate_title">Translate screen to Vietnamese</string>
+  <string name="ai_prompt_default_translate_body">Translate the main content on this screen into Vietnamese.</string>
+  <string name="ai_assistant_attach_file">Attach file / image</string>
+  <string name="ai_assistant_clear_attachment">Remove</string>
+  <string name="ai_assistant_attached_name">Attached: %1$s</string>
+  <string name="ai_assistant_auto_simple">Auto-execute simple 1-2 step commands</string>
+  <string name="ai_assistant_input_hint">Type a command or question...</string>
+  <string name="ai_assistant_send">Send message</string>
+  <string name="ai_assistant_execute">Execute</string>
+  <string name="ai_assistant_user_prefix">You: %1$s</string>
+  <string name="ai_assistant_bot_prefix">AI: %1$s</string>
+  <string name="ai_assistant_plan_header">Planned steps:</string>
+  <string name="ai_assistant_describe_screen_prompt">Describe the content of this screen clearly and list the main actions I can take.</string>
+  <string name="ai_assistant_empty_reply">AI did not return an answer.</string>
+  <string name="ai_assistant_quota_exceeded">API quota/rate limit reached. Execution stopped.</string>
+  <string name="ai_assistant_no_steps">No steps to execute.</string>
+  <string name="ai_assistant_sensitive_title">Confirm sensitive action</string>
+  <string name="ai_assistant_sensitive_message">Vietalk is about to perform: %1$s. Do you want to continue?</string>
+  <string name="ai_assistant_missing_info_message">More information is needed for: %1$s. Enter text below and confirm:</string>
+  <string name="ai_assistant_confirm_continue">Confirm &amp; continue</string>
+  <string name="ai_assistant_cancelled">Execution cancelled</string>
 </resources>
