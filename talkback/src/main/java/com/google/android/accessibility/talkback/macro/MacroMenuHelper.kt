@@ -16,11 +16,10 @@
 
 package com.google.android.accessibility.talkback.macro
 
+import android.app.AlertDialog
 import android.content.Intent
-import android.view.ContextThemeWrapper
 import android.view.Menu
 import android.view.WindowManager
-import androidx.appcompat.app.AlertDialog
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
@@ -90,7 +89,7 @@ object MacroMenuHelper {
     }
     val names = macros.map { it.name }.toTypedArray()
     val dialog =
-      AlertDialog.Builder(ContextThemeWrapper(service, R.style.A11yAlertDialogCustomTheme))
+      AlertDialog.Builder(service)
         .setTitle(R.string.title_pref_macros)
         .setItems(names) { _, which ->
           MacroRunner.run(service, pipeline, focusMonitor, macros[which])
