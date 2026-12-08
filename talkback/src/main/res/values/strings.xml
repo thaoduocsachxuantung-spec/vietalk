@@ -4690,4 +4690,15 @@ Do not use any markdown in your response."</string>
   <string name="startup_setup_message">To keep Vietalk running reliably:\n\n1. Set Battery usage to Unrestricted (disable battery optimization) so the system does not stop Vietalk when the screen locks.\n2. Enable the Vietalk shortcut in Accessibility settings (hold both Volume Up + Down for 3 seconds to turn on/off).\n3. On Android 13+, allow Restricted Settings in App Info if installed from an APK file.</string>
   <string name="startup_disable_battery_opt">Disable battery optimization</string>
   <string name="startup_setup_done">Got it</string>
+
+  <!-- Delete by word / sentence -->
+  <string name="title_edittext_delete_by_word_off">Delete by word (Off)</string>
+  <string name="title_edittext_delete_by_word_on">Delete by word (On)</string>
+  <string name="title_edittext_delete_by_sentence_off">Delete by sentence (Off)</string>
+  <string name="title_edittext_delete_by_sentence_on">Delete by sentence (On)</string>
+  <string name="edittext_delete_word_turned_on">Delete by word on</string>
+  <string name="edittext_delete_word_turned_off">Delete by word off</string>
+  <string name="edittext_delete_sentence_turned_on">Delete by sentence on</string>
+  <string name="edittext_delete_sentence_turned_off">Delete by sentence off</string>
+  <string name="edittext_deleted_announcement">Deleted: %1$s</string>
 </resources>

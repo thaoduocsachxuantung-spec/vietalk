@@ -1909,4 +1909,15 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="startup_setup_message">Để Vietalk hoạt động ổn định, bạn nên kiểm tra các mục sau:\n\n1. Tắt tối ưu hóa pin / Chọn mức Pin Không hạn chế (trong Thông tin ứng dụng → Pin) để máy không tắt ngầm Vietalk khi khóa màn hình.\n2. Bật Phím tắt Vietalk (trong Cài đặt → Hỗ trợ tiếp cận → Vietalk → Phím tắt) để nhấn giữ đồng thời 2 phím Tăng + Giảm âm lượng 3 giây giúp bật/tắt nhanh.\n3. Trên Android 13 trở lên, nếu cài từ file APK ngoài cửa hàng, hãy vào Thông tin ứng dụng → biểu tượng 3 chấm → Cho phép cài đặt bị hạn chế.</string>
   <string name="startup_disable_battery_opt">Tắt tối ưu hóa pin</string>
   <string name="startup_setup_done">Đã hiểu</string>
+
+  <!-- Xóa theo từ / theo câu -->
+  <string name="title_edittext_delete_by_word_off">Xóa theo từ (Đã tắt)</string>
+  <string name="title_edittext_delete_by_word_on">Xóa theo từ (Đang bật)</string>
+  <string name="title_edittext_delete_by_sentence_off">Xóa theo câu (Đã tắt)</string>
+  <string name="title_edittext_delete_by_sentence_on">Xóa theo câu (Đang bật)</string>
+  <string name="edittext_delete_word_turned_on">Đã bật xóa theo từ</string>
+  <string name="edittext_delete_word_turned_off">Đã tắt xóa theo từ</string>
+  <string name="edittext_delete_sentence_turned_on">Đã bật xóa theo câu</string>
+  <string name="edittext_delete_sentence_turned_off">Đã tắt xóa theo câu</string>
+  <string name="edittext_deleted_announcement">Đã xóa: %1$s</string>
 </resources>

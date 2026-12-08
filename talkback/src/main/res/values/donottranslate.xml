@@ -2269,4 +2269,8 @@
   <bool name="pref_stay_in_scroll_before_ime_default">true</bool>
   <string name="pref_focus_new_popup_or_dialog_key" translatable="false">pref_focus_new_popup_or_dialog</string>
   <bool name="pref_focus_new_popup_or_dialog_default">true</bool>
+
+  <!-- Delete by word / sentence menu items -->
+  <item type="id" name="edittext_breakout_delete_by_word" />
+  <item type="id" name="edittext_breakout_delete_by_sentence" />
 </resources>

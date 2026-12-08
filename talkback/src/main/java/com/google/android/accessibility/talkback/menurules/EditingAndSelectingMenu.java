@@ -199,6 +199,33 @@ public class EditingAndSelectingMenu implements NodeMenu {
       items.add(clear);
     }
 
+    if (Role.getRole(node) == Role.ROLE_EDIT_TEXT
+        && AccessibilityNodeInfoUtils.supportsAnyAction(
+            node, AccessibilityNodeInfoCompat.ACTION_SET_TEXT)) {
+      boolean wordOn = DeleteModeHelper.isWordModeActive(node);
+      items.add(
+          ContextMenu.createMenuItem(
+              context,
+              Menu.NONE,
+              R.id.edittext_breakout_delete_by_word,
+              Menu.NONE,
+              context.getString(
+                  wordOn
+                      ? R.string.title_edittext_delete_by_word_on
+                      : R.string.title_edittext_delete_by_word_off)));
+      boolean sentenceOn = DeleteModeHelper.isSentenceModeActive(node);
+      items.add(
+          ContextMenu.createMenuItem(
+              context,
+              Menu.NONE,
+              R.id.edittext_breakout_delete_by_sentence,
+              Menu.NONE,
+              context.getString(
+                  sentenceOn
+                      ? R.string.title_edittext_delete_by_sentence_on
+                      : R.string.title_edittext_delete_by_sentence_off)));
+    }
+
     if (!isAndroidWear
         && AccessibilityNodeInfoUtils.supportsAnyAction(
             node, AccessibilityNodeInfoCompat.ACTION_SET_SELECTION)
@@ -276,6 +303,12 @@ public class EditingAndSelectingMenu implements NodeMenu {
           result = pipeline.returnFeedback(eventId, Feedback.edit(node, CUT));
         } else if (itemId == R.id.edittext_breakout_clear) {
           result = pipeline.returnFeedback(eventId, Feedback.edit(node, CLEAR));
+        } else if (itemId == R.id.edittext_breakout_delete_by_word) {
+          DeleteModeHelper.toggleWordMode(context, pipeline, node);
+          result = true;
+        } else if (itemId == R.id.edittext_breakout_delete_by_sentence) {
+          DeleteModeHelper.toggleSentenceMode(context, pipeline, node);
+          result = true;
         } else if (itemId == R.id.edittext_breakout_copy) {
           result = pipeline.returnFeedback(eventId, Feedback.edit(node, COPY));
         } else if (itemId == R.id.edittext_breakout_paste) {
