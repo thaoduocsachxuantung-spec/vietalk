@@ -1,0 +1,80 @@
+/*
+ * Copyright 2026 Backtalk contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not
+ * use this file except in compliance with the License. You may obtain a copy of
+ * the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * License for the specific language governing permissions and limitations under
+ * the License.
+ */
+
+package com.google.android.accessibility.talkback.virtualscreen
+
+import android.content.Context
+import android.graphics.Rect
+import com.google.android.accessibility.utils.SharedPreferencesUtils
+
+enum class VirtualItemSource {
+  OCR,
+  ACCESSIBILITY_NODE,
+  ICON_CACHE,
+  ICON_AI,
+}
+
+data class VirtualScreenItem(
+  val text: String,
+  val bounds: Rect,
+  val source: VirtualItemSource,
+)
+
+object VirtualScreenSettings {
+  private const val PREF_ALWAYS_APPS = "pref_virtual_screen_always_apps"
+  private const val PREF_AUTO_LABEL = "pref_virtual_screen_auto_label"
+
+  @JvmStatic
+  fun isAlwaysUseForApp(context: Context, packageName: CharSequence?): Boolean {
+    val pkg = packageName?.toString()?.trim().orEmpty()
+    if (pkg.isEmpty()) return false
+    val set =
+      SharedPreferencesUtils.getSharedPreferences(context)
+        .getStringSet(PREF_ALWAYS_APPS, emptySet())
+        .orEmpty()
+    return pkg in set
+  }
+
+  @JvmStatic
+  fun toggleAlwaysUseForApp(context: Context, packageName: CharSequence?): Boolean {
+    val pkg = packageName?.toString()?.trim().orEmpty()
+    if (pkg.isEmpty()) return false
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val next = prefs.getStringSet(PREF_ALWAYS_APPS, emptySet()).orEmpty().toMutableSet()
+    val enabled =
+      if (pkg in next) {
+        next.remove(pkg)
+        false
+      } else {
+        next.add(pkg)
+        true
+      }
+    prefs.edit().putStringSet(PREF_ALWAYS_APPS, next).apply()
+    return enabled
+  }
+
+  @JvmStatic
+  fun isAutoLabelEnabled(context: Context): Boolean =
+    SharedPreferencesUtils.getSharedPreferences(context).getBoolean(PREF_AUTO_LABEL, true)
+
+  @JvmStatic
+  fun toggleAutoLabel(context: Context): Boolean {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val next = !isAutoLabelEnabled(context)
+    prefs.edit().putBoolean(PREF_AUTO_LABEL, next).apply()
+    return next
+  }
+}

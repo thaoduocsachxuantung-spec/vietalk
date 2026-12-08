@@ -32,8 +32,10 @@ import com.google.android.accessibility.talkback.macro.MacroRunner
 import com.google.android.accessibility.talkback.macro.MacroStep
 import com.google.android.accessibility.talkback.macro.MacroStepType
 import com.google.android.accessibility.talkback.macro.MacroSuccessAction
+import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 
 /**
  * Executes AI-planned steps on the device, pausing with a screen-reader-friendly confirmation
@@ -116,6 +118,37 @@ object AiAssistantExecutor {
     // follows later, split before it so we always pause right before the sensitive step.
     val safeEnd = findNextSensitiveIndex(steps, index)
     val safeSlice = steps.subList(index, safeEnd)
+    // Tier 1: Try standard Accessibility Tree execution first (0 tokens).
+    // Only if the click target is missing from the tree, fall back to Tier 2 (local OCR + Icon Cache).
+    val safeSlice = steps.subList(index, safeEnd)
+    if (safeSlice.size == 1 && safeSlice[0].action == "click" && safeSlice[0].target.isNotBlank()) {
+      val stepTarget = safeSlice[0].target
+      val root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap)
+      if (root != null && !hasMatchingNodeInTree(root, stepTarget)) {
+        val pkg = root.packageName?.toString().orEmpty()
+        VirtualScreenManager.scanCurrentScreen(service, root, pkg) { items ->
+          val match =
+            items.firstOrNull { it.text.equals(stepTarget, ignoreCase = true) }
+              ?: items.firstOrNull { it.text.contains(stepTarget, ignoreCase = true) }
+          if (match != null) {
+            VirtualScreenManager.clickAt(service, match.bounds)
+          } else {
+            pipeline.returnFeedback(
+              EVENT_ID_UNTRACKED,
+              Feedback.requestedSpeech(service.getString(R.string.macro_unavailable)),
+            )
+          }
+        }
+        if (safeEnd < steps.size) {
+          handler.postDelayed(
+            { runFromIndex(service, pipeline, focusMonitor, steps, safeEnd) },
+            1100L,
+          )
+        }
+        return
+      }
+    }
+
     val macroSteps = safeSlice.mapNotNull(::toMacroStep)
     if (macroSteps.isEmpty()) {
       runFromIndex(service, pipeline, focusMonitor, steps, safeEnd)
@@ -132,6 +165,26 @@ object AiAssistantExecutor {
         estimatedDelay,
       )
     }
+  }
+
+  private fun hasMatchingNodeInTree(root: AccessibilityNodeInfoCompat, query: String): Boolean {
+    val queue = ArrayDeque<AccessibilityNodeInfoCompat>()
+    queue.add(root)
+    var visited = 0
+    while (queue.isNotEmpty() && visited < 500) {
+      val cur = queue.removeFirst()
+      visited++
+      if (!cur.isVisibleToUser) continue
+      val t = cur.text?.toString()?.trim().orEmpty()
+      val d = cur.contentDescription?.toString()?.trim().orEmpty()
+      if (t.contains(query, ignoreCase = true) || d.contains(query, ignoreCase = true)) {
+        return true
+      }
+      for (i in 0 until cur.childCount) {
+        cur.getChild(i)?.let(queue::addLast)
+      }
+    }
+    return false
   }
 
   private fun findNextSensitiveIndex(steps: List<AiActionStep>, start: Int): Int {

@@ -33,6 +33,8 @@ import com.google.android.accessibility.talkback.actor.DimScreenActor;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration;
 import com.google.android.accessibility.talkback.aiassistant.AiAssistantActivity;
 import com.google.android.accessibility.talkback.aiassistant.AiAssistantSession;
+import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager;
+import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenSettings;
 import com.google.android.accessibility.talkback.contextmenu.ContextMenuItem.DeferredType;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.macro.MacroMenuHelper;
@@ -182,6 +184,7 @@ public class TalkbackMenuProcessor {
     addScriptCommands(menu);
     addMacrosMenu(menu);
     addAiAssistantMenu(menu);
+    addVirtualScreenMenu(menu);
     addScriptTool(
         menu,
         R.id.inspect_item,
@@ -712,6 +715,65 @@ public class TalkbackMenuProcessor {
           AiAssistantSession.captureFromService(service, pipeline, null);
           AiAssistantActivity.launch(service, false);
         });
+  }
+
+  private void addVirtualScreenMenu(ContextMenu menu) {
+    menu.removeItem(R.id.virtual_screen_menu);
+    menu.removeItem(R.id.virtual_screen_always_app);
+    menu.removeItem(R.id.virtual_screen_auto_label);
+
+    addAfterMenuCloses(
+        menu,
+        R.id.virtual_screen_menu,
+        ORDER_SUMMARIZE_VIEW,
+        service.getString(R.string.title_virtual_screen),
+        node -> VirtualScreenManager.open(service, pipeline));
+
+    CharSequence pkg =
+        service.getRootInActiveWindow() != null
+            ? service.getRootInActiveWindow().getPackageName()
+            : null;
+    boolean alwaysOn = VirtualScreenSettings.isAlwaysUseForApp(service, pkg);
+    addAfterMenuCloses(
+        menu,
+        R.id.virtual_screen_always_app,
+        ORDER_SUMMARIZE_VIEW,
+        service.getString(
+            alwaysOn
+                ? R.string.virtual_screen_always_app_on
+                : R.string.virtual_screen_always_app_off),
+        node -> {
+          boolean nowOn = VirtualScreenSettings.toggleAlwaysUseForApp(service, pkg);
+          pipeline.returnFeedback(
+              EVENT_ID_UNTRACKED,
+              Feedback.requestedSpeech(
+                  service.getString(
+                      nowOn
+                          ? R.string.virtual_screen_always_app_on
+                          : R.string.virtual_screen_always_app_off)));
+        });
+
+    if (alwaysOn || VirtualScreenManager.isActive()) {
+      boolean autoLabel = VirtualScreenSettings.isAutoLabelEnabled(service);
+      addAfterMenuCloses(
+          menu,
+          R.id.virtual_screen_auto_label,
+          ORDER_SUMMARIZE_VIEW,
+          service.getString(
+              autoLabel
+                  ? R.string.virtual_screen_auto_label_on
+                  : R.string.virtual_screen_auto_label_off),
+          node -> {
+            boolean nowOn = VirtualScreenSettings.toggleAutoLabel(service);
+            pipeline.returnFeedback(
+                EVENT_ID_UNTRACKED,
+                Feedback.requestedSpeech(
+                    service.getString(
+                        nowOn
+                            ? R.string.virtual_screen_auto_label_on
+                            : R.string.virtual_screen_auto_label_off)));
+          });
+    }
   }
 
   private void addScriptTool(

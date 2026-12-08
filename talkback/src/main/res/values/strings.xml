@@ -4658,4 +4658,19 @@ Do not use any markdown in your response."</string>
   <string name="settings_backup_auto_none">No automatic backups yet</string>
   <string name="settings_backup_policy_title">Automatic backup notes</string>
   <string name="settings_backup_policy_summary">Keeps the 2 most recent automatic backups and automatically deletes older ones. Runs only when battery is 30% or higher and Wi-Fi is connected. System Auto Backup syncs app data to Google Drive when charging on Wi-Fi.</string>
+
+  <!-- Virtual screen -->
+  <string name="title_virtual_screen">Virtual screen</string>
+  <string name="shortcut_virtual_screen">Virtual screen</string>
+  <string name="virtual_screen_created">Virtual screen created</string>
+  <string name="virtual_screen_failed">Could not create virtual screen</string>
+  <string name="virtual_screen_header">Virtual screen (%1$d items)</string>
+  <string name="virtual_screen_rescan">Rescan</string>
+  <string name="virtual_screen_scroll_rescan">Scroll &amp; rescan</string>
+  <string name="virtual_screen_translate">Translate screen</string>
+  <string name="virtual_screen_empty">No text or buttons detected on screen</string>
+  <string name="virtual_screen_always_app_on">Always use Virtual screen for this app: On</string>
+  <string name="virtual_screen_always_app_off">Always use Virtual screen for this app: Off</string>
+  <string name="virtual_screen_auto_label_on">Auto-label &amp; remember icons: On</string>
+  <string name="virtual_screen_auto_label_off">Auto-label &amp; remember icons: Off</string>
 </resources>

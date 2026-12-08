@@ -703,6 +703,7 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
     OPEN_MACROS(R.string.shortcut_value_open_macros, R.string.shortcut_open_macros),
     READ_CLIPBOARD(R.string.shortcut_value_read_clipboard, R.string.shortcut_read_clipboard),
     AI_ASSISTANT(R.string.shortcut_value_ai_assistant, R.string.shortcut_ai_assistant),
+    VIRTUAL_SCREEN(R.string.shortcut_value_virtual_screen, R.string.shortcut_virtual_screen),
     ANNOUNCE_PHONETIC_PRONUNCIATION(
         R.string.shortcut_value_announce_phonetic_pronunciation,
         R.string.shortcut_announce_phonetic_pronunciation),

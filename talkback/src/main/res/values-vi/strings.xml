@@ -1877,4 +1877,19 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="settings_backup_auto_none">Chưa có bản sao lưu tự động nào</string>
   <string name="settings_backup_policy_title">Lưu ý về sao lưu tự động</string>
   <string name="settings_backup_policy_summary">Hệ thống chỉ giữ lại 2 bản sao lưu tự động gần nhất và tự động xóa bản cũ hơn khi tạo bản mới. Chỉ chạy khi pin ≥ 30% và đang dùng Wi-Fi. Android Auto Backup sẽ đồng bộ dữ liệu lên Google Drive khi máy sạc và có Wi-Fi.</string>
+
+  <!-- Màn hình ảo -->
+  <string name="title_virtual_screen">Màn hình ảo</string>
+  <string name="shortcut_virtual_screen">Màn hình ảo</string>
+  <string name="virtual_screen_created">Đã tạo màn hình ảo</string>
+  <string name="virtual_screen_failed">Không thể tạo màn hình ảo</string>
+  <string name="virtual_screen_header">Màn hình ảo (%1$d mục)</string>
+  <string name="virtual_screen_rescan">Quét lại</string>
+  <string name="virtual_screen_scroll_rescan">Cuộn &amp; quét lại</string>
+  <string name="virtual_screen_translate">Dịch màn hình ảo</string>
+  <string name="virtual_screen_empty">Không nhận diện được chữ hoặc nút nào trên màn hình</string>
+  <string name="virtual_screen_always_app_on">Luôn dùng Màn hình ảo cho ứng dụng này: Đang bật</string>
+  <string name="virtual_screen_always_app_off">Luôn dùng Màn hình ảo cho ứng dụng này: Đang tắt</string>
+  <string name="virtual_screen_auto_label_on">Tự động gắn nhãn và ghi nhớ: Đang bật</string>
+  <string name="virtual_screen_auto_label_off">Tự động gắn nhãn và ghi nhớ: Đang tắt</string>
 </resources>

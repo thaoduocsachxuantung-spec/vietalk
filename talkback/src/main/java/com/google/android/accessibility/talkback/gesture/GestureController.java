@@ -120,6 +120,7 @@ import com.google.android.accessibility.talkback.macro.MacroRunner;
 import com.google.android.accessibility.talkback.macro.MacroStore;
 import com.google.android.accessibility.talkback.selector.SelectorController;
 import com.google.android.accessibility.talkback.speech.ClipboardReader;
+import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager;
 import com.google.android.accessibility.talkback.selector.SelectorController.AnnounceType;
 import com.google.android.accessibility.talkback.selector.SelectorController.Setting;
 import com.google.android.accessibility.talkback.status.StatusReader;
@@ -775,6 +776,8 @@ public class GestureController {
     } else if (action.equals(service.getString(R.string.shortcut_value_ai_assistant))) {
       AiAssistantSession.captureFromService(service, pipeline, accessibilityFocusMonitor);
       AiAssistantActivity.launch(service, false);
+    } else if (action.equals(service.getString(R.string.shortcut_value_virtual_screen))) {
+      VirtualScreenManager.open(service, pipeline);
     } else if (FeatureFlagReader.enableAnnounceCurrentTitle(service)
         && action.equals(service.getString(R.string.shortcut_value_announce_current_title))) {
       result =

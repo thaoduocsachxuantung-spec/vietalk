@@ -577,6 +577,12 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
             resources.getString(R.string.shortcut_value_ai_assistant),
             TYPE_ACTION_ITEM));
 
+    builder.add(
+        new ActionItem(
+            resources.getString(R.string.shortcut_virtual_screen),
+            resources.getString(R.string.shortcut_value_virtual_screen),
+            TYPE_ACTION_ITEM));
+
     if (FeatureFlagReader.enableAnnounceCurrentTimeAndDate(getContext())) {
       builder.add(
           new ActionItem(

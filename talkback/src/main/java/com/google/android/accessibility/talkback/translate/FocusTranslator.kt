@@ -63,6 +63,11 @@ class FocusTranslator private constructor(context: Context) {
   /** Extracts text from [focusedNode], translates it, and passes the spoken result to [callback]. */
   fun translate(focusedNode: AccessibilityNodeInfoCompat?, callback: Consumer<CharSequence>) {
     val text = extractNodeText(focusedNode)
+    translateText(text, callback)
+  }
+
+  /** Translates raw [text] directly and passes the spoken result to [callback]. */
+  fun translateText(text: String, callback: Consumer<CharSequence>) {
     if (text.isBlank()) {
       postResult(callback, appContext.getString(R.string.translate_no_text))
       return

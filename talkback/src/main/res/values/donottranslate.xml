@@ -2256,4 +2256,10 @@
     <item>14</item>
     <item>30</item>
   </string-array>
+
+  <!-- Virtual screen -->
+  <string name="shortcut_value_virtual_screen" translatable="false">VIRTUAL_SCREEN</string>
+  <item type="id" name="virtual_screen_menu" />
+  <item type="id" name="virtual_screen_always_app" />
+  <item type="id" name="virtual_screen_auto_label" />
 </resources>
