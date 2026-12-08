@@ -57,7 +57,7 @@ object StartupSetupChecker {
         if (warnIfOtherScreenReaderActive(context, pipeline)) {
           return@postDelayed
         }
-        showFirstRunSetupIfNeeded(context)
+        showFirstRunSetupIfNeeded(context, pipeline)
       },
       STARTUP_DELAY_MS,
     )
@@ -106,7 +106,10 @@ object StartupSetupChecker {
     return true
   }
 
-  private fun showFirstRunSetupIfNeeded(context: Context) {
+  private fun showFirstRunSetupIfNeeded(
+    context: Context,
+    pipeline: Pipeline.FeedbackReturner?,
+  ) {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
@@ -118,10 +121,19 @@ object StartupSetupChecker {
     }
     prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).apply()
 
+    val setupMessage = context.getString(R.string.startup_setup_message)
+    if (pipeline != null) {
+      val spoken =
+        SpannableString(setupMessage).apply {
+          setSpan(LocaleSpan(Locale.forLanguageTag("vi")), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+      pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(spoken))
+    }
+
     val dialog =
       A11yAlertDialogWrapper.materialDialogBuilder(context)
         .setTitle(R.string.startup_setup_title)
-        .setMessage(R.string.startup_setup_message)
+        .setMessage(setupMessage)
         .setPositiveButton(R.string.startup_disable_battery_opt) { _, _ ->
           openBatteryOptimization(context)
         }
