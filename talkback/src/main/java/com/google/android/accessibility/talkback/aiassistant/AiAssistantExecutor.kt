@@ -117,7 +117,6 @@ object AiAssistantExecutor {
     // Group consecutive safe steps into a temporary Macro and run them; if a sensitive step
     // follows later, split before it so we always pause right before the sensitive step.
     val safeEnd = findNextSensitiveIndex(steps, index)
-    val safeSlice = steps.subList(index, safeEnd)
     // Tier 1: Try standard Accessibility Tree execution first (0 tokens).
     // Only if the click target is missing from the tree, fall back to Tier 2 (local OCR + Icon Cache).
     val safeSlice = steps.subList(index, safeEnd)

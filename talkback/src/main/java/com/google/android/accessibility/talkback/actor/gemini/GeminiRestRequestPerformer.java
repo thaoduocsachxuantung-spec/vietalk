@@ -51,7 +51,7 @@ public class GeminiRestRequestPerformer {
   /** No retry starts later than this after the first request, so the answer comes in time. */
   private static final long RETRY_WINDOW_MS = 20_000;
 
-  interface GeminiRestResponseCallback {
+  public interface GeminiRestResponseCallback {
     void onResponse(GeminiResponse response);
 
     void onFailure(GeminiFailure failure);

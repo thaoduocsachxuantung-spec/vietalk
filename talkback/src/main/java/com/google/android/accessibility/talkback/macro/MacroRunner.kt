@@ -174,7 +174,7 @@ object MacroRunner {
         onDone(ok)
       }
       MacroStepType.SYSTEM_HOME -> {
-        val ok = pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.systemAction(SystemActionPerformer.GLOBAL_ACTION_HOME))
+        val ok = pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.systemAction(AccessibilityService.GLOBAL_ACTION_HOME))
         onDone(ok)
       }
       MacroStepType.SCREEN_SEARCH -> {

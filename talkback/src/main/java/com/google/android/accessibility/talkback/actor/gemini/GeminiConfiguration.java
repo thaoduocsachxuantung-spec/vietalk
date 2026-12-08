@@ -29,7 +29,7 @@ public final class GeminiConfiguration {
   }
 
   /** The model the user entered in settings, or else the one built into the app. */
-  static String getGeminiModel(Context context) {
+  public static String getGeminiModel(Context context) {
     return GeminiModel.effectiveModel(
         SharedPreferencesUtils.getSharedPreferences(context), BuildConfig.GEMINI_MODEL);
   }

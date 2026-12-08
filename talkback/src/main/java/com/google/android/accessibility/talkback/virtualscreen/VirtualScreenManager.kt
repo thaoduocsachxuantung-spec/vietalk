@@ -106,11 +106,15 @@ object VirtualScreenManager {
           /* needCropScreenshot= */ false,
         )
       val fullBounds = Rect(0, 0, bitmap.width, bitmap.height)
+      val acceptAllFilter =
+        object : Filter<AccessibilityNodeInfoCompat>() {
+          override fun accept(obj: AccessibilityNodeInfoCompat?): Boolean = true
+        }
       controller.recognizeTextForNodes(
         bitmap,
         mutableListOf(ocrInfo),
         fullBounds,
-        Filter.acceptAll(),
+        acceptAllFilter,
       )
     }
   }
