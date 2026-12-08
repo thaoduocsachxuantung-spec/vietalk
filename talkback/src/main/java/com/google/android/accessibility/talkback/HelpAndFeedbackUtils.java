@@ -20,6 +20,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
@@ -28,7 +29,7 @@ import java.util.UUID;
 /** Launches Vietalk's public feedback web page with anonymous device/install metadata. */
 public final class HelpAndFeedbackUtils {
   private static final String FEEDBACK_BASE_URL =
-      "https://thaoduocsachxuantung-spec.github.io/vietalk/";
+      "https://thaoduocsachxuantung-spec.github.io/vietalk-web/";
   private static final String PREF_ANON_UID = "pref_vietalk_anon_uid";
 
   public static void launchHelpAndFeedback(Activity activity) {
@@ -57,7 +58,7 @@ public final class HelpAndFeedbackUtils {
 
   private static Uri buildFeedbackUri(Context context) {
     String device = (Build.MANUFACTURER + " " + Build.MODEL).trim();
-    String version = BuildConfig.VERSION_NAME;
+    String version = getAppVersionName(context);
     String uid = getOrCreateAnonUid(context);
     return Uri.parse(FEEDBACK_BASE_URL)
         .buildUpon()
@@ -66,6 +67,15 @@ public final class HelpAndFeedbackUtils {
         .appendQueryParameter("version", version)
         .appendQueryParameter("uid", uid)
         .build();
+  }
+
+  private static String getAppVersionName(Context context) {
+    try {
+      PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+      return info.versionName != null ? info.versionName : "v1.1206";
+    } catch (Exception e) {
+      return "v1.1206";
+    }
   }
 
   private static String getOrCreateAnonUid(Context context) {
