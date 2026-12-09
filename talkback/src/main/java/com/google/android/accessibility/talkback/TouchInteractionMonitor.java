@@ -1389,6 +1389,12 @@ public class TouchInteractionMonitor
    * the app. Not while a finger is down, whose touch the press would cancel, nor in touch
    * exploration, which Android goes on with for a while after the finger lifts.
    */
+  public boolean isTouchInteracting() {
+    return state == STATE_TOUCH_INTERACTING
+        || state == STATE_TOUCH_EXPLORING
+        || state == STATE_DRAGGING;
+  }
+
   public boolean isReadyForDirectClick() {
     return directClick != null
         && stateInActive

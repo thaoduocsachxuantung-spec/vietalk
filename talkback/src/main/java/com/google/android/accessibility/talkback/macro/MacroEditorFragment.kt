@@ -28,6 +28,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.preference.CheckBoxPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import com.google.android.accessibility.talkback.R
@@ -83,6 +84,20 @@ class MacroEditorFragment : TalkbackBaseFragment() {
           }
         setOnPreferenceClickListener {
           showEditPackagesDialog(macro)
+          true
+        }
+      }
+    )
+
+    screen.addPreference(
+      CheckBoxPreference(context).apply {
+        title = getString(R.string.macro_field_show_in_main_menu)
+        summary = getString(R.string.macro_field_show_in_main_menu_summary)
+        isPersistent = false
+        isChecked = macro.showInMainMenu
+        setOnPreferenceChangeListener { _, newValue ->
+          val checked = newValue as? Boolean ?: false
+          MacroStore.upsert(context, macro.copy(showInMainMenu = checked))
           true
         }
       }

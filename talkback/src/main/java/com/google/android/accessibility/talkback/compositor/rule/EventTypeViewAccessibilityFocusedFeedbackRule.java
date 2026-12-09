@@ -43,6 +43,7 @@ import com.google.android.accessibility.talkback.compositor.CompositorUtils;
 import com.google.android.accessibility.talkback.compositor.EventFeedback;
 import com.google.android.accessibility.talkback.compositor.EventInterpretation;
 import com.google.android.accessibility.talkback.compositor.GlobalVariables;
+import com.google.android.accessibility.talkback.keyboard.KeyboardKeyAliasHelper;
 import com.google.android.accessibility.talkback.compositor.roledescription.SamsungNotificationDescription;
 import com.google.android.accessibility.talkback.compositor.roledescription.TreeNodesDescription;
 import com.google.android.accessibility.talkback.controlsounds.ControlSounds;
@@ -176,6 +177,7 @@ public final class EventTypeViewAccessibilityFocusedFeedbackRule {
                   globalVariables,
                   processorPhoneticLetters,
                   treeNodesDescription);
+      ttsOutput = KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, srcNode, ttsOutput);
     } finally {
       globalVariables.setRoleSoundOfFocus(0);
     }

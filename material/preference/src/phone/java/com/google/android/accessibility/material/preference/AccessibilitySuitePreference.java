@@ -17,7 +17,12 @@ package com.google.android.accessibility.material.preference;
 
 import android.content.Context;
 import android.util.AttributeSet;
+import android.view.View;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceViewHolder;
 import org.checkerframework.checker.nullness.qual.Nullable;
 
 /** The class is used to inherit the {@link Preference} for the phone platform. */
@@ -28,6 +33,41 @@ public class AccessibilitySuitePreference extends Preference {
 
   public AccessibilitySuitePreference(Context context, @Nullable AttributeSet attrs) {
     super(context, attrs);
+  }
+
+  @Override
+  public void onBindViewHolder(PreferenceViewHolder holder) {
+    super.onBindViewHolder(holder);
+    if (!isSelectable()) {
+      View view = holder.itemView;
+      view.post(
+          () -> {
+            AccessibilityDelegateCompat current = ViewCompat.getAccessibilityDelegate(view);
+            if (current instanceof NonSelectablePreferenceDelegate) {
+              current = ((NonSelectablePreferenceDelegate) current).inner;
+            }
+            ViewCompat.setAccessibilityDelegate(
+                view, new NonSelectablePreferenceDelegate(current));
+          });
+    }
+  }
+
+  private static class NonSelectablePreferenceDelegate extends AccessibilityDelegateCompat {
+    private final @Nullable AccessibilityDelegateCompat inner;
+
+    NonSelectablePreferenceDelegate(@Nullable AccessibilityDelegateCompat inner) {
+      this.inner = inner;
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info) {
+      if (inner != null) {
+        inner.onInitializeAccessibilityNodeInfo(host, info);
+      } else {
+        super.onInitializeAccessibilityNodeInfo(host, info);
+      }
+      info.setCollectionItemInfo(null);
+    }
   }
 
   /** Inform the preference which should be updated with its content changed */

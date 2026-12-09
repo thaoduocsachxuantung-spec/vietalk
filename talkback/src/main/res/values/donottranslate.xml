@@ -1094,6 +1094,7 @@
 
   <!-- Touch focus focus entries -->
   <string-array name="pref_touch_focus_time_out_entries">
+    <item>@string/value_touch_explore_time_out_100ms</item>
     <item>@string/value_touch_explore_time_out_150ms</item>
     <item>@string/value_touch_explore_time_out_200ms</item>
     <item>@string/value_touch_explore_time_out_250ms</item>
@@ -1102,17 +1103,19 @@
 
   <!-- Touch focus time out values -->
   <string-array name="pref_touch_focus_time_out_values">
+    <item>100</item>
     <item>150</item>
     <item>200</item>
     <item>250</item>
     <item>300</item>
   </string-array>
 
-  <string name="touch_focus_time_out_default" translatable="false">200</string>
+  <string name="touch_focus_time_out_default" translatable="false">150</string>
 
   <!-- Shortcut preference of basic navigation -->
     <string-array name="shortcut_basic_navigation">
         <item>@string/shortcut_perform_click_action</item>
+        <item>@string/title_direct_click_focused</item>
         <item>@string/shortcut_perform_long_click_action</item>
         <item>@string/shortcut_previous</item>
         <item>@string/shortcut_next</item>
@@ -1214,6 +1217,7 @@
 
     <!-- Shortcut preference of text editing -->
     <string-array name="shortcut_text_editing">
+        <item>@string/shortcut_open_editing_menu</item>
         <item>@string/title_edittext_breakout_start_selection_mode</item>
         <item>@string/title_edittext_breakout_move_to_beginning</item>
         <item>@string/title_edittext_breakout_move_to_end</item>
@@ -1228,6 +1232,7 @@
 
     <!-- Shortcut preference value of text editing -->
     <string-array name="shortcut_value_text_editing">
+        <item>@string/shortcut_value_editing</item>
         <item>@string/shortcut_value_start_selection_mode</item>
         <item>@string/shortcut_value_move_cursor_to_beginning</item>
         <item>@string/shortcut_value_move_cursor_to_end</item>
@@ -1418,7 +1423,7 @@
       <item>instead_of_letter</item>
     </string-array>
 
-    <string name="pref_phonetic_letters_mode_default" translatable="false">after_letter_delay</string>
+    <string name="pref_phonetic_letters_mode_default" translatable="false">off</string>
 
     <string-array name="pref_punctuation_entries">
       <item>@string/punctuation_all</item>
@@ -1557,26 +1562,26 @@
     <string name="value_two_part_vertical_gestures_cycle">CYCLE</string>
 
     <!-- Default preferences -->
-    <string name="pref_speech_rate_default">1.0</string>
-    <integer name="pref_speech_rate_default_int">100</integer>
+    <string name="pref_speech_rate_default">2.7</string>
+    <integer name="pref_speech_rate_default_int">270</integer>
     <string name="pref_speech_pitch_default">1.0</string>
     <bool name="pref_use_accessibility_stream_default">true</bool>
-    <bool name="pref_mute_speech_while_recording_default">false</bool>
+    <bool name="pref_mute_speech_while_recording_default">true</bool>
     <bool name="pref_speak_in_phrases_default">false</bool>
-    <bool name="pref_switch_languages_default">true</bool>
-    <bool name="pref_switch_dialects_default">true</bool>
+    <bool name="pref_switch_languages_default">false</bool>
+    <bool name="pref_switch_dialects_default">false</bool>
     <string name="pref_speech_volume_default">100</string>
     <integer name="pref_speech_volume_min">25</integer>
     <bool name="pref_screenoff_default">false</bool>
     <bool name="pref_verbose_scroll_announcement_default">false</bool>
     <bool name="pref_proximity_default">false</bool>
     <bool name="pref_auto_update_check_default">true</bool>
-    <bool name="pref_show_exit_watermark_default">true</bool>
+    <bool name="pref_show_exit_watermark_default">false</bool>
     <bool name="pref_notification_list_default">false</bool>
     <bool name="pref_cache_keyboard_keys_default">false</bool>
-    <bool name="pref_vibration_default">true</bool>
+    <bool name="pref_vibration_default">false</bool>
     <bool name="pref_soundback_default">true</bool>
-    <bool name="pref_use_audio_focus_default">true</bool>
+    <bool name="pref_use_audio_focus_default">false</bool>
     <string name="pref_soundback_volume_default">50</string>
     <bool name="pref_intonation_default">true</bool>
     <string name="pref_keyboard_echo_default" translatable="false">0</string>
@@ -1586,7 +1591,7 @@
     <bool name="pref_punctuation_default">false</bool>
     <string name="pref_punctuation_verbosity_default">2</string>
     <bool name="pref_count_repeated_symbols_default">true</bool>
-    <string name="pref_node_desc_order_default">pref_node_desc_order_value_state_name_role_pos</string>
+    <string name="pref_node_desc_order_default">pref_node_desc_order_value_name_role_state_pos</string>
     <string name="pref_time_feedback_format_default">pref_time_feedback_format_values_undefined</string>
     <bool name="pref_speak_element_ids_default">false</bool>
     <bool name="pref_speak_notifications_default">true</bool>
@@ -1599,7 +1604,7 @@
     <bool name="pref_wrap_around_default">true</bool>
     <bool name="pref_touch_stops_speech_default">true</bool>
     <bool name="pref_focus_new_windows_default">true</bool>
-    <bool name="pref_volume_keys_adjust_sliders_default">false</bool>
+    <bool name="pref_volume_keys_adjust_sliders_default">true</bool>
     <bool name="pref_volume_keys_move_cursor_default">false</bool>
     <bool name="pref_swipe_before_lift_default">false</bool>
     <bool name="pref_speak_items_before_scroll_default">false</bool>
@@ -1612,10 +1617,10 @@
     <bool name="pref_talkback_gesture_detection_default">true</bool>
     <bool name="pref_web_scripts_default">true</bool>
     <string name="pref_typing_confirmation_default">@string/typing_type_lift_to_type</string>
-    <string name="pref_typing_long_press_duration_default">@string/typing_long_press_default</string>
+    <string name="pref_typing_long_press_duration_default">3000</string>
     <string name="pref_touch_explore_time_out_default">@string/touch_explore_time_out_default</string>
     <string name="pref_touch_focus_time_out_default">@string/touch_focus_time_out_default</string>
-    <bool name="pref_phonetic_letters_default">true</bool>
+    <bool name="pref_phonetic_letters_default">false</bool>
     <bool name="pref_a11y_hints_default">true</bool>
     <bool name="pref_speak_container_element_positions_default">true</bool>
     <bool name="pref_table_speak_row_column_numbers_default">true</bool>
@@ -1629,7 +1634,7 @@
     <bool name="pref_dim_when_talkback_enabled_default">false</bool>
     <bool name="pref_shake_to_read_default">false</bool>
     <string name="pref_shake_to_read_threshold_default">-1</string>
-    <bool name="pref_auto_icon_detection_default">false</bool>
+    <bool name="pref_auto_icon_detection_default">true</bool>
     <bool name="pref_auto_image_description_default">false</bool>
     <bool name="pref_auto_text_recognition_default">true</bool>
     <bool name="pref_auto_icon_detection_unlabelled_only_default">true</bool>
@@ -1640,7 +1645,7 @@
     <bool name="pref_opt_in_screen_overview_default">false</bool>
     <bool name="pref_auto_on_device_image_description_default">false</bool>
     <bool name="pref_gemini_opt_in_default">false</bool>
-    <bool name="pref_formatting_inline_default">true</bool>
+    <bool name="pref_formatting_inline_default">false</bool>
     <bool name="pref_smart_browse_mode_default">true</bool>
 
     <!-- Selector preferences default values -->
@@ -1662,7 +1667,7 @@
     <bool name="pref_selector_typing_focus_latency_default">false</bool>
     <bool name="pref_selector_lift_to_activate_default">false</bool>
     <bool name="pref_selector_wrap_around_default">false</bool>
-    <bool name="pref_selector_links_controls_web_only_default">false</bool>
+    <bool name="pref_selector_links_controls_web_only_default">true</bool>
     <bool name="pref_selector_tablet_held_up_faces_away_default">false</bool>
     <bool name="pref_selector_switch_tts_engine_default">false</bool>
     <bool name="pref_selector_audio_output_device_default">false</bool>
@@ -1686,7 +1691,7 @@
     <bool name="pref_selector_granularity_landmarks_default">false</bool>
     <bool name="pref_selector_granularity_buttons_default">false</bool>
     <bool name="pref_selector_granularity_checkboxes_default">false</bool>
-    <bool name="pref_selector_granularity_editfields_default">false</bool>
+    <bool name="pref_selector_granularity_editfields_default">true</bool>
     <bool name="pref_selector_granularity_h1_default">false</bool>
     <bool name="pref_selector_granularity_h2_default">false</bool>
     <bool name="pref_selector_granularity_h3_default">false</bool>
@@ -1695,17 +1700,17 @@
     <bool name="pref_selector_granularity_h6_default">false</bool>
     <bool name="pref_selector_granularity_focusables_default">false</bool>
     <bool name="pref_selector_granularity_graphics_default">false</bool>
-    <bool name="pref_selector_granularity_lists_default">false</bool>
-    <bool name="pref_selector_granularity_listitems_default">false</bool>
+    <bool name="pref_selector_granularity_lists_default">true</bool>
+    <bool name="pref_selector_granularity_listitems_default">true</bool>
     <bool name="pref_selector_granularity_tables_default">false</bool>
     <bool name="pref_selector_granularity_comboboxes_default">false</bool>
-    <bool name="pref_selector_granularity_visited_links_default">false</bool>
-    <bool name="pref_selector_granularity_unvisited_links_default">false</bool>
-    <bool name="pref_selector_granularity_radios_default">false</bool>
+    <bool name="pref_selector_granularity_visited_links_default">true</bool>
+    <bool name="pref_selector_granularity_unvisited_links_default">true</bool>
+    <bool name="pref_selector_granularity_radios_default">true</bool>
     <bool name="pref_selector_granularity_containers_default">false</bool>
     <bool name="pref_selector_granularity_search_default">true</bool>
     <bool name="pref_selector_special_widget_default">true</bool>
-    <bool name="pref_selector_granularity_typo_default">true</bool>
+    <bool name="pref_selector_granularity_typo_default">false</bool>
     <bool name="pref_selector_granularity_row_column_default">true</bool>
     <bool name="pref_selector_granularity_row_default">false</bool>
     <bool name="pref_selector_granularity_column_default">false</bool>
@@ -1825,7 +1830,7 @@
     <string name="pref_shortcut_2finger_1tap_default">@string/shortcut_value_pause_or_resume_feedback</string>
     <string name="pref_shortcut_2finger_2tap_default">@string/shortcut_value_media_control_or_voice_input</string>
     <string name="pref_shortcut_2finger_3tap_default">@string/shortcut_value_announce_status</string>
-    <string name="pref_shortcut_3finger_1tap_default">@string/shortcut_value_talkback_breakout</string>
+    <string name="pref_shortcut_3finger_1tap_default">@string/shortcut_value_voice_input</string>
     <string name="pref_shortcut_3finger_2tap_default">@string/shortcut_value_toggle_voice_feedback</string>
     <string name="pref_shortcut_3finger_4tap_default">@string/shortcut_value_show_hide_screen</string>
     <string name="pref_shortcut_3finger_3tap_default">@string/shortcut_value_copy_last_spoken_phrase</string>
@@ -1833,8 +1838,8 @@
     <string name="pref_shortcut_2finger_swipe_down_default">@string/shortcut_value_scroll_down</string>
     <string name="pref_shortcut_2finger_swipe_left_default">@string/shortcut_value_scroll_left</string>
     <string name="pref_shortcut_2finger_swipe_right_default">@string/shortcut_value_scroll_right</string>
-    <string name="pref_shortcut_3finger_swipe_up_default">@string/shortcut_value_select_previous_setting</string>
-    <string name="pref_shortcut_3finger_swipe_down_default">@string/shortcut_value_select_next_setting</string>
+    <string name="pref_shortcut_3finger_swipe_up_default">MACRO:default_answer_call</string>
+    <string name="pref_shortcut_3finger_swipe_down_default">MACRO:default_end_call</string>
     <string name="pref_shortcut_3finger_swipe_left_default">@string/shortcut_value_select_previous_setting</string>
     <string name="pref_shortcut_3finger_swipe_right_default">@string/shortcut_value_select_next_setting</string>
     <string name="pref_shortcut_4finger_swipe_up_default">@string/shortcut_value_previous_window</string>
@@ -2273,4 +2278,26 @@
   <!-- Delete by word / sentence menu items -->
   <item type="id" name="edittext_breakout_delete_by_word" />
   <item type="id" name="edittext_breakout_delete_by_sentence" />
+  <item type="id" name="edittext_breakout_delete_to_start" />
+  <item type="id" name="edittext_breakout_delete_to_end" />
+  <item type="id" name="virtual_screen_translate" />
+  <item type="id" name="copy_extracted_link" />
+  <item type="id" name="open_extracted_link" />
+  <item type="id" name="copy_extracted_link_item" />
+  <item type="id" name="open_extracted_link_item" />
+  <item type="id" name="copy_extracted_phone" />
+  <item type="id" name="call_extracted_phone" />
+  <item type="id" name="copy_extracted_phone_item" />
+  <item type="id" name="call_extracted_phone_item" />
+  <string name="shortcut_value_direct_click_focused" translatable="false">direct_click_focused</string>
+  <string name="pref_keyboard_custom_pronunciation_key" translatable="false">pref_keyboard_custom_pronunciation</string>
+  <bool name="pref_keyboard_custom_pronunciation_default">true</bool>
+  <string name="pref_keyboard_custom_pronunciation_list_key" translatable="false">pref_keyboard_custom_pronunciation_list</string>
+  <string name="pref_keyboard_custom_pronunciation_map_key" translatable="false">pref_keyboard_custom_pronunciation_map</string>
+  <string name="pref_translate_rolling_key" translatable="false">pref_translate_rolling</string>
+  <bool name="pref_translate_rolling_default">false</bool>
+  <string name="pref_speak_container_index_only_key" translatable="false">pref_speak_container_index_only</string>
+  <bool name="pref_speak_container_index_only_default">false</bool>
+  <string name="shortcut_value_take_screenshot" translatable="false">TAKE_SCREENSHOT</string>
+  <string name="pref_share_app_key" translatable="false">pref_share_app</string>
 </resources>

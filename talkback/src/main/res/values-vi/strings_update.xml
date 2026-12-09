@@ -4,16 +4,16 @@
   <string name="summary_pref_check_for_updates">Bản dựng <xliff:g id="build" example="96">%1$d</xliff:g></string>
   <string name="title_pref_auto_update_check">Tự động kiểm tra bản cập nhật</string>
   <string name="summary_pref_auto_update_check">Kiểm tra mỗi ngày một lần và hiển thị thông báo khi có bản dựng mới</string>
-  <string name="update_notification_title">Đã có bản cập nhật Vietalk</string>
+  <string name="update_notification_title">Đã có bản cập nhật VieTalk</string>
   <string name="update_notification_text">Bản dựng <xliff:g id="build" example="97">%1$d</xliff:g>. Nhấn để cài đặt.</string>
-  <string name="update_dialog_title">Đã có Vietalk bản dựng <xliff:g id="build" example="97">%1$d</xliff:g></string>
+  <string name="update_dialog_title">Đã có VieTalk bản dựng <xliff:g id="build" example="97">%1$d</xliff:g></string>
   <string name="update_dialog_install">Cài đặt</string>
   <string name="update_checking">Đang kiểm tra bản cập nhật</string>
-  <string name="update_up_to_date">Vietalk đã được cập nhật lên phiên bản mới nhất</string>
+  <string name="update_up_to_date">VieTalk đã được cập nhật lên phiên bản mới nhất</string>
   <string name="update_check_failed">Không thể kiểm tra bản cập nhật</string>
   <string name="update_downloading">Đang tải bản cập nhật xuống</string>
   <string name="update_install_failed">Không thể cài đặt bản cập nhật</string>
   <string name="update_wifi_download_failed">Không thể tải bản cập nhật qua Wi-Fi</string>
   <string name="update_install_canceled">Đã hủy cập nhật</string>
-  <string name="update_allow_install">Hãy cho phép Vietalk cài đặt ứng dụng, rồi thử cập nhật lại</string>
+  <string name="update_allow_install">Hãy cho phép VieTalk cài đặt ứng dụng, rồi thử cập nhật lại</string>
 </resources>

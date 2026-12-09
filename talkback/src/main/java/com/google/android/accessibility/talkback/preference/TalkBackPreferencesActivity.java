@@ -32,6 +32,7 @@ import com.google.android.accessibility.talkback.HatsSurveyRequester;
 import com.google.android.accessibility.talkback.preference.base.TalkBackPreferenceFragment;
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment;
 import com.google.android.accessibility.talkback.preference.search.TalkBackSearchIndexablesProvider;
+import com.google.android.accessibility.talkback.updatetasks.StartupSetupChecker;
 import com.google.android.accessibility.utils.FormFactorUtils;
 import com.google.android.accessibility.utils.PackageManagerUtils;
 import com.google.android.accessibility.utils.preference.PreferencesActivity;
@@ -88,6 +89,8 @@ public class TalkBackPreferencesActivity extends PreferencesActivity
           new ViewModelProvider(this).get(HatsRequesterViewModel.class);
       viewModel.setHatsSurveyRequester(hatsSurveyRequester);
     }
+
+    StartupSetupChecker.showFirstRunSetupFromActivity(this);
   }
 
   @Override

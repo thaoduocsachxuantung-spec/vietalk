@@ -37,14 +37,21 @@ enum class MacroStepType(val labelRes: Int) {
   SCREEN_SEARCH(R.string.macro_step_type_screen_search),
   TRANSLATE_FOCUS(R.string.macro_step_type_translate_focus),
   SPEAK(R.string.macro_step_type_speak),
-  DELAY(R.string.macro_step_type_delay);
+  DELAY(R.string.macro_step_type_delay),
+  LONG_PRESS_SCREEN_CENTER(R.string.macro_step_type_long_press_center),
+  FOCUS_LABEL(R.string.macro_step_type_focus_label),
+  SWIPE_RIGHT_TO_SWITCH(R.string.macro_step_type_swipe_right_to_switch);
 
   fun needsTargetLabels(): Boolean =
-    this == CLICK_LABEL || this == LONG_CLICK_LABEL_OR_FOCUSED || this == SET_TEXT
+    this == CLICK_LABEL ||
+      this == LONG_CLICK_LABEL_OR_FOCUSED ||
+      this == SET_TEXT ||
+      this == FOCUS_LABEL
 
   fun needsInputText(): Boolean = this == SET_TEXT || this == SPEAK
 
-  fun supportsAutoScroll(): Boolean = this == CLICK_LABEL || this == SET_TEXT
+  fun supportsAutoScroll(): Boolean =
+    this == CLICK_LABEL || this == SET_TEXT || this == FOCUS_LABEL
 
   fun supportsBranching(): Boolean =
     this == CLICK_LABEL ||
@@ -53,7 +60,10 @@ enum class MacroStepType(val labelRes: Int) {
       this == LONG_CLICK_FOCUSED ||
       this == SET_TEXT ||
       this == SCROLL_FORWARD ||
-      this == SCROLL_BACKWARD
+      this == SCROLL_BACKWARD ||
+      this == LONG_PRESS_SCREEN_CENTER ||
+      this == FOCUS_LABEL ||
+      this == SWIPE_RIGHT_TO_SWITCH
 }
 
 enum class MacroSuccessAction(val labelRes: Int) {
@@ -117,6 +127,7 @@ data class Macro(
   val name: String,
   val appPackages: List<String> = emptyList(),
   val steps: List<MacroStep> = emptyList(),
+  val showInMainMenu: Boolean = false,
 ) {
   fun matchesPackage(packageName: CharSequence?): Boolean {
     if (appPackages.isEmpty()) return true
@@ -131,6 +142,7 @@ data class Macro(
       put("name", name)
       put("appPackages", JSONArray(appPackages))
       put("steps", JSONArray().apply { steps.forEach { put(it.toJson()) } })
+      put("showInMainMenu", showInMainMenu)
     }
 
   companion object {
@@ -155,6 +167,7 @@ data class Macro(
         name = obj.optString("name", ""),
         appPackages = pkgs,
         steps = steps,
+        showInMainMenu = obj.optBoolean("showInMainMenu", false),
       )
     }
   }
@@ -244,17 +257,16 @@ object MacroStore {
         steps =
           listOf(
             MacroStep(
-              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-              targetLabels = "Cửa sổ TikTok | TikTok window",
-              delayAfterMs = 600L,
+              type = MacroStepType.LONG_PRESS_SCREEN_CENTER,
+              delayAfterMs = 2000L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
               targetLabels = "1.5x",
-              delayAfterMs = 300L,
-              onSuccess = MacroSuccessAction.STOP,
+              delayAfterMs = 400L,
+              onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.CONTINUE,
             ),
             MacroStep(
@@ -262,15 +274,63 @@ object MacroStore {
               targetLabels = "Tốc độ phát lại | Playback speed",
               delayAfterMs = 500L,
               onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+              onFailure = MacroFailureAction.CONTINUE,
             ),
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
               targetLabels = "1.5x | 2.0x | 2x",
+              delayAfterMs = 400L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.CONTINUE,
+            ),
+            MacroStep(
+              type = MacroStepType.FOCUS_LABEL,
+              targetLabels = "Âm thanh mềm | Soft sound",
+              autoScroll = true,
               delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+            MacroStep(
+              type = MacroStepType.SWIPE_RIGHT_TO_SWITCH,
+              delayAfterMs = 200L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
+          ),
+      ),
+      Macro(
+        id = "default_answer_call",
+        name = context.getString(R.string.macro_default_answer_call_name),
+        appPackages = emptyList(),
+        showInMainMenu = false,
+        steps =
+          listOf(
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels =
+                "Trả lời | Nghe máy | Nghe | Chấp nhận | Trả lời cuộc gọi | Answer | Accept | Accept call | Pick up",
+              delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            )
+          ),
+      ),
+      Macro(
+        id = "default_end_call",
+        name = context.getString(R.string.macro_default_end_call_name),
+        appPackages = emptyList(),
+        showInMainMenu = false,
+        steps =
+          listOf(
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels =
+                "Kết thúc | Kết thúc cuộc gọi | Gác máy | Từ chối | Hủy cuộc gọi | Kết thúc cuộc gọi video | End | End call | Hang up | Decline | Reject",
+              delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            )
           ),
       ),
     )

@@ -1,36 +1,23 @@
-/*
- * Copyright 2026 Backtalk contributors
- *
- * Licensed under the Apache License, Version 2.0 (the "License"); you may not
- * use this file except in compliance with the License. You may obtain a copy of
- * the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
- * License for the specific language governing permissions and limitations under
- * the License.
- */
-
 package com.google.android.accessibility.talkback.actor.gemini;
 
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse;
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalGemmaRunner;
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 /**
- * Sends Gemini requests to the cloud, to the model on the phone when the user chose on-device AI, or
- * to another AI service the user set up. The choice is read for each request, so changing it needs
- * no restart.
+ * Sends Gemini requests through the on-device Gemma model when the user enabled it, or through the
+ * user's OpenAI-compatible AI service (including OpenRouter) or Google's REST API, with automatic
+ * multi-key rotation, rate-limit throttling, and global System Instruction injection.
  */
 public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
@@ -83,18 +70,120 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   @Override
   public void performRequest(
       String url, String apiKey, JSONObject postData, GeminiRestResponseCallback callback) {
+    String sysInstruction = ApiKeyRotator.getSystemInstruction(prefs);
+    JSONObject finalPayload = ApiKeyRotator.injectSystemInstruction(postData, sysInstruction);
+
     if (useOnDevice()) {
-      runner.run(postData, loggingFailures(callback));
+      runner.run(finalPayload, loggingFailures(callback));
     } else if (AiService.isSetUp(prefs)) {
-      aiService.performRequest(
+      String rawKeys = prefs.getString(AiService.PREF_API_KEY, "");
+      List<String> pool = ApiKeyRotator.parseKeys(rawKeys);
+      int maxRetries = Math.max(1, pool.size());
+      performAiServiceWithRotation(
           AiService.INSTANCE.address(prefs),
           AiService.INSTANCE.model(prefs),
-          AiService.INSTANCE.apiKey(prefs),
-          postData,
+          rawKeys,
+          finalPayload,
+          maxRetries,
           loggingFailures(callback));
     } else {
-      super.performRequest(url, apiKey, postData, callback);
+      String rawKeys = prefs.getString(GeminiApiKey.PREF_KEY, null);
+      List<String> pool = ApiKeyRotator.parseKeys(rawKeys);
+      if (pool.size() <= 1) {
+        String keyToUse =
+            pool.size() == 1
+                ? ApiKeyRotator.pickKey(rawKeys, ApiKeyRotator.getRpmLimit(prefs))
+                : apiKey;
+        long delayMs =
+            pool.size() == 1
+                ? ApiKeyRotator.computeDelayMs(rawKeys, keyToUse, ApiKeyRotator.getRpmLimit(prefs))
+                : 0L;
+        if (delayMs > 0L) {
+          new Handler(Looper.getMainLooper())
+              .postDelayed(() -> super.performRequest(url, keyToUse, finalPayload, callback), delayMs);
+        } else {
+          super.performRequest(url, keyToUse, finalPayload, callback);
+        }
+      } else {
+        performGeminiWithRotation(url, rawKeys, finalPayload, pool.size(), callback);
+      }
     }
+  }
+
+  private void performAiServiceWithRotation(
+      String address,
+      String model,
+      String rawKeys,
+      JSONObject payload,
+      int attemptsRemaining,
+      GeminiRestResponseCallback callback) {
+    String keyToUse = ApiKeyRotator.pickKey(rawKeys, ApiKeyRotator.getRpmLimit(prefs));
+    aiService.performRequest(
+        address,
+        model,
+        keyToUse,
+        payload,
+        new GeminiRestResponseCallback() {
+          @Override
+          public void onResponse(GeminiResponse response) {
+            callback.onResponse(response);
+          }
+
+          @Override
+          public void onFailure(GeminiFailure failure) {
+            if (isRateLimitFailure(failure) && attemptsRemaining > 1) {
+              ApiKeyRotator.markRateLimited(keyToUse);
+              performAiServiceWithRotation(
+                  address, model, rawKeys, payload, attemptsRemaining - 1, callback);
+            } else {
+              callback.onFailure(failure);
+            }
+          }
+
+          @Override
+          public void onCancelled() {
+            callback.onCancelled();
+          }
+        });
+  }
+
+  private void performGeminiWithRotation(
+      String url,
+      String rawKeys,
+      JSONObject payload,
+      int attemptsRemaining,
+      GeminiRestResponseCallback callback) {
+    String keyToUse = ApiKeyRotator.pickKey(rawKeys, ApiKeyRotator.getRpmLimit(prefs));
+    super.performRequest(
+        url,
+        keyToUse,
+        payload,
+        new GeminiRestResponseCallback() {
+          @Override
+          public void onResponse(GeminiResponse response) {
+            callback.onResponse(response);
+          }
+
+          @Override
+          public void onFailure(GeminiFailure failure) {
+            if (isRateLimitFailure(failure) && attemptsRemaining > 1) {
+              ApiKeyRotator.markRateLimited(keyToUse);
+              performGeminiWithRotation(
+                  url, rawKeys, payload, attemptsRemaining - 1, callback);
+            } else {
+              callback.onFailure(failure);
+            }
+          }
+
+          @Override
+          public void onCancelled() {
+            callback.onCancelled();
+          }
+        });
+  }
+
+  private static boolean isRateLimitFailure(GeminiFailure failure) {
+    return failure.getKind() == GeminiFailure.Kind.BUSY || failure.getStatusCode() == 429;
   }
 
   @Override

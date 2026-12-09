@@ -32,6 +32,7 @@ import com.google.android.accessibility.talkback.compositor.GlobalVariables;
 import com.google.android.accessibility.talkback.compositor.TalkBackFeedbackProvider;
 import com.google.android.accessibility.talkback.compositor.roledescription.TreeNodesDescription;
 import com.google.android.accessibility.talkback.eventprocessor.ProcessorPhoneticLetters;
+import com.google.android.accessibility.talkback.keyboard.KeyboardKeyAliasHelper;
 import com.google.android.accessibility.utils.StringBuilderUtils;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.ArrayList;
@@ -133,11 +134,15 @@ public class EventTypeHoverEnterFeedbackRule {
       phoneticExample.ifPresent(outputJoinList::add);
       if (!outputJoinList.isEmpty()) {
         LogUtils.v(TAG, "TtsOutput replaced with key's description and its phonetic.");
-        return CompositorUtils.joinCharSequences(
-            outputJoinList, CompositorUtils.getSeparator(), PRUNE_EMPTY);
+        CharSequence joined =
+            CompositorUtils.joinCharSequences(
+                outputJoinList, CompositorUtils.getSeparator(), PRUNE_EMPTY);
+        return KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, node, joined);
       }
     }
-    return AccessibilityEventFeedbackUtils.getEventContentDescriptionOrEventAggregateText(
-        event, globalVariables.getUserPreferredLocale());
+    CharSequence fallback =
+        AccessibilityEventFeedbackUtils.getEventContentDescriptionOrEventAggregateText(
+            event, globalVariables.getUserPreferredLocale());
+    return KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, eventOptions.sourceNode, fallback);
   }
 }

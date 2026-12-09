@@ -32,7 +32,7 @@ import org.json.JSONObject
  * without being registered anywhere.
  */
 object SettingsBackup {
-  const val FILE_NAME = "backtalk_settings.json"
+  const val FILE_NAME = "vietalk_settings.json"
 
   const val STORE_MAIN = "main"
   // These are the names of the braille preferences files, which only the phone build can reach.

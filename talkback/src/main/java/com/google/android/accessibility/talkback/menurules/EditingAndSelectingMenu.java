@@ -183,7 +183,44 @@ public class EditingAndSelectingMenu implements NodeMenu {
       items.add(paste);
     }
 
-    // Backtalk: clears the whole field at once, which takes a long time with delete otherwise.
+    if (!isAndroidWear
+        && AccessibilityNodeInfoUtils.supportsAnyAction(
+            node, AccessibilityNodeInfoCompat.ACTION_SET_SELECTION)
+        && AccessibilityNodeInfoUtils.getText(node) != null) {
+      ContextMenuItem select =
+          ContextMenu.createMenuItem(
+              context,
+              Menu.NONE,
+              R.id.edittext_breakout_select_all,
+              Menu.NONE,
+              context.getString(android.R.string.selectAll));
+      items.add(select);
+    }
+
+    // TODO Use a checkable menu item once supported.
+    if (!isAndroidWear) {
+      final ContextMenuItem selectionMode;
+      if (actorState.getDirectionNavigation().isSelectionModeActive()) {
+        selectionMode =
+            ContextMenu.createMenuItem(
+                context,
+                Menu.NONE,
+                R.id.edittext_breakout_end_selection_mode,
+                Menu.NONE,
+                context.getString(R.string.title_edittext_breakout_end_selection_mode));
+      } else {
+        selectionMode =
+            ContextMenu.createMenuItem(
+                context,
+                Menu.NONE,
+                R.id.edittext_breakout_start_selection_mode,
+                Menu.NONE,
+                context.getString(R.string.title_edittext_breakout_start_selection_mode));
+      }
+      items.add(selectionMode);
+    }
+
+    // Place all delete options at the bottom of the edit menu list.
     if (Role.getRole(node) == Role.ROLE_EDIT_TEXT
         && AccessibilityNodeInfoUtils.supportsAnyAction(
             node, AccessibilityNodeInfoCompat.ACTION_SET_TEXT)
@@ -224,43 +261,23 @@ public class EditingAndSelectingMenu implements NodeMenu {
                   sentenceOn
                       ? R.string.title_edittext_delete_by_sentence_on
                       : R.string.title_edittext_delete_by_sentence_off)));
-    }
-
-    if (!isAndroidWear
-        && AccessibilityNodeInfoUtils.supportsAnyAction(
-            node, AccessibilityNodeInfoCompat.ACTION_SET_SELECTION)
-        && AccessibilityNodeInfoUtils.getText(node) != null) {
-      ContextMenuItem select =
-          ContextMenu.createMenuItem(
-              context,
-              Menu.NONE,
-              R.id.edittext_breakout_select_all,
-              Menu.NONE,
-              context.getString(android.R.string.selectAll));
-      items.add(select);
-    }
-
-    // TODO Use a checkable menu item once supported.
-    if (!isAndroidWear) {
-      final ContextMenuItem selectionMode;
-      if (actorState.getDirectionNavigation().isSelectionModeActive()) {
-        selectionMode =
+      if (!TextUtils.isEmpty(node.getText())
+          && !TextUtils.equals(node.getText(), node.getHintText())) {
+        items.add(
             ContextMenu.createMenuItem(
                 context,
                 Menu.NONE,
-                R.id.edittext_breakout_end_selection_mode,
+                R.id.edittext_breakout_delete_to_start,
                 Menu.NONE,
-                context.getString(R.string.title_edittext_breakout_end_selection_mode));
-      } else {
-        selectionMode =
+                context.getString(R.string.title_edittext_delete_to_start)));
+        items.add(
             ContextMenu.createMenuItem(
                 context,
                 Menu.NONE,
-                R.id.edittext_breakout_start_selection_mode,
+                R.id.edittext_breakout_delete_to_end,
                 Menu.NONE,
-                context.getString(R.string.title_edittext_breakout_start_selection_mode));
+                context.getString(R.string.title_edittext_delete_to_end)));
       }
-      items.add(selectionMode);
     }
 
     EditingMenuItemClickListener listener =
@@ -313,6 +330,10 @@ public class EditingAndSelectingMenu implements NodeMenu {
         } else if (itemId == R.id.edittext_breakout_delete_by_sentence) {
           DeleteModeHelper.toggleSentenceMode(context, pipeline, node);
           result = true;
+        } else if (itemId == R.id.edittext_breakout_delete_to_start) {
+          result = DeleteModeHelper.deleteFromCursorToStart(context, pipeline, node);
+        } else if (itemId == R.id.edittext_breakout_delete_to_end) {
+          result = DeleteModeHelper.deleteFromCursorToEnd(context, pipeline, node);
         } else if (itemId == R.id.edittext_breakout_copy) {
           result = pipeline.returnFeedback(eventId, Feedback.edit(node, COPY));
         } else if (itemId == R.id.edittext_breakout_paste) {

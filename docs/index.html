@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vietalk — Trình đọc màn hình tối ưu cho người Việt</title>
+  <title>VieTalk — Trình đọc màn hình tối ưu cho người Việt</title>
   <style>
     :root {
       color-scheme: light dark;
@@ -123,10 +123,10 @@
 <body>
   <main>
     <section class="card">
-      <span class="badge">Phiên bản v1.1206</span>
-      <h1>Vietalk</h1>
+      <span class="badge">Phiên bản v1.2612</span>
+      <h1>VieTalk</h1>
       <p>
-        <strong>Vietalk</strong> là trình đọc màn hình mã nguồn mở dành cho Android (phát triển trên nền tảng Backtalk / TalkBack),
+        <strong>VieTalk</strong> là trình đọc màn hình mã nguồn mở dành cho Android (phát triển trên nền tảng TalkBack gốc của Google),
         tối ưu tốc độ phản hồi, giao diện tiếng Việt đầy đủ và bổ sung các tiện ích thực tế cho người khiếm thị Việt Nam.
       </p>
 
@@ -135,7 +135,7 @@
         <li><strong>Phản hồi nhanh &amp; độ trễ thấp:</strong> Đọc ngay khi vuốt, hỗ trợ đường dẫn âm thanh độ trễ thấp và ngắt câu thông minh.</li>
         <li><strong>Dịch tiêu điểm:</strong> Gán cử chỉ để dịch văn bản tại tiêu điểm hiện tại sang tiếng Việt (qua Google Dịch hoặc AI).</li>
         <li><strong>Macro đa bước:</strong> Tự tạo chuỗi thao tác theo nhãn nút (có thời gian nghỉ đệm, tự cuộn, rẽ nhánh dự phòng) và gán vào menu hoặc cử chỉ.</li>
-        <li><strong>Sắp xếp menu chính:</strong> Đẩy lên/xuống từng mục trong menu Vietalk bằng nút bấm thân thiện, không cần kéo thả.</li>
+        <li><strong>Sắp xếp menu chính:</strong> Nhấn giữ và kéo thả từng mục trong menu VieTalk kèm thông báo vị trí trực tiếp.</li>
         <li><strong>Đọc Clipboard an toàn:</strong> Đọc văn bản sao chép gần nhất có chia đoạn chống treo máy; tùy chọn tiếp tục đọc khi khóa màn hình.</li>
         <li><strong>AI trên thiết bị &amp; Script:</strong> Hỗ trợ mô tả ảnh/màn hình qua Gemini API hoặc Gemma 4 offline, cùng hệ thống Script JavaScript mở rộng theo từng ứng dụng.</li>
       </ul>
@@ -165,12 +165,20 @@
           <label for="fbContact">Tên hoặc thông tin liên hệ (tùy chọn)</label>
           <input id="fbContact" name="contact" type="text" placeholder="Ví dụ: Tên của bạn hoặc Zalo/Telegram nếu muốn nhận phản hồi" />
         </div>
-        <div class="form-group">
-          <label for="fbDevice">Thông tin thiết bị &amp; phiên bản (tự động điền khi mở từ Vietalk)</label>
-          <input id="fbDevice" name="device" type="text" placeholder="Ví dụ: Samsung S23 - Vietalk v1.1206" />
-        </div>
+        <input id="fbDevice" name="device" type="hidden" />
         <button type="submit">Gửi phản hồi qua GitHub</button>
       </form>
+      <hr />
+      <p class="muted">
+        Hoặc liên hệ trực tiếp qua email:
+        <a href="mailto:thaoduocsach.xuantung@gmail.com">thaoduocsach.xuantung@gmail.com</a>
+      </p>
+      <p>
+        <a
+          class="btn"
+          href="mailto:thaoduocsach.xuantung@gmail.com?subject=%5BVieTalk%5D%20Ph%E1%BA%A3n%20h%E1%BB%93i%20%2F%20G%C3%B3p%20%C3%BD"
+        >Gửi nhanh qua Gmail</a>
+      </p>
     </section>
   </main>
 

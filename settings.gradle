@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'backtalk'
+rootProject.name = 'vietalk'
 
 include ':talkback'
 include ':utils'

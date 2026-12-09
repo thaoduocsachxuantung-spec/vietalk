@@ -186,6 +186,7 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     addActionItemsToList(builder, createMenuControl());
     addActionItemsToList(builder, createTextEditing());
     addActionItemsToList(builder, createSpecialFeatures());
+    addActionItemsToList(builder, createMacrosCategory());
     items = builder.build();
   }
 
@@ -301,6 +302,13 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
               resources.getString(R.string.shortcut_value_a11y_button_long_press),
               TYPE_ACTION_ITEM));
     }
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+      builder.add(
+          new ActionItem(
+              resources.getString(R.string.shortcut_take_screenshot),
+              resources.getString(R.string.shortcut_value_take_screenshot),
+              TYPE_ACTION_ITEM));
+    }
     return builder.build();
   }
 
@@ -326,6 +334,11 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
               resources.getString(R.string.shortcut_value_describe_text_formatting),
               TYPE_ACTION_ITEM));
     }
+    builder.add(
+        new ActionItem(
+            resources.getString(R.string.shortcut_read_clipboard),
+            resources.getString(R.string.shortcut_value_read_clipboard),
+            TYPE_ACTION_ITEM));
     return builder.build();
   }
 
@@ -557,20 +570,6 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
             resources.getString(R.string.shortcut_value_open_macros),
             TYPE_ACTION_ITEM));
 
-    for (Macro macro : MacroStore.getAll(getContext())) {
-      builder.add(
-          new ActionItem(
-              macro.getName() + " (Macro)",
-              "MACRO:" + macro.getId(),
-              TYPE_ACTION_ITEM));
-    }
-
-    builder.add(
-        new ActionItem(
-            resources.getString(R.string.shortcut_read_clipboard),
-            resources.getString(R.string.shortcut_value_read_clipboard),
-            TYPE_ACTION_ITEM));
-
     builder.add(
         new ActionItem(
             resources.getString(R.string.shortcut_ai_assistant),
@@ -675,6 +674,20 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
       }
     }
 
+    return builder.build();
+  }
+
+  private ImmutableList<ActionItem> createMacrosCategory() {
+    ImmutableList.Builder<ActionItem> builder = ImmutableList.builder();
+    Resources resources = getContext().getResources();
+    builder.add(new ActionItem(resources.getString(R.string.title_pref_macros), TYPE_TITLE));
+    for (Macro macro : MacroStore.getAll(getContext())) {
+      builder.add(
+          new ActionItem(
+              macro.getName(),
+              "MACRO:" + macro.getId(),
+              TYPE_ACTION_ITEM));
+    }
     return builder.build();
   }
 

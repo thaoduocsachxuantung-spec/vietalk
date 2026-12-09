@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="title_pref_control_sounds">Âm thanh và độ rung của điều khiển</string>
-  <string name="summary_pref_control_sounds">Gán cho mỗi loại điều khiển (như nút, hộp kiểm, trường chỉnh sửa và mục danh sách) âm thanh và độ rung riêng từ chủ đề, thay cho âm thanh và độ rung tiêu điểm, tương tự như Unspoken cho NVDA. Âm thanh phát ra theo vị trí của điều khiển trên màn hình và Vietalk sẽ bỏ qua việc đọc loại điều khiển.</string>
+  <string name="summary_pref_control_sounds">Gán cho mỗi loại điều khiển (như nút, hộp kiểm, trường chỉnh sửa và mục danh sách) âm thanh và độ rung riêng từ chủ đề, thay cho âm thanh và độ rung tiêu điểm, tương tự như Unspoken cho NVDA. Âm thanh phát ra theo vị trí của điều khiển trên màn hình và VieTalk sẽ bỏ qua việc đọc loại điều khiển.</string>
   <string name="title_pref_control_sounds_speak_roles">Vẫn đọc loại điều khiển</string>
   <string name="summary_pref_control_sounds_speak_roles">Khi âm thanh điều khiển phát, vẫn đọc loại điều khiển là gì, chẳng hạn như nút. Áp dụng cho mọi chủ đề âm thanh.</string>
   <string name="title_pref_control_sounds_3d">Âm thanh 3D</string>

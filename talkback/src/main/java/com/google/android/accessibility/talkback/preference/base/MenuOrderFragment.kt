@@ -16,119 +16,232 @@
 
 package com.google.android.accessibility.talkback.preference.base
 
-import android.content.Context
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.Button
-import androidx.preference.Preference
-import androidx.preference.PreferenceViewHolder
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.annotation.StringRes
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.children
+import androidx.preference.PreferenceScreen
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.contextmenu.MenuOrderEntry
 import com.google.android.accessibility.talkback.contextmenu.MenuOrderManager
 
 /**
- * Reorders visible items in the Vietalk main menu using accessible Move Up / Move Down buttons on
- * each row.
+ * Reorders visible items in the VoicebackVN main menu using drag-and-drop with live position
+ * announcements.
  */
 class MenuOrderFragment : TalkbackBaseFragment() {
+
+  private lateinit var allEntries: MutableList<MenuOrderEntry>
+  private lateinit var visibleEntries: MutableList<MenuOrderEntry>
+  private val adapter = MenuOrderAdapter()
 
   override fun getTitle(): CharSequence = getText(R.string.title_pref_menu_order)
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-    rebuild()
+    val context = requireContext()
+    loadEntries(context)
+    preferenceScreen = preferenceManager.createPreferenceScreen(context)
   }
 
-  private fun rebuild() {
-    val context = requireContext()
-    val screen = preferenceManager.createPreferenceScreen(context)
-    val allEntries = MenuOrderManager.getOrderedEntries(context).toMutableList()
-    val visibleEntries = MenuOrderManager.getVisibleOrderedEntries(context)
+  override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> =
+    adapter
 
-    visibleEntries.forEachIndexed { visibleIndex, entry ->
-      val itemTitle = getString(entry.titleRes)
-      val numberedTitle = "${visibleIndex + 1}. $itemTitle"
-      val pref =
-        ReorderRowPreference(
-          context = context,
-          titleText = numberedTitle,
-          itemName = itemTitle,
-          canMoveUp = visibleIndex > 0,
-          canMoveDown = visibleIndex < visibleEntries.lastIndex,
-          onMoveUp = {
-            swapVisible(allEntries, visibleEntries[visibleIndex], visibleEntries[visibleIndex - 1])
-            MenuOrderManager.saveOrder(context, allEntries)
-            rebuild()
-          },
-          onMoveDown = {
-            swapVisible(allEntries, visibleEntries[visibleIndex], visibleEntries[visibleIndex + 1])
-            MenuOrderManager.saveOrder(context, allEntries)
-            rebuild()
-          },
-        )
-      screen.addPreference(pref)
+  override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+    super.onViewCreated(view, savedInstanceState)
+    ItemTouchHelper(DragCallback()).attachToRecyclerView(listView)
+  }
+
+  private fun loadEntries(context: android.content.Context) {
+    allEntries = MenuOrderManager.getOrderedEntries(context).toMutableList()
+    visibleEntries = MenuOrderManager.getVisibleOrderedEntries(context).toMutableList()
+  }
+
+  private fun move(fromAdapterPos: Int, toAdapterPos: Int): Boolean {
+    val fromIndex = fromAdapterPos - 1
+    val toIndex = toAdapterPos - 1
+    if (fromIndex !in visibleEntries.indices || toIndex !in visibleEntries.indices) {
+      return false
+    }
+    if (fromIndex == toIndex) return false
+
+    val first = visibleEntries[fromIndex]
+    val second = visibleEntries[toIndex]
+    visibleEntries.add(toIndex, visibleEntries.removeAt(fromIndex))
+
+    val idx1 = allEntries.indexOfFirst { it.key == first.key }
+    val idx2 = allEntries.indexOfFirst { it.key == second.key }
+    if (idx1 >= 0 && idx2 >= 0) {
+      allEntries.add(idx2, allEntries.removeAt(idx1))
     }
 
-    screen.addPreference(
-      Preference(context).apply {
-        title = getString(R.string.menu_order_reset)
-        setOnPreferenceClickListener {
-          MenuOrderManager.resetOrder(context)
-          rebuild()
-          true
+    adapter.notifyItemMoved(fromAdapterPos, toAdapterPos)
+    val list = listView
+    list?.children?.forEach {
+      (list.getChildViewHolder(it) as? MenuItemViewHolder)?.updatePositionDisplay()
+    }
+    return true
+  }
+
+  private fun save() {
+    MenuOrderManager.saveOrder(requireContext(), allEntries)
+  }
+
+  private fun announcePosition(holder: RecyclerView.ViewHolder, @StringRes event: Int? = null) {
+    val index = holder.bindingAdapterPosition - 1
+    if (index !in visibleEntries.indices) {
+      return
+    }
+    val position = positionText(holder.itemView, index, visibleEntries.size)
+    val itemTitle = getString(visibleEntries[index].titleRes)
+    announce(
+      holder.itemView,
+      if (event == null) "$itemTitle, $position" else getString(event, itemTitle, position),
+    )
+  }
+
+  private inner class HeaderViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    fun bind() {
+      val tv = itemView as? TextView ?: return
+      tv.setText(R.string.menu_order_drag_instruction)
+      ViewCompat.setAccessibilityDelegate(
+        tv,
+        object : androidx.core.view.AccessibilityDelegateCompat() {
+          override fun onInitializeAccessibilityNodeInfo(
+            host: View,
+            info: AccessibilityNodeInfoCompat,
+          ) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.isHeading = true
+            info.setCollectionItemInfo(null)
+          }
+        },
+      )
+    }
+  }
+
+  private inner class ResetViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    fun bind() {
+      val tv = itemView.findViewById<TextView>(android.R.id.text1)
+      tv?.setText(R.string.menu_order_reset)
+      itemView.setOnClickListener {
+        val context = requireContext()
+        MenuOrderManager.resetOrder(context)
+        loadEntries(context)
+        adapter.notifyDataSetChanged()
+        announce(itemView, getString(R.string.menu_order_reset_done))
+      }
+    }
+  }
+
+  private inner class MenuItemViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+    fun bind(entry: MenuOrderEntry) {
+      updatePositionDisplay()
+    }
+
+    fun updatePositionDisplay() {
+      val index = bindingAdapterPosition - 1
+      if (index !in visibleEntries.indices) return
+      val itemTitle = getString(visibleEntries[index].titleRes)
+      itemView.findViewById<TextView>(android.R.id.title)?.text = "${index + 1}. $itemTitle"
+      setMoveActions(itemView, index, visibleEntries.size) { offset ->
+        val from = bindingAdapterPosition
+        val to = from + offset
+        move(from, to).also { moved ->
+          if (moved) {
+            save()
+            announcePosition(this)
+          }
         }
       }
-    )
-
-    preferenceScreen = screen
-  }
-
-  private fun swapVisible(
-    all: MutableList<MenuOrderEntry>,
-    first: MenuOrderEntry,
-    second: MenuOrderEntry,
-  ) {
-    val idx1 = all.indexOfFirst { it.key == first.key }
-    val idx2 = all.indexOfFirst { it.key == second.key }
-    if (idx1 >= 0 && idx2 >= 0) {
-      all[idx1] = second
-      all[idx2] = first
     }
   }
 
-  private class ReorderRowPreference(
-    context: Context,
-    private val titleText: String,
-    private val itemName: String,
-    private val canMoveUp: Boolean,
-    private val canMoveDown: Boolean,
-    private val onMoveUp: () -> Unit,
-    private val onMoveDown: () -> Unit,
-  ) : Preference(context) {
+  private inner class MenuOrderAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+    override fun getItemCount(): Int = visibleEntries.size + 2
 
-    init {
-      layoutResource = R.layout.pref_menu_order_item
-      title = titleText
-      isSelectable = false
-    }
-
-    override fun onBindViewHolder(holder: PreferenceViewHolder) {
-      super.onBindViewHolder(holder)
-      val upButton = holder.findViewById(R.id.menu_order_up) as? Button
-      val downButton = holder.findViewById(R.id.menu_order_down) as? Button
-
-      upButton?.apply {
-        visibility = if (canMoveUp) View.VISIBLE else View.INVISIBLE
-        isEnabled = canMoveUp
-        contentDescription = context.getString(R.string.menu_order_move_up_desc, itemName)
-        setOnClickListener { onMoveUp() }
+    override fun getItemViewType(position: Int): Int =
+      when (position) {
+        0 -> VIEW_TYPE_HEADER
+        visibleEntries.size + 1 -> VIEW_TYPE_RESET
+        else -> VIEW_TYPE_ITEM
       }
 
-      downButton?.apply {
-        visibility = if (canMoveDown) View.VISIBLE else View.INVISIBLE
-        isEnabled = canMoveDown
-        contentDescription = context.getString(R.string.menu_order_move_down_desc, itemName)
-        setOnClickListener { onMoveDown() }
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+      val inflater = LayoutInflater.from(parent.context)
+      return when (viewType) {
+        VIEW_TYPE_HEADER ->
+          HeaderViewHolder(inflater.inflate(R.layout.item_details_order_footer, parent, false))
+        VIEW_TYPE_RESET ->
+          ResetViewHolder(inflater.inflate(android.R.layout.simple_list_item_1, parent, false))
+        else ->
+          MenuItemViewHolder(inflater.inflate(R.layout.item_details_order_row, parent, false))
       }
     }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+      when (holder) {
+        is HeaderViewHolder -> holder.bind()
+        is ResetViewHolder -> holder.bind()
+        is MenuItemViewHolder -> holder.bind(visibleEntries[position - 1])
+      }
+    }
+  }
+
+  private inner class DragCallback : ItemTouchHelper.Callback() {
+    override fun getMovementFlags(
+      recyclerView: RecyclerView,
+      viewHolder: RecyclerView.ViewHolder,
+    ): Int =
+      makeMovementFlags(
+        if (viewHolder is MenuItemViewHolder) ItemTouchHelper.UP or ItemTouchHelper.DOWN else 0,
+        0,
+      )
+
+    override fun canDropOver(
+      recyclerView: RecyclerView,
+      current: RecyclerView.ViewHolder,
+      target: RecyclerView.ViewHolder,
+    ): Boolean = target is MenuItemViewHolder
+
+    override fun onMove(
+      recyclerView: RecyclerView,
+      viewHolder: RecyclerView.ViewHolder,
+      target: RecyclerView.ViewHolder,
+    ): Boolean =
+      move(viewHolder.bindingAdapterPosition, target.bindingAdapterPosition).also { moved ->
+        if (moved) {
+          announcePosition(viewHolder)
+        }
+      }
+
+    override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
+
+    override fun onSelectedChanged(viewHolder: RecyclerView.ViewHolder?, actionState: Int) {
+      super.onSelectedChanged(viewHolder, actionState)
+      if (viewHolder != null && actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
+        viewHolder.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        announcePosition(viewHolder, R.string.template_item_details_order_picked_up)
+      }
+    }
+
+    override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+      super.clearView(recyclerView, viewHolder)
+      save()
+      announcePosition(viewHolder, R.string.template_item_details_order_dropped)
+    }
+  }
+
+  companion object {
+    private const val VIEW_TYPE_HEADER = 0
+    private const val VIEW_TYPE_ITEM = 1
+    private const val VIEW_TYPE_RESET = 2
   }
 }

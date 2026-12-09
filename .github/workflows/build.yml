@@ -62,7 +62,7 @@ jobs:
           name: apks
           path: apks
 
-      - name: Publish Vietalk APK to public vietalk-web repo
+      - name: Publish VieTalk APK to public vietalk-web repo
         env:
           GH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
         run: |
@@ -72,13 +72,14 @@ jobs:
           ver=$(awk -F'"' '/talkbackVersionName =/{print $2}' version.gradle)
           hash=$(git rev-parse HEAD)
           short=${hash:0:7}
-          apk=$(find apks -name "backtalk-phone-debug.apk" | head -n 1)
+          apk=$(find apks -name "*-phone-debug.apk" | head -n 1)
           if [ -z "$apk" ]; then
             echo "Phone APK not found." >&2
             exit 1
           fi
-          OUT_APK="vietalk-${ver}.apk"
+          OUT_APK="VieTalk-${ver}.apk"
           cp "$apk" "$OUT_APK"
+          cp "$apk" "VieTalk.apk"
           cp "$apk" "backtalk.apk"
           {
             echo "build: $count"
@@ -90,10 +91,10 @@ jobs:
           } > release-notes.md
           REPO="thaoduocsachxuantung-spec/vietalk-web"
           TAG="dev"
-          TITLE="Vietalk ${ver} (build $count - $short)"
+          TITLE="VieTalk ${ver} (build $count - $short)"
           if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$OUT_APK" backtalk.apk --repo "$REPO" --clobber
-            gh release edit "$TAG" --repo "$REPO" --title "$TITLE" --notes-file release-notes.md --prerelease
+            gh release upload "$TAG" "$OUT_APK" VieTalk.apk backtalk.apk --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "$TITLE" --notes-file release-notes.md --prerelease=false
           else
-            gh release create "$TAG" "$OUT_APK" backtalk.apk --repo "$REPO" --prerelease --title "$TITLE" --notes-file release-notes.md
+            gh release create "$TAG" "$OUT_APK" VieTalk.apk backtalk.apk --repo "$REPO" --title "$TITLE" --notes-file release-notes.md
           fi

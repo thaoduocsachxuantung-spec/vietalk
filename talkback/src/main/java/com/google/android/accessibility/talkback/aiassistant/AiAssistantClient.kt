@@ -56,7 +56,7 @@ class AiAssistantClient(context: Context) {
     val url = GEMINI_URL + model + GEMINI_URL_SUFFIX
 
     val prompt = buildString {
-      appendLine("Bạn là Trợ lý AI điều khiển điện thoại tích hợp trong trình đọc màn hình Vietalk.")
+      appendLine("Bạn là Trợ lý AI điều khiển điện thoại tích hợp trong trình đọc màn hình VieTalk.")
       appendLine("Hãy trả lời bằng tiếng Việt ngắn gọn, rõ ràng và thân thiện với người khiếm thị.")
       appendLine("Nếu người dùng chỉ hỏi hoặc nhờ mô tả/phân tích, trả lời trong 'reply' và để 'steps' rỗng [].")
       appendLine("Nếu người dùng yêu cầu thao tác trên điện thoại, hãy lập kế hoạch thành các bước trong 'steps'.")

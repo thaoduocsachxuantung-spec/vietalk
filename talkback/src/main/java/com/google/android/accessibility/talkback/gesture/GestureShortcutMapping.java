@@ -556,6 +556,8 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
     // Basic navigation.
     PERFORM_CLICK(
         R.string.shortcut_value_perform_click_action, R.string.shortcut_perform_click_action),
+    DIRECT_CLICK_FOCUSED(
+        R.string.shortcut_value_direct_click_focused, R.string.title_direct_click_focused),
     PERFORM_DOUBLE_CLICK(
         R.string.shortcut_value_perform_double_click_action,
         R.string.shortcut_perform_double_click_action),
@@ -591,6 +593,8 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
     A11Y_BUTTON(R.string.shortcut_value_a11y_button, R.string.shortcut_a11y_button),
     A11Y_BUTTON_LONG_PRESS(
         R.string.shortcut_value_a11y_button_long_press, R.string.shortcut_a11y_button_long_press),
+    TAKE_SCREENSHOT(
+        R.string.shortcut_value_take_screenshot, R.string.shortcut_take_screenshot),
 
     // Reading control.
     READ_FROM_TOP(R.string.shortcut_value_read_from_top, R.string.shortcut_read_from_top),

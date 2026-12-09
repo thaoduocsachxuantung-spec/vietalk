@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="title_pref_scripts">Script</string>
-  <string name="summary_pref_scripts">Thay đổi cách Vietalk hoạt động trong các ứng dụng</string>
+  <string name="summary_pref_scripts">Thay đổi cách VieTalk hoạt động trong các ứng dụng</string>
   <string name="script_import">Nhập script</string>
-  <string name="script_install_label">Cài đặt script Vietalk</string>
+  <string name="script_install_label">Cài đặt script VieTalk</string>
   <string name="script_import_nothing">Không có file script nào để cài đặt.</string>
   <string name="script_import_cannot_open">Không thể mở file.</string>
   <string name="script_import_repository">Liên kết này dẫn đến toàn bộ repository. Hãy mở script bạn muốn, sau đó chia sẻ liên kết của script đó.</string>
@@ -40,7 +40,7 @@
   <string name="script_permission_sensitive"><xliff:g id="permission">%1$s</xliff:g>. Chỉ cho phép đối với các script đáng tin cậy.</string>
   <string name="script_permission_screen">Đọc nội dung màn hình</string>
   <string name="script_permission_actions">Nhấp, cuộn, nhập văn bản và di chuyển tiêu điểm</string>
-  <string name="script_permission_speech">Nghe và thay đổi lời nói của Vietalk</string>
+  <string name="script_permission_speech">Nghe và thay đổi lời nói của VieTalk</string>
   <string name="script_permission_passwords">Đọc các trường mật khẩu</string>
   <string name="script_permission_input">Thêm cử chỉ, phím tắt, mục menu và điều khiển đọc</string>
   <string name="script_permission_network">Sử dụng Internet</string>
@@ -63,7 +63,7 @@
   <string name="script_move_down">Chạy sau</string>
   <string name="script_order_summary">Thứ tự cho các script cùng thay đổi một lời nói. Script ứng dụng chạy trước.</string>
   <string name="script_log">Log</string>
-  <string name="script_log_summary">Đầu ra và lỗi kể từ khi Vietalk khởi động</string>
+  <string name="script_log_summary">Đầu ra và lỗi kể từ khi VieTalk khởi động</string>
   <string name="script_clear_storage">Xóa dữ liệu đã lưu</string>
   <string name="script_storage_cleared">Đã xóa dữ liệu đã lưu</string>
   <string name="script_remove">Gỡ bỏ</string>
@@ -75,9 +75,9 @@
   <string name="script_log_copy">Sao chép log</string>
   <string name="script_log_copied">Đã sao chép log</string>
   <string name="script_log_entry"><xliff:g id="time">%1$s</xliff:g>, <xliff:g id="level">%2$s</xliff:g></string>
-  <string name="script_needs_build">Cần Vietalk bản dựng <xliff:g id="needed" example="400">%1$d</xliff:g> trở lên. Đây là bản dựng <xliff:g id="current" example="393">%2$d</xliff:g>, nên một số phần có thể không hoạt động.</string>
-  <string name="script_unsupported">Một số phần cần phiên bản Vietalk mới hơn nên đã bị bỏ qua: <xliff:g id="fields" example="liftToActivate, longPressAfter">%1$s</xliff:g></string>
-  <string name="script_state_incompatible">Có thể không tương thích với bản Vietalk này</string>
+  <string name="script_needs_build">Cần VieTalk bản dựng <xliff:g id="needed" example="400">%1$d</xliff:g> trở lên. Đây là bản dựng <xliff:g id="current" example="393">%2$d</xliff:g>, nên một số phần có thể không hoạt động.</string>
+  <string name="script_unsupported">Một số phần cần phiên bản VieTalk mới hơn nên đã bị bỏ qua: <xliff:g id="fields" example="liftToActivate, longPressAfter">%1$s</xliff:g></string>
+  <string name="script_state_incompatible">Có thể không tương thích với bản VieTalk này</string>
   <string name="script_min_build">Cần bản dựng <xliff:g id="build" example="400">%1$d</xliff:g> trở lên</string>
   <string name="script_compatibility_title">Khả năng tương thích</string>
   <string name="script_install_anyway">Vẫn cài đặt</string>
@@ -98,13 +98,13 @@
   <string name="summary_copy_screen_tree_menu">Sao chép tất cả các mục trên màn hình dưới dạng JSON để viết script</string>
   <string name="script_inspect_clip_label">Chi tiết mục</string>
   <string name="summary_inspect_item_menu">Đọc và sao chép chi tiết của mục bạn vừa chọn để viết script</string>
-  <string name="script_keys_backtalk_modifier">Phím bổ trợ Vietalk</string>
+  <string name="script_keys_backtalk_modifier">Phím bổ trợ VieTalk</string>
   <string name="script_keys_then"><xliff:g id="first">%1$s</xliff:g>, rồi <xliff:g id="second">%2$s</xliff:g></string>
   <string name="script_commands_category">Lệnh</string>
-  <string name="script_commands_summary">Cử chỉ và phím tắt của script đang chạy sẽ được ưu tiên trước Vietalk. Hãy tắt một mục nếu muốn giữ lại thao tác của Vietalk.</string>
+  <string name="script_commands_summary">Cử chỉ và phím tắt của script đang chạy sẽ được ưu tiên trước VieTalk. Hãy tắt một mục nếu muốn giữ lại thao tác của VieTalk.</string>
   <string name="script_binding_gesture">Cử chỉ: <xliff:g id="gesture">%1$s</xliff:g></string>
   <string name="script_binding_keys">Phím: <xliff:g id="keys">%1$s</xliff:g></string>
-  <string name="script_binding_menu">Menu Vietalk</string>
+  <string name="script_binding_menu">Menu VieTalk</string>
   <string name="script_binding_control">Điều khiển đọc</string>
   <string name="script_binding_none">Không có</string>
   <string name="script_binding_turn_on">Bật</string>
@@ -112,13 +112,13 @@
   <string name="script_binding_restore">Khôi phục mặc định</string>
   <string name="script_binding_restored">Đã khôi phục mặc định</string>
   <string name="script_binding_perform">Thực hiện cử chỉ hoặc nhấn phím</string>
-  <string name="script_binding_perform_summary">Gán cử chỉ tiếp theo, hoặc tổ hợp phím được nhấn cùng phím bổ trợ Vietalk</string>
+  <string name="script_binding_perform_summary">Gán cử chỉ tiếp theo, hoặc tổ hợp phím được nhấn cùng phím bổ trợ VieTalk</string>
   <string name="script_binding_perform_message">Hãy thực hiện cử chỉ hoặc nhấn các phím.</string>
   <string name="script_binding_assign_title">Gán <xliff:g id="binding">%1$s</xliff:g> cho <xliff:g id="command">%2$s</xliff:g>?</string>
   <string name="script_binding_assign">Gán</string>
   <string name="script_binding_choose_gesture">Chọn cử chỉ</string>
   <string name="script_binding_type_keys">Nhập phím</string>
-  <string name="script_binding_type_keys_summary">Ví dụ: backtalk+shift+n, hoặc backtalk+t, s</string>
+  <string name="script_binding_type_keys_summary">Ví dụ: VieTalk+shift+n, hoặc VieTalk+t, s</string>
   <string name="script_binding_bad_keys">Không thể dùng các phím này. <xliff:g id="reason">%1$s</xliff:g></string>
   <string name="script_install_adds">Script này thêm:</string>
   <string name="script_install_command"><xliff:g id="title">%1$s</xliff:g>: <xliff:g id="bindings">%2$s</xliff:g></string>

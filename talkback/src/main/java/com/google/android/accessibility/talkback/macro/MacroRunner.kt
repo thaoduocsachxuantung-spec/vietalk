@@ -17,6 +17,8 @@
 package com.google.android.accessibility.talkback.macro
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -31,6 +33,7 @@ import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFo
 import com.google.android.accessibility.talkback.translate.FocusTranslator
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
+import com.google.android.accessibility.utils.Role
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 
 /** Executes a [Macro] step-by-step against the active accessibility tree. */
@@ -191,7 +194,77 @@ object MacroRunner {
         onDone(true)
       }
       MacroStepType.DELAY -> onDone(true)
+      MacroStepType.LONG_PRESS_SCREEN_CENTER -> {
+        dispatchLongPressCenter(service, onDone)
+      }
+      MacroStepType.FOCUS_LABEL ->
+        findAndAct(
+          service,
+          step,
+          action = AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS,
+          actionArgs = null,
+          fallbackToFocused = false,
+          focusMonitor = focusMonitor,
+          runId = runId,
+          onDone = onDone,
+        )
+      MacroStepType.SWIPE_RIGHT_TO_SWITCH -> {
+        val ok = focusNextSwitch(service, focusMonitor)
+        onDone(ok)
+      }
     }
+  }
+
+  private fun dispatchLongPressCenter(service: TalkBackService, onDone: (Boolean) -> Unit) {
+    val metrics = service.resources.displayMetrics
+    val cx = metrics.widthPixels / 2f
+    val cy = metrics.heightPixels / 2f
+    val path = Path().apply { moveTo(cx, cy) }
+    val stroke = GestureDescription.StrokeDescription(path, 0L, 700L)
+    val gesture = GestureDescription.Builder().addStroke(stroke).build()
+    val dispatched =
+      service.dispatchGesture(
+        gesture,
+        object : AccessibilityService.GestureResultCallback() {
+          override fun onCompleted(gestureDescription: GestureDescription?) {
+            onDone(true)
+          }
+
+          override fun onCancelled(gestureDescription: GestureDescription?) {
+            onDone(false)
+          }
+        },
+        handler,
+      )
+    if (!dispatched) {
+      onDone(false)
+    }
+  }
+
+  private fun focusNextSwitch(
+    service: TalkBackService,
+    focusMonitor: AccessibilityFocusMonitor?,
+  ): Boolean {
+    val current = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
+    val roots = collectRoots(service)
+    val allNodes = ArrayList<AccessibilityNodeInfoCompat>()
+    for (root in roots) {
+      collectVisibleNodes(root, allNodes)
+    }
+    val startIndex =
+      if (current != null) {
+        val idx = allNodes.indexOfFirst { it == current }
+        if (idx >= 0) idx + 1 else 0
+      } else {
+        0
+      }
+    for (i in startIndex until allNodes.size) {
+      val candidate = allNodes[i]
+      if (Role.getRole(candidate) == Role.ROLE_SWITCH || candidate.isCheckable) {
+        return candidate.performAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS)
+      }
+    }
+    return false
   }
 
   private fun scheduleNext(

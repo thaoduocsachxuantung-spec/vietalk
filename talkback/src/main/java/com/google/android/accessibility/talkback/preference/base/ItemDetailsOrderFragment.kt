@@ -110,8 +110,22 @@ class ItemDetailsOrderFragment : TalkbackBaseFragment() {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
       val view = LayoutInflater.from(parent.context).inflate(viewType, parent, false)
-      return if (viewType == R.layout.item_details_order_row) DetailViewHolder(view)
-      else object : RecyclerView.ViewHolder(view) {}
+      if (viewType == R.layout.item_details_order_row) {
+        return DetailViewHolder(view)
+      }
+      androidx.core.view.ViewCompat.setAccessibilityDelegate(
+        view,
+        object : androidx.core.view.AccessibilityDelegateCompat() {
+          override fun onInitializeAccessibilityNodeInfo(
+            host: View,
+            info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat,
+          ) {
+            super.onInitializeAccessibilityNodeInfo(host, info)
+            info.setCollectionItemInfo(null)
+          }
+        },
+      )
+      return object : RecyclerView.ViewHolder(view) {}
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {

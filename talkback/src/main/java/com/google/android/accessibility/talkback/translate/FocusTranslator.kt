@@ -31,6 +31,8 @@ import com.android.volley.RequestQueue
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
 import com.google.android.accessibility.talkback.BuildConfig
+import com.google.android.accessibility.talkback.Feedback
+import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
@@ -39,7 +41,11 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.talkback.actor.gemini.LocalGemmaRequestPerformer
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
+import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.SharedPreferencesUtils
+import com.google.android.accessibility.utils.output.FeedbackItem
+import com.google.android.accessibility.utils.output.SpeechController
+import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 import java.util.Locale
 import java.util.function.Consumer
@@ -47,8 +53,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Translates the text of the currently focused accessibility node using either Google Translate
- * (default) or Backtalk's configured AI backend (On-device Gemma, custom AI service, or Gemini).
+ * Translates the text of the currently focused accessibility node (or most recently spoken phrase)
+ * using either Google Translate (default) or VoicebackVN's configured AI backend.
+ *
+ * Supports optional rolling translation for long text; when rolling translation is disabled,
+ * translates up to ~800 characters (preferring sentence boundaries) and plays a scroll tone if more
+ * text remains.
  */
 class FocusTranslator private constructor(context: Context) {
 
@@ -59,6 +69,79 @@ class FocusTranslator private constructor(context: Context) {
     LocalGemmaRequestPerformer(appContext)
   }
   private val mainHandler = Handler(Looper.getMainLooper())
+  private var activeSessionId = 0
+
+  /**
+   * Extracts text from [focusedNode], translates it respecting the rolling-translation setting,
+   * and speaks via [pipeline].
+   */
+  fun translateAndSpeak(
+    focusedNode: AccessibilityNodeInfoCompat?,
+    pipeline: Pipeline.FeedbackReturner,
+  ) {
+    val text = extractNodeText(focusedNode)
+    translateTextAndSpeak(text, pipeline)
+  }
+
+  /** Translates [text] and speaks via [pipeline], handling chunking and end-of-chunk earcon. */
+  fun translateTextAndSpeak(text: String, pipeline: Pipeline.FeedbackReturner) {
+    activeSessionId++
+    val sessionId = activeSessionId
+
+    if (text.isBlank()) {
+      pipeline.returnFeedback(
+        EVENT_ID_UNTRACKED,
+        Feedback.requestedSpeech(appContext.getString(R.string.translate_no_text)),
+      )
+      return
+    }
+
+    val chunks = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS)
+    val rolling = TranslateSettings.isRollingEnabled(prefs)
+    val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
+    val engine = TranslateSettings.engine(prefs)
+
+    if (!rolling) {
+      val firstChunk = chunks.firstOrNull().orEmpty()
+      val hasMore = chunks.size > 1
+      translateSingleChunk(firstChunk, targetLang, engine) { result, ok ->
+        if (sessionId != activeSessionId) return@translateSingleChunk
+        pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
+        if (ok && hasMore) {
+          pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(R.raw.scroll_tone))
+        }
+      }
+      return
+    }
+
+    translateRolling(chunks, index = 0, sessionId = sessionId, targetLang = targetLang, engine = engine, pipeline = pipeline)
+  }
+
+  private fun translateRolling(
+    chunks: List<String>,
+    index: Int,
+    sessionId: Int,
+    targetLang: String,
+    engine: String,
+    pipeline: Pipeline.FeedbackReturner,
+  ) {
+    if (sessionId != activeSessionId || index >= chunks.size) return
+    translateSingleChunk(chunks[index], targetLang, engine) { result, ok ->
+      if (sessionId != activeSessionId) return@translateSingleChunk
+      if (index == 0) {
+        pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
+      } else {
+        val options =
+          SpeakOptions.create()
+            .setQueueMode(SpeechController.QUEUE_MODE_QUEUE)
+            .setFlags(FeedbackItem.FLAG_NO_HISTORY)
+        pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.speech(result, options))
+      }
+      if (ok && index + 1 < chunks.size) {
+        translateRolling(chunks, index + 1, sessionId, targetLang, engine, pipeline)
+      }
+    }
+  }
 
   /** Extracts text from [focusedNode], translates it, and passes the spoken result to [callback]. */
   fun translate(focusedNode: AccessibilityNodeInfoCompat?, callback: Consumer<CharSequence>) {
@@ -66,15 +149,27 @@ class FocusTranslator private constructor(context: Context) {
     translateText(text, callback)
   }
 
-  /** Translates raw [text] directly and passes the spoken result to [callback]. */
+  /** Translates raw [text] directly (safe-capped to 800 chars) and passes the result to [callback]. */
   fun translateText(text: String, callback: Consumer<CharSequence>) {
     if (text.isBlank()) {
       postResult(callback, appContext.getString(R.string.translate_no_text))
       return
     }
 
+    val safeText = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS).firstOrNull().orEmpty()
     val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
     val engine = TranslateSettings.engine(prefs)
+    translateSingleChunk(safeText, targetLang, engine) { result, _ ->
+      callback.accept(result)
+    }
+  }
+
+  private fun translateSingleChunk(
+    text: String,
+    targetLang: String,
+    engine: String,
+    callback: (CharSequence, Boolean) -> Unit,
+  ) {
     if (engine == TranslateSettings.ENGINE_AI) {
       translateWithAi(text, targetLang, callback)
     } else {
@@ -85,7 +180,7 @@ class FocusTranslator private constructor(context: Context) {
   private fun translateWithGoogle(
     text: String,
     targetLang: String,
-    callback: Consumer<CharSequence>,
+    callback: (CharSequence, Boolean) -> Unit,
   ) {
     val url =
       Uri.parse(GOOGLE_TRANSLATE_URL)
@@ -105,14 +200,14 @@ class FocusTranslator private constructor(context: Context) {
         { response ->
           val translated = parseGoogleTranslateResponse(response)
           if (translated.isNullOrBlank()) {
-            postResult(callback, appContext.getString(R.string.translate_error))
+            mainHandler.post { callback(appContext.getString(R.string.translate_error), false) }
           } else {
-            postResult(callback, withLocaleSpan(translated, targetLang))
+            mainHandler.post { callback(withLocaleSpan(translated, targetLang), true) }
           }
         },
         { error ->
           LogUtils.e(TAG, "Google Translate request failed: %s", error.toString())
-          postResult(callback, appContext.getString(R.string.translate_network_error))
+          mainHandler.post { callback(appContext.getString(R.string.translate_network_error), false) }
         },
       )
     request.retryPolicy =
@@ -123,11 +218,11 @@ class FocusTranslator private constructor(context: Context) {
   private fun translateWithAi(
     text: String,
     targetLang: String,
-    callback: Consumer<CharSequence>,
+    callback: (CharSequence, Boolean) -> Unit,
   ) {
     val apiKey = GeminiApiKey.effectiveKey(prefs, BuildConfig.GEMINI_API_KEY)
     if (apiKey.isEmpty() && !aiPerformer.isKeylessInitialized) {
-      postResult(callback, appContext.getString(R.string.translate_ai_not_configured))
+      mainHandler.post { callback(appContext.getString(R.string.translate_ai_not_configured), false) }
       return
     }
 
@@ -158,15 +253,15 @@ class FocusTranslator private constructor(context: Context) {
         override fun onResponse(response: GeminiResponse) {
           val translated = response.text()?.trim()
           if (translated.isNullOrEmpty()) {
-            postResult(callback, appContext.getString(R.string.translate_error))
+            mainHandler.post { callback(appContext.getString(R.string.translate_error), false) }
           } else {
-            postResult(callback, withLocaleSpan(translated, targetLang))
+            mainHandler.post { callback(withLocaleSpan(translated, targetLang), true) }
           }
         }
 
         override fun onFailure(failure: GeminiFailure) {
           LogUtils.e(TAG, "AI translation failed: %s", failure.logMessage)
-          postResult(callback, failure.userMessage(appContext))
+          mainHandler.post { callback(failure.userMessage(appContext), false) }
         }
 
         override fun onCancelled() {}
@@ -192,6 +287,7 @@ class FocusTranslator private constructor(context: Context) {
     private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val GEMINI_URL_SUFFIX = ":generateContent"
     private const val MAX_TRAVERSAL_NODES = 100
+    private const val MAX_TRANSLATE_CHUNK_CHARS = 800
 
     @Volatile private var instance: FocusTranslator? = null
 
@@ -201,6 +297,50 @@ class FocusTranslator private constructor(context: Context) {
         ?: synchronized(this) {
           instance ?: FocusTranslator(context).also { instance = it }
         }
+
+    internal fun splitIntoChunks(text: String, maxChars: Int): List<String> {
+      val trimmed = text.trim()
+      if (trimmed.isEmpty()) return emptyList()
+      if (trimmed.length <= maxChars) return listOf(trimmed)
+
+      val chunks = ArrayList<String>()
+      var start = 0
+      while (start < trimmed.length) {
+        val remaining = trimmed.length - start
+        if (remaining <= maxChars) {
+          val tail = trimmed.substring(start).trim()
+          if (tail.isNotEmpty()) chunks.add(tail)
+          break
+        }
+        val limit = start + maxChars
+        var splitAt = -1
+        for (i in limit downTo start + (maxChars / 3)) {
+          val c = trimmed[i - 1]
+          if (c == '\n' || c == '.' || c == '!' || c == '?') {
+            splitAt = i
+            break
+          }
+        }
+        if (splitAt == -1) {
+          for (i in limit downTo start + (maxChars / 2)) {
+            if (trimmed[i - 1].isWhitespace()) {
+              splitAt = i
+              break
+            }
+          }
+        }
+        if (splitAt <= start) {
+          splitAt = limit
+        }
+        val piece = trimmed.substring(start, splitAt).trim()
+        if (piece.isNotEmpty()) chunks.add(piece)
+        start = splitAt
+        while (start < trimmed.length && trimmed[start].isWhitespace()) {
+          start++
+        }
+      }
+      return chunks
+    }
 
     internal fun parseGoogleTranslateResponse(raw: String): String? =
       try {
@@ -250,6 +390,7 @@ class FocusTranslator private constructor(context: Context) {
 object TranslateSettings {
   const val PREF_ENGINE = "pref_translate_engine"
   const val PREF_TARGET_LANGUAGE = "pref_translate_target_language"
+  const val PREF_ROLLING = "pref_translate_rolling"
 
   const val ENGINE_GOOGLE = "google"
   const val ENGINE_AI = "ai"
@@ -262,6 +403,9 @@ object TranslateSettings {
 
   fun targetLanguage(prefs: SharedPreferences): String =
     prefs.getString(PREF_TARGET_LANGUAGE, DEFAULT_TARGET_LANGUAGE) ?: DEFAULT_TARGET_LANGUAGE
+
+  fun isRollingEnabled(prefs: SharedPreferences): Boolean =
+    prefs.getBoolean(PREF_ROLLING, false)
 
   fun resolvedTargetLanguage(prefs: SharedPreferences): String {
     val lang = targetLanguage(prefs)

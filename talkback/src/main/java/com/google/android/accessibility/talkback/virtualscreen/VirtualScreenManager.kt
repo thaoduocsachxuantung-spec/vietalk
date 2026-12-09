@@ -23,7 +23,6 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
@@ -38,20 +37,38 @@ import com.google.android.accessibility.utils.ocr.OcrInfo
 import com.google.android.accessibility.utils.screencapture.ScreenshotCapture
 
 /**
- * Builds and manages the Virtual Screen overlay using local ML Kit OCR + perceptual Icon Hash
- * Cache, and simulates taps at recognized coordinates via [AccessibilityService.dispatchGesture].
+ * Builds and manages the coordinate-aligned Virtual Screen overlay using local ML Kit OCR +
+ * perceptual Icon Hash Cache, and simulates taps at recognized coordinates via
+ * [AccessibilityService.dispatchGesture].
  */
 object VirtualScreenManager {
-  private const val RESCAN_DELAY_MS = 650L
+  const val RESCAN_DELAY_MS = 500L
   private const val CLICK_DELAY_MS = 120L
 
   private val mainHandler = Handler(Looper.getMainLooper())
   private var overlay: VirtualScreenOverlay? = null
   private var activePackage: String = ""
   private var lastItems: List<VirtualScreenItem> = emptyList()
+  private var lastImeTop: Int = -1
+  private var isScanning = false
+  private val pendingScrollRescan = Runnable { /* replaced dynamically */ }
+  private var scheduledRescan: Runnable? = null
 
   @JvmStatic
   fun isActive(): Boolean = overlay?.isShowing == true
+
+  @JvmStatic
+  fun toggle(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
+    if (isActive()) {
+      dismiss()
+      pipeline.returnFeedback(
+        EVENT_ID_UNTRACKED,
+        Feedback.requestedSpeech(service.getString(R.string.virtual_screen_closed)),
+      )
+    } else {
+      open(service, pipeline)
+    }
+  }
 
   @JvmStatic
   fun open(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
@@ -66,9 +83,15 @@ object VirtualScreenManager {
     val pkg = root.packageName?.toString().orEmpty()
     activePackage = pkg
 
+    isScanning = true
     scanCurrentScreen(service, root, pkg) { items ->
-      lastItems = items
-      showOverlay(service, pipeline, items)
+      isScanning = false
+      val imeTop = findImeTop(service)
+      lastImeTop = imeTop
+      val filtered =
+        if (imeTop > 0) items.filter { it.bounds.centerY() < imeTop } else items
+      lastItems = filtered
+      showOverlay(service, pipeline, filtered, imeTop)
       pipeline.returnFeedback(
         EVENT_ID_UNTRACKED,
         Feedback.requestedSpeech(service.getString(R.string.virtual_screen_created)),
@@ -129,7 +152,6 @@ object VirtualScreenManager {
     val items = ArrayList<VirtualScreenItem>()
     val seenTexts = HashSet<String>()
 
-    // 1. Collect OCR text lines with exact bounding boxes (0 tokens)
     for (info in ocrResults) {
       val blocks = info.textBlocks ?: continue
       for (block in blocks) {
@@ -143,7 +165,6 @@ object VirtualScreenManager {
       }
     }
 
-    // 2. Check interactive (clickable/longClickable) unlabeled nodes against IconLabelCache
     if (VirtualScreenSettings.isAutoLabelEnabled(service)) {
       val clickableNodes = ArrayList<AccessibilityNodeInfoCompat>()
       collectInteractiveNodes(rootNode, clickableNodes)
@@ -195,6 +216,7 @@ object VirtualScreenManager {
     service: TalkBackService,
     pipeline: Pipeline.FeedbackReturner,
     items: List<VirtualScreenItem>,
+    imeTop: Int = -1,
   ) {
     overlay?.dismiss()
     val created =
@@ -204,33 +226,48 @@ object VirtualScreenManager {
           dismiss()
           mainHandler.postDelayed({ clickAt(service, item.bounds) }, CLICK_DELAY_MS)
         },
-        onRescan = {
-          dismiss()
-          mainHandler.postDelayed({ open(service, pipeline) }, RESCAN_DELAY_MS)
-        },
-        onScrollAndRescan = {
+        onScroll = { forward ->
           dismiss()
           mainHandler.postDelayed(
             {
-              scrollForward(service)
+              scrollUnderlying(service, forward)
               mainHandler.postDelayed({ open(service, pipeline) }, RESCAN_DELAY_MS)
             },
             CLICK_DELAY_MS,
           )
         },
-        onTranslateAll = { translateVirtualScreen(service, pipeline, items) },
-        onClose = { dismiss() },
       )
     overlay = created
-    created.show(items)
+    created.show(items, imeTop)
   }
 
-  private fun translateVirtualScreen(
-    service: TalkBackService,
-    pipeline: Pipeline.FeedbackReturner,
-    items: List<VirtualScreenItem>,
-  ) {
-    val joined = items.joinToString("\n") { it.text }.trim()
+  private fun findImeTop(service: TalkBackService): Int {
+    for (window in service.windows) {
+      if (window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+        val bounds = Rect()
+        window.getBoundsInScreen(bounds)
+        if (!bounds.isEmpty && bounds.top > 0) {
+          return bounds.top
+        }
+      }
+    }
+    return -1
+  }
+
+  @JvmStatic
+  fun onWindowsChanged(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
+    if (!isActive() || isScanning) return
+    val imeTop = findImeTop(service)
+    if (imeTop != lastImeTop) {
+      lastImeTop = imeTop
+      dismiss()
+      mainHandler.postDelayed({ open(service, pipeline) }, 250L)
+    }
+  }
+
+  @JvmStatic
+  fun translateCurrent(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
+    val joined = lastItems.joinToString("\n") { it.text }.trim()
     if (joined.isEmpty()) {
       pipeline.returnFeedback(
         EVENT_ID_UNTRACKED,
@@ -238,9 +275,7 @@ object VirtualScreenManager {
       )
       return
     }
-    FocusTranslator.get(service).translateText(joined) { translated ->
-      pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(translated))
-    }
+    FocusTranslator.get(service).translateTextAndSpeak(joined, pipeline)
   }
 
   @JvmStatic
@@ -255,7 +290,10 @@ object VirtualScreenManager {
     return service.dispatchGesture(gesture, null, null)
   }
 
-  private fun scrollForward(service: TalkBackService) {
+  private fun scrollUnderlying(service: TalkBackService, forward: Boolean) {
+    val action =
+      if (forward) AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD
+      else AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD
     val root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap) ?: return
     val queue = ArrayDeque<AccessibilityNodeInfoCompat>()
     queue.add(root)
@@ -263,18 +301,35 @@ object VirtualScreenManager {
       val cur = queue.removeFirst()
       if (cur.isVisibleToUser &&
         cur.isScrollable &&
-        AccessibilityNodeInfoUtils.supportsAction(
-          cur,
-          AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD,
-        )
+        AccessibilityNodeInfoUtils.supportsAction(cur, action)
       ) {
-        cur.performAction(AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD)
+        cur.performAction(action)
         return
       }
       for (i in 0 until cur.childCount) {
         cur.getChild(i)?.let(queue::addLast)
       }
     }
+  }
+
+  @JvmStatic
+  fun onScrolled(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    eventPackage: CharSequence?,
+  ) {
+    if (!isActive() || isScanning) return
+    val pkg = eventPackage?.toString().orEmpty()
+    if (pkg.isEmpty() || pkg == service.packageName) return
+    scheduledRescan?.let(mainHandler::removeCallbacks)
+    val task = Runnable {
+      if (isActive() && !isScanning) {
+        dismiss()
+        open(service, pipeline)
+      }
+    }
+    scheduledRescan = task
+    mainHandler.postDelayed(task, RESCAN_DELAY_MS)
   }
 
   @JvmStatic
@@ -296,6 +351,8 @@ object VirtualScreenManager {
 
   @JvmStatic
   fun dismiss() {
+    scheduledRescan?.let(mainHandler::removeCallbacks)
+    scheduledRescan = null
     overlay?.dismiss()
     overlay = null
   }

@@ -19,23 +19,26 @@ package com.google.android.accessibility.talkback.virtualscreen
 import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import com.google.android.accessibility.talkback.R
+import android.widget.FrameLayout
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 
-/** Accessible overlay displaying all recognized virtual screen items and action buttons. */
+/**
+ * Full-screen coordinate-aligned accessible overlay: places each recognized item at its exact
+ * screen bounds with zero extra header/control bars so touch exploration matches the underlying
+ * app 1:1.
+ */
 class VirtualScreenOverlay(
   private val context: Context,
   private val onItemClick: (VirtualScreenItem) -> Unit,
-  private val onRescan: () -> Unit,
-  private val onScrollAndRescan: () -> Unit,
-  private val onTranslateAll: () -> Unit,
-  private val onClose: () -> Unit,
+  private val onScroll: (forward: Boolean) -> Unit,
 ) {
   private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
   private var rootView: View? = null
@@ -43,98 +46,86 @@ class VirtualScreenOverlay(
   val isShowing: Boolean
     get() = rootView != null
 
-  fun show(items: List<VirtualScreenItem>) {
+  fun show(items: List<VirtualScreenItem>, maxHeightPx: Int = -1) {
     dismiss()
 
-    val pad = (12 * context.resources.displayMetrics.density).toInt()
-    val container =
-      LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        setBackgroundColor(Color.parseColor("#EE111827"))
-        setPadding(pad, pad * 2, pad, pad)
+    val root =
+      FrameLayout(context).apply {
+        setBackgroundColor(Color.parseColor("#1A000000"))
       }
 
-    val header =
-      TextView(context).apply {
-        text = context.getString(R.string.virtual_screen_header, items.size)
-        setTextColor(Color.WHITE)
-        textSize = 18f
-        setPadding(0, 0, 0, pad)
-      }
-    container.addView(header)
-
-    val controlsRow =
-      LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(
-          Button(context).apply {
-            text = context.getString(R.string.virtual_screen_rescan)
-            setOnClickListener { onRescan() }
-          }
-        )
-        addView(
-          Button(context).apply {
-            text = context.getString(R.string.virtual_screen_scroll_rescan)
-            setOnClickListener { onScrollAndRescan() }
-          }
-        )
-        addView(
-          Button(context).apply {
-            text = context.getString(R.string.virtual_screen_translate)
-            setOnClickListener { onTranslateAll() }
-          }
-        )
-        addView(
-          Button(context).apply {
-            text = context.getString(R.string.close_string)
-            setOnClickListener { onClose() }
-          }
-        )
-      }
-    container.addView(controlsRow)
-
-    val listLayout =
-      LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-      }
-    if (items.isEmpty()) {
-      listLayout.addView(
-        TextView(context).apply {
-          text = context.getString(R.string.virtual_screen_empty)
-          setTextColor(Color.LTGRAY)
-          setPadding(0, pad, 0, pad)
+    ViewCompat.setAccessibilityDelegate(
+      root,
+      object : AccessibilityDelegateCompat() {
+        override fun onInitializeAccessibilityNodeInfo(
+          host: View,
+          info: AccessibilityNodeInfoCompat,
+        ) {
+          super.onInitializeAccessibilityNodeInfo(host, info)
+          info.addAction(AccessibilityActionCompat.ACTION_SCROLL_FORWARD)
+          info.addAction(AccessibilityActionCompat.ACTION_SCROLL_BACKWARD)
         }
-      )
-    } else {
-      for (item in items) {
-        val btn =
-          Button(context).apply {
-            text = item.text
-            isAllCaps = false
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
-            setOnClickListener { onItemClick(item) }
+
+        override fun performAccessibilityAction(
+          host: View,
+          action: Int,
+          args: Bundle?,
+        ): Boolean {
+          return when (action) {
+            AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD -> {
+              onScroll(true)
+              true
+            }
+            AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD -> {
+              onScroll(false)
+              true
+            }
+            else -> super.performAccessibilityAction(host, action, args)
           }
-        listLayout.addView(btn)
-      }
+        }
+      },
+    )
+
+    for (item in items) {
+      val w = item.bounds.width().coerceAtLeast(1)
+      val h = item.bounds.height().coerceAtLeast(1)
+      val hitView =
+        Button(context).apply {
+          text = ""
+          contentDescription = item.text
+          setBackgroundColor(Color.TRANSPARENT)
+          minWidth = 0
+          minHeight = 0
+          minimumWidth = 0
+          minimumHeight = 0
+          setPadding(0, 0, 0, 0)
+          setOnClickListener { onItemClick(item) }
+        }
+      val lp =
+        FrameLayout.LayoutParams(w, h).apply {
+          leftMargin = item.bounds.left.coerceAtLeast(0)
+          topMargin = item.bounds.top.coerceAtLeast(0)
+        }
+      root.addView(hitView, lp)
     }
 
-    val scroll =
-      ScrollView(context).apply {
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-        addView(listLayout)
-      }
-    container.addView(scroll)
-
+    val heightParam =
+      if (maxHeightPx > 0) maxHeightPx else WindowManager.LayoutParams.MATCH_PARENT
     val params =
       WindowManager.LayoutParams(
         WindowManager.LayoutParams.MATCH_PARENT,
-        WindowManager.LayoutParams.MATCH_PARENT,
+        heightParam,
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT,
-      )
-    rootView = container
-    windowManager.addView(container, params)
+      ).apply {
+        if (maxHeightPx > 0) {
+          gravity = Gravity.TOP or Gravity.START
+        }
+      }
+    rootView = root
+    windowManager.addView(root, params)
   }
 
   fun dismiss() {

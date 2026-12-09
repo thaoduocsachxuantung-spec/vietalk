@@ -24,32 +24,77 @@ import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
+import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper;
 import java.util.UUID;
 
-/** Launches Vietalk's public feedback web page with anonymous device/install metadata. */
+/**
+ * Launches VieTalk's feedback options: quick Gmail email to thaoduocsach.xuantung@gmail.com
+ * or the public web feedback page with anonymous device/install metadata.
+ */
 public final class HelpAndFeedbackUtils {
   private static final String FEEDBACK_BASE_URL =
       "https://thaoduocsachxuantung-spec.github.io/vietalk-web/";
+  private static final String FEEDBACK_EMAIL = "thaoduocsach.xuantung@gmail.com";
   private static final String PREF_ANON_UID = "pref_vietalk_anon_uid";
 
   public static void launchHelpAndFeedback(Activity activity) {
-    if (activity == null) {
+    if (activity == null || activity.isFinishing()) {
       return;
     }
-    Uri url = buildFeedbackUri(activity);
-    Intent intent = new Intent(Intent.ACTION_VIEW, url);
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    activity.startActivity(intent);
+    A11yAlertDialogWrapper.materialDialogBuilder(activity)
+        .setTitle(R.string.feedback_chooser_title)
+        .setMessage(activity.getString(R.string.feedback_chooser_message, FEEDBACK_EMAIL))
+        .setPositiveButton(
+            R.string.feedback_send_gmail, (dialog, which) -> launchGmailFeedback(activity))
+        .setNeutralButton(
+            R.string.feedback_send_web, (dialog, which) -> launchWebFeedback(activity))
+        .setNegativeButton(android.R.string.cancel, null)
+        .create()
+        .show();
   }
 
   public static void launchFeedbackViaKeyboard(Context context) {
     if (context == null) {
       return;
     }
+    launchWebFeedback(context);
+  }
+
+  private static void launchWebFeedback(Context context) {
     Uri url = buildFeedbackUri(context);
     Intent intent = new Intent(Intent.ACTION_VIEW, url);
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     context.startActivity(intent);
+  }
+
+  private static void launchGmailFeedback(Context context) {
+    String device = (Build.MANUFACTURER + " " + Build.MODEL).trim();
+    String version = getAppVersionName(context);
+    String subject = "[VieTalk " + version + "] Phản hồi / Góp ý";
+    String body = "Thiết bị: " + device + "\nPhiên bản: " + version + "\n\nNội dung góp ý:\n";
+
+    Uri mailtoUri =
+        Uri.parse(
+            "mailto:"
+                + FEEDBACK_EMAIL
+                + "?subject="
+                + Uri.encode(subject)
+                + "&body="
+                + Uri.encode(body));
+    Intent gmailIntent = new Intent(Intent.ACTION_SENDTO, mailtoUri);
+    gmailIntent.setPackage("com.google.android.gm");
+    gmailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    try {
+      context.startActivity(gmailIntent);
+    } catch (Exception e) {
+      Intent fallback = new Intent(Intent.ACTION_SENDTO, mailtoUri);
+      fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      try {
+        context.startActivity(fallback);
+      } catch (Exception ignored) {
+        launchWebFeedback(context);
+      }
+    }
   }
 
   public static boolean supportsHelpAndFeedback(Context context) {
@@ -72,9 +117,9 @@ public final class HelpAndFeedbackUtils {
   private static String getAppVersionName(Context context) {
     try {
       PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-      return info.versionName != null ? info.versionName : "v1.1206";
+      return info.versionName != null ? info.versionName : "v1.2612";
     } catch (Exception e) {
-      return "v1.1206";
+      return "v1.2612";
     }
   }
 

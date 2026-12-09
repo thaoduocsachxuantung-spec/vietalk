@@ -17,6 +17,7 @@
 package com.google.android.accessibility.talkback.updatetasks
 
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -24,11 +25,22 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.LocaleSpan
+import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
@@ -38,17 +50,20 @@ import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper
 import java.util.Locale
 
 /**
- * Checks on service startup:
+ * Checks on service startup and first launch:
  * 1. Warns in Vietnamese voice + dialog if another spoken screen reader is enabled at the same
  *    time (to prevent conflicts).
- * 2. On first run (or if battery optimization is still restricting Vietalk), shows a Vietnamese
- *    setup checklist dialog with direct buttons to disable battery optimization and open
- *    Accessibility settings.
+ * 2. On first run, shows a single streamlined Vietnamese setup dialog introducing VoicebackVN,
+ *    allowing voice/TTS selection, speech rate selection (default 270%), and quick access to
+ *    enable the service + accessibility shortcuts (Volume keys / Accessibility button).
  */
 object StartupSetupChecker {
   private const val PREF_SETUP_SHOWN = "pref_vietalk_startup_setup_shown"
+  private const val DEFAULT_RATE_PERCENT = 270
+  private const val MIN_RATE_PERCENT = 50
   private const val STARTUP_DELAY_MS = 1500L
   private val handler = Handler(Looper.getMainLooper())
+  @Volatile private var shownInProcess = false
 
   @JvmStatic
   fun checkOnStartup(context: Context, pipeline: Pipeline.FeedbackReturner?) {
@@ -57,18 +72,25 @@ object StartupSetupChecker {
         if (warnIfOtherScreenReaderActive(context, pipeline)) {
           return@postDelayed
         }
-        showFirstRunSetupIfNeeded(context, pipeline)
+        showFirstRunSetupIfNeeded(context, pipeline, asOverlay = true)
       },
       STARTUP_DELAY_MS,
     )
+  }
+
+  @JvmStatic
+  fun showFirstRunSetupFromActivity(activity: Activity) {
+    if (activity.isFinishing || activity.isDestroyed) return
+    showFirstRunSetupIfNeeded(activity, pipeline = null, asOverlay = false)
   }
 
   private fun warnIfOtherScreenReaderActive(
     context: Context,
     pipeline: Pipeline.FeedbackReturner?,
   ): Boolean {
-    val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-      ?: return false
+    val am =
+      context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+        ?: return false
     val active = am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_SPOKEN)
     val others =
       active.filter { info ->
@@ -78,7 +100,8 @@ object StartupSetupChecker {
     if (others.isEmpty()) return false
 
     val otherNames =
-      others.mapNotNull { it.resolveInfo?.loadLabel(context.packageManager)?.toString() }
+      others
+        .mapNotNull { it.resolveInfo?.loadLabel(context.packageManager)?.toString() }
         .distinct()
         .joinToString(", ")
         .ifEmpty { context.getString(R.string.startup_other_screen_reader_fallback) }
@@ -87,7 +110,12 @@ object StartupSetupChecker {
     if (pipeline != null) {
       val spoken =
         SpannableString(warning).apply {
-          setSpan(LocaleSpan(Locale.forLanguageTag("vi")), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+          setSpan(
+            LocaleSpan(Locale.forLanguageTag("vi")),
+            0,
+            length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+          )
         }
       pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(spoken))
     }
@@ -97,7 +125,7 @@ object StartupSetupChecker {
         .setTitle(R.string.startup_conflict_title)
         .setMessage(warning)
         .setPositiveButton(R.string.startup_open_accessibility) { _, _ ->
-          openAccessibilitySettings(context)
+          openAccessibilitySettings(context, newTask = true)
         }
         .setNegativeButton(android.R.string.ok, null)
         .create()
@@ -109,63 +137,265 @@ object StartupSetupChecker {
   private fun showFirstRunSetupIfNeeded(
     context: Context,
     pipeline: Pipeline.FeedbackReturner?,
+    asOverlay: Boolean,
   ) {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    if (shownInProcess || prefs.getBoolean(PREF_SETUP_SHOWN, false)) {
+      return
+    }
+    shownInProcess = true
+    prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+
+    val pad = (16 * context.resources.displayMetrics.density).toInt()
+    val container =
+      LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(pad, pad / 2, pad, pad / 2)
+      }
+
+    val introText = context.getString(R.string.startup_setup_message)
+    container.addView(
+      TextView(context).apply {
+        text = introText
+        textSize = 15f
+      }
+    )
+
+    // Speech rate selector (default 270%)
+    val initialPercent =
+      prefs.getInt(context.getString(R.string.pref_speech_rate_seekbar_key_int), DEFAULT_RATE_PERCENT)
+        .coerceIn(MIN_RATE_PERCENT, 400)
+    var selectedPercent = initialPercent
+
+    val rateLabel =
+      TextView(context).apply {
+        text = context.getString(R.string.startup_speech_rate_label, selectedPercent)
+        setPadding(0, pad, 0, pad / 4)
+        textSize = 15f
+      }
+    container.addView(rateLabel)
+
+    val rateSeekBar =
+      SeekBar(context).apply {
+        max = 400 - MIN_RATE_PERCENT
+        progress = selectedPercent - MIN_RATE_PERCENT
+      }
+    container.addView(rateSeekBar)
+
+    // Voice / TTS engine selector
+    container.addView(
+      TextView(context).apply {
+        text = context.getString(R.string.startup_voice_label)
+        setPadding(0, pad, 0, pad / 4)
+        textSize = 15f
+      }
+    )
+
+    val voiceSpinner = Spinner(context)
+    container.addView(voiceSpinner)
+
+    val voiceChoices = mutableListOf<Voice>()
+    var tts: TextToSpeech? = null
+    var ttsReady = false
+
+    val speakSample: (String) -> Unit = { sampleText ->
+      if (pipeline != null) {
+        val spoken =
+          SpannableString(sampleText).apply {
+            setSpan(
+              LocaleSpan(Locale.forLanguageTag("vi")),
+              0,
+              length,
+              Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
+          }
+        pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(spoken))
+      } else if (ttsReady) {
+        tts?.setSpeechRate(selectedPercent / 100f)
+        tts?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "startup_sample")
+      }
+    }
+
+    tts =
+      TextToSpeech(context.applicationContext) { status ->
+        if (status == TextToSpeech.SUCCESS) {
+          ttsReady = true
+          val viLocale = Locale.forLanguageTag("vi-VN")
+          tts?.language = viLocale
+          tts?.setSpeechRate(selectedPercent / 100f)
+
+          val availableVoices =
+            runCatching {
+                tts?.voices
+                  ?.filter { v ->
+                    !v.isNetworkConnectionRequired &&
+                      (v.locale.language.equals("vi", ignoreCase = true) ||
+                        v.locale == Locale.getDefault())
+                  }
+                  ?.sortedBy { it.name }
+                  .orEmpty()
+              }
+              .getOrDefault(emptyList())
+
+          handler.post {
+            voiceChoices.clear()
+            voiceChoices.addAll(availableVoices)
+            val labels =
+              if (voiceChoices.isNotEmpty()) {
+                voiceChoices.mapIndexed { idx, v ->
+                  val lang = v.locale.displayName
+                  "${idx + 1}. ${v.name} ($lang)"
+                }
+              } else {
+                listOf(context.getString(R.string.startup_voice_default))
+              }
+            voiceSpinner.adapter =
+              ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, labels)
+            if (pipeline == null) {
+              speakSample(introText)
+            }
+          }
+        }
+      }
+
+    voiceSpinner.onItemSelectedListener =
+      object : AdapterView.OnItemSelectedListener {
+        override fun onItemSelected(
+          parent: AdapterView<*>?,
+          view: View?,
+          position: Int,
+          id: Long,
+        ) {
+          val voice = voiceChoices.getOrNull(position) ?: return
+          tts?.voice = voice
+        }
+
+        override fun onNothingSelected(parent: AdapterView<*>?) {}
+      }
+
+    rateSeekBar.setOnSeekBarChangeListener(
+      object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+          selectedPercent = MIN_RATE_PERCENT + progress
+          rateLabel.text = context.getString(R.string.startup_speech_rate_label, selectedPercent)
+          saveSpeechRate(context, selectedPercent)
+        }
+
+        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+        override fun onStopTrackingTouch(seekBar: SeekBar?) {
+          speakSample(context.getString(R.string.startup_speech_rate_sample, selectedPercent))
+        }
+      }
+    )
+
+    val buttonRow =
+      LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, pad / 2, 0, 0)
+      }
+    buttonRow.addView(
+      Button(context).apply {
+        text = context.getString(R.string.startup_test_voice)
+        setOnClickListener {
+          speakSample(context.getString(R.string.startup_speech_rate_sample, selectedPercent))
+        }
+      }
+    )
+    buttonRow.addView(
+      Button(context).apply {
+        text = context.getString(R.string.startup_open_tts_settings)
+        setOnClickListener { openTtsSettings(context, newTask = asOverlay) }
+      }
+    )
+    container.addView(buttonRow)
+
+    // Shortcut & battery guidance
+    container.addView(
+      TextView(context).apply {
+        text = context.getString(R.string.startup_shortcut_hint)
+        setPadding(0, pad, 0, pad / 4)
+        textSize = 14f
+      }
+    )
+
     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
-    if (ignoringBattery && prefs.getBoolean(PREF_SETUP_SHOWN, false)) {
-      return
-    }
-    if (prefs.getBoolean(PREF_SETUP_SHOWN, false)) {
-      return
-    }
-    prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).apply()
 
-    val setupMessage = context.getString(R.string.startup_setup_message)
+    val scrollView = ScrollView(context).apply { addView(container) }
+
     if (pipeline != null) {
-      val spoken =
-        SpannableString(setupMessage).apply {
-          setSpan(LocaleSpan(Locale.forLanguageTag("vi")), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-      pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(spoken))
+      speakSample(introText)
     }
 
-    val dialog =
+    val builder =
       A11yAlertDialogWrapper.materialDialogBuilder(context)
         .setTitle(R.string.startup_setup_title)
-        .setMessage(setupMessage)
-        .setPositiveButton(R.string.startup_disable_battery_opt) { _, _ ->
-          openBatteryOptimization(context)
+        .setView(scrollView)
+        .setPositiveButton(R.string.startup_setup_done) { _, _ ->
+          saveSpeechRate(context, selectedPercent)
         }
         .setNeutralButton(R.string.startup_open_accessibility) { _, _ ->
-          openAccessibilitySettings(context)
+          saveSpeechRate(context, selectedPercent)
+          openAccessibilitySettings(context, newTask = asOverlay)
         }
-        .setNegativeButton(R.string.startup_setup_done, null)
-        .create()
-    dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+
+    if (!ignoringBattery) {
+      builder.setNegativeButton(R.string.startup_disable_battery_opt) { _, _ ->
+        saveSpeechRate(context, selectedPercent)
+        openBatteryOptimization(context, newTask = asOverlay)
+      }
+    }
+
+    val dialog = builder.create()
+    dialog.setOnDismissListener {
+      tts?.stop()
+      tts?.shutdown()
+    }
+    if (asOverlay) {
+      dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+    }
     dialog.show()
   }
 
-  private fun openBatteryOptimization(context: Context) {
+  private fun saveSpeechRate(context: Context, percent: Int) {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val floatStr = String.format(Locale.US, "%.2f", percent / 100f)
+    prefs
+      .edit()
+      .putInt(context.getString(R.string.pref_speech_rate_seekbar_key_int), percent)
+      .putString(context.getString(R.string.pref_speech_rate_key), floatStr)
+      .commit()
+  }
+
+  private fun openTtsSettings(context: Context, newTask: Boolean) {
+    val intent =
+      Intent("com.android.settings.TTS_SETTINGS").apply {
+        if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+    runCatching { context.startActivity(intent) }
+  }
+
+  private fun openBatteryOptimization(context: Context, newTask: Boolean) {
     val direct =
       Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
         data = Uri.parse("package:" + context.packageName)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
     runCatching { context.startActivity(direct) }
       .onFailure {
         val fallback =
           Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           }
         runCatching { context.startActivity(fallback) }
       }
   }
 
-  private fun openAccessibilitySettings(context: Context) {
+  private fun openAccessibilitySettings(context: Context, newTask: Boolean) {
     val intent =
       Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
     runCatching { context.startActivity(intent) }
   }

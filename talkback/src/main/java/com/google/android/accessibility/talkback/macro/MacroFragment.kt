@@ -55,15 +55,6 @@ class MacroFragment : TalkbackBaseFragment() {
       }
     screen.addPreference(createPref)
 
-    val groupInMenuPref =
-      SwitchPreferenceCompat(context).apply {
-        key = getString(R.string.pref_macro_group_in_menu_key)
-        setDefaultValue(resources.getBoolean(R.bool.pref_macro_group_in_menu_default))
-        title = getString(R.string.title_pref_macro_group_in_menu)
-        summary = getString(R.string.summary_pref_macro_group_in_menu)
-      }
-    screen.addPreference(groupInMenuPref)
-
     val listCategory =
       PreferenceCategory(context).apply {
         title = getString(R.string.macro_list_category)

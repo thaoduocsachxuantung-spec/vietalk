@@ -396,6 +396,11 @@ public class GestureController {
       result =
           pipeline.returnFeedback(
               eventId, Feedback.systemAction(AccessibilityService.GLOBAL_ACTION_BACK));
+    } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+        && action.equals(service.getString(R.string.shortcut_value_take_screenshot))) {
+      result =
+          pipeline.returnFeedback(
+              eventId, Feedback.systemAction(AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT));
     } else if (action.equals(service.getString(R.string.shortcut_value_home))) {
       // Dismiss overlays such as TalkBack menu, Gemini bottom sheet dialog and screen search.
       menuManager.dismissAll();
@@ -754,11 +759,7 @@ public class GestureController {
     } else if (action.equals(service.getString(R.string.shortcut_value_translate_focus))) {
       AccessibilityNodeInfoCompat focused =
           accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);
-      FocusTranslator.get(service)
-          .translate(
-              focused,
-              translated ->
-                  pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(translated)));
+      FocusTranslator.get(service).translateAndSpeak(focused, pipeline);
     } else if (action.equals(service.getString(R.string.shortcut_value_open_macros))) {
       MacroMenuHelper.showPickerDialog(service, pipeline, accessibilityFocusMonitor);
     } else if (action.startsWith("MACRO:")) {
@@ -777,7 +778,17 @@ public class GestureController {
       AiAssistantSession.captureFromService(service, pipeline, accessibilityFocusMonitor);
       AiAssistantActivity.launch(service, false);
     } else if (action.equals(service.getString(R.string.shortcut_value_virtual_screen))) {
-      VirtualScreenManager.open(service, pipeline);
+      VirtualScreenManager.toggle(service, pipeline);
+    } else if (action.equals(service.getString(R.string.shortcut_value_direct_click_focused))) {
+      AccessibilityNodeInfoCompat focused =
+          accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);
+      if (focused != null) {
+        android.graphics.Rect bounds = new android.graphics.Rect();
+        focused.getBoundsInScreen(bounds);
+        if (!bounds.isEmpty()) {
+          VirtualScreenManager.clickAt(service, bounds);
+        }
+      }
     } else if (FeatureFlagReader.enableAnnounceCurrentTitle(service)
         && action.equals(service.getString(R.string.shortcut_value_announce_current_title))) {
       result =

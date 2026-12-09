@@ -247,11 +247,89 @@ public class EventFilter {
           "Do not handle TYPE_VIEW_SELECTED by ProcessEventQueue. "
               + "Handled in SelectionEventInterpreter.");
       return;
+    } else if (eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        && shouldSuppressCallTimerEvent(event)) {
+      return;
     } else {
       // Let event go to compositor.
     }
 
+    if (shouldSuppressNonClickableInCallUi(event, eventType)) {
+      return;
+    }
+
     compositor.handleEvent(event, eventId, eventInterpreted);
+  }
+
+  private boolean shouldSuppressCallTimerEvent(AccessibilityEvent event) {
+    if (event == null) {
+      return false;
+    }
+    CharSequence pkg = event.getPackageName();
+    boolean inCall =
+        (voiceActionDelegate != null && voiceActionDelegate.isPhoneCallActive())
+            || isCallPackage(pkg);
+    if (!inCall) {
+      return false;
+    }
+    AccessibilityNodeInfoCompat node = AccessibilityEventUtils.sourceCompat(event);
+    CharSequence nodeText =
+        node != null ? AccessibilityNodeInfoUtils.getNodeText(node) : null;
+    if (isCallTimerString(nodeText)) {
+      return true;
+    }
+    for (CharSequence part : event.getText()) {
+      if (isCallTimerString(part)) {
+        return true;
+      }
+    }
+    return isCallTimerString(event.getContentDescription());
+  }
+
+  private boolean shouldSuppressNonClickableInCallUi(AccessibilityEvent event, int eventType) {
+    if (event == null
+        || voiceActionDelegate == null
+        || !voiceActionDelegate.isPhoneCallActive()) {
+      return false;
+    }
+    if (eventType != AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
+        && eventType != AccessibilityEvent.TYPE_VIEW_HOVER_ENTER) {
+      return false;
+    }
+    if (!isCallPackage(event.getPackageName())) {
+      return false;
+    }
+    AccessibilityNodeInfoCompat node = AccessibilityEventUtils.sourceCompat(event);
+    if (node == null) {
+      return false;
+    }
+    CharSequence nodeText = AccessibilityNodeInfoUtils.getNodeText(node);
+    if (isCallTimerString(nodeText)) {
+      return true;
+    }
+    // Inside an active call screen, only allow clickable buttons/controls (e.g. Answer, End, Mute, Speaker).
+    return !AccessibilityNodeInfoUtils.isClickable(node)
+        && !node.isCheckable();
+  }
+
+  private static boolean isCallPackage(@Nullable CharSequence pkg) {
+    if (pkg == null) {
+      return false;
+    }
+    String s = pkg.toString();
+    return s.equals("com.zing.zalo")
+        || s.equals("com.facebook.orca")
+        || s.contains("dialer")
+        || s.contains("incallui")
+        || s.contains("telecom");
+  }
+
+  private static boolean isCallTimerString(@Nullable CharSequence text) {
+    if (text == null) {
+      return false;
+    }
+    String s = text.toString().trim();
+    return s.matches("\\d{1,2}:\\d{2}(:\\d{2})?");
   }
 
   /**

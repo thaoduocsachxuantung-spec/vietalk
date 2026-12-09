@@ -175,6 +175,22 @@ public class TalkBackPreferenceFragment extends TalkbackBaseFragment {
     if (preference != null) {
       preference.setIntent(TutorialInitiator.createTutorialIntent(getActivity()));
     }
+    Preference sharePref = findPreferenceByResId(R.string.pref_share_app_key);
+    if (sharePref != null) {
+      sharePref.setOnPreferenceClickListener(
+          p -> {
+            Intent shareIntent = new Intent(Intent.ACTION_SEND);
+            shareIntent.setType("text/plain");
+            shareIntent.putExtra(
+                Intent.EXTRA_SUBJECT, context.getString(R.string.share_app_subject));
+            shareIntent.putExtra(
+                Intent.EXTRA_TEXT, context.getString(R.string.share_app_message));
+            startActivity(
+                Intent.createChooser(
+                    shareIntent, context.getString(R.string.title_pref_share_app)));
+            return true;
+          });
+    }
     preference = findPreferenceByResId(R.string.pref_help_and_feedback_key);
     if (preference != null) {
       if (HelpAndFeedbackUtils.supportsHelpAndFeedback(context)) {

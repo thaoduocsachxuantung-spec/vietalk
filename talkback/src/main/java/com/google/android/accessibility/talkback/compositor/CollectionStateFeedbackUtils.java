@@ -323,6 +323,16 @@ public final class CollectionStateFeedbackUtils {
     int colCount = collectionState.getCollectionColumnCount();
     CollectionState.ListItemState itemState = collectionState.getListItemState();
     int itemIndex = itemState != null ? itemState.getIndex() : -1;
+    boolean indexOnlyFromSecond =
+        com.google.android.accessibility.utils.SharedPreferencesUtils.getBooleanPref(
+            com.google.android.accessibility.utils.SharedPreferencesUtils.getSharedPreferences(
+                context),
+            context.getResources(),
+            R.string.pref_speak_container_index_only_key,
+            R.bool.pref_speak_container_index_only_default);
+    if (indexOnlyFromSecond && itemIndex > 0 && (colCount > 1 || rowCount > 1)) {
+      return String.valueOf(itemIndex + 1);
+    }
     // Order of row and column checks does not matter since a list should have either the row
     // or column count populated with > 1 but not both. Otherwise it's a grid.
     if (itemIndex >= 0 && colCount > 1 && rowCount != -1) {

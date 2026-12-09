@@ -30,6 +30,13 @@
         android:summary="@string/summary_speak_container_element_positions"
         android:title="@string/pref_speak_container_element_positions_title" />
 
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_speak_container_index_only_default"
+        android:dependency="@string/pref_speak_container_element_positions_key"
+        android:key="@string/pref_speak_container_index_only_key"
+        android:summary="@string/summary_pref_speak_container_index_only"
+        android:title="@string/title_pref_speak_container_index_only" />
+
     <!-- Table row and column numbers -->
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_table_speak_row_column_numbers_default"
@@ -70,16 +77,6 @@
         android:key="@string/pref_intonation_key"
         android:summary="@string/summary_pref_intonation"
         android:title="@string/title_pref_intonation" />
-
-    <!-- Phonetic spelling -->
-    <ListPreference
-        android:defaultValue="@string/pref_phonetic_letters_mode_default"
-        android:dialogTitle="@string/title_pref_phonetic_letters_mode"
-        android:entries="@array/pref_phonetic_letters_mode_entries"
-        android:entryValues="@array/pref_phonetic_letters_mode_values"
-        android:key="@string/pref_phonetic_letters_mode_key"
-        android:summary="%s"
-        android:title="@string/title_pref_phonetic_letters_mode" />
 
     <!-- On-screen Keyboard echo -->
     <ListPreference

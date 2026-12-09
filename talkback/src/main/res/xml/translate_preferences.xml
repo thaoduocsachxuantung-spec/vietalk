@@ -19,4 +19,10 @@
       android:summary="%s"
       android:title="@string/title_pref_translate_target_language" />
 
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="@bool/pref_translate_rolling_default"
+      android:key="@string/pref_translate_rolling_key"
+      android:summary="@string/summary_pref_translate_rolling"
+      android:title="@string/title_pref_translate_rolling" />
+
 </PreferenceScreen>

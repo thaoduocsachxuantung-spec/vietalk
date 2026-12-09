@@ -52,6 +52,7 @@ import com.google.android.accessibility.talkback.actor.ImageCaptioner;
 import com.google.android.accessibility.talkback.actor.gemini.AiCoreEndpoint;
 import com.google.android.accessibility.talkback.actor.gemini.AiCoreEndpoint.AiFeatureDownloadCallback;
 import com.google.android.accessibility.talkback.actor.gemini.AiServicePreference;
+import com.google.android.accessibility.talkback.actor.gemini.AiSystemInstructionPreference;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKeyPreference;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiModelPreference;
@@ -159,6 +160,7 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
     GeminiApiKeyPreference.setUp(this);
     GeminiModelPreference.setUp(this);
     AiServicePreference.setUp(this);
+    AiSystemInstructionPreference.setUp(this);
   }
 
   @Override

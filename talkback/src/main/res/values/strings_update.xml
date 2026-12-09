@@ -10,18 +10,18 @@
     <string name="summary_pref_auto_update_check">Check once a day and show a notification when a new build is available</string>
 
     <!-- Title of the notification that says a new build is available. [CHAR LIMIT=NONE] -->
-    <string name="update_notification_title">Vietalk update available</string>
+    <string name="update_notification_title">VieTalk update available</string>
     <!-- Text of the update notification when it has no list of changes. [CHAR LIMIT=NONE] -->
     <string name="update_notification_text">Build <xliff:g id="build" example="97">%1$d</xliff:g>. Tap to install.</string>
     <!-- Title of the dialog that offers to install a new build. [CHAR LIMIT=NONE] -->
-    <string name="update_dialog_title">Vietalk build <xliff:g id="build" example="97">%1$d</xliff:g> is available</string>
+    <string name="update_dialog_title">VieTalk build <xliff:g id="build" example="97">%1$d</xliff:g> is available</string>
     <!-- Button in the update dialog that downloads and installs the new build. [CHAR LIMIT=20] -->
     <string name="update_dialog_install">Install</string>
 
     <!-- Toast shown when a manual update check starts. [CHAR LIMIT=NONE] -->
     <string name="update_checking">Checking for updates</string>
     <!-- Toast shown when a manual update check finds no newer build. [CHAR LIMIT=NONE] -->
-    <string name="update_up_to_date">Vietalk is up to date</string>
+    <string name="update_up_to_date">VieTalk is up to date</string>
     <!-- Toast shown when an update check fails. [CHAR LIMIT=NONE] -->
     <string name="update_check_failed">Could not check for updates</string>
     <!-- Toast shown when the update download starts. [CHAR LIMIT=NONE] -->
@@ -33,5 +33,5 @@
     <!-- Toast shown when the user cancels the install. [CHAR LIMIT=NONE] -->
     <string name="update_install_canceled">Update canceled</string>
     <!-- Toast shown with the settings screen where the user allows Backtalk to install apps. [CHAR LIMIT=NONE] -->
-    <string name="update_allow_install">Allow Vietalk to install apps, then try the update again</string>
+    <string name="update_allow_install">Allow VieTalk to install apps, then try the update again</string>
 </resources>

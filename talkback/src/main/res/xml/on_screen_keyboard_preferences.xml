@@ -6,14 +6,16 @@
       android:key="@string/pref_typing_confirmation_key"
       android:title="@string/title_pref_typing_confirmation"
       app:summary="%s" />
-  <ListPreference
-      android:defaultValue="@string/pref_phonetic_letters_mode_default"
-      android:dialogTitle="@string/title_pref_phonetic_letters_mode"
-      android:entries="@array/pref_phonetic_letters_mode_entries"
-      android:entryValues="@array/pref_phonetic_letters_mode_values"
-      android:key="@string/pref_phonetic_letters_mode_key"
-      android:summary="%s"
-      android:title="@string/title_pref_phonetic_letters_mode" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="@bool/pref_keyboard_custom_pronunciation_default"
+      android:key="@string/pref_keyboard_custom_pronunciation_key"
+      android:summary="@string/summary_pref_keyboard_custom_pronunciation"
+      android:title="@string/title_pref_keyboard_custom_pronunciation" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:fragment="com.google.android.accessibility.talkback.preference.base.KeyboardCustomPronunciationFragment"
+      android:key="@string/pref_keyboard_custom_pronunciation_list_key"
+      android:summary="@string/summary_pref_keyboard_custom_pronunciation_list"
+      android:title="@string/title_pref_keyboard_custom_pronunciation_list" />
   <ListPreference
       android:defaultValue="@string/pref_keyboard_echo_default"
       android:dialogTitle="@string/title_pref_keyboard_echo_on_screen"

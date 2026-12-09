@@ -788,32 +788,89 @@ public class TextEditActor implements VoiceDictationDelegate {
    * @return {@code true} if the voice dictation is toggled successfully.
    */
   public boolean toggleVoiceDictation(EventId eventId) {
-    if (!inputMethodMonitor.supportVoiceDictationRoles()) {
-      // Show hint dialog once.
-      LogUtils.w(TAG, "Voice dictation role is not supported in this IME version.");
-      if (voiceInputDownloadDialog.getShouldShowDialogPref()) {
+    AccessibilityNodeInfo root = inputMethodMonitor.getRootInActiveInputWindow();
+    if (root == null) {
+      LogUtils.w(TAG, "Can't find voice dictation root on IME window.");
+      if (!inputMethodMonitor.supportVoiceDictationRoles()
+          && voiceInputDownloadDialog.getShouldShowDialogPref()) {
         voiceInputDownloadDialog.showDialog();
       }
       return false;
     }
-    AccessibilityNodeInfo root = inputMethodMonitor.getRootInActiveInputWindow();
-    if (root == null) {
-      LogUtils.w(TAG, "Can't find voice dictation root on IME window.");
-      return false;
-    }
+    AccessibilityNodeInfoCompat rootCompat = AccessibilityNodeInfoCompat.wrap(root);
     AccessibilityNodeInfoCompat voiceDictation =
-        AccessibilityNodeInfoUtils.getVoiceDictationNode(AccessibilityNodeInfoCompat.wrap(root));
+        inputMethodMonitor.supportVoiceDictationRoles()
+            ? AccessibilityNodeInfoUtils.getVoiceDictationNode(rootCompat)
+            : null;
     if (voiceDictation == null) {
-      LogUtils.w(TAG, "Can't find voice dictation role on IME window.");
+      voiceDictation = findVoiceDictationButtonInIme(rootCompat);
+    }
+    if (voiceDictation == null) {
+      LogUtils.w(TAG, "Can't find voice dictation button on IME window.");
+      if (!inputMethodMonitor.supportVoiceDictationRoles()
+          && voiceInputDownloadDialog.getShouldShowDialogPref()) {
+        voiceInputDownloadDialog.showDialog();
+      }
       return false;
     }
     return toggleVoiceDictationInternal(voiceDictation, eventId);
   }
 
+  /**
+   * Searches strictly inside the active IME (keyboard) window for a clickable voice-input button,
+   * never touching buttons in the underlying app/chat window.
+   */
+  private static @Nullable AccessibilityNodeInfoCompat findVoiceDictationButtonInIme(
+      AccessibilityNodeInfoCompat root) {
+    if (root == null
+        || root.getWindow() == null
+        || root.getWindow().getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+      return null;
+    }
+    return findVoiceDictationButtonRecursive(root, 0);
+  }
+
+  private static @Nullable AccessibilityNodeInfoCompat findVoiceDictationButtonRecursive(
+      AccessibilityNodeInfoCompat node, int depth) {
+    if (node == null || depth > 20) {
+      return null;
+    }
+    if (node.isClickable() && node.isVisibleToUser()) {
+      CharSequence desc = node.getContentDescription();
+      CharSequence text = node.getText();
+      String label =
+          ((desc != null ? desc.toString() : "") + " " + (text != null ? text.toString() : ""))
+              .toLowerCase(java.util.Locale.ROOT);
+      if (label.contains("nhập bằng giọng nói")
+          || label.contains("nhập giọng nói")
+          || label.contains("voice input")
+          || label.contains("voice typing")
+          || label.contains("dictation")
+          || label.contains("microphone")
+          || label.contains("micro")
+          || label.equals("mic")) {
+        return node;
+      }
+    }
+    int count = node.getChildCount();
+    for (int i = 0; i < count; i++) {
+      AccessibilityNodeInfoCompat child = node.getChild(i);
+      if (child != null) {
+        AccessibilityNodeInfoCompat match = findVoiceDictationButtonRecursive(child, depth + 1);
+        if (match != null) {
+          return match;
+        }
+      }
+    }
+    return null;
+  }
+
   /** Perform click on the voice dictation button and speak the input if exist. */
   private boolean toggleVoiceDictationInternal(AccessibilityNodeInfoCompat node, EventId eventId) {
+    boolean stopping = false;
     if (voiceActionDelegate != null) {
       if (voiceActionDelegate.isVoiceRecognitionActive()) {
+        stopping = true;
         String addedTexts = voiceDictatedText.getText();
         voiceDictatedText.stop();
         pipeline.returnFeedback(eventId, Feedback.speech(addedTexts, SPEAK_OPTIONS));
@@ -822,7 +879,76 @@ public class TextEditActor implements VoiceDictationDelegate {
       }
       voiceDictatedText.clear();
     }
+    if (stopping) {
+      AccessibilityNodeInfo root = inputMethodMonitor.getRootInActiveInputWindow();
+      AccessibilityNodeInfoCompat closeBtn =
+          root != null ? findVoiceDictationCloseButtonInIme(AccessibilityNodeInfoCompat.wrap(root)) : null;
+      if (closeBtn != null) {
+        if (closeBtn.performAction(ACTION_CLICK)) {
+          return true;
+        }
+        android.graphics.Rect b = new android.graphics.Rect();
+        closeBtn.getBoundsInScreen(b);
+        if (!b.isEmpty()) {
+          com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager.clickAt(service, b);
+          return true;
+        }
+      }
+      boolean clicked = node.performAction(ACTION_CLICK);
+      if (!clicked) {
+        android.graphics.Rect b = new android.graphics.Rect();
+        node.getBoundsInScreen(b);
+        if (!b.isEmpty()) {
+          com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager.clickAt(service, b);
+          return true;
+        }
+      }
+      return clicked;
+    }
     return node.performAction(ACTION_CLICK);
+  }
+
+  private static @Nullable AccessibilityNodeInfoCompat findVoiceDictationCloseButtonInIme(
+      AccessibilityNodeInfoCompat root) {
+    if (root == null
+        || root.getWindow() == null
+        || root.getWindow().getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+      return null;
+    }
+    return findVoiceDictationCloseButtonRecursive(root, 0);
+  }
+
+  private static @Nullable AccessibilityNodeInfoCompat findVoiceDictationCloseButtonRecursive(
+      AccessibilityNodeInfoCompat node, int depth) {
+    if (node == null || depth > 20) {
+      return null;
+    }
+    if (node.isClickable() && node.isVisibleToUser()) {
+      CharSequence desc = node.getContentDescription();
+      CharSequence text = node.getText();
+      String label =
+          ((desc != null ? desc.toString() : "") + " " + (text != null ? text.toString() : ""))
+              .toLowerCase(java.util.Locale.ROOT);
+      if (label.contains("thoát")
+          || label.contains("dừng nhập")
+          || label.contains("tắt nhập")
+          || label.contains("close voice")
+          || label.contains("stop voice")
+          || label.contains("exit voice")) {
+        return node;
+      }
+    }
+    int count = node.getChildCount();
+    for (int i = 0; i < count; i++) {
+      AccessibilityNodeInfoCompat child = node.getChild(i);
+      if (child != null) {
+        AccessibilityNodeInfoCompat match = findVoiceDictationCloseButtonRecursive(child, depth + 1);
+        if (match != null) {
+          return match;
+        }
+      }
+    }
+    return null;
   }
 
   private boolean performSelectText(int start, int end) {

@@ -159,5 +159,9 @@
         android:key="@string/pref_auto_update_check_key"
         android:summary="@string/summary_pref_auto_update_check"
         android:title="@string/title_pref_auto_update_check" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="@string/pref_share_app_key"
+        android:summary="@string/summary_pref_share_app"
+        android:title="@string/title_pref_share_app" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
 </PreferenceScreen>

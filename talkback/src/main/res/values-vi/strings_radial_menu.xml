@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="title_pref_radial_menu">Menu vòng tròn</string>
-  <string name="summary_pref_radial_menu">Hiển thị menu Vietalk dưới dạng vòng tròn ở giữa màn hình. Trượt đến một mục rồi nhấc ngón tay lên để chọn.</string>
+  <string name="summary_pref_radial_menu">Hiển thị menu VieTalk dưới dạng vòng tròn ở giữa màn hình. Trượt đến một mục rồi nhấc ngón tay lên để chọn.</string>
   <string name="template_radial_menu_submenu">Menu <xliff:g id="title" example="Navigation">%1$s</xliff:g></string>
   <string name="radial_menu_cancel">Hủy</string>
   <string name="radial_menu_closed">Đã đóng menu</string>

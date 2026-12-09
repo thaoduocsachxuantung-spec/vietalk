@@ -8,6 +8,6 @@
   <string name="settings_backup_export_done">Đã xuất cài đặt</string>
   <string name="settings_backup_export_failed">Không thể xuất cài đặt</string>
   <string name="settings_backup_import_done">Đã nhập cài đặt</string>
-  <string name="settings_backup_import_restart">Một số cài đặt bạn đã nhập cần tắt rồi bật lại Vietalk để có hiệu lực.</string>
+  <string name="settings_backup_import_restart">Một số cài đặt bạn đã nhập cần tắt rồi bật lại VieTalk để có hiệu lực.</string>
   <string name="settings_backup_import_failed">Không thể đọc file đó</string>
 </resources>

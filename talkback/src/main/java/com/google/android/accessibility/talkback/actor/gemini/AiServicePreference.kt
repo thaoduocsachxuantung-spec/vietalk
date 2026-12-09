@@ -76,11 +76,17 @@ object AiServicePreference {
     // A visible password field, so that the key is not learned by the keyboard or offered as a
     // suggestion, but can still be read back after pasting it.
     val apiKey =
-      field(
-        R.string.ai_service_api_key_hint,
-        AiService.apiKey(prefs),
-        InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-      )
+      KeyboardSafeEditText(context).apply {
+        inputType =
+          InputType.TYPE_CLASS_TEXT or
+            InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+        isSingleLine = false
+        minLines = 2
+        maxLines = 5
+        setHint(R.string.ai_service_api_key_hint)
+        setText(prefs.getString(AiService.PREF_API_KEY, "") ?: "")
+      }
     // Lines the fields up with the dialog's message.
     val padding = (24 * context.resources.displayMetrics.density).toInt()
     val container =
@@ -91,22 +97,35 @@ object AiServicePreference {
         addView(model)
         addView(apiKey)
       }
-    AlertDialog.Builder(context)
-      .setTitle(R.string.title_pref_ai_service)
-      .setMessage(R.string.ai_service_dialog_message)
-      .setView(container)
-      .setPositiveButton(R.string.gemini_api_key_save) { _, _ ->
-        val newAddress = address.text.toString().trim()
-        if (newAddress.isNotEmpty() && !AiService.isValidAddress(newAddress)) {
-          Toast.makeText(context, R.string.ai_service_address_invalid, Toast.LENGTH_LONG).show()
-          return@setPositiveButton
+    val dialog =
+      AlertDialog.Builder(context)
+        .setTitle(R.string.title_pref_ai_service)
+        .setMessage(R.string.ai_service_dialog_message)
+        .setView(container)
+        .setPositiveButton(R.string.gemini_api_key_save) { _, _ ->
+          val newAddress = address.text.toString().trim()
+          if (newAddress.isNotEmpty() && !AiService.isValidAddress(newAddress)) {
+            Toast.makeText(context, R.string.ai_service_address_invalid, Toast.LENGTH_LONG).show()
+            return@setPositiveButton
+          }
+          val cleanedKeys = ApiKeyRotator.parseKeys(apiKey.text.toString()).joinToString("\n")
+          AiService.save(prefs, newAddress, model.text.toString(), cleanedKeys)
+          updateSummary(preference)
+          GeminiApiKeyPreference.refresh(fragment)
         }
-        AiService.save(prefs, newAddress, model.text.toString(), apiKey.text.toString())
-        updateSummary(preference)
-        GeminiApiKeyPreference.refresh(fragment)
+        .setNeutralButton(R.string.ai_service_preset_openrouter, null)
+        .setNegativeButton(android.R.string.cancel, null)
+        .create()
+    dialog.setOnShowListener {
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+        address.setText("https://openrouter.ai/api/v1")
+        if (model.text.isNullOrBlank()) {
+          model.setText("google/gemini-2.0-flash-exp:free")
+        }
+        apiKey.requestFocus()
       }
-      .setNegativeButton(android.R.string.cancel, null)
-      .show()
+    }
+    dialog.show()
     address.requestFocus()
   }
 }

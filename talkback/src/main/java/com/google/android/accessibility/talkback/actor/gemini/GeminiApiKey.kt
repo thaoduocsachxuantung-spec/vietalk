@@ -19,11 +19,10 @@ package com.google.android.accessibility.talkback.actor.gemini
 import android.content.SharedPreferences
 
 /**
- * The Gemini API key that Describe image and Describe screen send to Google.
+ * The Gemini API key(s) that Describe image, Screen overview, Translate, and AI Assistant send.
  *
- * The user enters it in Automatic descriptions settings. A key built into the app from
- * local.properties is used only while the user has not entered one, so that developer builds keep
- * working.
+ * Supports entering multiple keys (one per line or comma-separated) with automatic round-robin
+ * rotation and rate-limit cooldown via [ApiKeyRotator].
  */
 object GeminiApiKey {
   const val PREF_KEY = "pref_gemini_api_key"
@@ -31,16 +30,21 @@ object GeminiApiKey {
   /** Where to get a key. */
   const val GET_KEY_URL = "https://aistudio.google.com/apikey"
 
-  /** The key the user entered, or an empty string. */
-  fun userKey(prefs: SharedPreferences): String = clean(prefs.getString(PREF_KEY, null))
+  /** Raw multi-line/comma-separated keys string entered by the user. */
+  fun rawUserKeys(prefs: SharedPreferences): String =
+    ApiKeyRotator.parseKeys(prefs.getString(PREF_KEY, null)).joinToString("\n")
 
-  /** Saves the [key], or removes the user's key when it is blank. */
+  /** The first/active key the user entered, or an empty string. */
+  fun userKey(prefs: SharedPreferences): String =
+    ApiKeyRotator.parseKeys(prefs.getString(PREF_KEY, null)).firstOrNull().orEmpty()
+
+  /** Saves one or more [key]s (newline/comma separated), or removes when blank. */
   fun setUserKey(prefs: SharedPreferences, key: String) {
-    val cleaned = clean(key)
-    if (cleaned.isEmpty()) {
+    val keys = ApiKeyRotator.parseKeys(key)
+    if (keys.isEmpty()) {
       prefs.edit().remove(PREF_KEY).apply()
     } else {
-      prefs.edit().putString(PREF_KEY, cleaned).apply()
+      prefs.edit().putString(PREF_KEY, keys.joinToString("\n")).apply()
     }
   }
 
@@ -52,8 +56,11 @@ object GeminiApiKey {
   @JvmStatic
   fun clean(key: String?): String = key.orEmpty().filter { it in '!'..'~' }
 
-  /** The key to use: the user's, or else the [builtInKey], which may be empty. */
+  /** Picks the next available key via [ApiKeyRotator], or falls back to [builtInKey]. */
   @JvmStatic
-  fun effectiveKey(prefs: SharedPreferences, builtInKey: String): String =
-    userKey(prefs).ifEmpty { clean(builtInKey) }
+  fun effectiveKey(prefs: SharedPreferences, builtInKey: String): String {
+    val raw = prefs.getString(PREF_KEY, null)
+    val rotated = ApiKeyRotator.pickKey(raw, ApiKeyRotator.getRpmLimit(prefs))
+    return rotated.ifEmpty { clean(builtInKey) }
+  }
 }

@@ -260,6 +260,7 @@ import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer
 import com.google.android.accessibility.talkback.utils.TalkbackFeatureSupport;
 import com.google.android.accessibility.talkback.focusmanagement.PopupFocusHelper;
 import com.google.android.accessibility.talkback.menurules.DeleteModeHelper;
+import com.google.android.accessibility.talkback.update.NoticeChecker;
 import com.google.android.accessibility.talkback.updatetasks.StartupSetupChecker;
 import com.google.android.accessibility.talkback.utils.VerbosityPreferences;
 import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager;
@@ -1159,6 +1160,10 @@ public class TalkBackService extends AccessibilityServiceCompat
     }
     if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pipeline != null) {
       VirtualScreenManager.onWindowPackageChanged(this, pipeline.getFeedbackReturner(), event.getPackageName());
+    } else if (event.getEventType() == AccessibilityEvent.TYPE_WINDOWS_CHANGED && pipeline != null) {
+      VirtualScreenManager.onWindowsChanged(this, pipeline.getFeedbackReturner());
+    } else if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_SCROLLED && pipeline != null) {
+      VirtualScreenManager.onScrolled(this, pipeline.getFeedbackReturner(), event.getPackageName());
     }
     if (pipeline != null) {
       PopupFocusHelper.onAccessibilityEvent(this, pipeline.getFeedbackReturner(), event);
@@ -1459,6 +1464,7 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (keyAction == KeyEvent.ACTION_DOWN) {
       boolean handleVolumeKeyInTalkBack =
           isTouchInteracting
+              || isAnyTouchInteractionMonitorInteracting()
               || triggerModifierPressed
               || isBrailleImeTouchInteracting()
               || pipeline.getActorState().getContinuousRead().isActive();
@@ -2080,6 +2086,8 @@ public class TalkBackService extends AccessibilityServiceCompat
 
     initializeInfrastructure();
     StartupSetupChecker.checkOnStartup(
+        this, pipeline != null ? pipeline.getFeedbackReturner() : null);
+    NoticeChecker.checkIfDue(
         this, pipeline != null ? pipeline.getFeedbackReturner() : null);
 
     // Configure logs.
@@ -3054,11 +3062,22 @@ public class TalkBackService extends AccessibilityServiceCompat
     return screenOnSpeechSuppression;
   }
 
+  private boolean isAnyTouchInteractionMonitorInteracting() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      for (TouchInteractionMonitor monitor : displayIdToTouchInteractionMonitors.values()) {
+        if (monitor != null && monitor.isTouchInteracting()) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   private final TouchInteractingIndicator touchInteractingIndicator =
       new TouchInteractingIndicator() {
         @Override
         public boolean isTouchInteracting() {
-          return isBrailleImeTouchInteracting();
+          return isBrailleImeTouchInteracting() || isAnyTouchInteractionMonitorInteracting();
         }
       };
 

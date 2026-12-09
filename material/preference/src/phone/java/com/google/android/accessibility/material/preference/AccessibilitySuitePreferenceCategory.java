@@ -149,6 +149,15 @@ public class AccessibilitySuitePreferenceCategory extends PreferenceCategory {
     super.onBindViewHolder(holder);
     View view = holder.itemView;
     if (!collapsible) {
+      view.post(
+          () -> {
+            AccessibilityDelegateCompat current = ViewCompat.getAccessibilityDelegate(view);
+            if (current instanceof NonCollapsibleCategoryDelegate) {
+              current = ((NonCollapsibleCategoryDelegate) current).inner;
+            }
+            ViewCompat.setAccessibilityDelegate(
+                view, new NonCollapsibleCategoryDelegate(current));
+          });
       return;
     }
     if (collapsed) {
@@ -171,6 +180,26 @@ public class AccessibilitySuitePreferenceCategory extends PreferenceCategory {
         });
   }
 
+  /** Marks non-collapsible category headers as headings without list item numbering. */
+  private static class NonCollapsibleCategoryDelegate extends AccessibilityDelegateCompat {
+    private final @Nullable AccessibilityDelegateCompat inner;
+
+    NonCollapsibleCategoryDelegate(@Nullable AccessibilityDelegateCompat inner) {
+      this.inner = inner;
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info) {
+      if (inner != null) {
+        inner.onInitializeAccessibilityNodeInfo(host, info);
+      } else {
+        super.onInitializeAccessibilityNodeInfo(host, info);
+      }
+      info.setHeading(true);
+      info.setCollectionItemInfo(null);
+    }
+  }
+
   /** Exposes the button role, the expanded state and the expand and collapse actions. */
   private class CategoryDelegate extends AccessibilityDelegateCompat {
     private final @Nullable AccessibilityDelegateCompat inner;
@@ -187,6 +216,8 @@ public class AccessibilitySuitePreferenceCategory extends PreferenceCategory {
         super.onInitializeAccessibilityNodeInfo(host, info);
       }
       info.setClassName(Button.class.getName());
+      info.setHeading(true);
+      info.setCollectionItemInfo(null);
       if (!isToggleable()) {
         return;
       }

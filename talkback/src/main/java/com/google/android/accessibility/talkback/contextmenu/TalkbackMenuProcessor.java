@@ -78,6 +78,7 @@ public class TalkbackMenuProcessor {
    * ORDER_TTS_SETTINGS = 23;
    * ORDER_BRAILLE_DISPLAY_SETTINGS = 25;
    */
+  private static final int ORDER_EXTRACTED_LINKS = 0;
   private static final int ORDER_TYPO_SUGGESTIONS = 1;
   private static final int ORDER_ACTIONS = 2;
   private static final int ORDER_SCRIPT_COMMANDS = 3;
@@ -186,6 +187,7 @@ public class TalkbackMenuProcessor {
     addAiAssistantMenu(menu);
     addVirtualScreenMenu(menu);
     addDirectClickMenu(menu);
+    addExtractedLinksMenu(menu);
     addScriptTool(
         menu,
         R.id.inspect_item,
@@ -676,23 +678,17 @@ public class TalkbackMenuProcessor {
     menu.removeItem(R.id.macro_menu);
     menu.removeItem(R.id.macro_item);
     SharedPreferences prefs = SharedPreferencesUtils.getSharedPreferences(service);
-    boolean groupInMenu =
-        SharedPreferencesUtils.getBooleanPref(
-            prefs,
-            service.getResources(),
-            R.string.pref_macro_group_in_menu_key,
-            R.bool.pref_macro_group_in_menu_default);
-    if (groupInMenu) {
-      ListSubMenu subMenu =
-          menu.addSubMenu(
-              /* groupId= */ 0,
-              /* itemId= */ R.id.macro_menu,
-              ORDER_MACROS,
-              service.getString(R.string.title_pref_macros));
-      MacroMenuHelper.populateSubMenu(service, pipeline, null, subMenu);
-    } else {
-      for (com.google.android.accessibility.talkback.macro.Macro macro :
-          MacroMenuHelper.getMacrosForCurrentApp(service)) {
+    ListSubMenu subMenu =
+        menu.addSubMenu(
+            /* groupId= */ 0,
+            /* itemId= */ R.id.macro_menu,
+            ORDER_MACROS,
+            service.getString(R.string.title_pref_macros));
+    MacroMenuHelper.populateSubMenu(service, pipeline, null, subMenu);
+
+    for (com.google.android.accessibility.talkback.macro.Macro macro :
+        MacroMenuHelper.getMacrosForCurrentApp(service)) {
+      if (macro.getShowInMainMenu()) {
         addAfterMenuCloses(
             menu,
             R.id.macro_item,
@@ -720,15 +716,29 @@ public class TalkbackMenuProcessor {
 
   private void addVirtualScreenMenu(ContextMenu menu) {
     menu.removeItem(R.id.virtual_screen_menu);
+    menu.removeItem(R.id.virtual_screen_translate);
     menu.removeItem(R.id.virtual_screen_always_app);
     menu.removeItem(R.id.virtual_screen_auto_label);
 
+    boolean isActive = VirtualScreenManager.isActive();
     addAfterMenuCloses(
         menu,
         R.id.virtual_screen_menu,
         ORDER_SUMMARIZE_VIEW,
-        service.getString(R.string.title_virtual_screen),
-        node -> VirtualScreenManager.open(service, pipeline));
+        service.getString(
+            isActive ? R.string.virtual_screen_turn_off : R.string.title_virtual_screen),
+        node -> VirtualScreenManager.toggle(service, pipeline));
+
+    if (!isActive) {
+      return;
+    }
+
+    addAfterMenuCloses(
+        menu,
+        R.id.virtual_screen_translate,
+        ORDER_SUMMARIZE_VIEW,
+        service.getString(R.string.virtual_screen_translate),
+        node -> VirtualScreenManager.translateCurrent(service, pipeline));
 
     CharSequence pkg =
         service.getRootInActiveWindow() != null
@@ -754,27 +764,25 @@ public class TalkbackMenuProcessor {
                           : R.string.virtual_screen_always_app_off)));
         });
 
-    if (alwaysOn || VirtualScreenManager.isActive()) {
-      boolean autoLabel = VirtualScreenSettings.isAutoLabelEnabled(service);
-      addAfterMenuCloses(
-          menu,
-          R.id.virtual_screen_auto_label,
-          ORDER_SUMMARIZE_VIEW,
-          service.getString(
-              autoLabel
-                  ? R.string.virtual_screen_auto_label_on
-                  : R.string.virtual_screen_auto_label_off),
-          node -> {
-            boolean nowOn = VirtualScreenSettings.toggleAutoLabel(service);
-            pipeline.returnFeedback(
-                EVENT_ID_UNTRACKED,
-                Feedback.requestedSpeech(
-                    service.getString(
-                        nowOn
-                            ? R.string.virtual_screen_auto_label_on
-                            : R.string.virtual_screen_auto_label_off)));
-          });
-    }
+    boolean autoLabel = VirtualScreenSettings.isAutoLabelEnabled(service);
+    addAfterMenuCloses(
+        menu,
+        R.id.virtual_screen_auto_label,
+        ORDER_SUMMARIZE_VIEW,
+        service.getString(
+            autoLabel
+                ? R.string.virtual_screen_auto_label_on
+                : R.string.virtual_screen_auto_label_off),
+        node -> {
+          boolean nowOn = VirtualScreenSettings.toggleAutoLabel(service);
+          pipeline.returnFeedback(
+              EVENT_ID_UNTRACKED,
+              Feedback.requestedSpeech(
+                  service.getString(
+                      nowOn
+                          ? R.string.virtual_screen_auto_label_on
+                          : R.string.virtual_screen_auto_label_off)));
+        });
   }
 
   private void addDirectClickMenu(ContextMenu menu) {
@@ -794,6 +802,119 @@ public class TalkbackMenuProcessor {
               }
             }
           });
+    }
+  }
+
+  private void addExtractedLinksMenu(ContextMenu menu) {
+    menu.removeItem(R.id.copy_extracted_link);
+    menu.removeItem(R.id.open_extracted_link);
+    menu.removeItem(R.id.copy_extracted_phone);
+    menu.removeItem(R.id.call_extracted_phone);
+
+    java.util.List<String> links = TextLinkMenuHelper.extractLinks(currentNode);
+    if (links.size() == 1) {
+      String onlyUrl = links.get(0);
+      addAfterMenuCloses(
+          menu,
+          R.id.copy_extracted_link,
+          ORDER_EXTRACTED_LINKS,
+          service.getString(R.string.title_copy_extracted_link),
+          node -> TextLinkMenuHelper.copyLink(service, pipeline, onlyUrl));
+      addAfterMenuCloses(
+          menu,
+          R.id.open_extracted_link,
+          ORDER_EXTRACTED_LINKS,
+          service.getString(R.string.title_open_extracted_link),
+          node -> TextLinkMenuHelper.openLink(service, pipeline, onlyUrl));
+    } else if (links.size() > 1) {
+      ListSubMenu copySubMenu =
+          menu.addSubMenu(
+              /* groupId= */ 0,
+              R.id.copy_extracted_link,
+              ORDER_EXTRACTED_LINKS,
+              service.getString(R.string.title_copy_extracted_link));
+      ListSubMenu openSubMenu =
+          menu.addSubMenu(
+              /* groupId= */ 0,
+              R.id.open_extracted_link,
+              ORDER_EXTRACTED_LINKS,
+              service.getString(R.string.title_open_extracted_link));
+      for (int i = 0; i < links.size(); i++) {
+        String url = links.get(i);
+        String numberedTitle = (i + 1) + ". " + url;
+        ContextMenuItem copyItem =
+            ContextMenu.createMenuItem(
+                service, 0, R.id.copy_extracted_link_item, i, numberedTitle);
+        copyItem.setOnMenuItemClickListener(
+            item -> {
+              TextLinkMenuHelper.copyLink(service, pipeline, url);
+              return true;
+            });
+        copySubMenu.add(copyItem);
+
+        ContextMenuItem openItem =
+            ContextMenu.createMenuItem(
+                service, 0, R.id.open_extracted_link_item, i, numberedTitle);
+        openItem.setOnMenuItemClickListener(
+            item -> {
+              TextLinkMenuHelper.openLink(service, pipeline, url);
+              return true;
+            });
+        openSubMenu.add(openItem);
+      }
+    }
+
+    java.util.List<String> phones = TextLinkMenuHelper.extractPhoneNumbers(currentNode);
+    if (phones.size() == 1) {
+      String onlyPhone = phones.get(0);
+      addAfterMenuCloses(
+          menu,
+          R.id.copy_extracted_phone,
+          ORDER_EXTRACTED_LINKS,
+          service.getString(R.string.title_copy_extracted_phone),
+          node -> TextLinkMenuHelper.copyPhone(service, pipeline, onlyPhone));
+      addAfterMenuCloses(
+          menu,
+          R.id.call_extracted_phone,
+          ORDER_EXTRACTED_LINKS,
+          service.getString(R.string.title_call_extracted_phone),
+          node -> TextLinkMenuHelper.dialPhone(service, pipeline, onlyPhone));
+    } else if (phones.size() > 1) {
+      ListSubMenu copyPhoneSub =
+          menu.addSubMenu(
+              /* groupId= */ 0,
+              R.id.copy_extracted_phone,
+              ORDER_EXTRACTED_LINKS,
+              service.getString(R.string.title_copy_extracted_phone));
+      ListSubMenu callPhoneSub =
+          menu.addSubMenu(
+              /* groupId= */ 0,
+              R.id.call_extracted_phone,
+              ORDER_EXTRACTED_LINKS,
+              service.getString(R.string.title_call_extracted_phone));
+      for (int i = 0; i < phones.size(); i++) {
+        String phone = phones.get(i);
+        String numberedTitle = (i + 1) + ". " + phone;
+        ContextMenuItem copyItem =
+            ContextMenu.createMenuItem(
+                service, 0, R.id.copy_extracted_phone_item, i, numberedTitle);
+        copyItem.setOnMenuItemClickListener(
+            item -> {
+              TextLinkMenuHelper.copyPhone(service, pipeline, phone);
+              return true;
+            });
+        copyPhoneSub.add(copyItem);
+
+        ContextMenuItem callItem =
+            ContextMenu.createMenuItem(
+                service, 0, R.id.call_extracted_phone_item, i, numberedTitle);
+        callItem.setOnMenuItemClickListener(
+            item -> {
+              TextLinkMenuHelper.dialPhone(service, pipeline, phone);
+              return true;
+            });
+        callPhoneSub.add(callItem);
+      }
     }
   }
 
