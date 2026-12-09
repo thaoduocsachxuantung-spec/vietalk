@@ -336,8 +336,8 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     }
     builder.add(
         new ActionItem(
-            resources.getString(R.string.shortcut_read_clipboard),
-            resources.getString(R.string.shortcut_value_read_clipboard),
+            getContext().getString(R.string.shortcut_read_clipboard),
+            getContext().getString(R.string.shortcut_value_read_clipboard),
             TYPE_ACTION_ITEM));
     return builder.build();
   }

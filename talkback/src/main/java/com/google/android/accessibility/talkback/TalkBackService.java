@@ -3064,7 +3064,8 @@ public class TalkBackService extends AccessibilityServiceCompat
 
   private boolean isAnyTouchInteractionMonitorInteracting() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      for (TouchInteractionMonitor monitor : displayIdToTouchInteractionMonitors.values()) {
+      for (int i = 0; i < displayIdToTouchInteractionMonitors.size(); i++) {
+        TouchInteractionMonitor monitor = displayIdToTouchInteractionMonitors.valueAt(i);
         if (monitor != null && monitor.isTouchInteracting()) {
           return true;
         }

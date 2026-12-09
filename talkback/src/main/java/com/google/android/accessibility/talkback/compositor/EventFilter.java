@@ -266,9 +266,11 @@ public class EventFilter {
       return false;
     }
     CharSequence pkg = event.getPackageName();
-    boolean inCall =
-        (voiceActionDelegate != null && voiceActionDelegate.isPhoneCallActive())
-            || isCallPackage(pkg);
+    boolean isCallActive =
+        voiceActionDelegate instanceof com.google.android.accessibility.talkback.VoiceActionMonitor
+            && ((com.google.android.accessibility.talkback.VoiceActionMonitor) voiceActionDelegate)
+                .isPhoneCallActive();
+    boolean inCall = isCallActive || isCallPackage(pkg);
     if (!inCall) {
       return false;
     }
@@ -288,8 +290,10 @@ public class EventFilter {
 
   private boolean shouldSuppressNonClickableInCallUi(AccessibilityEvent event, int eventType) {
     if (event == null
-        || voiceActionDelegate == null
-        || !voiceActionDelegate.isPhoneCallActive()) {
+        || !(voiceActionDelegate
+            instanceof com.google.android.accessibility.talkback.VoiceActionMonitor)
+        || !((com.google.android.accessibility.talkback.VoiceActionMonitor) voiceActionDelegate)
+            .isPhoneCallActive()) {
       return false;
     }
     if (eventType != AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED
