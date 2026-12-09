@@ -97,7 +97,7 @@ class MacroEditorFragment : TalkbackBaseFragment() {
         isChecked = macro.showInMainMenu
         setOnPreferenceChangeListener { _, newValue ->
           val checked = newValue as? Boolean ?: false
-          MacroStore.upsert(context, macro.copy(showInMainMenu = checked))
+          MacroStore.save(context, macro.copy(showInMainMenu = checked))
           true
         }
       }
