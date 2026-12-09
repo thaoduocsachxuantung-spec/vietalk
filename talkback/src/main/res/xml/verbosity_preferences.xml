@@ -32,7 +32,6 @@
 
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_speak_container_index_only_default"
-        android:dependency="@string/pref_speak_container_element_positions_key"
         android:key="@string/pref_speak_container_index_only_key"
         android:summary="@string/summary_pref_speak_container_index_only"
         android:title="@string/title_pref_speak_container_index_only" />

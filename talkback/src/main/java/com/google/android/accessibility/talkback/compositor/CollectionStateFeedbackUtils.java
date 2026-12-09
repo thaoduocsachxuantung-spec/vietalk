@@ -323,13 +323,20 @@ public final class CollectionStateFeedbackUtils {
     int colCount = collectionState.getCollectionColumnCount();
     CollectionState.ListItemState itemState = collectionState.getListItemState();
     int itemIndex = itemState != null ? itemState.getIndex() : -1;
+    android.content.SharedPreferences prefs =
+        com.google.android.accessibility.utils.SharedPreferencesUtils.getSharedPreferences(context);
+    String preset =
+        prefs.getString(
+            context.getString(R.string.pref_verbosity_preset_key),
+            context.getString(R.string.pref_verbosity_preset_value_default));
     boolean indexOnlyFromSecond =
-        com.google.android.accessibility.utils.SharedPreferencesUtils.getBooleanPref(
-            com.google.android.accessibility.utils.SharedPreferencesUtils.getSharedPreferences(
-                context),
-            context.getResources(),
-            R.string.pref_speak_container_index_only_key,
-            R.bool.pref_speak_container_index_only_default);
+        com.google.android.accessibility.talkback.utils.VerbosityPreferences
+            .getPreferenceVerbosityBool(
+                prefs,
+                context.getResources(),
+                preset,
+                context.getString(R.string.pref_speak_container_index_only_key),
+                context.getResources().getBoolean(R.bool.pref_speak_container_index_only_default));
     if (indexOnlyFromSecond && itemIndex > 0 && (colCount > 1 || rowCount > 1)) {
       return String.valueOf(itemIndex + 1);
     }

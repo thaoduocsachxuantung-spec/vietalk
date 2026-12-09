@@ -187,7 +187,7 @@ class ItemDetailsOrderFragment : TalkbackBaseFragment() {
       val saved =
         SharedPreferencesUtils.getSharedPreferences(context)
           .getString(context.getString(R.string.pref_node_desc_order_key), default)
-      return values.indexOf(saved).takeIf { it >= 0 } ?: values.indexOf(default)
+      return (values.indexOf(saved).takeIf { it >= 0 } ?: values.indexOf(default)).coerceAtLeast(0)
     }
 
     private fun detailsOf(value: String): List<ItemDetail> =
