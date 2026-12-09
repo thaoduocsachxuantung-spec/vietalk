@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse;
-import com.google.android.accessibility.talkback.actor.gemini.local.LocalGemmaRunner;
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
