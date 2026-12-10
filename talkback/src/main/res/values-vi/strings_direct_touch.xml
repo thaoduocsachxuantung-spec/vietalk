@@ -4,8 +4,9 @@
   <string name="direct_touch_off">Đã tắt chạm trực tiếp</string>
   <string name="direct_touch_tile_label">Chạm trực tiếp</string>
   <string name="title_pref_direct_touch">Chạm trực tiếp</string>
+  <string name="summary_pref_direct_touch">Nhường cảm ứng thẳng cho ứng dụng hoặc game được chọn</string>
   <string name="pref_direct_touch_master">Chạm trực tiếp</string>
-  <string name="pref_direct_touch_master_summary">Truyền thẳng thao tác chạm tới các ứng dụng bạn chọn bên dưới và trả lại quyền xử lý cho VieTalk đối với hộp thoại, trường văn bản, bàn phím và màn hình hệ thống.</string>
+  <string name="pref_direct_touch_master_summary">Truyền thẳng thao tác chạm tới app đã chọn; tự trả quyền điều khiển ở bàn phím, ô chữ và hộp thoại.</string>
   <string name="pref_direct_touch_speech">Đọc thông báo khi chạm trực tiếp thay đổi</string>
   <string name="pref_direct_touch_haptics">Rung khi chạm trực tiếp thay đổi</string>
   <string name="direct_touch_apps_category">Ứng dụng</string>

@@ -89,7 +89,7 @@
   <string name="title_pref_category_reduce_latency_summary">Những chế độ cài đặt này có thể giảm độ trễ cho thông báo của VieTalk</string>
   <string name="reset_latency_settings_title">Đặt lại mọi chế độ cài đặt độ trễ</string>
   <string name="title_pref_single_tap">Nhấn một lần để kích hoạt</string>
-  <string name="summary_pref_single_tap">Nhấn một lần vào mục được lấy tiêu điểm để kích hoạt. Thao tác nhanh hơn so với thao tác nhấn đúp.</string>
+  <string name="summary_pref_single_tap">Chạm 1 lần vào mục đang chọn để kích hoạt thay vì nhấn đúp.</string>
   <string name="pref_verbosity_title">Độ chi tiết</string>
   <string name="pref_punctuation_title">Đọc dấu câu và ký hiệu</string>
   <string name="title_pref_category_manage_focus_indicator">Thay đổi chỉ báo lấy tiêu điểm</string>
@@ -330,7 +330,7 @@
   <string name="pref_node_desc_order_title">Thứ tự mô tả thành phần</string>
   <string name="pref_time_feedback_format_title">Định dạng thời gian</string>
   <string name="title_pref_latency_reduction">Giảm độ trễ</string>
-  <string name="talkback_latency_reduction_summary">Chế độ cài đặt giúp giảm độ trễ cho thông báo của VieTalk</string>
+  <string name="talkback_latency_reduction_summary">Phản hồi nhanh hơn sau khi chạm màn hình.</string>
   <string name="summary_pref_intonation">Đọc các chữ cái đã xoá bằng giọng có âm vực cao hơn</string>
   <string name="title_pref_brailledisplay">Màn hình chữ nổi</string>
   <string name="title_pref_brailleime">Bàn phím chữ nổi</string>
@@ -1499,19 +1499,19 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="summary_pref_tts_engine_default">Mặc định của hệ thống</string>
   <string name="title_pref_speech_pitch">Cao độ giọng nói</string>
   <string name="title_pref_use_accessibility_stream">Sử dụng âm lượng hỗ trợ tiếp cận</string>
-  <string name="summary_pref_use_accessibility_stream">Giọng nói và âm thanh dùng âm lượng hỗ trợ tiếp cận để bạn có thể điều chỉnh riêng với âm lượng nội dung nghe nhìn. Khi tắt, chúng dùng âm lượng nội dung nghe nhìn. Âm thanh từ các ứng dụng khác, chẳng hạn như tiếng bíp khi nhập bằng giọng nói, vẫn dùng âm lượng hỗ trợ tiếp cận.</string>
+  <string name="summary_pref_use_accessibility_stream">Tách riêng âm lượng đọc với âm lượng nhạc và video.</string>
   <string name="title_pref_speak_in_phrases">Gửi từng câu một đối với văn bản dài</string>
-  <string name="summary_pref_speak_in_phrases">Dành cho các công cụ giọng nói dừng chậm như Gryphon, giúp việc vuốt đi có thể dừng ngay văn bản dài. Nhiều công cụ tạm dừng lâu hơn giữa các câu gửi riêng lẻ, vì vậy hãy tắt tùy chọn này nếu công cụ của bạn dừng nhanh.</string>
+  <string name="summary_pref_speak_in_phrases">Ngắt đọc từng câu để dừng nhanh hơn khi vuốt.</string>
   <string name="battery_optimization_notification_title">Tính năng tối ưu hóa pin có thể làm dừng VieTalk</string>
   <string name="battery_optimization_notification_text">Trên điện thoại này, trình tiết kiệm pin có thể làm dừng VieTalk sau khi tắt màn hình, khiến ứng dụng bị im lặng cho đến khi khởi động lại. Nhấn để mở phần tối ưu hóa pin, chọn Tất cả ứng dụng, tìm VieTalk rồi chọn Không tối ưu hóa.</string>
   <string name="title_pref_mute_speech_while_recording">Im lặng khi đang ghi âm</string>
-  <string name="summary_pref_mute_speech_while_recording">Khi một ứng dụng đang ghi âm mà không kết nối tai nghe, VieTalk chỉ đọc để phản hồi cử chỉ, phím bấm và thao tác nhập của bạn, đồng thời giữ im lặng với các nội dung như thông báo để chúng không bị ghi lại.</string>
+  <string name="summary_pref_mute_speech_while_recording">Giảm đọc thông báo nền khi app khác đang ghi âm.</string>
   <string name="title_pref_switch_languages">Tự động chuyển ngôn ngữ</string>
   <string name="title_pref_switch_dialects">Tự động chuyển phương ngữ</string>
   <string name="category_collapsed">Đã thu gọn</string>
   <string name="category_expanded">Đã mở rộng</string>
   <string name="title_pref_speak_nav_bar_buttons">Đọc các nút trên thanh điều hướng</string>
-  <string name="summary_pref_speak_nav_bar_buttons">Khi dùng thao tác nhấc ngón tay để kích hoạt trên thanh điều hướng, đọc tên nút được chạm vào, chẳng hạn như Quay lại hoặc Màn hình chính.</string>
+  <string name="summary_pref_speak_nav_bar_buttons">Đọc tên nút Quay lại, Màn hình chính khi chạm.</string>
   <string name="template_setting_limit"><xliff:g id="limit" example="Minimum">%1$s</xliff:g>, <xliff:g id="value" example="0.15 seconds">%2$s</xliff:g></string>
   <string name="template_battery_level">Pin <xliff:g id="battery_level" example="73">%1$s</xliff:g> phần trăm</string>
   <string name="template_battery_level_unknown">Không rõ mức pin</string>
@@ -1584,7 +1584,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="title_pref_speak_notifications">Đọc thông báo</string>
   <string name="summary_pref_speak_notifications">Đọc to thông báo mới khi có thông báo đến. Cuộc gọi đến luôn được đọc.</string>
   <string name="title_pref_direct_click">Nhấn trực tiếp</string>
-  <string name="summary_pref_direct_click">Nhấn đúp sẽ chạm vào mục đang được lấy tiêu điểm trên màn hình giống như chạm bằng ngón tay, thay vì yêu cầu ứng dụng kích hoạt mục đó. Hữu ích với các nút không phản hồi khi nhấn đúp. Trường văn bản và thanh trượt vẫn được kích hoạt theo cách thông thường.</string>
+  <string name="summary_pref_direct_click">Giả lập chạm ngón tay vào tọa độ nút khi nhấn đúp (dùng cho nút không phản hồi).</string>
   <string name="title_pref_notification_list">Sử dụng danh sách thông báo của VieTalk</string>
   <string name="title_pref_notification_parts">Chi tiết thông báo</string>
   <string name="notification_part_title">Tiêu đề</string>
@@ -1687,6 +1687,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="value_focus_delay_200ms_default">0,2 giây</string>
   <string name="value_focus_delay_300ms">0,3 giây</string>
   <string name="title_pref_lift_to_activate">Nhấc để kích hoạt</string>
+  <string name="summary_pref_lift_to_activate"><xliff:g id="mode" example="Đã tắt">%1$s</xliff:g> · Chạm tới mục rồi nhấc ngón tay để kích hoạt</string>
   <string name="summary_support_change_lift_to_activate">Thay đổi vị trí nơi việc nhấc ngón tay sẽ kích hoạt mục</string>
   <string name="value_lift_to_activate_disabled">Đã tắt</string>
   <string name="value_lift_to_activate_navigation_bar">Chỉ trên thanh điều hướng</string>

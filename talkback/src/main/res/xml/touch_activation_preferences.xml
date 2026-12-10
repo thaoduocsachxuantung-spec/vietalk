@@ -12,7 +12,7 @@
       android:entries="@array/pref_lift_to_activate_entries"
       android:entryValues="@array/pref_lift_to_activate_values"
       android:key="@string/pref_lift_to_activate_key"
-      android:summary="%s"
+      android:summary="@string/summary_pref_lift_to_activate"
       android:title="@string/title_pref_lift_to_activate" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_single_tap_default"
@@ -36,12 +36,10 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_volume_keys_adjust_sliders_default"
       android:key="@string/pref_volume_keys_adjust_sliders_key"
-      android:summary="@string/summary_pref_volume_keys_adjust_sliders"
       android:title="@string/title_pref_volume_keys_adjust_sliders" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_volume_keys_move_cursor_default"
       android:key="@string/pref_volume_keys_move_cursor_key"
-      android:summary="@string/summary_pref_volume_keys_move_cursor"
       android:title="@string/title_pref_volume_keys_move_cursor" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="false"

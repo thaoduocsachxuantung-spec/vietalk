@@ -25,7 +25,6 @@
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.translate.TranslateSettingsFragment"
         android:key="@string/pref_translate_focus_key"
-        android:summary="@string/summary_pref_translate_focus"
         android:title="@string/title_pref_translate_focus"/>
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.preference.base.SoundAndVibrationFragment"
@@ -66,6 +65,7 @@
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:fragment="com.google.android.accessibility.talkback.directtouch.DirectTouchFragment"
         android:key="@string/pref_direct_touch_key"
+        android:summary="@string/summary_pref_direct_touch"
         android:title="@string/title_pref_direct_touch" />
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:key="@string/pref_category_manage_keyboard_shortcut_key"
@@ -78,7 +78,6 @@
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_voice_open_apps_default"
         android:key="@string/pref_voice_open_apps_key"
-        android:summary="@string/summary_pref_voice_open_apps"
         android:title="@string/title_pref_voice_open_apps" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
@@ -152,7 +151,6 @@
         android:title="@string/title_pref_check_for_updates" />
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:key="@string/pref_share_app_key"
-        android:summary="@string/summary_pref_share_app"
         android:title="@string/title_pref_share_app" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
 </PreferenceScreen>

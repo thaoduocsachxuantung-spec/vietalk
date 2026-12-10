@@ -14,7 +14,6 @@
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_show_exit_watermark_default"
         android:key="@string/pref_show_exit_watermark_key"
-        android:summary="@string/summary_pref_show_exit_watermark"
         android:title="@string/title_pref_show_exit_watermark"/>
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_notification_list_default"

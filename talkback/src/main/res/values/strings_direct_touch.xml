@@ -10,6 +10,8 @@
 
     <!-- Title of the direct touch settings screen. [CHAR LIMIT=40] -->
     <string name="title_pref_direct_touch">Direct touch</string>
+    <!-- Short summary shown in main settings under Direct touch. [CHAR LIMIT=NONE] -->
+    <string name="summary_pref_direct_touch">Pass touches straight to selected apps or games</string>
     <!-- Direct touch settings: master switch title. [CHAR LIMIT=40] -->
     <string name="pref_direct_touch_master">Direct touch</string>
     <!-- Direct touch settings: master switch summary. [CHAR LIMIT=NONE] -->

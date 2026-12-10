@@ -140,7 +140,10 @@ class PauseController(
       ?.performAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
     // Said before the pause, which drops all later feedback. Speech already handed to the speech
     // engine finishes.
-    announce(R.raw.chime_down, R.string.backtalk_paused)
+    announceText(
+      R.raw.chime_down,
+      service.getString(R.string.backtalk_paused) + ". " + howToResume(),
+    )
     pausedNow = true
     keyUpsForKeyCombos.clear()
     keyUpsForKeyCombos.addAll(heldKeys)
@@ -294,6 +297,10 @@ class PauseController(
   }
 
   private fun announce(@RawRes sound: Int, @StringRes text: Int) {
+    announceText(sound, service.getString(text))
+  }
+
+  private fun announceText(@RawRes sound: Int, text: String) {
     val options =
       SpeakOptions.create()
         .setQueueMode(QUEUE_MODE_INTERRUPT)
@@ -304,7 +311,7 @@ class PauseController(
         )
     feedback.returnFeedback(
       Performance.EVENT_ID_UNTRACKED,
-      Feedback.sound(sound).speech(service.getString(text), options),
+      Feedback.sound(sound).speech(text, options),
     )
   }
 

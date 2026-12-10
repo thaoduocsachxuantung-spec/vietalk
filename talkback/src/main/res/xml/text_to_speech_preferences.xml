@@ -12,8 +12,7 @@
       android:title="@string/title_pref_voice_profiles" />
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_system_tts_settings_key"
-      android:title="@string/title_pref_system_tts_settings"
-      android:summary="@string/summary_tts_settings" />
+      android:title="@string/title_pref_system_tts_settings" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_use_accessibility_stream_default"
       android:key="@string/pref_use_accessibility_stream_key"
@@ -32,8 +31,7 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_stop_speech_on_screen_lock_default"
       android:key="@string/pref_stop_speech_on_screen_lock_key"
-      android:title="@string/title_pref_stop_speech_on_screen_lock"
-      android:summary="@string/summary_pref_stop_speech_on_screen_lock" />
+      android:title="@string/title_pref_stop_speech_on_screen_lock" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_switch_languages_default"
       android:key="@string/pref_switch_languages_key"
