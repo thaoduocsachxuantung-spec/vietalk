@@ -455,7 +455,7 @@ public class FeedbackController {
     LogUtils.v(TAG, "playAuditory() resId=%d x=%.2f y=%.2f eventId=%s", resId, x, y, eventId);
 
     float adjustedVolume = volume * mVolumeAdjustment;
-    if (shouldPlayIn3d()) {
+    if (shouldPlayIn3d() && !LowLatencyAudio.isMicrophoneInUse()) {
       if (mSpatialSoundPlayer == null) {
         mSpatialSoundPlayer = new SpatialSoundPlayer(mContext);
       }

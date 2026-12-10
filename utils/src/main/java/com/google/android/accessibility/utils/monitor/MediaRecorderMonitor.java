@@ -16,7 +16,8 @@
 
 package com.google.android.accessibility.utils.monitor;
 
-import static android.media.MediaRecorder.AudioSource.MIC;
+import static android.media.MediaRecorder.AudioSource.UNPROCESSED;
+import static android.media.MediaRecorder.AudioSource.VOICE_PERFORMANCE;
 import static android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION;
 
 import android.content.Context;
@@ -95,18 +96,11 @@ public class MediaRecorderMonitor {
     this.listener = listener;
   }
 
+  // Hidden system AudioSource.HOTWORD value used by Google voice/assistant pipelines.
+  private static final int AUDIO_SOURCE_HOTWORD = 1999;
+
   private static boolean containsAudioSources(List<AudioRecordingConfiguration> configs) {
-    if (configs == null) {
-      return false;
-    }
-    // Try to find a target audio source in the recording configurations.
-    for (AudioRecordingConfiguration config : configs) {
-      if ((VOICE_RECOGNITION == config.getClientAudioSource())
-          || (MIC == config.getClientAudioSource())) {
-        return true;
-      }
-    }
-    return false;
+    return configs != null && !configs.isEmpty();
   }
 
   private static boolean containsAudioSourceVoiceRecognition(
@@ -115,7 +109,11 @@ public class MediaRecorderMonitor {
       return false;
     }
     for (AudioRecordingConfiguration config : configs) {
-      if (config.getClientAudioSource() == VOICE_RECOGNITION) {
+      int source = config.getClientAudioSource();
+      if (source == VOICE_RECOGNITION
+          || source == UNPROCESSED
+          || source == VOICE_PERFORMANCE
+          || source == AUDIO_SOURCE_HOTWORD) {
         return true;
       }
     }

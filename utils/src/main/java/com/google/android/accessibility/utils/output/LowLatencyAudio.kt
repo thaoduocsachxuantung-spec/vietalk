@@ -438,6 +438,20 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
     }
   }
 
+  /**
+   * Immediately pauses any playing track and drops queued clips/streams so an app opening the
+   * microphone never faces active accessibility audio playback.
+   */
+  fun pauseForMicrophone() {
+    synchronized(lock) {
+      held = false
+      clips.clear()
+      while (streams.isNotEmpty()) streams.removeFirst().finish(completed = false)
+      track?.let { pauseAndFlush(it) }
+      lock.notifyAll()
+    }
+  }
+
   /** Stops every speech stream, which each report that they were stopped. */
   fun stopStreams() {
     synchronized(lock) {
@@ -999,11 +1013,22 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
 
     /**
      * Tells the players whether an app is recording from the microphone, so that while one is,
-     * their tracks pause soon after each sound rather than running on in silence.
+     * their tracks pause immediately instead of keeping active audio or silence running.
      */
     @JvmStatic
     fun setMicrophoneInUse(inUse: Boolean) {
+      val started = inUse && !microphoneInUse
       microphoneInUse = inUse
+      if (started) {
+        pauseAllForMicrophone()
+      }
+    }
+
+    /** Immediately pauses and flushes all active low-latency players for microphone input. */
+    @JvmStatic
+    fun pauseAllForMicrophone() {
+      val players = synchronized(instances) { instances.values.toList() }
+      for (player in players) player.pauseForMicrophone()
     }
 
     @JvmStatic

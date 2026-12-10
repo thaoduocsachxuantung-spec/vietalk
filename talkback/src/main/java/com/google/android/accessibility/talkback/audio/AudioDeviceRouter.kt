@@ -796,15 +796,20 @@ class AudioDeviceRouter @JvmOverloads constructor(
       private set
 
     /**
-     * Whether an app is listening as a call or a voice assistant does. A voice recorder, which uses
-     * the plain microphone, worked all along, so it doesn't count.
+     * Whether an app is actively recording audio (call, voice assistant, voice typing, or mic).
+     * Stepping aside whenever any app records prevents communication routing from interfering with
+     * microphone capture.
      */
     @VisibleForTesting
     @JvmStatic
     fun isVoiceInput(configs: List<AudioRecordingConfiguration>?): Boolean =
       configs.orEmpty().any {
         it.clientAudioSource == MediaRecorder.AudioSource.VOICE_COMMUNICATION ||
-          it.clientAudioSource == MediaRecorder.AudioSource.VOICE_RECOGNITION
+          it.clientAudioSource == MediaRecorder.AudioSource.VOICE_RECOGNITION ||
+          it.clientAudioSource == MediaRecorder.AudioSource.UNPROCESSED ||
+          it.clientAudioSource == MediaRecorder.AudioSource.VOICE_PERFORMANCE ||
+          it.clientAudioSource == MediaRecorder.AudioSource.MIC ||
+          it.clientAudioSource == 1999
       }
 
     /** An output as routing compares them: its type, and its address or else its name. */

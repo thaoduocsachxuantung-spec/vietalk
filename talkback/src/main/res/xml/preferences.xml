@@ -35,11 +35,6 @@
         android:fragment="com.google.android.accessibility.talkback.preference.base.FocusIndicatorPrefFragment"
         android:key="@string/pref_category_manage_focus_indicator_key"
         android:title="@string/title_pref_category_manage_focus_indicator" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-        android:defaultValue="@bool/pref_stop_speech_on_screen_lock_default"
-        android:key="@string/pref_stop_speech_on_screen_lock_key"
-        android:summary="@string/summary_pref_stop_speech_on_screen_lock"
-        android:title="@string/title_pref_stop_speech_on_screen_lock" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
       android:key="@string/pref_category_controls_key"

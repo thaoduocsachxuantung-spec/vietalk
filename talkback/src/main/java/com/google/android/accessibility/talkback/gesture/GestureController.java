@@ -132,6 +132,7 @@ import com.google.android.accessibility.talkback.utils.DebugProperties;
 import com.google.android.accessibility.talkback.utils.FocusIndicatorUtils;
 import com.google.android.accessibility.talkback.utils.GeminiCommandUtils;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
+import com.google.android.accessibility.utils.AccessibilityServiceCompatUtils;
 import com.google.android.accessibility.utils.monitor.RecentUserInput;
 import com.google.android.accessibility.utils.KeyboardUtils;
 import com.google.android.accessibility.utils.Performance;
@@ -357,7 +358,8 @@ public class GestureController {
     } else if (action.equals(service.getString(R.string.shortcut_value_voice_input))) {
       result = false;
       AccessibilityNodeInfoCompat editor = getEditTextInputFocus();
-      if (FeatureFlagReader.enableVoiceDictationShortcut(service) && editor != null) {
+      if (FeatureFlagReader.enableVoiceDictationShortcut(service)
+          && (editor != null || AccessibilityServiceCompatUtils.isInputWindowOnScreen(service))) {
         result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
       }
       if (!result) {
@@ -369,7 +371,7 @@ public class GestureController {
       AccessibilityNodeInfoCompat editor = getEditTextInputFocus();
       if (FeatureFlagReader.enableVoiceDictationShortcut(service)
           && !service.isPhoneCallActive()
-          && editor != null) {
+          && (editor != null || AccessibilityServiceCompatUtils.isInputWindowOnScreen(service))) {
         result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
       }
       if (!result) {

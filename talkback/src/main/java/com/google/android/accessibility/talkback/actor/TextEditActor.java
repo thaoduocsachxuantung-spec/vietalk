@@ -61,6 +61,7 @@ import com.google.android.accessibility.utils.input.VoiceDictationDelegate;
 import com.google.android.accessibility.utils.monitor.VoiceActionDelegate;
 import com.google.android.accessibility.utils.output.CopySelection;
 import com.google.android.accessibility.utils.output.EditTextActionHistory;
+import com.google.android.accessibility.utils.output.LowLatencyAudio;
 import com.google.android.accessibility.utils.output.SpeechCleanupUtils;
 import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
@@ -782,7 +783,9 @@ public class TextEditActor implements VoiceDictationDelegate {
   }
 
   /**
-   * Checks the voice dictation role and toggles the voice dictation mode.
+   * Checks the voice dictation state in the active IME window and toggles it on or off. Always
+   * prioritizes closing/exiting an open voice dictation panel even if {@link
+   * VoiceActionDelegate#isVoiceRecognitionActive()} is false.
    *
    * @param eventId event ID to perform editing actions
    * @return {@code true} if the voice dictation is toggled successfully.
@@ -798,6 +801,24 @@ public class TextEditActor implements VoiceDictationDelegate {
       return false;
     }
     AccessibilityNodeInfoCompat rootCompat = AccessibilityNodeInfoCompat.wrap(root);
+
+    // If the IME is currently showing a close/exit voice input button, always exit voice mode
+    // regardless of whether AudioRecordingConfiguration reported active capture.
+    AccessibilityNodeInfoCompat closeBtn = findVoiceDictationCloseButtonInIme(rootCompat);
+    if (closeBtn != null) {
+      if (voiceActionDelegate != null) {
+        String addedTexts = voiceDictatedText.getText();
+        voiceDictatedText.stop();
+        if (!TextUtils.isEmpty(addedTexts)) {
+          pipeline.returnFeedback(eventId, Feedback.speech(addedTexts, SPEAK_OPTIONS));
+        }
+        voiceDictatedText.clear();
+      }
+      if (clickNodeOrBounds(closeBtn)) {
+        return true;
+      }
+    }
+
     AccessibilityNodeInfoCompat voiceDictation =
         inputMethodMonitor.supportVoiceDictationRoles()
             ? AccessibilityNodeInfoUtils.getVoiceDictationNode(rootCompat)
@@ -814,6 +835,28 @@ public class TextEditActor implements VoiceDictationDelegate {
       return false;
     }
     return toggleVoiceDictationInternal(voiceDictation, eventId);
+  }
+
+  /** Returns {@code true} when the IME window currently shows a voice-input exit/close button. */
+  public static boolean isVoiceDictationOpenInIme(@Nullable AccessibilityNodeInfo root) {
+    if (root == null) {
+      return false;
+    }
+    return findVoiceDictationCloseButtonInIme(AccessibilityNodeInfoCompat.wrap(root)) != null;
+  }
+
+  private boolean clickNodeOrBounds(AccessibilityNodeInfoCompat target) {
+    if (target.performAction(ACTION_CLICK)) {
+      return true;
+    }
+    android.graphics.Rect bounds = new android.graphics.Rect();
+    target.getBoundsInScreen(bounds);
+    if (!bounds.isEmpty()) {
+      com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager.clickAt(
+          service, bounds);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -873,7 +916,9 @@ public class TextEditActor implements VoiceDictationDelegate {
         stopping = true;
         String addedTexts = voiceDictatedText.getText();
         voiceDictatedText.stop();
-        pipeline.returnFeedback(eventId, Feedback.speech(addedTexts, SPEAK_OPTIONS));
+        if (!TextUtils.isEmpty(addedTexts)) {
+          pipeline.returnFeedback(eventId, Feedback.speech(addedTexts, SPEAK_OPTIONS));
+        }
       } else {
         voiceDictatedText.start();
       }
@@ -882,37 +927,26 @@ public class TextEditActor implements VoiceDictationDelegate {
     if (stopping) {
       AccessibilityNodeInfo root = inputMethodMonitor.getRootInActiveInputWindow();
       AccessibilityNodeInfoCompat closeBtn =
-          root != null ? findVoiceDictationCloseButtonInIme(AccessibilityNodeInfoCompat.wrap(root)) : null;
-      if (closeBtn != null) {
-        if (closeBtn.performAction(ACTION_CLICK)) {
-          return true;
-        }
-        android.graphics.Rect b = new android.graphics.Rect();
-        closeBtn.getBoundsInScreen(b);
-        if (!b.isEmpty()) {
-          com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager.clickAt(service, b);
-          return true;
-        }
+          root != null
+              ? findVoiceDictationCloseButtonInIme(AccessibilityNodeInfoCompat.wrap(root))
+              : null;
+      if (closeBtn != null && clickNodeOrBounds(closeBtn)) {
+        return true;
       }
-      boolean clicked = node.performAction(ACTION_CLICK);
-      if (!clicked) {
-        android.graphics.Rect b = new android.graphics.Rect();
-        node.getBoundsInScreen(b);
-        if (!b.isEmpty()) {
-          com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager.clickAt(service, b);
-          return true;
-        }
-      }
-      return clicked;
+      return clickNodeOrBounds(node);
     }
-    return node.performAction(ACTION_CLICK);
+    // Pause any active low-latency track before opening IME voice capture so Android/Google speech
+    // pipelines never face active accessibility audio playback at capture start.
+    LowLatencyAudio.pauseAllForMicrophone();
+    return clickNodeOrBounds(node);
   }
 
   private static @Nullable AccessibilityNodeInfoCompat findVoiceDictationCloseButtonInIme(
       AccessibilityNodeInfoCompat root) {
     if (root == null
         || root.getWindow() == null
-        || root.getWindow().getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+        || root.getWindow().getType()
+            != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
       return null;
     }
     return findVoiceDictationCloseButtonRecursive(root, 0);
@@ -930,11 +964,16 @@ public class TextEditActor implements VoiceDictationDelegate {
           ((desc != null ? desc.toString() : "") + " " + (text != null ? text.toString() : ""))
               .toLowerCase(java.util.Locale.ROOT);
       if (label.contains("thoát")
+          || label.contains("quay lại bàn phím")
+          || label.contains("back to keyboard")
           || label.contains("dừng nhập")
           || label.contains("tắt nhập")
+          || label.contains("tắt mic")
           || label.contains("close voice")
           || label.contains("stop voice")
-          || label.contains("exit voice")) {
+          || label.contains("exit voice")
+          || label.contains("turn off voice")
+          || label.contains("dismiss voice")) {
         return node;
       }
     }

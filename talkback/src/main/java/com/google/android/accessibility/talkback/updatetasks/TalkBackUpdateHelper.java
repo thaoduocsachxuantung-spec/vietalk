@@ -58,7 +58,6 @@ import com.google.android.accessibility.utils.FeatureSupport;
 import com.google.android.accessibility.utils.FormFactorUtils;
 import com.google.android.accessibility.utils.SettingsUtils;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
-import com.google.android.accessibility.utils.output.FailoverTextToSpeech;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -524,9 +523,6 @@ public class TalkBackUpdateHelper {
     String touchFocusKey = service.getString(R.string.pref_touch_focus_time_out_key);
     if ("300".equals(sharedPreferences.getString(touchFocusKey, null))) {
       editor.remove(touchFocusKey);
-    }
-    if (!sharedPreferences.getBoolean(FailoverTextToSpeech.PREF_LOW_LATENCY_AUDIO_KEY, true)) {
-      editor.remove(FailoverTextToSpeech.PREF_LOW_LATENCY_AUDIO_KEY);
     }
     editor.putBoolean(PREF_FASTER_DEFAULTS_DONE, true).apply();
   }

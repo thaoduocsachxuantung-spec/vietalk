@@ -250,11 +250,11 @@ public class FailoverTextToSpeech {
   private volatile boolean lowLatencyAudio = false;
 
   /**
-   * Returns whether low-latency audio is on when the user hasn't chosen. It's off on watches,
-   * whose settings don't have the switch.
+   * Returns whether low-latency audio is on when the user hasn't chosen. Default off for best
+   * compatibility with Gboard and other voice-input microphone capture.
    */
   public static boolean lowLatencyAudioDefault(Context context) {
-    return !context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
+    return false;
   }
 
   /** Engines that gave no audio when synthesizing to a file, which speak the usual way. */

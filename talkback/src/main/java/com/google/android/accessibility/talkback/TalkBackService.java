@@ -2714,6 +2714,7 @@ public class TalkBackService extends AccessibilityServiceCompat
     screenStateMonitor.addScreenStateChangeListener(inputFocusInterpreter);
 
     voiceActionMonitor = new VoiceActionMonitor(this, callStateMonitor, speechStateMonitor);
+    voiceActionMonitor.setInputMethodMonitor(inputMethodMonitor);
     editor.setVoiceActionDelegate(voiceActionMonitor);
     accessibilityEventProcessor.setVoiceActionMonitor(voiceActionMonitor);
 

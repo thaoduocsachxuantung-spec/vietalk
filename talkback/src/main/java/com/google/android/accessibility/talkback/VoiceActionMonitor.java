@@ -28,7 +28,9 @@ import android.os.Looper;
 import android.telephony.TelephonyManager;
 import androidx.annotation.IntDef;
 import androidx.annotation.VisibleForTesting;
+import com.google.android.accessibility.talkback.actor.TextEditActor;
 import com.google.android.accessibility.talkback.monitor.CallStateMonitor;
+import com.google.android.accessibility.talkback.monitor.InputMethodMonitor;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.monitor.AudioPlaybackMonitor;
 import com.google.android.accessibility.utils.monitor.HeadphoneStateMonitor;
@@ -63,6 +65,7 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
   private final AudioPlaybackMonitor audioPlaybackMonitor;
   private final CallStateMonitor callStateMonitor;
   private final SpeechStateMonitor speechStateMonitor;
+  private InputMethodMonitor inputMethodMonitor;
 
   private boolean skipInterruption = true;
 
@@ -84,8 +87,8 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
             return;
           }
           // A recording usually starts because the user pressed record, so what Backtalk says about
-          // that is left to finish.
-          if (isListeningForVoice()) {
+          // that is left to finish. For voice recognition or IME dictation, stop audio at once.
+          if (isListeningForVoice() || isImeVoiceDictationOpen()) {
             interruptTalkBackAudio(MEDIA_RECORDER);
           }
         }
@@ -161,6 +164,15 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
     return audioPlaybackMonitor.isAudioPlaybackActive() || speechStateMonitor.isSpeaking();
   }
 
+  public void setInputMethodMonitor(InputMethodMonitor inputMethodMonitor) {
+    this.inputMethodMonitor = inputMethodMonitor;
+  }
+
+  private boolean isImeVoiceDictationOpen() {
+    return inputMethodMonitor != null
+        && TextEditActor.isVoiceDictationOpenInIme(inputMethodMonitor.getRootInActiveInputWindow());
+  }
+
   /**
    * Returns {@code true} if speech that doesn't answer the user would be picked up by the
    * microphone without a headset: during voice input, such as dictation or voice commands, and
@@ -172,7 +184,7 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
     if (isHeadphoneOn()) {
       return false;
     }
-    if (isListeningForVoice()) {
+    if (isListeningForVoice() || isImeVoiceDictationOpen()) {
       return true;
     }
     return mediaRecorderMonitor.isMicrophoneActive()
@@ -237,7 +249,7 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
 
   @Override
   public boolean isVoiceRecognitionActive() {
-    return mediaRecorderMonitor.isVoiceRecognitionActive();
+    return mediaRecorderMonitor.isVoiceRecognitionActive() || isImeVoiceDictationOpen();
   }
 
   @Override
