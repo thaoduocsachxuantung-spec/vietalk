@@ -130,7 +130,7 @@ object StartupSetupChecker {
         .setNegativeButton(android.R.string.ok, null)
         .create()
     dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-    dialog.show()
+    runCatching { dialog.show() }
     return true
   }
 
@@ -355,7 +355,7 @@ object StartupSetupChecker {
     if (asOverlay) {
       dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
     }
-    dialog.show()
+    runCatching { dialog.show() }
   }
 
   private fun saveSpeechRate(context: Context, percent: Int) {

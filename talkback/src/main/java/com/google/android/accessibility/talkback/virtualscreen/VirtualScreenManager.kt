@@ -242,7 +242,8 @@ object VirtualScreenManager {
   }
 
   private fun findImeTop(service: TalkBackService): Int {
-    for (window in service.windows) {
+    val windows = runCatching { service.windows }.getOrNull() ?: return -1
+    for (window in windows) {
       if (window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
         val bounds = Rect()
         window.getBoundsInScreen(bounds)

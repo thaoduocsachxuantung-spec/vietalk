@@ -64,7 +64,11 @@ public final class HelpAndFeedbackUtils {
     Uri url = buildFeedbackUri(context);
     Intent intent = new Intent(Intent.ACTION_VIEW, url);
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    context.startActivity(intent);
+    try {
+      context.startActivity(intent);
+    } catch (Exception ignored) {
+      // Device has no browser able to handle the link.
+    }
   }
 
   private static void launchGmailFeedback(Context context) {

@@ -22,9 +22,9 @@ import android.os.Looper
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.Feedback
-import com.google.android.accessibility.talkback.Feedback.Focus
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.focusmanagement.record.FocusActionInfo
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.SharedPreferencesUtils
@@ -65,25 +65,33 @@ object ScrollBeforeImeHelper {
     if (pipeline == null || targetWindow == null || currentFocus == null) return false
     if (targetWindow.type != AccessibilityWindowInfo.TYPE_INPUT_METHOD) return false
 
-    val scrollable = findScrollableAncestor(currentFocus) ?: return false
-    if (!scrollable.performAction(AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD)) {
-      return false
-    }
+    return runCatching {
+      val scrollable = findScrollableAncestor(currentFocus) ?: return false
+      if (!scrollable.performAction(AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD)) {
+        return false
+      }
 
-    handler.postDelayed(
-      {
-        if (!scrollable.refresh()) return@postDelayed
-        val nextNode = findNextFocusableAfter(scrollable, currentFocus)
-        if (nextNode != null) {
-          pipeline.returnFeedback(
-            EVENT_ID_UNTRACKED,
-            Feedback.focus(Focus.Action.FOCUS).setTarget(nextNode),
-          )
-        }
-      },
-      SCROLL_SETTLE_MS,
-    )
-    return true
+      handler.postDelayed(
+        {
+          runCatching {
+            if (!scrollable.refresh()) return@postDelayed
+            val nextNode = findNextFocusableAfter(scrollable, currentFocus)
+            if (nextNode != null) {
+              val focusActionInfo =
+                FocusActionInfo.builder()
+                  .setSourceAction(FocusActionInfo.LOGICAL_NAVIGATION)
+                  .build()
+              pipeline.returnFeedback(
+                EVENT_ID_UNTRACKED,
+                Feedback.focus(nextNode, focusActionInfo),
+              )
+            }
+          }
+        },
+        SCROLL_SETTLE_MS,
+      )
+      true
+    }.getOrDefault(false)
   }
 
   private fun findScrollableAncestor(

@@ -98,7 +98,7 @@ object MacroMenuHelper {
         .setNegativeButton(android.R.string.cancel, null)
         .create()
     dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-    dialog.show()
+    runCatching { dialog.show() }
   }
 
   private fun openMacroSettings(service: TalkBackService) {
@@ -107,6 +107,6 @@ object MacroMenuHelper {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         putExtra(PreferencesActivity.FRAGMENT_NAME, MacroFragment::class.java.name)
       }
-    service.startActivity(intent)
+    runCatching { service.startActivity(intent) }
   }
 }

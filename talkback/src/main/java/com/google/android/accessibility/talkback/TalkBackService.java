@@ -1158,16 +1158,23 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (scriptHost != null) {
       scriptHost.onAccessibilityEvent(event);
     }
-    if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pipeline != null) {
-      VirtualScreenManager.onWindowPackageChanged(this, pipeline.getFeedbackReturner(), event.getPackageName());
-    } else if (event.getEventType() == AccessibilityEvent.TYPE_WINDOWS_CHANGED && pipeline != null) {
-      VirtualScreenManager.onWindowsChanged(this, pipeline.getFeedbackReturner());
-    } else if (event.getEventType() == AccessibilityEvent.TYPE_VIEW_SCROLLED && pipeline != null) {
-      VirtualScreenManager.onScrolled(this, pipeline.getFeedbackReturner(), event.getPackageName());
-    }
     if (pipeline != null) {
-      PopupFocusHelper.onAccessibilityEvent(this, pipeline.getFeedbackReturner(), event);
-      DeleteModeHelper.onAccessibilityEvent(this, pipeline.getFeedbackReturner(), event);
+      try {
+        int rawEventType = event.getEventType();
+        if (rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+          VirtualScreenManager.onWindowPackageChanged(
+              this, pipeline.getFeedbackReturner(), event.getPackageName());
+        } else if (rawEventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) {
+          VirtualScreenManager.onWindowsChanged(this, pipeline.getFeedbackReturner());
+        } else if (rawEventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+          VirtualScreenManager.onScrolled(
+              this, pipeline.getFeedbackReturner(), event.getPackageName());
+        }
+        PopupFocusHelper.onAccessibilityEvent(this, pipeline.getFeedbackReturner(), event);
+        DeleteModeHelper.onAccessibilityEvent(this, pipeline.getFeedbackReturner(), event);
+      } catch (RuntimeException e) {
+        LogUtils.w(TAG, "Auxiliary accessibility event helper failed: %s", e);
+      }
     }
     if (audioDeviceRouter != null) {
       audioDeviceRouter.ensureRouting();

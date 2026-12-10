@@ -125,7 +125,10 @@ class VirtualScreenOverlay(
         }
       }
     rootView = root
-    windowManager.addView(root, params)
+    val added = runCatching { windowManager.addView(root, params) }.isSuccess
+    if (!added) {
+      rootView = null
+    }
   }
 
   fun dismiss() {

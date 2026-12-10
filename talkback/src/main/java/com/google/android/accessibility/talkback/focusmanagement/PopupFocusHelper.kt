@@ -24,9 +24,9 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.Feedback
-import com.google.android.accessibility.talkback.Feedback.Focus
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.focusmanagement.record.FocusActionInfo
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.Role
@@ -90,13 +90,20 @@ object PopupFocusHelper {
     handler.removeCallbacksAndMessages(null)
     handler.postDelayed(
       {
-        if (!popupContainer.refresh()) return@postDelayed
-        if (hasAnyAccessibilityFocus(popupContainer)) return@postDelayed
-        val first = findFirstFocusable(popupContainer) ?: return@postDelayed
-        pipeline.returnFeedback(
-          EVENT_ID_UNTRACKED,
-          Feedback.focus(Focus.Action.FOCUS).setTarget(first),
-        )
+        runCatching {
+          if (!popupContainer.refresh()) return@postDelayed
+          if (hasAnyAccessibilityFocus(popupContainer)) return@postDelayed
+          val first = findFirstFocusable(popupContainer) ?: return@postDelayed
+          val focusActionInfo =
+            FocusActionInfo.builder()
+              .setSourceAction(FocusActionInfo.SCREEN_STATE_CHANGE)
+              .setInitialFocusType(FocusActionInfo.FIRST_FOCUSABLE_NODE)
+              .build()
+          pipeline.returnFeedback(
+            EVENT_ID_UNTRACKED,
+            Feedback.focus(first, focusActionInfo),
+          )
+        }
       },
       FOCUS_DEBOUNCE_MS,
     )

@@ -269,7 +269,7 @@ object AiAssistantExecutor {
 
     val dialog = builder.create()
     dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-    dialog.show()
+    runCatching { dialog.show() }
   }
 
   private fun toMacroStep(step: AiActionStep): MacroStep? {
