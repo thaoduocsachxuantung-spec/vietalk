@@ -125,7 +125,7 @@ public abstract class TalkbackBaseFragment extends BasePreferencesFragment {
    */
   @SuppressLint("RestrictedApi")
   protected boolean isAdapterPositionCounted(
-      @Nullable RecyclerView.Adapter<?> adapter, int position) {
+      RecyclerView.@Nullable Adapter<?> adapter, int position) {
     if (!(adapter instanceof PreferenceGroupAdapter)
         || position < 0
         || position >= adapter.getItemCount()) {
