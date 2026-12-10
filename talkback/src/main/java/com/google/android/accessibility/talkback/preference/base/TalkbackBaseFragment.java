@@ -18,8 +18,7 @@ package com.google.android.accessibility.talkback.preference.base;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
-import android.view.LayoutInflater;
-import android.view.ViewGroup;
+import android.view.View;
 import androidx.annotation.StringRes;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
@@ -103,9 +102,12 @@ public abstract class TalkbackBaseFragment extends BasePreferencesFragment {
   }
 
   @Override
-  public RecyclerView onCreateRecyclerView(
-      LayoutInflater inflater, ViewGroup parent, Bundle savedInstanceState) {
-    RecyclerView recyclerView = super.onCreateRecyclerView(inflater, parent, savedInstanceState);
+  public void onViewCreated(View view, @Nullable Bundle savedInstanceState) {
+    super.onViewCreated(view, savedInstanceState);
+    RecyclerView recyclerView = getListView();
+    if (recyclerView == null) {
+      return;
+    }
     AccessibilityDelegateCompat current = ViewCompat.getAccessibilityDelegate(recyclerView);
     RecyclerViewAccessibilityDelegate wrapped =
         (current instanceof RecyclerViewAccessibilityDelegate)
@@ -116,7 +118,6 @@ public abstract class TalkbackBaseFragment extends BasePreferencesFragment {
             recyclerView,
             wrapped,
             position -> isAdapterPositionCounted(recyclerView.getAdapter(), position)));
-    return recyclerView;
   }
 
   /**
