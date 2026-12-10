@@ -68,8 +68,8 @@ object Updater {
   private const val NOTIFICATION_ID = 0x0BAC7A1C
   internal const val PREF_LAST_CHECK_TIME = "update_last_check_time"
   internal const val PREF_LAST_NOTIFIED_BUILD = "update_last_notified_build"
+  internal const val DEFAULT_CHECK_INTERVAL_DAYS = 7
   private const val APK_FILE_NAME = "backtalk.apk"
-  private val CHECK_INTERVAL_MS = TimeUnit.DAYS.toMillis(1)
   private val POLL_INTERVAL_MS = TimeUnit.HOURS.toMillis(3)
   // Gives the network time to come up when the service starts at boot.
   private val STARTUP_DELAY_MS = TimeUnit.SECONDS.toMillis(30)
@@ -91,7 +91,7 @@ object Updater {
   /** Whether an update is being downloaded or installed. Only the main thread uses it. */
   private var installing = false
 
-  private val startupCheck = Runnable { serviceContext?.let { checkAutomatically(it, true) } }
+  private val startupCheck = Runnable { serviceContext?.let { checkAutomatically(it, false) } }
 
   private val periodicCheck =
     object : Runnable {
@@ -122,7 +122,7 @@ object Updater {
     downloadNetwork?.stopWaiting()
   }
 
-  /** Sets up the "Check for updates" preference in the main settings screen. */
+  /** Sets up the "Check for updates" preference summary in the main settings screen. */
   @JvmStatic
   fun setUpPreferences(fragment: PreferenceFragmentCompat) {
     val preference =
@@ -130,10 +130,17 @@ object Updater {
         ?: return
     preference.summary =
       fragment.getString(R.string.summary_pref_check_for_updates, BuildConfig.COMMIT_COUNT)
-    preference.setOnPreferenceClickListener {
-      fragment.activity?.let { checkManually(it) }
-      true
-    }
+  }
+
+  private fun getCheckIntervalMs(context: Context): Long {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val raw =
+      prefs.getString(
+        context.getString(R.string.pref_auto_update_interval_days_key),
+        DEFAULT_CHECK_INTERVAL_DAYS.toString(),
+      )
+    val days = raw?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: DEFAULT_CHECK_INTERVAL_DAYS
+    return TimeUnit.DAYS.toMillis(days.toLong())
   }
 
   private fun isAutomaticCheckEnabled(context: Context): Boolean =
@@ -152,7 +159,7 @@ object Updater {
     val now = System.currentTimeMillis()
     val lastCheck = prefs.getLong(PREF_LAST_CHECK_TIME, 0)
     // A clock that moved back also makes a check due.
-    if (!ignoreInterval && now >= lastCheck && now - lastCheck < CHECK_INTERVAL_MS) {
+    if (!ignoreInterval && now >= lastCheck && now - lastCheck < getCheckIntervalMs(context)) {
       return
     }
     executor.execute {

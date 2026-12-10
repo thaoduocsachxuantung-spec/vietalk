@@ -15,11 +15,20 @@
  */
 package com.google.android.accessibility.talkback.preference.base;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.ViewGroup;
 import androidx.annotation.StringRes;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceScreen;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.RecyclerViewAccessibilityDelegate;
 import com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.preference.TalkBackPreferenceFilter;
@@ -91,6 +100,41 @@ public abstract class TalkbackBaseFragment extends BasePreferencesFragment {
                 context.getString(R.string.category_expanded));
       }
     }
+  }
+
+  @Override
+  public RecyclerView onCreateRecyclerView(
+      LayoutInflater inflater, ViewGroup parent, Bundle savedInstanceState) {
+    RecyclerView recyclerView = super.onCreateRecyclerView(inflater, parent, savedInstanceState);
+    AccessibilityDelegateCompat current = ViewCompat.getAccessibilityDelegate(recyclerView);
+    RecyclerViewAccessibilityDelegate wrapped =
+        (current instanceof RecyclerViewAccessibilityDelegate)
+            ? (RecyclerViewAccessibilityDelegate) current
+            : null;
+    recyclerView.setAccessibilityDelegateCompat(
+        new CollectionNumberingDelegate(
+            recyclerView,
+            wrapped,
+            position -> isAdapterPositionCounted(recyclerView.getAdapter(), position)));
+    return recyclerView;
+  }
+
+  /**
+   * Returns whether the adapter item at {@code position} should be included in list numbering.
+   * Excludes category headers and non-selectable preferences by default.
+   */
+  @SuppressLint("RestrictedApi")
+  protected boolean isAdapterPositionCounted(
+      @Nullable RecyclerView.Adapter<?> adapter, int position) {
+    if (!(adapter instanceof PreferenceGroupAdapter)
+        || position < 0
+        || position >= adapter.getItemCount()) {
+      return false;
+    }
+    Preference preference = ((PreferenceGroupAdapter) adapter).getItem(position);
+    return preference != null
+        && !(preference instanceof PreferenceCategory)
+        && preference.isSelectable();
   }
 
   /** Turns a preference on or off, selecting the preference by key-resource-ID. */

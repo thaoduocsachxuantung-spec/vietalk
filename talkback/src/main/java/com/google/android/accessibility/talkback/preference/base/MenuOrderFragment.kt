@@ -54,6 +54,9 @@ class MenuOrderFragment : TalkbackBaseFragment() {
   override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> =
     adapter
 
+  override fun isAdapterPositionCounted(adapter: RecyclerView.Adapter<*>?, position: Int): Boolean =
+    position > 0
+
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
     super.onViewCreated(view, savedInstanceState)
     ItemTouchHelper(DragCallback()).attachToRecyclerView(listView)

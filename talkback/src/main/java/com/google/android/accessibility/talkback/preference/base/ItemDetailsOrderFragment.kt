@@ -47,6 +47,9 @@ class ItemDetailsOrderFragment : TalkbackBaseFragment() {
   override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> =
     adapter
 
+  override fun isAdapterPositionCounted(adapter: RecyclerView.Adapter<*>?, position: Int): Boolean =
+    position in details.indices
+
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
     super.onViewCreated(view, savedInstanceState)
     ItemTouchHelper(DragCallback()).attachToRecyclerView(listView)

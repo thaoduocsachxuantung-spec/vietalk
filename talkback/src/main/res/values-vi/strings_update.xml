@@ -3,7 +3,11 @@
   <string name="title_pref_check_for_updates">Kiểm tra bản cập nhật</string>
   <string name="summary_pref_check_for_updates">Bản dựng <xliff:g id="build" example="96">%1$d</xliff:g></string>
   <string name="title_pref_auto_update_check">Tự động kiểm tra bản cập nhật</string>
-  <string name="summary_pref_auto_update_check">Kiểm tra mỗi ngày một lần và hiển thị thông báo khi có bản dựng mới</string>
+  <string name="summary_pref_auto_update_check">Tự động kiểm tra theo chu kỳ và hiển thị thông báo khi có bản dựng mới</string>
+  <string name="title_pref_auto_update_interval_days">Chu kỳ kiểm tra tự động (ngày)</string>
+  <string name="dialog_title_pref_auto_update_interval_days">Nhập số ngày (mặc định 7)</string>
+  <string name="summary_pref_auto_update_interval_days"><xliff:g id="days" example="7">%1$d</xliff:g> ngày một lần</string>
+  <string name="error_invalid_update_interval_days">Vui lòng nhập số ngày từ 1 trở lên</string>
   <string name="update_notification_title">Đã có bản cập nhật VieTalk</string>
   <string name="update_notification_text">Bản dựng <xliff:g id="build" example="97">%1$d</xliff:g>. Nhấn để cài đặt.</string>
   <string name="update_dialog_title">Đã có VieTalk bản dựng <xliff:g id="build" example="97">%1$d</xliff:g></string>

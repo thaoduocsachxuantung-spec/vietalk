@@ -152,13 +152,9 @@
         android:key="@string/pref_tutorial_and_help_key"
         android:title="@string/title_pref_category_tutorial" />
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:fragment="com.google.android.accessibility.talkback.update.UpdateSettingsFragment"
         android:key="@string/pref_check_for_updates_key"
         android:title="@string/title_pref_check_for_updates" />
-    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-        android:defaultValue="@bool/pref_auto_update_check_default"
-        android:key="@string/pref_auto_update_check_key"
-        android:summary="@string/summary_pref_auto_update_check"
-        android:title="@string/title_pref_auto_update_check" />
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:key="@string/pref_share_app_key"
         android:summary="@string/summary_pref_share_app"

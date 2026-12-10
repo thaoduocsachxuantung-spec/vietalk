@@ -4,10 +4,18 @@
     <string name="title_pref_check_for_updates">Check for updates</string>
     <!-- Summary of the check for updates setting, with the build number of the running app. [CHAR LIMIT=NONE] -->
     <string name="summary_pref_check_for_updates">Build <xliff:g id="build" example="96">%1$d</xliff:g></string>
-    <!-- Title of the switch that turns daily update checks on or off. [CHAR LIMIT=40] -->
+    <!-- Title of the switch that turns automatic update checks on or off. [CHAR LIMIT=40] -->
     <string name="title_pref_auto_update_check">Automatically check for updates</string>
     <!-- Summary of the automatic update check switch. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_auto_update_check">Check once a day and show a notification when a new build is available</string>
+    <string name="summary_pref_auto_update_check">Automatically check on schedule and show a notification when a new build is available</string>
+    <!-- Title of the automatic update interval input preference. [CHAR LIMIT=NONE] -->
+    <string name="title_pref_auto_update_interval_days">Auto-update check interval (days)</string>
+    <!-- Dialog title of the automatic update interval input preference. [CHAR LIMIT=NONE] -->
+    <string name="dialog_title_pref_auto_update_interval_days">Enter number of days (default 7)</string>
+    <!-- Summary of the automatic update interval input preference. [CHAR LIMIT=NONE] -->
+    <string name="summary_pref_auto_update_interval_days">Every <xliff:g id="days" example="7">%1$d</xliff:g> days</string>
+    <!-- Toast shown when an invalid number of days is entered. [CHAR LIMIT=NONE] -->
+    <string name="error_invalid_update_interval_days">Please enter 1 or more days</string>
 
     <!-- Title of the notification that says a new build is available. [CHAR LIMIT=NONE] -->
     <string name="update_notification_title">VieTalk update available</string>
