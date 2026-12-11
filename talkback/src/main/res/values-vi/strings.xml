@@ -1915,7 +1915,6 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="startup_speech_rate_label">Tốc độ đọc mặc định: %1$d%%</string>
   <string name="startup_speech_rate_sample">Đây là giọng đọc VieTalk ở tốc độ %1$d phần trăm.</string>
   <string name="startup_voice_label">Chọn giọng nói có sẵn trên thiết bị (ví dụ Google TTS):</string>
-  <string name="startup_voice_preview_note">Lựa chọn này chỉ dùng để nghe thử. Muốn đổi giọng đọc thực tế của TalkBack, hãy mở Cài đặt TTS.</string>
   <string name="startup_voice_default">Giọng nói mặc định của hệ thống</string>
   <string name="startup_test_voice">Nghe thử</string>
   <string name="startup_open_tts_settings">Cài đặt TTS</string>
