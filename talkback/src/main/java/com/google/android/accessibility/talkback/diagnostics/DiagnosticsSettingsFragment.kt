@@ -25,14 +25,12 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
     screen.addPreference(item(R.string.diagnostics_activity_title) {
       showLog(R.string.diagnostics_activity_title, "activity.log")
     })
-    screen.addPreference(item(R.string.diagnostics_warning_title) {
-      showLog(R.string.diagnostics_warning_title, "warning.log")
-    })
-    screen.addPreference(item(R.string.diagnostics_error_title) {
-      showLog(R.string.diagnostics_error_title, "error.log")
-    })
-    screen.addPreference(item(R.string.diagnostics_crash_title) {
-      showLog(R.string.diagnostics_crash_title, "crash.log")
+    screen.addPreference(item(R.string.diagnostics_incident_title) {
+      val incidents = DiagnosticLogger.readIncidentLogs(context)
+      showText(
+        R.string.diagnostics_incident_title,
+        incidents.takeLast(20000).ifBlank { getString(R.string.diagnostics_empty) }
+      )
     })
     screen.addPreference(item(R.string.diagnostics_usage_title) {
       val summary = DiagnosticLogger.getUsageSummary(context)
