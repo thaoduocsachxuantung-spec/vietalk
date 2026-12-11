@@ -39,6 +39,7 @@ class KeyboardCustomPronunciationFragment : TalkbackBaseFragment() {
 
   private fun rebuild() {
     val context = requireContext()
+    preferenceManager.setStorageDeviceProtected()
     val screen = preferenceManager.createPreferenceScreen(context)
 
     screen.addPreference(
