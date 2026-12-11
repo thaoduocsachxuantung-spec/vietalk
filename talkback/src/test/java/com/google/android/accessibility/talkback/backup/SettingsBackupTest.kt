@@ -63,6 +63,32 @@ class SettingsBackupTest {
   }
 
   @Test
+  fun iconLabelsAndOcrProjectDataAreIncludedInBackup() {
+    main
+      .edit()
+      .putString("pref_virtual_screen_icon_cache", """{"com.example.app:0123456789abcdef":"Tải xuống"}""")
+      .putString("pref_ocr_projects", """[{"id":"project-1","name":"Tài liệu"}]""")
+      .apply()
+
+    val restored = FakeSharedPreferences()
+    assertRestored(
+      SettingsBackup.import(
+        mapOf(SettingsBackup.STORE_MAIN to restored),
+        SettingsBackup.export(stores),
+      )
+    )
+
+    assertEquals(
+      """{"com.example.app:0123456789abcdef":"Tải xuống"}""",
+      restored.getString("pref_virtual_screen_icon_cache", null),
+    )
+    assertEquals(
+      """[{"id":"project-1","name":"Tài liệu"}]""",
+      restored.getString("pref_ocr_projects", null),
+    )
+  }
+
+  @Test
   fun exportLeavesOutWhatIsNotPortable() {
     main
       .edit()
