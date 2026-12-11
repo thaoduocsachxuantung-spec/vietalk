@@ -87,6 +87,7 @@ public class ProviderFallbackStateTest {
 
     assertEquals(0, state.pendingCount());
   }
+
   @Test
   public void cancellingMultipleQueuedFallbacksReturnsEveryCallbackOnce() {
     ProviderFallbackState state = new ProviderFallbackState();
