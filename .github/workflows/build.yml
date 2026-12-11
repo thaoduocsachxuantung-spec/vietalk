@@ -1,9 +1,7 @@
 name: Build
 
 on:
-  push:
-    branches: [master]
-  pull_request:
+  # APK builds run only when explicitly started from the Actions tab.
   workflow_dispatch:
 
 concurrency:
