@@ -62,6 +62,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   private final Object keyRetryToken = new Object();
   private final Object providerFallbackToken = new Object();
   private final AtomicInteger pendingProviderFallbacks = new AtomicInteger();
+  private final AtomicInteger providerFallbackGeneration = new AtomicInteger();
   private final java.util.Set<GeminiRestResponseCallback> scheduledFallbackCallbacks =
       Collections.synchronizedSet(new java.util.HashSet<>());
   private volatile AiServiceRequestPerformer aiServiceRequestPerformer;
@@ -141,11 +142,13 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             }
             AtomicBoolean fallbackFinished = new AtomicBoolean(false);
             pendingProviderFallbacks.incrementAndGet();
+            int fallbackGeneration = providerFallbackGeneration.get();
             scheduledFallbackCallbacks.add(callback);
             Runnable finishFallback =
                 () -> pendingProviderFallbacks.updateAndGet(value -> Math.max(0, value - 1));
             keyRetryHandler.postAtTime(
                 () -> {
+                  if (fallbackGeneration != providerFallbackGeneration.get()) return;
                   scheduledFallbackCallbacks.remove(callback);
                   AiServiceRequestPerformer performer = aiServiceRequestPerformer;
                   if (performer == null) {
@@ -157,7 +160,9 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                       }
                     }
                   }
-                  performer.performRequest(
+                  synchronized (GeminiRestEndpoint.this) {
+                    if (fallbackGeneration != providerFallbackGeneration.get()) return;
+                    performer.performRequest(
                       address,
                       AiService.INSTANCE.model(prefs),
                       AiService.INSTANCE.rawApiKeys(prefs),
@@ -181,6 +186,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                           callback.onCancelled();
                         }
                       });
+                  }
                 },
                 providerFallbackToken,
                 android.os.SystemClock.uptimeMillis() + 500L);
@@ -426,6 +432,9 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
 
   @Override
   public void cancelCommand() {
+    synchronized (this) {
+      providerFallbackGeneration.incrementAndGet();
+    }
     keyRetryHandler.removeCallbacksAndMessages(keyRetryToken);
     keyRetryHandler.removeCallbacksAndMessages(providerFallbackToken);
     pendingProviderFallbacks.set(0);
