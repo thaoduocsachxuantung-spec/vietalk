@@ -35,7 +35,6 @@ class UpdateSettingsFragment : TalkbackBaseFragment() {
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
     val context = requireContext()
-    DiagnosticLogger.trackFeature(context, "update_settings")
     val screen = preferenceManager.createPreferenceScreen(context)
 
     screen.addPreference(
