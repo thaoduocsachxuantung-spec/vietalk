@@ -44,7 +44,9 @@ public final class HelpAndFeedbackUtils {
     A11yAlertDialogWrapper.materialDialogBuilder(activity)
         .setTitle(R.string.feedback_chooser_title)
         .setMessage(activity.getString(R.string.feedback_chooser_message, FEEDBACK_EMAIL))
-        .setPositiveButton(android.R.string.ok, null)
+        .setPositiveButton(R.string.feedback_send_gmail, (dialog, which) -> launchGmailFeedback(activity))
+        .setNeutralButton(R.string.feedback_send_web, (dialog, which) -> launchWebFeedback(activity))
+        .setNegativeButton(android.R.string.cancel, null)
         .create()
         .show();
   }
