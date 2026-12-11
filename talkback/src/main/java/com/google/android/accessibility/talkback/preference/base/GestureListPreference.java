@@ -364,7 +364,18 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
               resources.getString(R.string.shortcut_value_braille_keyboard),
               TYPE_ACTION_ITEM));
     }
-    return builder.build();
+
+    // EDITING is an alias of SHOW_CUSTOM_ACTIONS in VieTalk. Keep the saved-value
+    // compatibility mapping in getCurrentValue(), but show only one menu action.
+    ImmutableList<ActionItem> allItems = builder.build();
+    ImmutableList.Builder<ActionItem> filtered = ImmutableList.builder();
+    String editingValue = resources.getString(R.string.shortcut_value_editing);
+    for (ActionItem item : allItems) {
+      if (!TextUtils.equals(item.value, editingValue)) {
+        filtered.add(item);
+      }
+    }
+    return filtered.build();
   }
 
   private ImmutableList<ActionItem> createSpecialFeatures() {
