@@ -440,7 +440,7 @@ Nếu độ trễ ở mức dưới 0,3 giây, thao tác nhấn đúp để kíc
   <string name="shortcut_overview">Tổng quan</string>
   <string name="shortcut_notifications">Thông báo</string>
   <string name="shortcut_quick_settings">Cài đặt nhanh</string>
-  <string name="shortcut_show_custom_actions">Hiển thị các thao tác tùy chỉnh</string>
+  <string name="shortcut_show_custom_actions">Mở menu chỉnh sửa</string>
   <string name="shortcut_talkback_breakout">Mở trình đơn VieTalk</string>
   <string name="shortcut_pause_or_resume_feedback">Tạm dừng hoặc tiếp tục giọng nói</string>
   <string name="shortcut_toggle_voice_feedback">Bật hoặc tắt giọng nói</string>
@@ -1966,9 +1966,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="pref_diagnostics_key">pref_diagnostics</string>
   <string name="diagnostics_title">Chẩn đoán và nhật ký</string>
   <string name="diagnostics_activity_title">Nhật ký hoạt động</string>
-  <string name="diagnostics_warning_title">Cảnh báo</string>
-  <string name="diagnostics_error_title">Nhật ký lỗi</string>
-  <string name="diagnostics_crash_title">Báo cáo sự cố</string>
+  <string name="diagnostics_incident_title">Nhật ký sự cố</string>
   <string name="diagnostics_usage_title">Thống kê sử dụng tính năng (30 ngày)</string>
   <string name="diagnostics_export_title">Xuất báo cáo chẩn đoán</string>
   <string name="diagnostics_clear_logs_title">Xóa nhật ký chẩn đoán</string>
