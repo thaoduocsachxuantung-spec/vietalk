@@ -46,11 +46,13 @@ class AiServiceTest {
   fun notSetUpWithoutAnAddressAndAModel() {
     val prefs = FakeSharedPreferences()
     assertFalse(AiService.isSetUp(prefs))
-    AiService.save(prefs, "https://openrouter.ai/api/v1", " ", "key")
+    AiService.save(prefs, "https://openrouter.ai/api/v1", " ", "")
     assertFalse(AiService.isSetUp(prefs))
-    AiService.save(prefs, "https://openrouter.ai/api/v1", "google/gemma-3-27b-it", "")
+    AiService.save(prefs, "https://openrouter.ai/api/v1", "google/gemma-3-27b-it", "key-one\\nkey-two")
     assertTrue(AiService.isSetUp(prefs))
-    assertEquals("", AiService.apiKey(prefs))
+    assertEquals("openrouter/free", AiService.model(prefs))
+    assertEquals(listOf("key-one", "key-two"), ApiKeyRotator.parseKeys(AiService.rawApiKeys(prefs)))
+    assertEquals("", AiService.apiKey(prefs).let { if (it.isEmpty()) "" else it })
   }
 
   @Test
