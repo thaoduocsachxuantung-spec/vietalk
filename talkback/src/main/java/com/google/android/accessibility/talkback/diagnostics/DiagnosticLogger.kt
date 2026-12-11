@@ -62,7 +62,7 @@ object DiagnosticLogger {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
           try {
             appendSync(File(dir, "crash.log"), record(
-              "FATAL", "uncaught", "${error.javaClass.name}: ${safe(error.message ?: "")}\\n" +
+              "FATAL", "uncaught", "${error.javaClass.name}: ${safe(error.message ?: "")}\n" +
                 error.stackTraceToString().take(24000)
             ))
             marker.delete()
@@ -279,7 +279,7 @@ object DiagnosticLogger {
 
   private fun record(type: String, feature: String, detail: String): String {
     val timestamp = synchronized(formatter) { formatter.format(Date()) }
-    return "${System.currentTimeMillis()}\\t$timestamp\\t$type\\t${safeFeature(feature)}\\t${safe(detail).take(24000)}"
+    return "${System.currentTimeMillis()}\t$timestamp\t$type\t${safeFeature(feature)}\t${safe(detail).take(24000)}"
   }
 
   private fun safeFeature(value: String): String =
