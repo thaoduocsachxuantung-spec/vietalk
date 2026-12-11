@@ -64,6 +64,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
       .setTitle(title)
       .setMessage(text)
       .setPositiveButton(android.R.string.ok, null)
+      .create()
       .show()
   }
 
@@ -97,6 +98,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
         Toast.makeText(requireContext(), R.string.diagnostics_cleared, Toast.LENGTH_SHORT).show()
       }
       .setNegativeButton(android.R.string.cancel, null)
+      .create()
       .show()
   }
 
@@ -109,6 +111,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
         Toast.makeText(requireContext(), R.string.diagnostics_cleared, Toast.LENGTH_SHORT).show()
       }
       .setNegativeButton(android.R.string.cancel, null)
+      .create()
       .show()
   }
 }
