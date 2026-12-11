@@ -54,6 +54,8 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
     val context = requireContext()
+    // Keep auto-backup preferences in the same device-protected store as the service settings.
+    preferenceManager.setStorageDeviceProtected()
     val screen = preferenceManager.createPreferenceScreen(context)
     screen.addPreference(
       actionPreference(context, R.string.settings_backup_export, R.string.settings_backup_export_summary) {
