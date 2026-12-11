@@ -199,8 +199,8 @@ public class ContextMenuItemClickProcessor {
   @VisibleForTesting
   protected Intent createSettingsIntent() {
     final Intent settingsIntent = new Intent(service, TalkBackPreferencesActivity.class);
+    // Keep the current task and menu state; CLEAR_TASK can dismiss the menu without opening settings.
     settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    settingsIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
     return settingsIntent;
   }
 
