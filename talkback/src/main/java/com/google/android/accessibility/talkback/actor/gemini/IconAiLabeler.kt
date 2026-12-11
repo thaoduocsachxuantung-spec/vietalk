@@ -167,7 +167,7 @@ object IconAiLabeler {
     performer.performRequest(
       AiService.address(prefs),
       AiService.model(prefs),
-      AiService.apiKey(prefs),
+      AiService.rawApiKeys(prefs),
       request,
       object : GeminiRestResponseCallback {
         override fun onResponse(response: DataFieldUtils.GeminiResponse) {
