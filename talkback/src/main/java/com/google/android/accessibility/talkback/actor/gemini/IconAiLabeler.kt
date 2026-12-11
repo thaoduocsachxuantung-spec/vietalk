@@ -13,6 +13,7 @@ import android.text.TextUtils
 import com.google.android.accessibility.talkback.BuildConfig
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.utils.SharedPreferencesUtils
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -50,16 +51,35 @@ object IconAiLabeler {
           callback(null)
           return
         }
-        DataFieldUtils.createPostDataJson(
-          PROMPT,
-          encoded,
-          DataFieldUtils.createSafetySettingsJson(
-            "BLOCK_MEDIUM_AND_ABOVE",
-            "BLOCK_MEDIUM_AND_ABOVE",
-            "BLOCK_MEDIUM_AND_ABOVE",
-            "BLOCK_MEDIUM_AND_ABOVE",
-          ),
-        )
+        // Build the body directly: DataFieldUtils.createPostDataJson logs its parts, which
+        // would include the base64 screenshot in verbose log output.
+        val parts =
+          JSONArray()
+            .put(JSONObject().put("text", PROMPT))
+            .put(
+              JSONObject().put(
+                "inlineData",
+                JSONObject().put("mimeType", "image/jpeg").put("data", encoded),
+              )
+            )
+        JSONObject()
+          .put(
+            "contents",
+            JSONArray().put(JSONObject().put("role", "user").put("parts", parts)),
+          )
+          .put(
+            "safetySettings",
+            DataFieldUtils.createSafetySettingsJson(
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+            ),
+          )
+          .put(
+            "generationConfig",
+            JSONObject().put("temperature", 0.0).put("topP", 0.85).put("topK", 1),
+          )
       } catch (e: Exception) {
         callback(null)
         return
