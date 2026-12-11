@@ -56,7 +56,7 @@ object AiService {
       } else {
         prefs.getString(PREF_API_KEY, null)
       }
-    return ApiKeyRotator.parseKeys(raw).joinToString("\\n")
+    return ApiKeyRotator.parseKeys(raw).joinToString("\n")
   }
 
   /** First key for legacy callers; multi-key callers should use [rawApiKeys]. */
@@ -64,19 +64,22 @@ object AiService {
 
   /** Saves settings. OpenRouter credentials are shared with translation and all AI features. */
   fun save(prefs: SharedPreferences, address: String, model: String, apiKey: String) {
-    val cleanedKeys = ApiKeyRotator.parseKeys(apiKey).joinToString("\\n")
+    val cleanedKeys = ApiKeyRotator.parseKeys(apiKey).joinToString("\n")
     val openRouter = isOpenRouterAddress(address)
     val editor = prefs.edit()
-      .putString(PREF_ADDRESS, address.trim())
-      .putString(PREF_MODEL, if (openRouter) "openrouter/free" else model.trim())
-    if (openRouter) {
-      editor.remove(PREF_API_KEY)
-      if (cleanedKeys.isEmpty()) editor.remove(OpenRouterTranslationKeyPreference.PREF_KEY)
-      else editor.putString(OpenRouterTranslationKeyPreference.PREF_KEY, cleanedKeys)
+    if (address.isBlank()) {
+      editor.remove(PREF_ADDRESS).remove(PREF_MODEL).remove(PREF_API_KEY)
     } else {
-      editor.remove(OpenRouterTranslationKeyPreference.PREF_KEY)
-      if (cleanedKeys.isEmpty()) editor.remove(PREF_API_KEY)
-      else editor.putString(PREF_API_KEY, cleanedKeys)
+      editor.putString(PREF_ADDRESS, address.trim())
+      editor.putString(PREF_MODEL, if (openRouter) "openrouter/free" else model.trim())
+      if (openRouter) {
+        editor.remove(PREF_API_KEY)
+        if (cleanedKeys.isEmpty()) editor.remove(OpenRouterTranslationKeyPreference.PREF_KEY)
+        else editor.putString(OpenRouterTranslationKeyPreference.PREF_KEY, cleanedKeys)
+      } else {
+        if (cleanedKeys.isEmpty()) editor.remove(PREF_API_KEY)
+        else editor.putString(PREF_API_KEY, cleanedKeys)
+      }
     }
     editor.apply()
   }
@@ -99,7 +102,9 @@ object AiService {
   /** Whether requests go to the service: it has an address and a model. */
   @JvmStatic
   fun isSetUp(prefs: SharedPreferences): Boolean =
-    address(prefs).isNotEmpty() && model(prefs).isNotEmpty()
+    address(prefs).isNotEmpty() &&
+      model(prefs).isNotEmpty() &&
+      (!isOpenRouterAddress(address(prefs)) || rawApiKeys(prefs).isNotEmpty())
 
   /** Whether [address] can be used: an https address with a host. */
   fun isValidAddress(address: String): Boolean =
