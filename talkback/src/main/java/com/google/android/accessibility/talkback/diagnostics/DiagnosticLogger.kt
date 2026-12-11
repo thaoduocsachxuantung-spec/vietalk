@@ -1,0 +1,249 @@
+/*
+ * Copyright (C) 2026 VieTalk contributors
+ * Licensed under the Apache License, Version 2.0.
+ */
+package com.google.android.accessibility.talkback.diagnostics
+
+import android.content.Context
+import android.os.Build
+import com.google.android.accessibility.talkback.BuildConfig
+import java.io.BufferedWriter
+import java.io.File
+import java.io.FileOutputStream
+import java.io.OutputStreamWriter
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import org.json.JSONObject
+
+/**
+ * Local, bounded diagnostics. Ordinary events are written asynchronously; fatal errors are
+ * persisted synchronously before delegating to Android's previous uncaught-exception handler.
+ */
+object DiagnosticLogger {
+  private const val PREFS = "vietalk_diagnostic_usage"
+  private const val MAX_LOG_BYTES = 512 * 1024L
+  private const val USAGE_RETENTION_DAYS = 30L
+  private const val ACTIVITY_RETENTION_DAYS = 7L
+  private const val ERROR_RETENTION_DAYS = 30L
+  private const val DAY_MS = 24L * 60L * 60L * 1000L
+  private val lock = Any()
+  private val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
+  private val writer = ThreadPoolExecutor(
+    1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(256),
+    { task -> Thread(task, "VieTalk-Diagnostics").apply { isDaemon = true } },
+    ThreadPoolExecutor.DiscardOldestPolicy()
+  )
+
+  @Volatile private var initialized = false
+  @Volatile private var previousHandler: Thread.UncaughtExceptionHandler? = null
+
+  @JvmStatic
+  fun initialize(context: Context) {
+    if (initialized) return
+    synchronized(lock) {
+      if (initialized) return
+      val app = context.applicationContext
+      val dir = diagnosticsDir(app)
+      dir.mkdirs()
+      val marker = File(dir, "session.active")
+      if (marker.exists()) {
+        appendSync(File(dir, "crash.log"), record("CRASH", "session", "Previous session ended unexpectedly"))
+      }
+      marker.writeText(System.currentTimeMillis().toString())
+      prune(app)
+      previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+      Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+        try {
+          appendSync(File(dir, "crash.log"), record(
+            "FATAL", "uncaught", "${error.javaClass.name}: ${safe(error.message ?: "")}\n" +
+              error.stackTraceToString().take(24000)
+          ))
+          marker.delete()
+        } catch (_: Throwable) {
+          // Never prevent Android's crash handling.
+        }
+        previousHandler?.uncaughtException(thread, error)
+      }
+      initialized = true
+      logEvent(app, "app", "session_started")
+    }
+  }
+
+  @JvmStatic
+  fun logEvent(context: Context, feature: String, event: String) {
+    enqueue(context, "activity.log", ACTIVITY_RETENTION_DAYS,
+      record("EVENT", feature, event))
+  }
+
+  @JvmStatic
+  fun logWarning(context: Context, feature: String, message: String) {
+    enqueue(context, "warning.log", ACTIVITY_RETENTION_DAYS,
+      record("WARNING", feature, message))
+  }
+
+  @JvmStatic
+  fun logError(context: Context, feature: String, error: Throwable) {
+    val detail = "${error.javaClass.name}: ${safe(error.message ?: "")}\n" +
+      error.stackTraceToString().take(24000)
+    enqueue(context, "error.log", ERROR_RETENTION_DAYS, record("ERROR", feature, detail))
+  }
+
+  /** Records feature usage without collecting text, screen content, or user input. */
+  @JvmStatic
+  fun trackFeature(context: Context, feature: String) {
+    val app = context.applicationContext
+    val day = System.currentTimeMillis() / DAY_MS
+    val key = "${day}|${safeFeature(feature)}"
+    val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    synchronized(lock) {
+      prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
+    }
+    writer.execute { pruneUsage(prefs) }
+  }
+
+  /** Creates a ZIP in private cache containing retained logs and aggregated 30-day usage. */
+  @JvmStatic
+  fun exportReport(context: Context): File {
+    val app = context.applicationContext
+    prune(app)
+    val output = File(app.cacheDir, "vietalk-diagnostic-report.zip")
+    val dir = diagnosticsDir(app)
+    ZipOutputStream(FileOutputStream(output)).use { zip ->
+      listOf("activity.log", "warning.log", "error.log", "crash.log").forEach { name ->
+        val file = File(dir, name)
+        if (file.isFile) {
+          zip.putNextEntry(ZipEntry(name))
+          file.inputStream().use { it.copyTo(zip) }
+          zip.closeEntry()
+        }
+      }
+      zip.putNextEntry(ZipEntry("usage-summary.json"))
+      zip.write(buildUsageSummary(app).toByteArray(Charsets.UTF_8))
+      zip.closeEntry()
+      zip.putNextEntry(ZipEntry("device-info.txt"))
+      val info = "App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
+        "Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n" +
+        "Device: ${Build.MANUFACTURER} ${Build.MODEL}\n"
+      zip.write(info.toByteArray(Charsets.UTF_8))
+      zip.closeEntry()
+    }
+    return output
+  }
+
+  @JvmStatic
+  fun clearLogs(context: Context) {
+    val dir = diagnosticsDir(context.applicationContext)
+    listOf("activity.log", "warning.log", "error.log", "crash.log").forEach {
+      File(dir, it).delete()
+    }
+  }
+
+  @JvmStatic
+  fun clearUsage(context: Context) {
+    context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+  }
+
+  @JvmStatic
+  fun readLogs(context: Context, name: String): String {
+    if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log")) return ""
+    val file = File(diagnosticsDir(context.applicationContext), name)
+    return if (file.isFile) file.readText().takeLast(120000) else ""
+  }
+
+  private fun buildUsageSummary(context: Context): String {
+    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val nowDay = System.currentTimeMillis() / DAY_MS
+    val totals = sortedMapOf<String, Int>()
+    prefs.all.forEach { (key, value) ->
+      val day = key.substringBefore('|').toLongOrNull() ?: return@forEach
+      if (nowDay - day in 0..(USAGE_RETENTION_DAYS - 1)) {
+        val feature = key.substringAfter('|', "unknown")
+        totals[feature] = (totals[feature] ?: 0) + (value as? Int ?: 0)
+      }
+    }
+    val root = JSONObject()
+    root.put("period_days", 30)
+    root.put("features", JSONObject(totals as Map<*, *>))
+    return root.toString(2)
+  }
+
+  private fun enqueue(context: Context, fileName: String, retentionDays: Long, line: String) {
+    val dir = diagnosticsDir(context.applicationContext)
+    writer.execute {
+      synchronized(lock) {
+        val file = File(dir, fileName)
+        rotateIfNeeded(file)
+        appendSync(file, line)
+        pruneFile(file, retentionDays)
+      }
+    }
+  }
+
+  private fun prune(context: Context) {
+    val dir = diagnosticsDir(context)
+    listOf("activity.log", "warning.log").forEach { pruneFile(File(dir, it), ACTIVITY_RETENTION_DAYS) }
+    listOf("error.log", "crash.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
+    pruneUsage(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
+  }
+
+  private fun pruneFile(file: File, days: Long) {
+    if (!file.isFile) return
+    val cutoff = System.currentTimeMillis() - days * DAY_MS
+    val kept = file.readLines().filter { line ->
+      val timestamp = line.substringBefore('\t').toLongOrNull()
+      timestamp == null || timestamp >= cutoff
+    }
+    file.writeText(kept.joinToString("\n", postfix = if (kept.isEmpty()) "" else "\n"))
+    rotateIfNeeded(file)
+  }
+
+  private fun pruneUsage(prefs: android.content.SharedPreferences) {
+    val cutoffDay = System.currentTimeMillis() / DAY_MS - (USAGE_RETENTION_DAYS - 1)
+    val edit = prefs.edit()
+    var changed = false
+    prefs.all.keys.forEach { key ->
+      val day = key.substringBefore('|').toLongOrNull()
+      if (day != null && day < cutoffDay) {
+        edit.remove(key)
+        changed = true
+      }
+    }
+    if (changed) edit.apply()
+  }
+
+  private fun rotateIfNeeded(file: File) {
+    if (file.exists() && file.length() > MAX_LOG_BYTES) {
+      val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
+      previous.delete()
+      file.renameTo(previous)
+    }
+  }
+
+  private fun appendSync(file: File, line: String) {
+    file.parentFile?.mkdirs()
+    BufferedWriter(OutputStreamWriter(FileOutputStream(file, true), Charsets.UTF_8)).use {
+      it.write(line)
+      it.newLine()
+    }
+    rotateIfNeeded(file)
+  }
+
+  private fun record(type: String, feature: String, detail: String): String =
+    "${System.currentTimeMillis()}\t${formatter.format(Date())}\t$type\t${safeFeature(feature)}\t${safe(detail).take(24000)}"
+
+  private fun safeFeature(value: String): String =
+    value.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(80)
+
+  private fun safe(value: String): String =
+    value.replace(Regex("(?i)(api[_-]?key|token|password|authorization)(\\s*[:=]\\s*)[^\\s,;]+"), "$1$2[REDACTED]")
+      .replace(Regex("[\\r\\n]+"), " ")
+      .take(24000)
+
+  private fun diagnosticsDir(context: Context): File = File(context.filesDir, "diagnostics")
+}
