@@ -32,6 +32,7 @@ object DiagnosticLogger {
   private const val ERROR_RETENTION_DAYS = 30L
   private const val DAY_MS = 24L * 60L * 60L * 1000L
   private val lock = Any()
+  private val usageLock = Any()
   private val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
   private val writer = ThreadPoolExecutor(
     1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(256),
@@ -105,7 +106,7 @@ object DiagnosticLogger {
     val day = System.currentTimeMillis() / DAY_MS
     val key = "${day}|${safeFeature(feature)}"
     val prefs = usagePrefs(app)
-    synchronized(lock) {
+    synchronized(usageLock) {
       prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
       if (prefs.getLong("last_usage_prune_day", -1L) != day) {
         pruneUsage(prefs)
