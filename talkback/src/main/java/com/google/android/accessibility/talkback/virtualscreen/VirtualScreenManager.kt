@@ -28,6 +28,7 @@ import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
 import com.google.android.accessibility.talkback.translate.FocusTranslator
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Filter
@@ -44,6 +45,7 @@ import com.google.android.accessibility.utils.screencapture.ScreenshotCapture
 object VirtualScreenManager {
   const val RESCAN_DELAY_MS = 500L
   private const val CLICK_DELAY_MS = 120L
+  private const val MAX_AI_ICON_REQUESTS_PER_SCREEN = 12
 
   private val mainHandler = Handler(Looper.getMainLooper())
   private var overlay: VirtualScreenOverlay? = null
@@ -123,7 +125,7 @@ object VirtualScreenManager {
 
             override fun onOcrFinished(ocrResults: MutableList<OcrInfo>) {
               val items = buildItems(service, rootNode, packageName, bitmap, ocrResults)
-              mainHandler.post { onDone(items) }
+              addAiIconLabels(service, rootNode, packageName, bitmap, items, onDone)
             }
           },
           /* needCropScreenshot= */ false,
@@ -192,6 +194,104 @@ object VirtualScreenManager {
     }
 
     return items.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
+  }
+
+  /**
+   * Requests a short AI label only for clickable controls that have neither OCR text nor a cache
+   * hit. Identical icons are grouped so a screen does not send duplicate image requests.
+   */
+  private fun addAiIconLabels(
+    service: TalkBackService,
+    rootNode: AccessibilityNodeInfoCompat,
+    packageName: String,
+    screenshot: Bitmap,
+    initialItems: List<VirtualScreenItem>,
+    onDone: (List<VirtualScreenItem>) -> Unit,
+  ) {
+    val output = initialItems.toMutableList()
+    if (!VirtualScreenSettings.isAutoLabelEnabled(service)) {
+      screenshot.recycle()
+      onDone(output)
+      return
+    }
+
+    val ocrLabels =
+      initialItems
+        .filter { it.source == VirtualItemSource.OCR }
+        .map { it.text to it.bounds }
+    val groupedBounds = LinkedHashMap<String, MutableList<Rect>>()
+    val iconImages = LinkedHashMap<String, Bitmap>()
+    val nodes = ArrayList<AccessibilityNodeInfoCompat>()
+    collectInteractiveNodes(rootNode, nodes)
+
+    for (node in nodes) {
+      if (node.packageName?.toString() != packageName) continue
+      if (AccessibilityNodeInfoUtils.getNodeText(node)?.toString()?.trim().orEmpty().isNotEmpty()) {
+        continue
+      }
+      val bounds = Rect()
+      node.getBoundsInScreen(bounds)
+      if (bounds.width() <= 4 || bounds.height() <= 4) continue
+      if (findShortOcrLabel(bounds, ocrLabels) != null) continue
+
+      val cropped = safeCrop(screenshot, bounds) ?: continue
+      if (!IconLabelCache.lookup(service, packageName, cropped).isNullOrBlank()) {
+        cropped.recycle()
+        continue
+      }
+
+      val hash = IconLabelCache.computeAverageHash(cropped)
+      val existingBounds = groupedBounds[hash]
+      if (existingBounds != null) {
+        existingBounds.add(Rect(bounds))
+        cropped.recycle()
+        continue
+      }
+      if (groupedBounds.size >= MAX_AI_ICON_REQUESTS_PER_SCREEN) {
+        cropped.recycle()
+        continue
+      }
+      groupedBounds[hash] = mutableListOf(Rect(bounds))
+      iconImages[hash] = cropped
+    }
+
+    if (iconImages.isEmpty()) {
+      screenshot.recycle()
+      onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
+      return
+    }
+
+    var remaining = iconImages.size
+    for ((hash, iconImage) in iconImages) {
+      runCatching {
+        IconAiLabeler.label(service, iconImage) { rawLabel ->
+          mainHandler.post {
+            val label = rawLabel?.let(IconLabelCache::normalizeLabel)
+            if (label != null) {
+              IconLabelCache.put(service, packageName, iconImage, label)
+              for (bounds in groupedBounds[hash].orEmpty()) {
+                output.add(VirtualScreenItem(label, Rect(bounds), VirtualItemSource.ICON_AI))
+              }
+            }
+            if (!iconImage.isRecycled) iconImage.recycle()
+            remaining--
+            if (remaining == 0) {
+              if (!screenshot.isRecycled) screenshot.recycle()
+              onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
+            }
+          }
+        }
+      }.onFailure {
+        if (!iconImage.isRecycled) iconImage.recycle()
+        remaining--
+        if (remaining == 0) {
+          if (!screenshot.isRecycled) screenshot.recycle()
+          mainHandler.post {
+            onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
+          }
+        }
+      }
+    }
   }
 
   private fun findShortOcrLabel(
