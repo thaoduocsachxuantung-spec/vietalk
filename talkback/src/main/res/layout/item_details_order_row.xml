@@ -18,9 +18,11 @@
       android:textAppearance="?android:attr/textAppearanceListItem" />
 
   <ImageView
-      android:layout_width="24dp"
+      android:id="@+id/menu_order_drag_handle"
+      android:layout_width="48dp"
       android:layout_height="24dp"
       android:importantForAccessibility="no"
+      android:contentDescription="@null"
       android:src="@drawable/ic_drag_handle" />
 
 </LinearLayout>
