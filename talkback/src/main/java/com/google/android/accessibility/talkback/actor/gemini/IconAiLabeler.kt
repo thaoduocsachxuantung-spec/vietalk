@@ -55,8 +55,12 @@ object IconAiLabeler {
     val appContext = context.applicationContext
     val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
     val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
+    val geminiKeys = ApiKeyRotator.parseKeys(GeminiApiKey.rawUserKeys(prefs))
+    val orderedGeminiKeys =
+      if (geminiKey.isEmpty()) emptyList()
+      else listOf(geminiKey) + geminiKeys.filterNot { it == geminiKey }
     val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
-    val useGemini = geminiKey.isNotEmpty() && geminiModel.isNotEmpty()
+    val useGemini = orderedGeminiKeys.isNotEmpty() && geminiModel.isNotEmpty()
     val useAiService =
       AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
     if (!useGemini && !useAiService) {
@@ -106,7 +110,7 @@ object IconAiLabeler {
       }
 
     if (useGemini) {
-      requestGemini(appContext, geminiKey, geminiModel, request) { label ->
+      requestGemini(appContext, orderedGeminiKeys, geminiModel, request) { label ->
         if (label != null) {
           callback(label)
         } else if (useAiService) {
@@ -128,7 +132,7 @@ object IconAiLabeler {
 
   private fun requestGemini(
     context: Context,
-    apiKey: String,
+    orderedKeys: List<String>,
     model: String,
     request: JSONObject,
     callback: (String?) -> Unit,
@@ -138,27 +142,48 @@ object IconAiLabeler {
         ?: synchronized(this) {
           geminiPerformer ?: GeminiRestRequestPerformer(context).also { geminiPerformer = it }
         }
-    performer.performRequest(
-      GEMINI_URL.format(model),
-      apiKey,
-      request,
-      object : GeminiRestResponseCallback {
-        override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-          callback(cleanLabel(response.text()))
-        }
 
-        override fun onFailure(failure: GeminiFailure) {
-          if (failure.kind == GeminiFailure.Kind.QUOTA) {
-            ApiKeyRotator.markRateLimited(apiKey)
+    fun attempt(index: Int) {
+      if (index >= orderedKeys.size) {
+        callback(null)
+        return
+      }
+      val apiKey = orderedKeys[index]
+      performer.performRequest(
+        GEMINI_URL.format(model),
+        apiKey,
+        request,
+        object : GeminiRestResponseCallback {
+          override fun onResponse(response: DataFieldUtils.GeminiResponse) {
+            callback(cleanLabel(response.text()))
           }
-          callback(null)
-        }
 
-        override fun onCancelled() {
-          callback(null)
-        }
-      },
-    )
+          override fun onFailure(failure: GeminiFailure) {
+            val canRotate =
+              (failure.kind == GeminiFailure.Kind.API_KEY ||
+                failure.kind == GeminiFailure.Kind.QUOTA) &&
+                index + 1 < orderedKeys.size
+            if (failure.kind == GeminiFailure.Kind.QUOTA) {
+              ApiKeyRotator.markRateLimited(apiKey)
+            }
+            if (canRotate) {
+              val delayMs =
+                if (failure.kind == GeminiFailure.Kind.QUOTA) QUOTA_KEY_SWITCH_DELAY_MS
+                else INVALID_KEY_SWITCH_DELAY_MS
+              fallbackHandler.postDelayed({ attempt(index + 1) }, delayMs)
+            } else {
+              callback(null)
+            }
+          }
+
+          override fun onCancelled() {
+            callback(null)
+          }
+        },
+      )
+    }
+
+    attempt(0)
   }
 
   private fun requestAiService(
@@ -194,6 +219,8 @@ object IconAiLabeler {
   }
 
   private const val PROVIDER_FALLBACK_DELAY_MS = 500L
+  private const val INVALID_KEY_SWITCH_DELAY_MS = 250L
+  private const val QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
 
   /** Rejects uncertain, verbose, or instruction-like answers instead of inventing a label. */
   internal fun cleanLabel(answer: String?): String? {
