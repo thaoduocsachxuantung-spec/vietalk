@@ -72,11 +72,12 @@ internal class AiServiceRequestPerformer(context: Context) {
             },
             { error ->
               val failure = GeminiFailure.fromVolleyError(error).fromAiService()
-              val canTryAnotherKey =
-                !key.isEmpty() &&
-                  (failure.kind == GeminiFailure.Kind.QUOTA || failure.kind == GeminiFailure.Kind.API_KEY) &&
-                  index + 1 < orderedKeys.size
-              if (failure.kind == GeminiFailure.Kind.QUOTA || failure.kind == GeminiFailure.Kind.API_KEY) {
+              val keyRejectedOrLimited =
+                failure.kind == GeminiFailure.Kind.QUOTA ||
+                  failure.kind == GeminiFailure.Kind.API_KEY ||
+                  failure.statusCode == 402
+              val canTryAnotherKey = !key.isEmpty() && keyRejectedOrLimited && index + 1 < orderedKeys.size
+              if (keyRejectedOrLimited) {
                 ApiKeyRotator.markRateLimited(key)
               }
               if (canTryAnotherKey) sendWithKey(index + 1) else callback.onFailure(failure)
