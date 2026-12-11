@@ -199,13 +199,24 @@ object StartupSetupChecker {
 
     val voiceSpinner = Spinner(context)
     container.addView(voiceSpinner)
+    container.addView(
+      TextView(context).apply {
+        text = context.getString(R.string.startup_voice_preview_note)
+        textSize = 13f
+      }
+    )
 
     val voiceChoices = mutableListOf<Voice>()
     var tts: TextToSpeech? = null
     var ttsReady = false
 
     val speakSample: (String) -> Unit = { sampleText ->
-      if (pipeline != null) {
+      // Use this dialog's TTS instance for previews so the selected voice is actually heard.
+      // The service pipeline does not accept a temporary voice override from this selector.
+      if (ttsReady) {
+        tts?.setSpeechRate(selectedPercent / 100f)
+        tts?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "startup_sample")
+      } else if (pipeline != null) {
         val spoken =
           SpannableString(sampleText).apply {
             setSpan(
@@ -216,9 +227,6 @@ object StartupSetupChecker {
             )
           }
         pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(spoken))
-      } else if (ttsReady) {
-        tts?.setSpeechRate(selectedPercent / 100f)
-        tts?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "startup_sample")
       }
     }
 
