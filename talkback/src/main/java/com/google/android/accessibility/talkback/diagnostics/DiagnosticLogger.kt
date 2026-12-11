@@ -167,7 +167,7 @@ object DiagnosticLogger {
       "=== LỖI ===" to readLogs(context, "error.log"),
       "=== SỰ CỐ / CRASH ===" to readLogs(context, "crash.log")
     ).filter { it.second.isNotBlank() }
-    return sections.joinToString("\\n\\n") { (title, content) -> "$title\\n$content" }
+    return sections.joinToString("\n\n") { (title, content) -> "$title\n$content" }
   }
 
   @JvmStatic
