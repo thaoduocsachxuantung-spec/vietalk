@@ -45,7 +45,7 @@ import com.google.android.accessibility.utils.screencapture.ScreenshotCapture
 object VirtualScreenManager {
   const val RESCAN_DELAY_MS = 500L
   private const val CLICK_DELAY_MS = 120L
-  private const val MAX_AI_ICON_REQUESTS_PER_SCREEN = 12
+  private const val MAX_AI_ICON_REQUESTS_PER_SCREEN = 6
 
   private val mainHandler = Handler(Looper.getMainLooper())
   private var overlay: VirtualScreenOverlay? = null
