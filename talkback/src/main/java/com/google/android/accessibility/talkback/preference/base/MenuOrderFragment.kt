@@ -30,6 +30,7 @@ import androidx.preference.PreferenceScreen
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.contextmenu.MenuOrderEntry
 import com.google.android.accessibility.talkback.contextmenu.MenuOrderManager
 
@@ -48,6 +49,7 @@ class MenuOrderFragment : TalkbackBaseFragment() {
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
     val context = requireContext()
+    DiagnosticLogger.trackFeature(context, "menu_customization")
     preferenceManager.setStorageDeviceProtected()
     loadEntries(context)
     preferenceScreen = preferenceManager.createPreferenceScreen(context)
@@ -97,6 +99,7 @@ class MenuOrderFragment : TalkbackBaseFragment() {
   }
 
   private fun save() {
+    DiagnosticLogger.logEvent(requireContext(), "menu_customization", "menu_order_saved")
     MenuOrderManager.saveOrder(requireContext(), allEntries)
   }
 
