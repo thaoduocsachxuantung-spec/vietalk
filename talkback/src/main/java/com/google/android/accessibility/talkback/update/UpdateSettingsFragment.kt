@@ -25,6 +25,7 @@ import com.google.android.accessibility.material.preference.AccessibilitySuitePr
 import com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
 import com.google.android.accessibility.talkback.BuildConfig
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
 
 /** Settings screen for manual update checks and configurable automatic update interval. */
@@ -34,6 +35,7 @@ class UpdateSettingsFragment : TalkbackBaseFragment() {
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
     val context = requireContext()
+    DiagnosticLogger.trackFeature(context, "update_settings")
     val screen = preferenceManager.createPreferenceScreen(context)
 
     screen.addPreference(
@@ -42,6 +44,7 @@ class UpdateSettingsFragment : TalkbackBaseFragment() {
         title = getString(R.string.title_pref_check_for_updates)
         summary = getString(R.string.summary_pref_check_for_updates, BuildConfig.COMMIT_COUNT)
         setOnPreferenceClickListener {
+          DiagnosticLogger.logEvent(context, "update_settings", "manual_check_requested")
           activity?.let { Updater.checkManually(it) }
           true
         }
