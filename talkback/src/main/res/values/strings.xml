@@ -4745,9 +4745,7 @@ Do not use any markdown in your response."</string>
   <string name="pref_diagnostics_key">pref_diagnostics</string>
   <string name="diagnostics_title">Diagnostics and logs</string>
   <string name="diagnostics_activity_title">Activity log</string>
-  <string name="diagnostics_warning_title">Warnings</string>
-  <string name="diagnostics_error_title">Errors</string>
-  <string name="diagnostics_crash_title">Crash reports</string>
+  <string name="diagnostics_incident_title">Incident log</string>
   <string name="diagnostics_usage_title">Feature usage (30 days)</string>
   <string name="diagnostics_export_title">Export diagnostic report</string>
   <string name="diagnostics_clear_logs_title">Clear diagnostic logs</string>
