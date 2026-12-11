@@ -1960,6 +1960,20 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="feedback_send_gmail">Gửi qua Gmail</string>
   <string name="feedback_send_web">Góp ý qua web</string>
   <string name="feedback_attach_diagnostics">Gửi kèm nhật ký chẩn đoán lỗi?</string>
+  <string name="pref_diagnostics_key">pref_diagnostics</string>
+  <string name="diagnostics_title">Chẩn đoán và nhật ký</string>
+  <string name="diagnostics_activity_title">Nhật ký hoạt động</string>
+  <string name="diagnostics_warning_title">Cảnh báo</string>
+  <string name="diagnostics_error_title">Nhật ký lỗi</string>
+  <string name="diagnostics_crash_title">Báo cáo sự cố</string>
+  <string name="diagnostics_usage_title">Thống kê sử dụng tính năng (30 ngày)</string>
+  <string name="diagnostics_export_title">Xuất báo cáo chẩn đoán</string>
+  <string name="diagnostics_clear_logs_title">Xóa nhật ký chẩn đoán</string>
+  <string name="diagnostics_clear_usage_title">Xóa thống kê sử dụng tính năng</string>
+  <string name="diagnostics_empty">Chưa có dữ liệu.</string>
+  <string name="diagnostics_confirm_clear">Bạn có chắc chắn muốn xóa dữ liệu đã chọn không?</string>
+  <string name="diagnostics_cleared">Đã xóa.</string>
+  <string name="diagnostics_export_failed">Không thể tạo báo cáo chẩn đoán.</string>
 
   <!-- Thứ tự mục danh sách & Macro & Chụp ảnh màn hình -->
   <string name="title_pref_speak_container_index_only">Chỉ đọc số thứ tự mục (bỏ tổng số từ mục thứ 2)</string>
