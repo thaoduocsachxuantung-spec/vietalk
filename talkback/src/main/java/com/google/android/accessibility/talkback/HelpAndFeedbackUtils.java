@@ -93,9 +93,7 @@ public final class HelpAndFeedbackUtils {
   }
 
   private static void launchWebFeedback(Context context, boolean includeDiagnostics) {
-    Uri url = buildFeedbackUri(context).buildUpon()
-        .appendQueryParameter("diagnostics", includeDiagnostics ? "1" : "0")
-        .build();
+    Uri url = buildFeedbackUri(context);
     Intent intent = new Intent(Intent.ACTION_VIEW, url);
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     try {
