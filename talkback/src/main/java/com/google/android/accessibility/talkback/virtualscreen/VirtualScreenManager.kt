@@ -179,15 +179,13 @@ object VirtualScreenManager {
         if (bounds.width() <= 4 || bounds.height() <= 4) continue
         val cropped = safeCrop(bitmap, bounds) ?: continue
         val cached = IconLabelCache.lookup(service, packageName, cropped)
-        if (!cached.isNullOrBlank()) {
+        // Prefer live OCR text when available and refresh the cache with that current label.
+        // Only add a cached overlay label when OCR did not find text inside this control.
+        val ocrLabel = findShortOcrLabel(bounds, ocrLabels)
+        if (ocrLabel != null) {
+          IconLabelCache.put(service, packageName, cropped, ocrLabel)
+        } else if (!cached.isNullOrBlank()) {
           items.add(VirtualScreenItem(cached, bounds, VirtualItemSource.ICON_CACHE))
-        } else {
-          // Reuse a short OCR label already found inside this control. This gives the icon cache
-          // a stable label for later scans without inventing a name when OCR found no text.
-          val ocrLabel = findShortOcrLabel(bounds, ocrLabels)
-          if (ocrLabel != null) {
-            IconLabelCache.put(service, packageName, cropped, ocrLabel)
-          }
         }
         cropped.recycle()
       }
