@@ -77,12 +77,16 @@ internal class AiServiceRequestPerformer(context: Context) {
       pending.forEach { handler.removeCallbacks(it) }
       requestQueue.cancelAll(operation)
       operations.remove(operation)
-      synchronized(operation) {
-        if (!operation.completed) {
-          operation.completed = true
-          operation.callback.onCancelled()
+      val shouldNotifyCancellation =
+        synchronized(operation) {
+          if (operation.completed) {
+            false
+          } else {
+            operation.completed = true
+            true
+          }
         }
-      }
+      if (shouldNotifyCancellation) operation.callback.onCancelled()
     }
   }
 
