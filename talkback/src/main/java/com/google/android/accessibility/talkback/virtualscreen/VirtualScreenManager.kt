@@ -195,11 +195,16 @@ object VirtualScreenManager {
         node.getBoundsInScreen(bounds)
         if (bounds.width() <= 4 || bounds.height() <= 4) continue
         val cropped = safeCrop(bitmap, bounds) ?: continue
-        val cached = IconLabelCache.lookup(service, packageName, cropped)
+        val cached =
+          if (VirtualScreenSettings.isEnhancedRecognitionEnabled(service)) {
+            IconLabelCache.lookup(service, packageName, cropped)
+          } else {
+            null
+          }
         // Prefer live OCR text when available and refresh the cache with that current label.
         // Only add a cached overlay label when OCR did not find text inside this control.
         val ocrLabel = findShortOcrLabel(bounds, ocrLabels)
-        if (ocrLabel != null) {
+        if (ocrLabel != null && VirtualScreenSettings.isEnhancedRecognitionEnabled(service)) {
           IconLabelCache.put(service, packageName, cropped, ocrLabel)
         } else if (!cached.isNullOrBlank()) {
           items.add(VirtualScreenItem(cached, bounds, VirtualItemSource.ICON_CACHE))
@@ -225,7 +230,10 @@ object VirtualScreenManager {
     onUpdate: ((List<VirtualScreenItem>) -> Unit)?,
   ) {
     val output = initialItems.toMutableList()
-    if (!VirtualScreenSettings.isAutoLabelEnabled(service)) {
+    if (
+      !VirtualScreenSettings.isAutoLabelEnabled(service) ||
+        !VirtualScreenSettings.isEnhancedRecognitionEnabled(service)
+    ) {
       screenshot.recycle()
       mainHandler.post { onDone(output) }
       return
