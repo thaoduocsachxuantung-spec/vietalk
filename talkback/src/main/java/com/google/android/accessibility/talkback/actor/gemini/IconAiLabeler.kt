@@ -43,6 +43,10 @@ object IconAiLabeler {
     val useGemini = geminiKey.isNotEmpty() && geminiModel.isNotEmpty()
     val useAiService =
       AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
+    if (!useGemini && !useAiService) {
+      callback(null)
+      return
+    }
 
     val request =
       try {
