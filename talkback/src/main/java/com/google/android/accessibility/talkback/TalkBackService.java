@@ -158,6 +158,7 @@ import com.google.android.accessibility.talkback.compositor.EventFilter;
 import com.google.android.accessibility.talkback.compositor.GlobalVariables;
 import com.google.android.accessibility.talkback.compositor.PreparedFocusSpeech;
 import com.google.android.accessibility.talkback.compositor.roledescription.RoleDescriptionExtractor.DescriptionOrder;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.contextmenu.ListMenuManager;
 import com.google.android.accessibility.talkback.controller.TelevisionNavigationController;
 import com.google.android.accessibility.talkback.controlsounds.ControlSoundsSettings;
@@ -1820,6 +1821,10 @@ public class TalkBackService extends AccessibilityServiceCompat
     }
 
     if (gestureShortcutMapping.isSupportedGesture(gestureId)) {
+      String actionKey = gestureShortcutMapping.getActionKeyFromGestureId(gestureId);
+      if (actionKey != null && !actionKey.isEmpty()) {
+        DiagnosticLogger.trackFeature(this, "gesture_" + actionKey);
+      }
       getFeedbackController().playAuditory(R.raw.gesture_end, eventId);
     }
 
