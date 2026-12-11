@@ -232,7 +232,11 @@ object VirtualScreenManager {
       val bounds = Rect()
       node.getBoundsInScreen(bounds)
       if (bounds.width() <= 4 || bounds.height() <= 4) continue
-      if (bounds.width() > 256 || bounds.height() > 256 || bounds.width() * bounds.height() > 65_536) continue
+      if (
+        bounds.width() > 256 ||
+          bounds.height() > 256 ||
+          bounds.width() * bounds.height() > 65_536
+      ) continue
       if (hasOcrTextInBounds(bounds, ocrLabels)) continue
 
       val cropped = safeCrop(screenshot, bounds) ?: continue
@@ -312,7 +316,9 @@ object VirtualScreenManager {
     val match =
       ocrLabels
         .asSequence()
-        .filter { (_, textBounds) -> nodeBounds.contains(textBounds.centerX(), textBounds.centerY()) }
+        .filter { (_, textBounds) ->
+          nodeBounds.contains(textBounds.centerX(), textBounds.centerY())
+        }
         .mapNotNull { (text, _) -> IconLabelCache.normalizeLabel(text) }
         .firstOrNull()
     return match
