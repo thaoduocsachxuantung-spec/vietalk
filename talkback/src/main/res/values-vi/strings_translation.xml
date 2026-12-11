@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title_translate_google">Google Dịch</string>
+  <string name="summary_translate_google">Dịch vụ dịch chính. Lần lượt thử các giao diện dịch trên web của Google được hỗ trợ.</string>
+  <string name="title_translate_gemini">Google Gemini</string>
+  <string name="summary_translate_gemini">Dịch dự phòng bằng Gemini API key được cấu hình trong mục API của bạn.</string>
+  <string name="title_translate_openrouter">OpenRouter</string>
+  <string name="summary_translate_openrouter">Lựa chọn dự phòng cuối cùng, sử dụng dịch vụ AI tương thích OpenRouter được cấu hình trong mục API của bạn.</string>
+  <string name="title_translate_openrouter_key">API key OpenRouter dành cho dịch thuật</string>
+  <string name="summary_translate_openrouter_key">Chỉ sử dụng làm phương án dịch dự phòng cuối cùng. Khóa này không thay thế Gemini API key dùng cho mô tả hình ảnh hoặc màn hình.</string>
+  <string name="summary_translate_openrouter_key_missing">Chưa thiết lập. Tính năng dịch sẽ bỏ qua OpenRouter cho đến khi bạn nhập khóa.</string>
+  <string name="summary_translate_openrouter_key_set">Đã lưu API key. Chỉ sử dụng làm phương án dịch dự phòng.</string>
+</resources>
