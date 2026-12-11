@@ -68,6 +68,12 @@ internal class AiServiceRequestPerformer(context: Context) {
 
     fun sendWithKey(index: Int, busyAttempt: Int = 0) {
       val key = orderedKeys[index]
+      // A fallback key may still be cooling down from an earlier request. Never send it early.
+      val cooldownMs = ApiKeyRotator.cooldownDelayMs(key)
+      if (cooldownMs > 0L) {
+        handler.postDelayed({ sendWithKey(index, busyAttempt) }, cooldownMs)
+        return
+      }
       val request =
         object :
           JsonObjectRequest(
