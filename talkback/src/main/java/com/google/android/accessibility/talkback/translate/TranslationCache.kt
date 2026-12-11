@@ -34,7 +34,10 @@ internal class TranslationCache(context: Context) {
   fun get(source: String, target: String, text: String): String? {
     val key = key(source, target, text)
     memory.get(key)?.let { value ->
-      synchronized(this) { entries[key] = Entry(value, System.currentTimeMillis()) }
+      synchronized(this) {
+        entries[key] = Entry(value, System.currentTimeMillis())
+        persist()
+      }
       return value
     }
     synchronized(this) {
