@@ -34,6 +34,18 @@ object IconAiLabeler {
   @Volatile private var geminiPerformer: GeminiRestRequestPerformer? = null
   @Volatile private var aiServicePerformer: AiServiceRequestPerformer? = null
 
+  /** Returns whether an explicitly configured provider can be used for icon labeling. */
+  @JvmStatic
+  fun isConfigured(context: Context): Boolean {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context.applicationContext)
+    val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
+    val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
+    val useGemini = geminiKey.isNotEmpty() && geminiModel.isNotEmpty()
+    val useAiService =
+      AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
+    return useGemini || useAiService
+  }
+
   @JvmStatic
   fun label(context: Context, image: Bitmap, callback: (String?) -> Unit) {
     val appContext = context.applicationContext
