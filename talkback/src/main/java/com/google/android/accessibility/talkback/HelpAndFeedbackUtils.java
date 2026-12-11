@@ -17,14 +17,14 @@
 package com.google.android.accessibility.talkback;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
-import androidx.core.content.FileProvider;
 import android.os.Build;
+import androidx.core.content.FileProvider;
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper;
@@ -37,7 +37,7 @@ import java.util.Locale;
 import java.util.UUID;
 import org.json.JSONObject;
 
-/** Launches VieTalk feedback using a prefilled plain-text email or the public web form. */
+/** Launches VieTalk feedback using a JSON email attachment or the public web form. */
 public final class HelpAndFeedbackUtils {
   private static final String FEEDBACK_BASE_URL =
       "https://thaoduocsachxuantung-spec.github.io/vietalk-web/";
@@ -175,12 +175,26 @@ public final class HelpAndFeedbackUtils {
           trimLog(DiagnosticLogger.getUsageSummary(context), MAX_USAGE_BYTES));
     }
 
-    String json = report.toString(2);
-    // Defensive final cap. The per-field UTF-8 limits above normally keep this below 64 KiB.
+    JSONObject logs = logsOrEmpty(report);
+    String json = report.toString();
+    // Enforce the total serialized size, accounting for JSON escaping and UTF-8 expansion.
+    String[] shrinkOrder = {"recent_activity", "warning", "error", "crash"};
+    int index = 0;
+    while (json.getBytes(StandardCharsets.UTF_8).length > MAX_REPORT_BYTES
+        && index < shrinkOrder.length) {
+      String key = shrinkOrder[index++];
+      String current = logs.optString(key, "");
+      if (!current.isEmpty()) {
+        int halfBytes = current.getBytes(StandardCharsets.UTF_8).length / 2;
+        putJson(logs, key, trimLog(current, halfBytes));
+      }
+      json = report.toString();
+    }
     if (json.getBytes(StandardCharsets.UTF_8).length > MAX_REPORT_BYTES) {
-      putJson(logsOrEmpty(report), "recent_activity",
-          trimLog(DiagnosticLogger.readLogs(context, "activity.log"), 1024));
-      json = report.toString(2);
+      String usage = report.optString("usage_summary_30_days", "");
+      putJson(report, "usage_summary_30_days",
+          trimLog(usage, Math.max(0, usage.getBytes(StandardCharsets.UTF_8).length / 2)));
+      json = report.toString();
     }
     if (json.getBytes(StandardCharsets.UTF_8).length > MAX_REPORT_BYTES) {
       throw new IllegalStateException("Diagnostic JSON exceeded the 64 KiB safety limit.");
@@ -221,6 +235,7 @@ public final class HelpAndFeedbackUtils {
       return value;
     }
     String marker = "[Older entries omitted; latest entries follow]\\n";
+    if (maxUtf8Bytes <= marker.getBytes(StandardCharsets.UTF_8).length) return "";
     int low = 0;
     int high = value.length();
     while (low < high) {
