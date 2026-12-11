@@ -218,7 +218,10 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   }
 
   private void finishKeyRotation(KeyRotationOperation operation, Runnable action) {
-    if (!operation.finished.compareAndSet(false, true)) return;
+    synchronized (operation) {
+      if (!operation.finished.compareAndSet(false, true)) return;
+    }
+    keyRetryHandler.removeCallbacksAndMessages(operation.token);
     keyRotationOperations.remove(operation);
     action.run();
   }
@@ -271,18 +274,22 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                 : 0L;
         long delayMs = Math.max(cooldownMs, rpmDelayMs);
         if (delayMs > 0L) {
-          keyRetryHandler.postAtTime(
-              () -> send(index, true),
-              operation.token,
-              android.os.SystemClock.uptimeMillis() + delayMs);
+          synchronized (operation) {
+            if (operation.finished.get()) return;
+            keyRetryHandler.postAtTime(
+                () -> send(index, true),
+                operation.token,
+                android.os.SystemClock.uptimeMillis() + delayMs);
+          }
           return;
         }
-        if (operation.finished.get()) return;
-        requestPerformer.performRequest(
-            requestUrl,
-            key,
-            postData,
-            new GeminiRestResponseCallback() {
+        synchronized (operation) {
+          if (operation.finished.get()) return;
+          requestPerformer.performRequest(
+              requestUrl,
+              key,
+              postData,
+              new GeminiRestResponseCallback() {
               @Override
               public void onResponse(GeminiResponse response) {
                 finishKeyRotation(operation, () -> callback.onResponse(response));
@@ -314,6 +321,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                 finishKeyRotation(operation, callback::onCancelled);
               }
             });
+        }
       }
     }
     new KeyAttempt().send(0, false);
