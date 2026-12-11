@@ -162,7 +162,7 @@ object DiagnosticLogger {
   @JvmStatic
   fun getUsageSummary(context: Context): String {
     val totals = collectUsageTotals(context.applicationContext)
-    if (totals.isEmpty()) return "Chưa ghi nhận lượt sử dụng tính năng trong 30 ngày qua."
+    if (totals.isEmpty()) return ""
     return totals.entries.sortedByDescending { it.value }
       .joinToString("\n") { "${it.key}: ${it.value}" }
   }
