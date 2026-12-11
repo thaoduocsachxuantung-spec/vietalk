@@ -59,7 +59,7 @@ public final class HelpAndFeedbackUtils {
         .setTitle(R.string.feedback_chooser_title)
         .setMessage(activity.getString(R.string.feedback_chooser_message, FEEDBACK_EMAIL))
         .setPositiveButton(R.string.feedback_send_gmail, (dialog, which) -> confirmDiagnostics(activity, true))
-        .setNeutralButton(R.string.feedback_send_web, (dialog, which) -> confirmDiagnostics(activity, false))
+        .setNeutralButton(R.string.feedback_send_web, (dialog, which) -> launchWebFeedback(activity, false))
         .setNegativeButton(android.R.string.cancel, null)
         .create()
         .show();
@@ -70,15 +70,14 @@ public final class HelpAndFeedbackUtils {
       return;
     }
     if (context instanceof Activity && !((Activity) context).isFinishing()) {
-      confirmDiagnostics((Activity) context, false);
+      launchWebFeedback(context, false);
     } else {
       launchWebFeedback(context, false);
     }
   }
 
   private static void confirmDiagnostics(Activity activity, boolean useEmail) {
-    if (!useEmail) {
-      A11yAlertDialogWrapper.materialDialogBuilder(activity)
+    A11yAlertDialogWrapper.materialDialogBuilder(activity)
           .setMessage(R.string.feedback_web_diagnostics_notice)
           .setPositiveButton(R.string.feedback_open_web_without_logs,
               (dialog, which) -> launchWebFeedback(activity, false))
