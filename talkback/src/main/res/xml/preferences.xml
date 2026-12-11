@@ -154,6 +154,9 @@
         android:key="@string/pref_check_for_updates_key"
         android:title="@string/title_pref_check_for_updates" />
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+        android:key="@string/pref_vietalk_feedback_key"
+        android:title="@string/title_pref_vietalk_feedback" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
         android:key="@string/pref_share_app_key"
         android:title="@string/title_pref_share_app" />
   </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
