@@ -86,19 +86,33 @@ object VirtualScreenManager {
     activePackage = pkg
 
     isScanning = true
-    scanCurrentScreen(service, root, pkg) { items ->
-      isScanning = false
-      val imeTop = findImeTop(service)
-      lastImeTop = imeTop
-      val filtered =
-        if (imeTop > 0) items.filter { it.bounds.centerY() < imeTop } else items
-      lastItems = filtered
-      showOverlay(service, pipeline, filtered, imeTop)
-      pipeline.returnFeedback(
-        EVENT_ID_UNTRACKED,
-        Feedback.requestedSpeech(service.getString(R.string.virtual_screen_created)),
-      )
-    }
+    scanCurrentScreen(
+      service,
+      root,
+      pkg,
+      onDone = { items ->
+        isScanning = false
+        val imeTop = findImeTop(service)
+        lastImeTop = imeTop
+        val filtered =
+          if (imeTop > 0) items.filter { it.bounds.centerY() < imeTop } else items
+        lastItems = filtered
+        showOverlay(service, pipeline, filtered, imeTop)
+        pipeline.returnFeedback(
+          EVENT_ID_UNTRACKED,
+          Feedback.requestedSpeech(service.getString(R.string.virtual_screen_created)),
+        )
+      },
+      onUpdate = { items ->
+        // Ignore late AI replies after the user has closed the overlay or switched apps.
+        if (isActive() && activePackage == pkg) {
+          val filtered =
+            if (lastImeTop > 0) items.filter { it.bounds.centerY() < lastImeTop } else items
+          lastItems = filtered
+          overlay?.update(filtered)
+        }
+      },
+    )
   }
 
   /**
@@ -111,6 +125,7 @@ object VirtualScreenManager {
     rootNode: AccessibilityNodeInfoCompat,
     packageName: String,
     onDone: (List<VirtualScreenItem>) -> Unit,
+    onUpdate: ((List<VirtualScreenItem>) -> Unit)? = null,
   ) {
     ScreenshotCapture.takeScreenshot(service) { bitmap, _ ->
       if (bitmap == null) {
@@ -125,7 +140,7 @@ object VirtualScreenManager {
 
             override fun onOcrFinished(ocrResults: MutableList<OcrInfo>) {
               val items = buildItems(service, rootNode, packageName, bitmap, ocrResults)
-              addAiIconLabels(service, rootNode, packageName, bitmap, items, onDone)
+              addAiIconLabels(service, rootNode, packageName, bitmap, items, onDone, onUpdate)
             }
           },
           /* needCropScreenshot= */ false,
@@ -207,6 +222,7 @@ object VirtualScreenManager {
     screenshot: Bitmap,
     initialItems: List<VirtualScreenItem>,
     onDone: (List<VirtualScreenItem>) -> Unit,
+    onUpdate: ((List<VirtualScreenItem>) -> Unit)?,
   ) {
     val output = initialItems.toMutableList()
     if (!VirtualScreenSettings.isAutoLabelEnabled(service)) {
@@ -268,6 +284,12 @@ object VirtualScreenManager {
       return
     }
 
+    // Show OCR/cache results immediately. AI is an optional enhancement and must never
+    // delay the original screen-reading experience when a provider is slow or unavailable.
+    mainHandler.post {
+      onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
+    }
+
     var remaining = iconImages.size
     for ((hash, iconImage) in iconImages) {
       runCatching {
@@ -279,23 +301,20 @@ object VirtualScreenManager {
               for (bounds in groupedBounds[hash].orEmpty()) {
                 output.add(VirtualScreenItem(label, Rect(bounds), VirtualItemSource.ICON_AI))
               }
+              onUpdate?.invoke(
+                output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
+              )
             }
             if (!iconImage.isRecycled) iconImage.recycle()
             remaining--
-            if (remaining == 0) {
-              if (!screenshot.isRecycled) screenshot.recycle()
-              onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
-            }
+            if (remaining == 0 && !screenshot.isRecycled) screenshot.recycle()
           }
         }
       }.onFailure {
         if (!iconImage.isRecycled) iconImage.recycle()
         mainHandler.post {
           remaining--
-          if (remaining == 0) {
-            if (!screenshot.isRecycled) screenshot.recycle()
-            onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
-          }
+          if (remaining == 0 && !screenshot.isRecycled) screenshot.recycle()
         }
       }
     }
