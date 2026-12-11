@@ -260,7 +260,9 @@ object DiagnosticLogger {
     value.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(80)
 
   private fun safe(value: String): String =
-    value.replace(Regex("(?i)(api[_-]?key|token|password|authorization)(\\s*[:=]\\s*)[^\\s,;]+"), "$1$2[REDACTED]")
+    value.replace(Regex("(?i)(api[_-]?key|token|password|authorization)(\\s*[:=]\\s*)[^\\s,;]+")) { match ->
+      match.groupValues[1] + match.groupValues[2] + "[REDACTED]"
+    }
       .replace(Regex("[\\r\\n]+"), " ")
       .take(24000)
 
