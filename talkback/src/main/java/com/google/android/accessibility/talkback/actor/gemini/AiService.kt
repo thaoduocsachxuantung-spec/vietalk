@@ -24,10 +24,11 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /**
- * An AI service with an OpenAI-compatible chat completions API, such as OpenRouter, Groq, Mistral,
- * Ollama or Claude, that Describe image and Describe screen use instead of Gemini when the user
- * sets one up in Automatic descriptions settings. Requests are built for Gemini, so they are turned
- * into chat requests, and the answers back into Gemini's.
+ * An AI service with an OpenAI-compatible chat completions API. The current integration uses it
+ * for icon labeling when configured in Automatic descriptions settings. OpenRouter credentials are
+ * shared with translation. Image and screen descriptions still use the Gemini REST endpoint; this
+ * class does not yet route those requests. Requests are converted from Gemini's JSON shape to chat
+ * completions and the answers back into Gemini's response type.
  */
 object AiService {
   const val PREF_ADDRESS = "pref_ai_service_address"
