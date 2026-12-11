@@ -37,7 +37,7 @@ import java.util.Locale;
 import java.util.UUID;
 import org.json.JSONObject;
 
-/** Launches VieTalk feedback using a JSON email attachment or the public web form. */
+/** Launches VieTalk feedback and diagnostic email flows. */
 public final class HelpAndFeedbackUtils {
   private static final String FEEDBACK_BASE_URL =
       "https://thaoduocsachxuantung-spec.github.io/vietalk-web/";
@@ -65,9 +65,9 @@ public final class HelpAndFeedbackUtils {
       emailIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
       emailIntent.putExtra(
           Intent.EXTRA_TEXT,
-          "BÁO CÁO CHẨN ĐOÁN VIETALK\\n"
+          "BÁO CÁO CHẨN ĐOÁN VIETALK\n"
               + "Dữ liệu bên dưới ở định dạng JSON, gồm nhật ký hoạt động, thống kê 30 ngày, "
-              + "cảnh báo, lỗi, crash và thông tin thiết bị/phiên bản.\\n\\n"
+              + "cảnh báo, lỗi, crash và thông tin thiết bị/phiên bản.\n\n"
               + json);
       emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
       emailIntent.setPackage("com.google.android.gm");
