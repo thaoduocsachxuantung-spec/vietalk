@@ -47,30 +47,35 @@ object DiagnosticLogger {
     if (initialized) return
     synchronized(lock) {
       if (initialized) return
-      val app = context.applicationContext
-      val dir = diagnosticsDir(app)
-      dir.mkdirs()
-      val marker = File(dir, "session.active")
-      if (marker.exists()) {
-        appendSync(File(dir, "warning.log"), record("WARNING", "session", "Previous process ended without a clean shutdown; cause unknown"))
-      }
-      marker.writeText(System.currentTimeMillis().toString())
-      prune(app)
-      previousHandler = Thread.getDefaultUncaughtExceptionHandler()
-      Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-        try {
-          appendSync(File(dir, "crash.log"), record(
-            "FATAL", "uncaught", "${error.javaClass.name}: ${safe(error.message ?: "")}\n" +
-              error.stackTraceToString().take(24000)
-          ))
-          marker.delete()
-        } catch (_: Throwable) {
-          // Never prevent Android's crash handling.
+      try {
+        val app = context.applicationContext
+        val dir = diagnosticsDir(app)
+        dir.mkdirs()
+        val marker = File(dir, "session.active")
+        if (marker.exists()) {
+          appendSync(File(dir, "warning.log"), record("WARNING", "session", "Previous process ended without a clean shutdown; cause unknown"))
         }
-        previousHandler?.uncaughtException(thread, error)
+        marker.writeText(System.currentTimeMillis().toString())
+        prune(app)
+        previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+          try {
+            appendSync(File(dir, "crash.log"), record(
+              "FATAL", "uncaught", "${error.javaClass.name}: ${safe(error.message ?: "")}\\n" +
+                error.stackTraceToString().take(24000)
+            ))
+            marker.delete()
+          } catch (_: Throwable) {
+            // Never prevent Android's crash handling.
+          }
+          previousHandler?.uncaughtException(thread, error)
+        }
+        initialized = true
+        logEvent(app, "app", "session_started")
+      } catch (_: Throwable) {
+        // Diagnostics must never prevent the screen reader from starting.
+        initialized = true
       }
-      initialized = true
-      logEvent(app, "app", "session_started")
     }
   }
 
