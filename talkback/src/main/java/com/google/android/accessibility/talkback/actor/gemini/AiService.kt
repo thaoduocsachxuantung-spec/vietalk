@@ -216,10 +216,19 @@ object AiService {
    * because their URLs may require Google credentials and are not portable to another provider.
    */
   fun canRouteRequest(address: String, request: JSONObject): Boolean {
-    if (hasFileDataInput(request)) return false
+    // Do not start a provider fallback if this adapter would have to discard or misrepresent data.
+    if (!isConvertibleRequest(request)) return false
     // Only OpenRouter's free router has verified dynamic filtering for image-capable endpoints.
     return !hasImageInput(request) || isOpenRouterAddress(address)
   }
+
+  private fun isConvertibleRequest(request: JSONObject): Boolean =
+    try {
+      toChatRequest(request, "validation-model")
+      true
+    } catch (e: JSONException) {
+      false
+    }
 
   private fun hasFileDataInput(request: JSONObject): Boolean {
     val contents = request.optJSONArray("contents") ?: return false
