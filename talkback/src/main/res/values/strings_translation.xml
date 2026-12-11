@@ -6,4 +6,8 @@
   <string name="summary_translate_gemini">Fallback using the Gemini API key in Automatic descriptions settings.</string>
   <string name="title_translate_openrouter">OpenRouter</string>
   <string name="summary_translate_openrouter">Last fallback using the OpenRouter-compatible AI service configured in Automatic descriptions settings.</string>
+  <string name="title_translate_openrouter_key">OpenRouter API key for translation</string>
+  <string name="summary_translate_openrouter_key">Used only as the final translation fallback. It does not replace the Gemini key for image or screen descriptions.</string>
+  <string name="summary_translate_openrouter_key_missing">Not set. Translation will skip OpenRouter until a key is entered.</string>
+  <string name="summary_translate_openrouter_key_set">API key saved. Used only for translation fallback.</string>
 </resources>
