@@ -126,9 +126,11 @@ object DiagnosticLogger {
       zip.write(buildUsageSummary(app).toByteArray(Charsets.UTF_8))
       zip.closeEntry()
       zip.putNextEntry(ZipEntry("device-info.txt"))
-      val info = "App: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
-        "Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n" +
-        "Device: ${Build.MANUFACTURER} ${Build.MODEL}\n"
+      val packageInfo = app.packageManager.getPackageInfo(app.packageName, 0)
+      val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) packageInfo.longVersionCode else packageInfo.versionCode.toLong()
+      val info = "App: ${packageInfo.versionName ?: "unknown"} ($versionCode)\\n" +
+        "Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\\n" +
+        "Device: ${Build.MANUFACTURER} ${Build.MODEL}\\n"
       zip.write(info.toByteArray(Charsets.UTF_8))
       zip.closeEntry()
     }
