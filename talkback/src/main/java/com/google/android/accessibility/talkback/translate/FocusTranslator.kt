@@ -25,7 +25,6 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.LocaleSpan
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import com.android.volley.AuthFailureError
 import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import com.android.volley.RequestQueue
@@ -37,7 +36,7 @@ import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse
-import com.google.android.accessibility.talkback.actor.gemini.AiService
+import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationKeyPreference
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
 import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
@@ -294,7 +293,8 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    if (!AiService.isSetUp(prefs) || AiService.apiKey(prefs).isBlank()) {
+    val apiKey = prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, "")?.trim().orEmpty()
+    if (apiKey.isBlank()) {
       callback(appContext.getString(R.string.translate_ai_not_configured), false)
       return
     }
@@ -302,11 +302,11 @@ class FocusTranslator private constructor(context: Context) {
     val prompt = "Translate the following text into " + languageName + " (" + targetLang +
       "). Automatically identify its source language. Output only the translation, without explanation:\n\n" + text
     val body = JSONObject()
-      .put("model", AiService.model(prefs))
+      .put("model", "openrouter/free")
       .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
     val request = object : JsonObjectRequest(
       Request.Method.POST,
-      AiService.chatUrl(AiService.address(prefs)),
+      "https://openrouter.ai/api/v1/chat/completions",
       body,
       { response ->
         val content = response.optJSONArray("choices")?.optJSONObject(0)
@@ -320,7 +320,7 @@ class FocusTranslator private constructor(context: Context) {
       },
     ) {
       override fun getHeaders(): Map<String, String> = HashMap<String, String>().apply {
-        put("Authorization", "Bearer " + AiService.apiKey(prefs))
+        put("Authorization", "Bearer " + apiKey)
         put("Content-Type", "application/json")
         put("HTTP-Referer", "https://thaoduocsachxuantung-spec.github.io/vietalk-web/")
         put("X-Title", "VieTalk")
