@@ -40,6 +40,7 @@ class ItemDetailsOrderFragment : TalkbackBaseFragment() {
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
     val context = requireContext()
+    preferenceManager.setStorageDeviceProtected()
     details = detailsOf(orderValues(context)[savedOrderIndex(context)]).toMutableList()
     preferenceScreen = preferenceManager.createPreferenceScreen(context)
   }
