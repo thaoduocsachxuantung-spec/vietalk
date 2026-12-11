@@ -112,7 +112,16 @@ internal class AiServiceRequestPerformer(context: Context) {
         DefaultRetryPolicy(TIMEOUT_MS, MAX_RETRIES, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
       requestQueue.add(request)
     }
-    sendWithKey(0)
+    val initialDelayMs =
+      maxOf(
+        ApiKeyRotator.cooldownDelayMs(firstKey),
+        ApiKeyRotator.computeDelayMs(rawApiKeys, firstKey, ApiKeyRotator.DEFAULT_RPM_LIMIT),
+      )
+    if (initialDelayMs > 0L) {
+      handler.postDelayed({ sendWithKey(0) }, initialDelayMs)
+    } else {
+      sendWithKey(0)
+    }
   }
 
   private companion object {
