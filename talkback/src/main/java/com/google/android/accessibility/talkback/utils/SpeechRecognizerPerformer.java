@@ -43,6 +43,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 import androidx.core.os.HandlerCompat;
 import com.google.android.accessibility.talkback.actor.voicecommands.VoiceAppMatching;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.permission.PermissionUtils;
 import com.google.android.accessibility.utils.DelayHandler;
 import com.google.android.accessibility.utils.SettingsUtils;
@@ -147,7 +148,7 @@ public class SpeechRecognizerPerformer {
       new RecognitionListener() {
         @Override
         public void onBeginningOfSpeech() {
-          // Nothing to do.
+          DiagnosticLogger.logEvent(context, "voice_recognition", "speech_started");
         }
 
         @Override
@@ -158,8 +159,11 @@ public class SpeechRecognizerPerformer {
         /** Turns the mic off after the user has stopped speaking. */
         @Override
         public void onEndOfSpeech() {
+          DiagnosticLogger.logEvent(context, "voice_recognition", "speech_ended");
           setListeningState(false);
-          speechRecognizer.stopListening();
+          if (speechRecognizer != null) {
+            speechRecognizer.stopListening();
+          }
         }
 
         /** If there is an error, alerts the user. */
@@ -169,6 +173,8 @@ public class SpeechRecognizerPerformer {
             return;
           }
           LogUtils.v(TAG, "Speech recognizer onError() error=%d", error);
+          DiagnosticLogger.logWarning(
+              context, "voice_recognition", "recognizer_error_code=" + error);
           stopListeningDelayHandler.removeMessages();
           // Note: This will only occur if user turned off mic permissions after initial use.
           if (error == ERROR_INSUFFICIENT_PERMISSIONS) {
@@ -219,13 +225,14 @@ public class SpeechRecognizerPerformer {
 
         @Override
         public void onReadyForSpeech(Bundle params) {
-          // Nothing to do.
+          DiagnosticLogger.logEvent(context, "voice_recognition", "recognizer_ready");
         }
 
         /** Gets the results from SpeechRecognizer and converts to a string. */
         @Override
         public void onResults(Bundle results) {
           LogUtils.v(TAG, "Speech recognizer onResults()");
+          DiagnosticLogger.logEvent(context, "voice_recognition", "final_result_received");
           handleResult(
               results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION),
               /* isPartialResult= */ false);
@@ -312,6 +319,7 @@ public class SpeechRecognizerPerformer {
     }
 
     sessionActive = true;
+    DiagnosticLogger.logEvent(context, "voice_recognition", "start_requested");
     if (!hasMicPermission()) {
       if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
           == PackageManager.PERMISSION_GRANTED) {
@@ -327,12 +335,13 @@ public class SpeechRecognizerPerformer {
 
   public void stopListening() {
     sessionActive = false;
-    if (speechRecognizer != null) {
-      speechRecognizer.stopListening();
-    }
-    if (HandlerCompat.hasCallbacks(executeCommandDelayHandler, speechRecognitionDelayedSender)) {
-      executeCommandDelayHandler.removeCallbacks(speechRecognitionDelayedSender);
-    }
+    stopListeningDelayHandler.removeMessages();
+    executeCommandDelayHandler.removeCallbacksAndMessages(null);
+    cachedResult = "";
+    DiagnosticLogger.logEvent(context, "voice_recognition", "stop_requested");
+    // This is an explicit stop, not a request to wait for a final recognition result.
+    // Cancel and destroy the recognizer so it cannot retain microphone resources.
+    reset();
   }
 
   /** Start the speech recognition session. */
@@ -348,20 +357,32 @@ public class SpeechRecognizerPerformer {
     cachedResult = "";
     setListeningState(true);
     speechRecognizer.startListening(recognizerIntent);
+    DiagnosticLogger.logEvent(context, "voice_recognition", "session_started");
     stopListeningDelayHandler.delay(maxRecognitionDelayMs, null);
   }
 
   public void reset() {
-    try {
-      if (speechRecognizer != null) {
-        speechRecognizer.setRecognitionListener(null);
-        speechRecognizer.cancel();
-        speechRecognizer.destroy();
-        speechRecognizer = null;
+    sessionActive = false;
+    SpeechRecognizer recognizer = speechRecognizer;
+    speechRecognizer = null;
+    if (recognizer != null) {
+      DiagnosticLogger.logEvent(context, "voice_recognition", "recognizer_release_started");
+      try {
+        recognizer.setRecognitionListener(null);
+      } catch (RuntimeException e) {
+        DiagnosticLogger.logError(context, "voice_recognition_detach_listener", e);
       }
-    } catch (java.lang.IllegalArgumentException e) {
-      // SpeechRecognizer#destroy may throw exception for immature service connection.
-      e.printStackTrace();
+      try {
+        recognizer.cancel();
+      } catch (RuntimeException e) {
+        DiagnosticLogger.logError(context, "voice_recognition_cancel", e);
+      }
+      try {
+        recognizer.destroy();
+        DiagnosticLogger.logEvent(context, "voice_recognition", "recognizer_released");
+      } catch (RuntimeException e) {
+        DiagnosticLogger.logError(context, "voice_recognition_destroy", e);
+      }
     }
     setListeningState(false);
     recognizerIntent = null;
