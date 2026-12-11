@@ -9,6 +9,8 @@ package com.google.android.accessibility.talkback.actor.gemini
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import com.google.android.accessibility.talkback.BuildConfig
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.utils.SharedPreferencesUtils
@@ -30,6 +32,8 @@ object IconAiLabeler {
       "Vietnamese button label of 1 to 4 words and no more than 20 characters. Do not describe " +
       "the picture. If the icon is ambiguous or its function cannot be determined confidently, " +
       "reply exactly UNKNOWN."
+
+  private val fallbackHandler = Handler(Looper.getMainLooper())
 
   @Volatile private var geminiPerformer: GeminiRestRequestPerformer? = null
   @Volatile private var aiServicePerformer: AiServiceRequestPerformer? = null
@@ -106,7 +110,11 @@ object IconAiLabeler {
         if (label != null) {
           callback(label)
         } else if (useAiService) {
-          requestAiService(appContext, prefs, request, callback)
+          // Give the failed Gemini attempt a short gap before switching provider.
+          fallbackHandler.postDelayed(
+            { requestAiService(appContext, prefs, request, callback) },
+            PROVIDER_FALLBACK_DELAY_MS,
+          )
         } else {
           callback(null)
         }
@@ -184,6 +192,8 @@ object IconAiLabeler {
       },
     )
   }
+
+  private const val PROVIDER_FALLBACK_DELAY_MS = 500L
 
   /** Rejects uncertain, verbose, or instruction-like answers instead of inventing a label. */
   internal fun cleanLabel(answer: String?): String? {
