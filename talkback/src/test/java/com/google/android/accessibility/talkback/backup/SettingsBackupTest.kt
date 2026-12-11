@@ -67,7 +67,8 @@ class SettingsBackupTest {
     main
       .edit()
       .putString("pref_virtual_screen_icon_cache", """{"com.example.app:0123456789abcdef":"Tải xuống"}""")
-      .putString("pref_ocr_projects", """[{"id":"project-1","name":"Tài liệu"}]""")
+      .putBoolean("pref_virtual_screen_auto_label", true)
+      .putStringSet("pref_virtual_screen_always_apps", setOf("com.example.reader"))
       .apply()
 
     val restored = FakeSharedPreferences()
@@ -82,10 +83,8 @@ class SettingsBackupTest {
       """{"com.example.app:0123456789abcdef":"Tải xuống"}""",
       restored.getString("pref_virtual_screen_icon_cache", null),
     )
-    assertEquals(
-      """[{"id":"project-1","name":"Tài liệu"}]""",
-      restored.getString("pref_ocr_projects", null),
-    )
+    assertTrue(restored.getBoolean("pref_virtual_screen_auto_label", false))
+    assertEquals(setOf("com.example.reader"), restored.getStringSet("pref_virtual_screen_always_apps", emptySet()))
   }
 
   @Test
