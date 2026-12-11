@@ -4750,6 +4750,7 @@ Do not use any markdown in your response."</string>
   <string name="diagnostics_clear_logs_title">Clear diagnostic logs</string>
   <string name="diagnostics_clear_usage_title">Clear feature usage statistics</string>
   <string name="diagnostics_empty">No records.</string>
+  <string name="diagnostics_usage_empty">No feature usage recorded in the last 30 days.</string>
   <string name="diagnostics_confirm_clear">Delete the selected diagnostic data?</string>
   <string name="diagnostics_cleared">Deleted.</string>
   <string name="diagnostics_export_failed">Could not create the diagnostic report.</string>
