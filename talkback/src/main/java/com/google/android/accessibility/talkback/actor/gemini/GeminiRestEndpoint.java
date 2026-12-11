@@ -35,6 +35,8 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiCommand.Comm
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
 import com.google.android.accessibility.talkback.actor.gemini.screenqa.OverviewResponse;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
@@ -58,6 +60,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   private final Handler keyRetryHandler = new Handler(Looper.getMainLooper());
   private final Object keyRetryToken = new Object();
   private final Object providerFallbackToken = new Object();
+  private final AtomicInteger pendingProviderFallbacks = new AtomicInteger();
   private volatile AiServiceRequestPerformer aiServiceRequestPerformer;
   private final String safetyThresholdHarassment;
   private final String safetyThresholdHateSpeech;
@@ -133,6 +136,10 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
               callback.onFailure(failure);
               return;
             }
+            AtomicBoolean fallbackFinished = new AtomicBoolean(false);
+            pendingProviderFallbacks.incrementAndGet();
+            Runnable finishFallback =
+                () -> pendingProviderFallbacks.updateAndGet(value -> Math.max(0, value - 1));
             keyRetryHandler.postAtTime(
                 () -> {
                   AiServiceRequestPerformer performer = aiServiceRequestPerformer;
@@ -153,16 +160,19 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                       new GeminiRestResponseCallback() {
                         @Override
                         public void onResponse(GeminiResponse response) {
+                          if (fallbackFinished.compareAndSet(false, true)) finishFallback.run();
                           callback.onResponse(response);
                         }
 
                         @Override
                         public void onFailure(GeminiFailure fallbackFailure) {
+                          if (fallbackFinished.compareAndSet(false, true)) finishFallback.run();
                           callback.onFailure(fallbackFailure);
                         }
 
                         @Override
                         public void onCancelled() {
+                          if (fallbackFinished.compareAndSet(false, true)) finishFallback.run();
                           callback.onCancelled();
                         }
                       });
@@ -413,12 +423,20 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   public void cancelCommand() {
     keyRetryHandler.removeCallbacksAndMessages(keyRetryToken);
     keyRetryHandler.removeCallbacksAndMessages(providerFallbackToken);
+    pendingProviderFallbacks.set(0);
+    AiServiceRequestPerformer performer = aiServiceRequestPerformer;
+    if (performer != null) {
+      performer.cancelExistingRequests();
+    }
     requestPerformer.cancelExistingRequestIfNeeded();
   }
 
   @Override
   public boolean hasPendingTransaction() {
-    return requestPerformer.hasPendingTransaction();
+    AiServiceRequestPerformer performer = aiServiceRequestPerformer;
+    return requestPerformer.hasPendingTransaction()
+        || pendingProviderFallbacks.get() > 0
+        || (performer != null && performer.hasPendingTransaction());
   }
 
   private boolean checkGeminiAvailability(
