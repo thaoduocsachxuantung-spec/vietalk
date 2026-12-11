@@ -41,6 +41,7 @@ import androidx.core.content.IntentCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.google.android.accessibility.talkback.BuildConfig
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.migration.AppIdMove
 import com.google.android.accessibility.talkback.utils.NotificationUtils
@@ -168,6 +169,7 @@ object Updater {
           UpdateChecker.check(context)
         } catch (e: Exception) {
           LogUtils.w(TAG, "Automatic update check failed: %s", e)
+          DiagnosticLogger.logError(context, "updater.auto_check", e)
           return@execute
         }
       prefs.edit().putLong(PREF_LAST_CHECK_TIME, System.currentTimeMillis()).apply()
@@ -195,6 +197,7 @@ object Updater {
           UpdateChecker.check(context)
         } catch (e: Exception) {
           LogUtils.w(TAG, "Update check failed: %s", e)
+          DiagnosticLogger.logError(context, "updater.manual_check", e)
           mainHandler.post { toast(context, R.string.update_check_failed) }
           return@execute
         }
@@ -346,9 +349,11 @@ object Updater {
         }
       } catch (e: WrongPackageException) {
         LogUtils.e(TAG, "Refused the update: %s", e.message)
+        DiagnosticLogger.logError(context, "updater.package_validation", e)
         mainHandler.post { toast(context, R.string.update_wrong_package, Toast.LENGTH_LONG) }
       } catch (e: Exception) {
         LogUtils.e(TAG, "Cannot install the update: %s", e)
+        DiagnosticLogger.logError(context, "updater.download_install", e)
         val message =
           if (network != null && !downloaded) {
             R.string.update_wifi_download_failed
