@@ -99,7 +99,7 @@ object DiagnosticLogger {
     val app = context.applicationContext
     val day = System.currentTimeMillis() / DAY_MS
     val key = "${day}|${safeFeature(feature)}"
-    val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val prefs = usagePrefs(app)
     synchronized(lock) {
       prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
       if (prefs.getLong("last_usage_prune_day", -1L) != day) {
@@ -179,7 +179,7 @@ object DiagnosticLogger {
   }
 
   private fun collectUsageTotals(context: Context): Map<String, Int> {
-    val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val prefs = usagePrefs(context)
     val nowDay = System.currentTimeMillis() / DAY_MS
     val totals = sortedMapOf<String, Int>()
     prefs.all.forEach { (key, value) ->
@@ -264,5 +264,8 @@ object DiagnosticLogger {
       .replace(Regex("[\\r\\n]+"), " ")
       .take(24000)
 
-  private fun diagnosticsDir(context: Context): File = File(context.filesDir, "diagnostics")
+  private fun usagePrefs(context: Context) =
+    context.createDeviceProtectedStorageContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+  private fun diagnosticsDir(context: Context): File = File(context.createDeviceProtectedStorageContext().filesDir, "diagnostics")
 }
