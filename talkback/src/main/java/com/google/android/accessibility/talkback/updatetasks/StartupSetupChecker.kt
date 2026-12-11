@@ -140,10 +140,20 @@ object StartupSetupChecker {
     asOverlay: Boolean,
   ) {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
-    if (shownInProcess || prefs.getBoolean(PREF_SETUP_SHOWN, false)) {
+    // Keep the first-run marker separate from the main settings file. This prevents unrelated
+    // settings migrations or resets from making the welcome dialog appear again.
+    val setupPrefs = SharedPreferencesUtils.getSharedPreferences(context, "vietalk_startup_state")
+    val alreadyShown =
+      setupPrefs.getBoolean(PREF_SETUP_SHOWN, false) || prefs.getBoolean(PREF_SETUP_SHOWN, false)
+    if (shownInProcess || alreadyShown) {
+      if (alreadyShown && !setupPrefs.getBoolean(PREF_SETUP_SHOWN, false)) {
+        setupPrefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+      }
       return
     }
     shownInProcess = true
+    setupPrefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+    // Retain the legacy marker for compatibility with existing installs.
     prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
 
     val pad = (16 * context.resources.displayMetrics.density).toInt()
