@@ -30,6 +30,15 @@ class GeminiApiKeyTest {
   }
 
   @Test
+  fun hasKeyChecksConfigurationWithoutSelectingAKey() {
+    val prefs = FakeSharedPreferences()
+    assertFalse(GeminiApiKey.hasKey(prefs, ""))
+    assertEquals(true, GeminiApiKey.hasKey(prefs, "built-in"))
+    GeminiApiKey.setUserKey(prefs, "mine")
+    assertEquals(true, GeminiApiKey.hasKey(prefs, ""))
+  }
+
+  @Test
   fun builtInKeyIsUsedWithoutAUserKey() {
     assertEquals("built-in", GeminiApiKey.effectiveKey(FakeSharedPreferences(), "built-in"))
   }
