@@ -44,7 +44,7 @@ internal class AiServiceRequestPerformer(context: Context) {
       callback.onFailure(GeminiFailure.other("The AI service address must start with https"))
       return
     }
-    if (AiService.isOpenRouterAddress(address) && AiService.hasImageInput(geminiRequest)) {
+    if (!AiService.canRouteRequest(address, geminiRequest)) {
       callback.onFailure(
         GeminiFailure.other(
           "OpenRouter free-model image support is not verified; image requests are not sent."
