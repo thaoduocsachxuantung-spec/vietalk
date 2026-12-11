@@ -52,7 +52,7 @@ object DiagnosticLogger {
       dir.mkdirs()
       val marker = File(dir, "session.active")
       if (marker.exists()) {
-        appendSync(File(dir, "crash.log"), record("CRASH", "session", "Previous session ended unexpectedly"))
+        appendSync(File(dir, "warning.log"), record("WARNING", "session", "Previous process ended without a clean shutdown; cause unknown"))
       }
       marker.writeText(System.currentTimeMillis().toString())
       prune(app)
@@ -155,7 +155,9 @@ object DiagnosticLogger {
   fun readLogs(context: Context, name: String): String {
     if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log")) return ""
     val file = File(diagnosticsDir(context.applicationContext), name)
-    return if (file.isFile) file.readText().takeLast(120000) else ""
+    val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
+    val text = (if (previous.isFile) previous.readText() else "") + (if (file.isFile) file.readText() else "")
+    return text.takeLast(120000)
   }
 
   private fun buildUsageSummary(context: Context): String {
