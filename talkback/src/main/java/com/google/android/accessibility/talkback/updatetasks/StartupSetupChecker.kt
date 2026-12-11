@@ -152,10 +152,6 @@ object StartupSetupChecker {
       return
     }
     shownInProcess = true
-    setupPrefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
-    // Retain the legacy marker for compatibility with existing installs.
-    prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
-
     val pad = (16 * context.resources.displayMetrics.density).toInt()
     val container =
       LinearLayout(context).apply {
@@ -365,7 +361,25 @@ object StartupSetupChecker {
     if (asOverlay) {
       dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
     }
-    runCatching { dialog.show() }
+    val shown = runCatching {
+      dialog.show()
+      dialog.isShowing
+    }.getOrDefault(false)
+
+    if (shown) {
+      // Mark the setup as completed only after Android confirms that the dialog is visible.
+      // This avoids permanently suppressing setup if an overlay/activity window cannot be shown.
+      val savedInDedicatedStore =
+        setupPrefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+      // Retain the legacy marker for compatibility with existing installs.
+      val savedInLegacyStore =
+        prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+      if (!savedInDedicatedStore && !savedInLegacyStore) {
+        shownInProcess = false
+      }
+    } else {
+      shownInProcess = false
+    }
   }
 
   private fun saveSpeechRate(context: Context, percent: Int) {
