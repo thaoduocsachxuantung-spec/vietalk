@@ -149,7 +149,6 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             keyRetryHandler.postAtTime(
                 () -> {
                   if (fallbackGeneration != providerFallbackGeneration.get()) return;
-                  scheduledFallbackCallbacks.remove(callback);
                   AiServiceRequestPerformer performer = aiServiceRequestPerformer;
                   if (performer == null) {
                     synchronized (GeminiRestEndpoint.this) {
@@ -162,6 +161,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                   }
                   synchronized (GeminiRestEndpoint.this) {
                     if (fallbackGeneration != providerFallbackGeneration.get()) return;
+                    scheduledFallbackCallbacks.remove(callback);
                     performer.performRequest(
                       address,
                       AiService.INSTANCE.model(prefs),
