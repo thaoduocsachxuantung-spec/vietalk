@@ -4,6 +4,7 @@
  */
 package com.google.android.accessibility.talkback.diagnostics
 
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -116,7 +117,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
   @Deprecated("Deprecated in Android, retained for compatibility with the fragment base class.")
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
-    if (requestCode != REQUEST_SAVE_JSON) return
+    if (requestCode != REQUEST_SAVE_JSON || resultCode != Activity.RESULT_OK) return
     val json = pendingExportJson
     pendingExportJson = null
     val uri: Uri = data?.data ?: return
