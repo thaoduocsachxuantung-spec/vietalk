@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title_translate_google">Google Translate</string>
+  <string name="summary_translate_google">Primary translation service. Tries supported Google web interfaces in sequence.</string>
+  <string name="title_translate_gemini">Google Gemini</string>
+  <string name="summary_translate_gemini">Fallback using the Gemini API key in Automatic descriptions settings.</string>
+  <string name="title_translate_openrouter">OpenRouter</string>
+  <string name="summary_translate_openrouter">Last fallback using the OpenRouter-compatible AI service configured in Automatic descriptions settings.</string>
+</resources>
