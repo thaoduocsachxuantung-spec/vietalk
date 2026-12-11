@@ -18,14 +18,19 @@ package com.google.android.accessibility.talkback;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
+import androidx.core.content.FileProvider;
 import android.os.Build;
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -38,8 +43,13 @@ public final class HelpAndFeedbackUtils {
       "https://thaoduocsachxuantung-spec.github.io/vietalk-web/";
   private static final String FEEDBACK_EMAIL = "thaoduocsach.xuantung@gmail.com";
   private static final String PREF_ANON_UID = "pref_vietalk_anon_uid";
-  // Keep the email body small enough for reliable handoff to Gmail and other mail clients.
-  private static final int MAX_LOG_CHARS_PER_CATEGORY = 4500;
+  // Hard cap for the uncompressed JSON attachment. This keeps mail handoff and AI ingestion light.
+  private static final int MAX_REPORT_BYTES = 64 * 1024;
+  private static final int MAX_CRASH_BYTES = 12 * 1024;
+  private static final int MAX_ERROR_BYTES = 12 * 1024;
+  private static final int MAX_WARNING_BYTES = 6 * 1024;
+  private static final int MAX_ACTIVITY_BYTES = 6 * 1024;
+  private static final int MAX_USAGE_BYTES = 4 * 1024;
 
   public static void launchHelpAndFeedback(Activity activity) {
     if (activity == null || activity.isFinishing()) {
@@ -96,75 +106,138 @@ public final class HelpAndFeedbackUtils {
   }
 
   private static void launchGmailFeedback(Context context, boolean includeDiagnostics) {
-    String device = (Build.MANUFACTURER + " " + Build.MODEL).trim();
-    String androidVersion = Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")";
     String version = getAppVersionLabel(context);
     String subject = "[VieTalk " + version + "] Báo cáo lỗi / Phản hồi";
-    String body = buildEmailBody(context, device, androidVersion, version, includeDiagnostics);
-
-    // Send the report as ordinary text in the email body. No ZIP or other attachment is created.
-    Intent emailIntent = new Intent(Intent.ACTION_SENDTO);
-    emailIntent.setData(Uri.parse("mailto:"));
-    emailIntent.putExtra(Intent.EXTRA_EMAIL, new String[] {FEEDBACK_EMAIL});
-    emailIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
-    emailIntent.putExtra(Intent.EXTRA_TEXT, body);
-    emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    emailIntent.setPackage("com.google.android.gm");
     try {
-      context.startActivity(emailIntent);
-    } catch (Exception e) {
-      emailIntent.setPackage(null);
+      File reportFile = createDiagnosticJsonFile(context, includeDiagnostics);
+      Uri reportUri = FileProvider.getUriForFile(
+          context, context.getPackageName() + ".providers.FileProvider", reportFile);
+
+      Intent emailIntent = new Intent(Intent.ACTION_SEND);
+      emailIntent.setType("application/json");
+      emailIntent.putExtra(Intent.EXTRA_EMAIL, new String[] {FEEDBACK_EMAIL});
+      emailIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
+      emailIntent.putExtra(
+          Intent.EXTRA_TEXT,
+          "VieTalk gửi kèm báo cáo chẩn đoán dạng JSON. "
+              + (includeDiagnostics
+                  ? "Nhật ký lỗi đã được đưa vào tệp đính kèm."
+                  : "Người dùng không đồng ý chia sẻ nhật ký lỗi."));
+      emailIntent.putExtra(Intent.EXTRA_STREAM, reportUri);
+      emailIntent.setClipData(
+          ClipData.newUri(context.getContentResolver(), "VieTalk diagnostic JSON", reportUri));
+      emailIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      emailIntent.setPackage("com.google.android.gm");
       try {
+        context.startActivity(emailIntent);
+      } catch (Exception noGmail) {
+        emailIntent.setPackage(null);
         context.startActivity(Intent.createChooser(
             emailIntent, context.getString(R.string.feedback_send_gmail))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-      } catch (Exception ignored) {
-        launchWebFeedback(context, false);
-      }
-    }
-  }
-
-  private static String buildEmailBody(
-      Context context, String device, String androidVersion, String version,
-      boolean includeDiagnostics) {
-    JSONObject report = new JSONObject();
-    try {
-      report.put("report_type", "vietalk_feedback");
-      report.put("created_at", new SimpleDateFormat(
-          "yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(new Date()));
-      report.put("app", "VieTalk");
-      report.put("app_version", version);
-      report.put("device", device);
-      report.put("android", androidVersion);
-      report.put("install_id", getOrCreateAnonUid(context));
-      if (includeDiagnostics) {
-        JSONObject logs = new JSONObject();
-        logs.put("crash", trimLog(DiagnosticLogger.readLogs(context, "crash.log")));
-        logs.put("error", trimLog(DiagnosticLogger.readLogs(context, "error.log")));
-        logs.put("warning", trimLog(DiagnosticLogger.readLogs(context, "warning.log")));
-        logs.put("recent_activity", trimLog(DiagnosticLogger.readLogs(context, "activity.log")));
-        report.put("diagnostics", logs);
-        report.put("usage_summary_30_days", DiagnosticLogger.getUsageSummary(context));
-      } else {
-        report.put("diagnostics_included", false);
       }
     } catch (Exception e) {
-      report.put("report_generation_note", "Some diagnostic fields could not be collected.");
+      launchWebFeedback(context, false);
     }
-    return "VieTalk diagnostic report (plain text JSON)\n"
-        + "Please keep the JSON content below when forwarding this report.\n\n"
-        + report.toString(2);
   }
 
-  private static String trimLog(String value) {
+  private static File createDiagnosticJsonFile(Context context, boolean includeDiagnostics)
+      throws Exception {
+    String device = (Build.MANUFACTURER + " " + Build.MODEL).trim();
+    String androidVersion = Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")";
+    String version = getAppVersionLabel(context);
+    JSONObject report = new JSONObject();
+    putJson(report, "report_type", "vietalk_feedback");
+    putJson(report, "created_at",
+        new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US).format(new Date()));
+    putJson(report, "app", "VieTalk");
+    putJson(report, "app_version", version);
+    putJson(report, "device", device);
+    putJson(report, "android", androidVersion);
+    putJson(report, "install_id", getOrCreateAnonUid(context));
+    putJson(report, "diagnostics_included", includeDiagnostics);
+
+    if (includeDiagnostics) {
+      JSONObject logs = new JSONObject();
+      putJson(logs, "crash", trimLog(DiagnosticLogger.readLogs(context, "crash.log"), MAX_CRASH_BYTES));
+      putJson(logs, "error", trimLog(DiagnosticLogger.readLogs(context, "error.log"), MAX_ERROR_BYTES));
+      putJson(logs, "warning", trimLog(DiagnosticLogger.readLogs(context, "warning.log"), MAX_WARNING_BYTES));
+      putJson(logs, "recent_activity", trimLog(DiagnosticLogger.readLogs(context, "activity.log"), MAX_ACTIVITY_BYTES));
+      putJson(report, "diagnostics", logs);
+      putJson(report, "usage_summary_30_days",
+          trimLog(DiagnosticLogger.getUsageSummary(context), MAX_USAGE_BYTES));
+    }
+
+    String json = report.toString(2);
+    // Defensive final cap. The per-field UTF-8 limits above normally keep this below 64 KiB.
+    if (json.getBytes(StandardCharsets.UTF_8).length > MAX_REPORT_BYTES) {
+      putJson(logsOrEmpty(report), "recent_activity",
+          trimLog(DiagnosticLogger.readLogs(context, "activity.log"), 1024));
+      json = report.toString(2);
+    }
+    if (json.getBytes(StandardCharsets.UTF_8).length > MAX_REPORT_BYTES) {
+      throw new IllegalStateException("Diagnostic JSON exceeded the 64 KiB safety limit.");
+    }
+
+    File directory = new File(context.getCacheDir(), "feedback-reports");
+    if (!directory.exists() && !directory.mkdirs()) {
+      throw new IllegalStateException("Cannot create feedback report cache.");
+    }
+    pruneReportFiles(directory);
+    File output = new File(directory, "vietalk-diagnostic-" + System.currentTimeMillis() + ".json");
+    try (FileOutputStream stream = new FileOutputStream(output)) {
+      stream.write(json.getBytes(StandardCharsets.UTF_8));
+      stream.flush();
+    }
+    return output;
+  }
+
+  private static JSONObject logsOrEmpty(JSONObject report) {
+    JSONObject logs = report.optJSONObject("diagnostics");
+    return logs == null ? new JSONObject() : logs;
+  }
+
+  private static void putJson(JSONObject object, String key, Object value) {
+    try {
+      object.put(key, value);
+    } catch (org.json.JSONException ignored) {
+      // A single optional field must not prevent the feedback report from being generated.
+    }
+  }
+
+  private static String trimLog(String value, int maxUtf8Bytes) {
     if (value == null || value.isEmpty()) {
       return "";
     }
-    if (value.length() <= MAX_LOG_CHARS_PER_CATEGORY) {
+    byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
+    if (bytes.length <= maxUtf8Bytes) {
       return value;
     }
-    return "[Older entries omitted; showing latest entries]\n"
-        + value.substring(value.length() - MAX_LOG_CHARS_PER_CATEGORY);
+    String marker = "[Older entries omitted; latest entries follow]\\n";
+    int low = 0;
+    int high = value.length();
+    while (low < high) {
+      int mid = (low + high + 1) >>> 1;
+      String candidate = marker + value.substring(value.length() - mid);
+      if (candidate.getBytes(StandardCharsets.UTF_8).length <= maxUtf8Bytes) {
+        low = mid;
+      } else {
+        high = mid - 1;
+      }
+    }
+    return marker + value.substring(value.length() - low);
+  }
+
+  private static void pruneReportFiles(File directory) {
+    File[] files = directory.listFiles();
+    if (files == null) return;
+    long cutoff = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L;
+    for (File file : files) {
+      if (file.isFile() && file.lastModified() < cutoff) {
+        file.delete();
+      }
+    }
   }
 
   public static boolean supportsHelpAndFeedback(Context context) {
