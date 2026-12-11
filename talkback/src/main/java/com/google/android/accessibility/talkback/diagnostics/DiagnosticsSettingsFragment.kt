@@ -55,7 +55,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
 
   private fun showLog(title: Int, fileName: String) {
     val text = DiagnosticLogger.readLogs(requireContext(), fileName)
-    showText(title, text.ifBlank { getString(R.string.diagnostics_empty) })
+    showText(title, text.takeLast(20000).ifBlank { getString(R.string.diagnostics_empty) })
   }
 
   private fun showText(title: Int, text: String) {
