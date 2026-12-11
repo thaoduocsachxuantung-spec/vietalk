@@ -41,6 +41,7 @@ import com.google.android.accessibility.talkback.preference.TalkBackPreferencesA
 import com.google.android.accessibility.talkback.Feedback;
 import com.google.android.accessibility.talkback.Feedback.TriggerIntent.Action;
 import com.google.android.accessibility.talkback.Pipeline;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.TalkBackService;
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics;
@@ -118,6 +119,9 @@ public class ContextMenuItemClickProcessor {
     EventId eventId = EVENT_ID_UNTRACKED; // Currently not tracking performance for menu events.
 
     final int itemId = menuItem.getItemId();
+    String feature = service.getResources().getResourceEntryName(itemId);
+    DiagnosticLogger.trackFeature(service, "menu_" + feature);
+    DiagnosticLogger.logEvent(service, "main_menu", "action_" + feature);
     if (itemId == R.id.read_from_top) {
       pipeline.returnFeedback(eventId, Feedback.continuousRead(START_AT_TOP));
     } else if (itemId == R.id.read_from_current) {
