@@ -1,0 +1,89 @@
+/*
+ * Copyright 2026 Backtalk contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not
+ * use this file except in compliance with the License. You may obtain a copy of
+ * the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See
+ * the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.google.android.accessibility.talkback.actor.gemini;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse;
+import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback;
+import java.util.List;
+import org.junit.Test;
+
+public class ProviderFallbackStateTest {
+  private static final class RecordingCallback implements GeminiRestResponseCallback {
+    int cancelledCount;
+
+    @Override
+    public void onResponse(GeminiResponse response) {}
+
+    @Override
+    public void onFailure(GeminiFailure failure) {}
+
+    @Override
+    public void onCancelled() {
+      cancelledCount++;
+    }
+  }
+
+  @Test
+  public void queuedFallbackIsReportedAsPendingAndCanBeLaunched() {
+    ProviderFallbackState state = new ProviderFallbackState();
+    RecordingCallback callback = new RecordingCallback();
+    int generation = state.generation();
+
+    assertTrue(state.registerQueued(generation, callback));
+    assertEquals(1, state.pendingCount());
+    assertTrue(state.markLaunched(generation, callback));
+    assertEquals(1, state.pendingCount());
+
+    state.finishOne();
+    assertEquals(0, state.pendingCount());
+  }
+
+  @Test
+  public void cancellingQueuedFallbackInvalidatesItAndReturnsItsCallback() {
+    ProviderFallbackState state = new ProviderFallbackState();
+    RecordingCallback callback = new RecordingCallback();
+    int generation = state.generation();
+    assertTrue(state.registerQueued(generation, callback));
+
+    List<GeminiRestResponseCallback> cancelled = state.cancelAll();
+
+    assertEquals(1, cancelled.size());
+    assertSame(callback, cancelled.get(0));
+    cancelled.get(0).onCancelled();
+    assertEquals(1, callback.cancelledCount);
+    assertFalse(state.isCurrent(generation));
+    assertFalse(state.markLaunched(generation, callback));
+    assertEquals(0, state.pendingCount());
+  }
+
+  @Test
+  public void completingAfterCancellationDoesNotMakePendingCountNegative() {
+    ProviderFallbackState state = new ProviderFallbackState();
+    RecordingCallback callback = new RecordingCallback();
+    assertTrue(state.registerQueued(state.generation(), callback));
+
+    state.cancelAll();
+    state.finishOne();
+
+    assertEquals(0, state.pendingCount());
+  }
+}
