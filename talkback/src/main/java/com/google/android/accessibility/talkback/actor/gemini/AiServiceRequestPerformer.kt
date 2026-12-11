@@ -41,6 +41,9 @@ internal class AiServiceRequestPerformer(context: Context) {
     val pendingCallbacks = Collections.synchronizedSet(mutableSetOf<Runnable>())
   }
 
+  private fun isActive(operation: Operation): Boolean =
+    synchronized(operation) { !operation.cancelled && !operation.completed }
+
   private fun finish(operation: Operation, action: () -> Unit) {
     synchronized(operation) {
       if (operation.cancelled || operation.completed) return
@@ -150,6 +153,9 @@ internal class AiServiceRequestPerformer(context: Context) {
               }
             },
             { error ->
+              // Volley may deliver an error concurrently with cancellation. Do not rotate keys,
+              // mark a key as rate-limited, or schedule another attempt for a cancelled request.
+              if (!isActive(operation)) return@JsonObjectRequest
               val failure = GeminiFailure.fromVolleyError(error).fromAiService()
               val keyRejectedOrLimited =
                 failure.kind == GeminiFailure.Kind.QUOTA ||
