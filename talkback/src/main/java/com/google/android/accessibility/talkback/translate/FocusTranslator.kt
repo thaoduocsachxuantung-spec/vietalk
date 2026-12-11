@@ -192,7 +192,7 @@ class FocusTranslator private constructor(context: Context) {
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else tryProvider(index + 1)
+          } else mainHandler.postDelayed({ tryProvider(index + 1) }, PROVIDER_SWITCH_DELAY_MS)
         }
         TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang) { result, ok ->
           if (ok) {
@@ -242,12 +242,12 @@ class FocusTranslator private constructor(context: Context) {
         Request.Method.GET, url,
         { response ->
           val translated = parseGoogleTranslateResponse(response)
-          if (translated.isNullOrBlank()) attempt(index + 1)
+          if (translated.isNullOrBlank()) mainHandler.postDelayed({ attempt(index + 1) }, GOOGLE_ENDPOINT_SWITCH_DELAY_MS)
           else callback(translated, true)
         },
         { error ->
           LogUtils.w(TAG, "Google interface %d failed: %s", index + 1, error.toString())
-          attempt(index + 1)
+          mainHandler.postDelayed({ attempt(index + 1) }, GOOGLE_ENDPOINT_SWITCH_DELAY_MS)
         },
       )
       request.retryPolicy = DefaultRetryPolicy(GOOGLE_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
@@ -326,7 +326,10 @@ class FocusTranslator private constructor(context: Context) {
           val retryWithAnotherKey = status == 401 || status == 402 || status == 403 || status == 429
           if (retryWithAnotherKey) ApiKeyRotator.markRateLimited(apiKey)
           if (retryWithAnotherKey && index + 1 < orderedKeys.size) {
-            attempt(index + 1)
+            val delayMs =
+              if (status == 402 || status == 429) OPENROUTER_QUOTA_KEY_SWITCH_DELAY_MS
+              else OPENROUTER_INVALID_KEY_SWITCH_DELAY_MS
+            mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
           } else {
             LogUtils.w(TAG, "OpenRouter translation failed (HTTP %d): %s", status, error.toString())
             callback(appContext.getString(R.string.translate_network_error), false)
@@ -363,6 +366,11 @@ class FocusTranslator private constructor(context: Context) {
     private const val GOOGLE_TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
     private const val GOOGLE_TIMEOUT_MS = 12_000
     private const val OPENROUTER_TIMEOUT_MS = 20_000
+    // Short pauses separate fallback attempts without making translation feel unresponsive.
+    private const val GOOGLE_ENDPOINT_SWITCH_DELAY_MS = 300L
+    private const val PROVIDER_SWITCH_DELAY_MS = 500L
+    private const val OPENROUTER_INVALID_KEY_SWITCH_DELAY_MS = 250L
+    private const val OPENROUTER_QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
     private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val GEMINI_URL_SUFFIX = ":generateContent"
     private const val MAX_TRAVERSAL_NODES = 100
