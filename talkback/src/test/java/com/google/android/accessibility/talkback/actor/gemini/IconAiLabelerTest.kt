@@ -20,6 +20,7 @@ class IconAiLabelerTest {
   @Test
   fun cleanLabelRejectsUncertainOrVerboseAnswers() {
     assertThat(IconAiLabeler.cleanLabel("UNKNOWN")).isNull()
+    assertThat(IconAiLabeler.cleanLabel("Không rõ")).isNull()
     assertThat(IconAiLabeler.cleanLabel("Không thể xác định biểu tượng này")).isNull()
     assertThat(IconAiLabeler.cleanLabel("")).isNull()
   }
