@@ -92,16 +92,19 @@ object ApiKeyRotator {
           return candidate
         }
       }
-      // 2. Fallback: any key not in cooldown with fewest recent uses.
+      // 2. If every key is cooling down, choose the one that becomes available first.
+      // The caller can inspect cooldownDelayMs() and wait before sending it.
       var best = keys[rrIndex % n]
+      var earliestCooldown = Long.MAX_VALUE
       var bestCount = Int.MAX_VALUE
       for (offset in 0 until n) {
         val idx = (rrIndex + offset) % n
         val candidate = keys[idx]
-        val cooled = (cooldownUntil[candidate] ?: 0L) > now
+        val cooldown = cooldownUntil[candidate] ?: 0L
         val count = countRecentUses(candidate, now)
-        if (!cooled && count < bestCount) {
+        if (cooldown < earliestCooldown || (cooldown == earliestCooldown && count < bestCount)) {
           best = candidate
+          earliestCooldown = cooldown
           bestCount = count
         }
       }
@@ -127,6 +130,15 @@ object ApiKeyRotator {
       val wait = if (elapsed < minSpacing) minSpacing - elapsed else 0L
       lastCallTimeByKey[key] = now + wait
       return wait
+    }
+  }
+
+  /** Milliseconds remaining in this key's quota cooldown, or zero when it is available. */
+  @JvmStatic
+  fun cooldownDelayMs(key: String?): Long {
+    if (key.isNullOrBlank()) return 0L
+    synchronized(lock) {
+      return ((cooldownUntil[key] ?: 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
     }
   }
 
