@@ -33,7 +33,10 @@ internal class TranslationCache(context: Context) {
 
   fun get(source: String, target: String, text: String): String? {
     val key = key(source, target, text)
-    memory.get(key)?.let { return it }
+    memory.get(key)?.let { value ->
+      synchronized(this) { entries[key]?.let { entries[key] = Entry(value, System.currentTimeMillis()) } }
+      return value
+    }
     synchronized(this) {
       val entry = entries[key] ?: return null
       if (System.currentTimeMillis() - entry.lastUsed > TTL_MS) {
