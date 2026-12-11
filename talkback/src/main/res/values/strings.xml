@@ -4823,4 +4823,7 @@ Do not use any markdown in your response."</string>
 
   <string name="pref_api_settings_key" translatable="false">pref_api_settings</string>
   <string name="title_pref_api_settings">Your APIs</string>
+  <string name="pref_enhanced_icon_ocr_recognition_key" translatable="false">pref_enhanced_icon_ocr_recognition</string>
+  <string name="title_pref_enhanced_icon_ocr_recognition">Enhanced icon recognition and OCR</string>
+  <string name="summary_pref_enhanced_icon_ocr_recognition">Use AI icon recognition and saved icon labels. When off, AI and the new icon cache are disabled; the existing TalkBack recognition and OCR settings remain unchanged.</string>
 </resources>
