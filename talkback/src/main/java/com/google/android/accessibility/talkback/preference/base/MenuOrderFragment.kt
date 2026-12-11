@@ -42,6 +42,7 @@ class MenuOrderFragment : TalkbackBaseFragment() {
   private lateinit var allEntries: MutableList<MenuOrderEntry>
   private lateinit var visibleEntries: MutableList<MenuOrderEntry>
   private val adapter = MenuOrderAdapter()
+  private lateinit var itemTouchHelper: ItemTouchHelper
 
   override fun getTitle(): CharSequence = getText(R.string.title_pref_menu_order)
 
@@ -59,7 +60,8 @@ class MenuOrderFragment : TalkbackBaseFragment() {
 
   override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
     super.onViewCreated(view, savedInstanceState)
-    ItemTouchHelper(DragCallback()).attachToRecyclerView(listView)
+    itemTouchHelper = ItemTouchHelper(DragCallback())
+    itemTouchHelper.attachToRecyclerView(listView)
   }
 
   private fun loadEntries(context: android.content.Context) {
@@ -153,7 +155,19 @@ class MenuOrderFragment : TalkbackBaseFragment() {
       val index = bindingAdapterPosition - 1
       if (index !in visibleEntries.indices) return
       val itemTitle = getString(visibleEntries[index].titleRes)
-      itemView.findViewById<TextView>(android.R.id.title)?.text = "${index + 1}. $itemTitle"
+      val position = positionText(itemView, index, visibleEntries.size)
+      itemView.findViewById<TextView>(android.R.id.title)?.text = "$itemTitle, $position"
+      itemView.contentDescription = "$itemTitle, $position"
+      itemView.isFocusable = true
+      itemView.isLongClickable = true
+      itemView.setOnLongClickListener {
+        if (bindingAdapterPosition != RecyclerView.NO_POSITION) {
+          itemTouchHelper.startDrag(this)
+          true
+        } else {
+          false
+        }
+      }
       setMoveActions(itemView, index, visibleEntries.size) { offset ->
         val from = bindingAdapterPosition
         val to = from + offset
