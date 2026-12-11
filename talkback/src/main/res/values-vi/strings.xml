@@ -1976,6 +1976,16 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="diagnostics_confirm_clear">Bạn có chắc chắn muốn xóa dữ liệu đã chọn không?</string>
   <string name="diagnostics_cleared">Đã xóa.</string>
   <string name="diagnostics_export_failed">Không thể tạo báo cáo chẩn đoán.</string>
+  <string name="diagnostics_activity_title">Nhật ký hoạt động và thống kê 30 ngày</string>
+  <string name="diagnostics_incident_title">Nhật ký sự cố</string>
+  <string name="diagnostics_download_title">Tải báo cáo</string>
+  <string name="diagnostics_send_title">Gửi báo cáo</string>
+  <string name="diagnostics_copy">Sao chép</string>
+  <string name="diagnostics_delete">Xóa</string>
+  <string name="diagnostics_close">Đóng</string>
+  <string name="diagnostics_copied">Đã sao chép.</string>
+  <string name="diagnostics_saved">Đã lưu báo cáo JSON.</string>
+  <string name="diagnostics_email_failed">Không thể chuẩn bị email báo cáo.</string>
 
   <!-- Thứ tự mục danh sách & Macro & Chụp ảnh màn hình -->
   <string name="title_pref_speak_container_index_only">Chỉ đọc số thứ tự mục (bỏ tổng số từ mục thứ 2)</string>
