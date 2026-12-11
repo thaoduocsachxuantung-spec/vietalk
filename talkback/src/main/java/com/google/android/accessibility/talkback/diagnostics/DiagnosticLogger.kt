@@ -6,7 +6,6 @@ package com.google.android.accessibility.talkback.diagnostics
 
 import android.content.Context
 import android.os.Build
-import com.google.android.accessibility.talkback.BuildConfig
 import java.io.BufferedWriter
 import java.io.File
 import java.io.FileOutputStream
@@ -115,7 +114,7 @@ object DiagnosticLogger {
     val output = File(app.cacheDir, "vietalk-diagnostic-report.zip")
     val dir = diagnosticsDir(app)
     ZipOutputStream(FileOutputStream(output)).use { zip ->
-      listOf("activity.log", "warning.log", "error.log", "crash.log").forEach { name ->
+      listOf("activity.log", "warning.log", "error.log", "crash.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach { name ->
         val file = File(dir, name)
         if (file.isFile) {
           zip.putNextEntry(ZipEntry(name))
@@ -135,6 +134,9 @@ object DiagnosticLogger {
     }
     return output
   }
+
+  @JvmStatic
+  fun getUsageSummary(context: Context): String = buildUsageSummary(context.applicationContext)
 
   @JvmStatic
   fun clearLogs(context: Context) {
