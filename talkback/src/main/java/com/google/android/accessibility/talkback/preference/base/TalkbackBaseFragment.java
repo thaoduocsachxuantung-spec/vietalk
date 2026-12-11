@@ -30,6 +30,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.RecyclerViewAccessibilityDelegate;
 import com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory;
 import com.google.android.accessibility.talkback.R;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.preference.TalkBackPreferenceFilter;
 import com.google.android.accessibility.utils.preference.BasePreferencesFragment;
 import org.checkerframework.checker.nullness.qual.Nullable;
@@ -77,6 +78,15 @@ public abstract class TalkbackBaseFragment extends BasePreferencesFragment {
       }
       TalkBackPreferenceFilter talkBackPreferenceFilter = new TalkBackPreferenceFilter(context);
       talkBackPreferenceFilter.filterPreferences(getPreferenceScreen());
+    }
+  }
+
+  @Override
+  public void onResume() {
+    super.onResume();
+    Context context = getContext();
+    if (context != null) {
+      DiagnosticLogger.trackFeature(context, getClass().getSimpleName());
     }
   }
 
