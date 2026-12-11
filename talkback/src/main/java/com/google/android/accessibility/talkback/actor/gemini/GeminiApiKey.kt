@@ -19,10 +19,11 @@ package com.google.android.accessibility.talkback.actor.gemini
 import android.content.SharedPreferences
 
 /**
- * The Gemini API key(s) that Describe image, Screen overview, Translate, and AI Assistant send.
+ * Stores the user's Gemini API key pool.
  *
- * Supports entering multiple keys (one per line or comma-separated) with automatic round-robin
- * rotation and rate-limit cooldown via [ApiKeyRotator].
+ * Keys can be entered one per line or comma-separated. [effectiveKey] selects a key through
+ * [ApiKeyRotator]; callers that need automatic retry after key-specific failures must implement
+ * that retry around their request because selecting a key alone does not retry a failed request.
  */
 object GeminiApiKey {
   const val PREF_KEY = "pref_gemini_api_key"
