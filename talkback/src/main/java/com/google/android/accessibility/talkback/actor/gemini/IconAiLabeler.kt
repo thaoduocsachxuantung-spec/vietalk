@@ -176,7 +176,14 @@ object IconAiLabeler {
   /** Rejects uncertain, verbose, or instruction-like answers instead of inventing a label. */
   internal fun cleanLabel(answer: String?): String? {
     val value = answer.orEmpty().trim().trim('"', '\'', '.', ':', ';')
-    if (value.isEmpty() || value.equals("UNKNOWN", ignoreCase = true)) return null
+    if (
+      value.isEmpty() ||
+        value.equals("UNKNOWN", ignoreCase = true) ||
+        value.equals("N/A", ignoreCase = true) ||
+        value.equals("UNCLEAR", ignoreCase = true) ||
+        value.equals("Không rõ", ignoreCase = true) ||
+        value.equals("Không xác định", ignoreCase = true)
+    ) return null
     if (value.length > 20 || value.any { it == '\n' || it == '\r' }) return null
     if (value.split(Regex("\\s+")).size > 4) return null
     if (!value.any { it.isLetterOrDigit() }) return null
