@@ -179,8 +179,12 @@ internal class AiServiceRequestPerformer(context: Context) {
         }
       request.retryPolicy =
         DefaultRetryPolicy(TIMEOUT_MS, MAX_RETRIES, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
-      request.tag = operation
-      if (!operation.cancelled && !operation.completed) requestQueue.add(request)
+      synchronized(operation) {
+        if (!operation.cancelled && !operation.completed) {
+          request.tag = operation
+          requestQueue.add(request)
+        }
+      }
     }
     val initialDelayMs =
       maxOf(
