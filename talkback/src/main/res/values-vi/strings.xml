@@ -1959,6 +1959,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="feedback_chooser_message">Email nhận góp ý: %1$s\nEmail sẽ điền sẵn model thiết bị, phiên bản Android và phiên bản/mã build VietTalk. Gửi qua web sẽ mở một phản hồi công khai trên GitHub, kèm model thiết bị, phiên bản Android, phiên bản/mã build ứng dụng và mã cài đặt ẩn danh.</string>
   <string name="feedback_send_gmail">Gửi qua Gmail</string>
   <string name="feedback_send_web">Góp ý qua web</string>
+  <string name="feedback_attach_diagnostics">Gửi kèm nhật ký chẩn đoán lỗi?</string>
 
   <!-- Thứ tự mục danh sách & Macro & Chụp ảnh màn hình -->
   <string name="title_pref_speak_container_index_only">Chỉ đọc số thứ tự mục (bỏ tổng số từ mục thứ 2)</string>
