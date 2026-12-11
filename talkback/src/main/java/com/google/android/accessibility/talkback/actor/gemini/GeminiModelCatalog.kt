@@ -19,6 +19,7 @@ package com.google.android.accessibility.talkback.actor.gemini
 import android.content.Context
 import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
+import com.android.volley.RequestQueue
 import com.android.volley.toolbox.JsonObjectRequest
 import com.android.volley.toolbox.Volley
 import org.json.JSONArray
@@ -35,6 +36,15 @@ internal object GeminiModelCatalog {
   private const val MODELS_URL =
     "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100"
   private const val TIMEOUT_MS = 15_000
+
+  @Volatile private var requestQueue: RequestQueue? = null
+
+  private fun queue(context: Context): RequestQueue =
+    requestQueue
+      ?: synchronized(this) {
+        requestQueue
+          ?: Volley.newRequestQueue(context.applicationContext).also { requestQueue = it }
+      }
 
   fun fetch(context: Context, apiKey: String, callback: (List<String>?, GeminiFailure?) -> Unit) {
     if (apiKey.isBlank()) {
@@ -56,7 +66,7 @@ internal object GeminiModelCatalog {
       }
     request.retryPolicy =
       DefaultRetryPolicy(TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
-    Volley.newRequestQueue(context.applicationContext).add(request)
+    queue(context).add(request)
   }
 
   internal fun parse(response: JSONObject): List<String> {
