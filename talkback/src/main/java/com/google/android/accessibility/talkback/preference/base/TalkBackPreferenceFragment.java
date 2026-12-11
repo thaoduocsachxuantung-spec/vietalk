@@ -175,6 +175,14 @@ public class TalkBackPreferenceFragment extends TalkbackBaseFragment {
     if (preference != null) {
       preference.setIntent(TutorialInitiator.createTutorialIntent(getActivity()));
     }
+    Preference feedbackPref = findPreferenceByResId(R.string.pref_vietalk_feedback_key);
+    if (feedbackPref != null) {
+      feedbackPref.setOnPreferenceClickListener(
+          clicked -> {
+            HelpAndFeedbackUtils.launchHelpAndFeedback(getActivity());
+            return true;
+          });
+    }
     Preference sharePref = findPreferenceByResId(R.string.pref_share_app_key);
     if (sharePref != null) {
       sharePref.setOnPreferenceClickListener(
