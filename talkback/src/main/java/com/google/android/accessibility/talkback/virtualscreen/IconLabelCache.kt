@@ -24,7 +24,7 @@ import org.json.JSONObject
 
 /**
  * Stores short, verified labels for icons, scoped to the app package and a 64-bit perceptual hash.
- * A hit avoids repeating OCR/AI work for the same icon.
+ * A hit reuses a previously stored label instead of repeating icon-label inference for that icon.
  */
 object IconLabelCache {
   private const val PREF_KEY = "pref_virtual_screen_icon_cache"
