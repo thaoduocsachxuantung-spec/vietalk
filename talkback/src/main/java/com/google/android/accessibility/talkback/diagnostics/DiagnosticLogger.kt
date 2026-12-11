@@ -142,7 +142,7 @@ object DiagnosticLogger {
     val totals = collectUsageTotals(context.applicationContext)
     if (totals.isEmpty()) return "No feature usage recorded in the last 30 days."
     return totals.entries.sortedByDescending { it.value }
-      .joinToString("\\n") { "${it.key}: ${it.value}" }
+      .joinToString("\n") { "${it.key}: ${it.value}" }
   }
 
   @JvmStatic
