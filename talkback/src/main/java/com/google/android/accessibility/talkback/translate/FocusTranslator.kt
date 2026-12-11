@@ -309,7 +309,7 @@ class FocusTranslator private constructor(context: Context) {
       .put("model", "openrouter/free")
       .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
 
-    fun attempt(index: Int) {
+    fun attempt(index: Int, busyAttempt: Int = 0) {
       val apiKey = orderedKeys[index]
       val request = object : JsonObjectRequest(
         Request.Method.POST,
@@ -324,10 +324,19 @@ class FocusTranslator private constructor(context: Context) {
         { error ->
           val status = error.networkResponse?.statusCode ?: 0
           val retryWithAnotherKey = status == 401 || status == 402 || status == 403 || status == 429
-          if (retryWithAnotherKey) ApiKeyRotator.markRateLimited(apiKey)
-          if (retryWithAnotherKey && index + 1 < orderedKeys.size) {
+          val quotaLimited = status == 402 || status == 429
+          if (quotaLimited) ApiKeyRotator.markRateLimited(apiKey)
+          val canRetryBusy =
+            (status == 408 || status == 500 || status == 502 || status == 503 || status == 504) &&
+              busyAttempt < OPENROUTER_BUSY_RETRY_DELAYS_MS.size
+          if (canRetryBusy) {
+            mainHandler.postDelayed(
+              { attempt(index, busyAttempt + 1) },
+              OPENROUTER_BUSY_RETRY_DELAYS_MS[busyAttempt],
+            )
+          } else if (retryWithAnotherKey && index + 1 < orderedKeys.size) {
             val delayMs =
-              if (status == 402 || status == 429) OPENROUTER_QUOTA_KEY_SWITCH_DELAY_MS
+              if (quotaLimited) OPENROUTER_QUOTA_KEY_SWITCH_DELAY_MS
               else OPENROUTER_INVALID_KEY_SWITCH_DELAY_MS
             mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
           } else {
@@ -380,6 +389,7 @@ class FocusTranslator private constructor(context: Context) {
     private const val PROVIDER_SWITCH_DELAY_MS = 500L
     private const val OPENROUTER_INVALID_KEY_SWITCH_DELAY_MS = 250L
     private const val OPENROUTER_QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
+    private val OPENROUTER_BUSY_RETRY_DELAYS_MS = longArrayOf(1_000L, 2_000L)
     private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val GEMINI_URL_SUFFIX = ":generateContent"
     private const val MAX_TRAVERSAL_NODES = 100
