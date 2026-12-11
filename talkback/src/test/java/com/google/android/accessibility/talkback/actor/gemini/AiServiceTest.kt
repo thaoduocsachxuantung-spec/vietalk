@@ -121,12 +121,13 @@ class AiServiceTest {
   fun openRouterFreeRouterCanReceiveImagesAndSelectsVisionEndpoints() {
     val imageRequest = geminiRequest()
     assertTrue(AiService.canRouteRequest("https://openrouter.ai/api/v1", imageRequest))
-    assertTrue(AiService.canRouteRequest("https://api.example.com/v1", imageRequest))
+    assertFalse(AiService.canRouteRequest("https://api.example.com/v1", imageRequest))
     val textOnly = JSONObject().put(
       "contents",
       JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "hello")))),
     )
     assertTrue(AiService.canRouteRequest("https://openrouter.ai/api/v1", textOnly))
+    assertTrue(AiService.canRouteRequest("https://api.example.com/v1", textOnly))
   }
 
   @Test
