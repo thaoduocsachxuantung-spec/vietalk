@@ -4755,6 +4755,16 @@ Do not use any markdown in your response."</string>
   <string name="diagnostics_confirm_clear">Delete the selected diagnostic data?</string>
   <string name="diagnostics_cleared">Deleted.</string>
   <string name="diagnostics_export_failed">Could not create the diagnostic report.</string>
+  <string name="diagnostics_activity_title">Activity log and feature usage (30 days)</string>
+  <string name="diagnostics_incident_title">Incident log</string>
+  <string name="diagnostics_download_title">Download report</string>
+  <string name="diagnostics_send_title">Send report</string>
+  <string name="diagnostics_copy">Copy</string>
+  <string name="diagnostics_delete">Delete</string>
+  <string name="diagnostics_close">Close</string>
+  <string name="diagnostics_copied">Copied.</string>
+  <string name="diagnostics_saved">JSON report saved.</string>
+  <string name="diagnostics_email_failed">Could not prepare the diagnostic email.</string>
 
   <string name="macro_step_type_long_press_center">Long press screen center</string>
   <string name="macro_step_type_focus_label">Focus item by label</string>
