@@ -38,7 +38,7 @@ object IconAiLabeler {
   fun label(context: Context, image: Bitmap, callback: (String?) -> Unit) {
     val appContext = context.applicationContext
     val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
-    val geminiKey = GeminiApiKey.userKey(prefs)
+    val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
     val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
     val useGemini = geminiKey.isNotEmpty() && geminiModel.isNotEmpty()
     val useAiService =
