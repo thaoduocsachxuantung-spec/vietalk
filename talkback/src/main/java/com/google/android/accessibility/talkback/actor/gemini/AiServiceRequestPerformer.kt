@@ -22,6 +22,7 @@ import android.os.Looper
 import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import com.android.volley.RequestQueue
+import java.util.Collections
 import com.android.volley.toolbox.JsonObjectRequest
 import com.android.volley.toolbox.Volley
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
@@ -32,6 +33,57 @@ import org.json.JSONObject
 internal class AiServiceRequestPerformer(context: Context) {
   private val requestQueue: RequestQueue = Volley.newRequestQueue(context)
   private val handler = Handler(Looper.getMainLooper())
+  private val operations = Collections.synchronizedSet(mutableSetOf<Operation>())
+
+  private class Operation(val callback: GeminiRestResponseCallback) {
+    @Volatile var cancelled = false
+    @Volatile var completed = false
+    val pendingCallbacks = Collections.synchronizedSet(mutableSetOf<Runnable>())
+  }
+
+  private fun finish(operation: Operation, action: () -> Unit) {
+    synchronized(operation) {
+      if (operation.cancelled || operation.completed) return
+      operation.completed = true
+    }
+    operations.remove(operation)
+    action()
+  }
+
+  private fun schedule(operation: Operation, delayMs: Long, action: () -> Unit) {
+    lateinit var task: Runnable
+    task = Runnable {
+      operation.pendingCallbacks.remove(task)
+      if (!operation.cancelled && !operation.completed) action()
+    }
+    operation.pendingCallbacks.add(task)
+    handler.postDelayed(task, delayMs)
+  }
+
+  /** Cancels queued retries and active Volley requests. */
+  fun cancelExistingRequests() {
+    val snapshot = synchronized(operations) { operations.toList() }
+    snapshot.forEach { operation ->
+      synchronized(operation) {
+        if (operation.cancelled || operation.completed) return@forEach
+        operation.cancelled = true
+      }
+      val pending = synchronized(operation.pendingCallbacks) {
+        operation.pendingCallbacks.toList().also { operation.pendingCallbacks.clear() }
+      }
+      pending.forEach { handler.removeCallbacks(it) }
+      requestQueue.cancelAll(operation)
+      operations.remove(operation)
+      synchronized(operation) {
+        if (!operation.completed) {
+          operation.completed = true
+          operation.callback.onCancelled()
+        }
+      }
+    }
+  }
+
+  fun hasPendingTransaction(): Boolean = operations.isNotEmpty()
 
   fun performRequest(
     address: String,
@@ -59,6 +111,8 @@ internal class AiServiceRequestPerformer(context: Context) {
         callback.onFailure(GeminiFailure.other("Could not make the request: $e"))
         return
       }
+    val operation = Operation(callback)
+    operations.add(operation)
     val wantsJson = AiService.wantsJson(geminiRequest)
     val keys = ApiKeyRotator.parseKeys(rawApiKeys)
     val firstKey =
@@ -67,11 +121,12 @@ internal class AiServiceRequestPerformer(context: Context) {
     val orderedKeys = if (firstKey.isEmpty()) listOf("") else listOf(firstKey) + keys.filterNot { it == firstKey }
 
     fun sendWithKey(index: Int, busyAttempt: Int = 0) {
+      if (operation.cancelled || operation.completed) return
       val key = orderedKeys[index]
       // A fallback key may still be cooling down from an earlier request. Never send it early.
       val cooldownMs = ApiKeyRotator.cooldownDelayMs(key)
       if (cooldownMs > 0L) {
-        handler.postDelayed({ sendWithKey(index, busyAttempt) }, cooldownMs)
+        schedule(operation, cooldownMs) { sendWithKey(index, busyAttempt) }
         return
       }
       val request =
@@ -82,9 +137,9 @@ internal class AiServiceRequestPerformer(context: Context) {
             JSONObject(chatRequest.toString()),
             { response ->
               try {
-                callback.onResponse(AiService.parseChatResponse(response, wantsJson))
+                finish(operation) { callback.onResponse(AiService.parseChatResponse(response, wantsJson)) }
               } catch (e: JSONException) {
-                callback.onFailure(GeminiFailure.other("Could not read the answer: $e"))
+                finish(operation) { callback.onFailure(GeminiFailure.other("Could not read the answer: $e")) }
               }
             },
             { error ->
@@ -101,7 +156,7 @@ internal class AiServiceRequestPerformer(context: Context) {
                   busyAttempt < BUSY_RETRY_DELAYS_MS.size
               if (canRetryBusy) {
                 val delayMs = BUSY_RETRY_DELAYS_MS[busyAttempt]
-                handler.postDelayed({ sendWithKey(index, busyAttempt + 1) }, delayMs)
+                schedule(operation, delayMs) { sendWithKey(index, busyAttempt + 1) }
               } else if (canTryAnotherKey) {
                 // Give quota/billing failures a pause; invalid credentials can switch quickly.
                 val delayMs =
@@ -110,9 +165,9 @@ internal class AiServiceRequestPerformer(context: Context) {
                   } else {
                     INVALID_KEY_SWITCH_DELAY_MS
                   }
-                handler.postDelayed({ sendWithKey(index + 1) }, delayMs)
+                schedule(operation, delayMs) { sendWithKey(index + 1) }
               } else {
-                callback.onFailure(failure)
+                finish(operation) { callback.onFailure(failure) }
               }
             },
           ) {
@@ -124,7 +179,8 @@ internal class AiServiceRequestPerformer(context: Context) {
         }
       request.retryPolicy =
         DefaultRetryPolicy(TIMEOUT_MS, MAX_RETRIES, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
-      requestQueue.add(request)
+      request.tag = operation
+      if (!operation.cancelled && !operation.completed) requestQueue.add(request)
     }
     val initialDelayMs =
       maxOf(
@@ -132,7 +188,7 @@ internal class AiServiceRequestPerformer(context: Context) {
         ApiKeyRotator.computeDelayMs(rawApiKeys, firstKey, ApiKeyRotator.DEFAULT_RPM_LIMIT),
       )
     if (initialDelayMs > 0L) {
-      handler.postDelayed({ sendWithKey(0) }, initialDelayMs)
+      schedule(operation, initialDelayMs) { sendWithKey(0) }
     } else {
       sendWithKey(0)
     }
