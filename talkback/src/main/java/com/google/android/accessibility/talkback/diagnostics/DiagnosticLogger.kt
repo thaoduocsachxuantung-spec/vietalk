@@ -119,7 +119,9 @@ object DiagnosticLogger {
   fun exportReport(context: Context): File {
     val app = context.applicationContext
     try {
-      writer.submit {}.get(2, TimeUnit.SECONDS)
+      val barrier = java.util.concurrent.CountDownLatch(1)
+      writer.execute { barrier.countDown() }
+      barrier.await(2, TimeUnit.SECONDS)
     } catch (_: Exception) {
       // Include the records already persisted if the writer cannot drain in time.
     }
