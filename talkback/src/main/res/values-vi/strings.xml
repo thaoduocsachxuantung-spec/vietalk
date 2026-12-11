@@ -1455,7 +1455,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="translate_no_text">Không có văn bản để dịch</string>
   <string name="translate_error">Không thể dịch nội dung này</string>
   <string name="translate_network_error">Dịch thất bại. Hãy kiểm tra kết nối mạng.</string>
-  <string name="translate_ai_not_configured">Chưa cấu hình AI. Hãy thêm Gemini API key hoặc bật AI trên thiết bị trong phần Mô tả tự động, hoặc chuyển sang Google Dịch.</string>
+  <string name="translate_ai_not_configured">Chưa cấu hình AI. Hãy thêm Gemini API key trong mục API của bạn hoặc bật AI trên thiết bị trong phần Mô tả tự động, hoặc chuyển sang Google Dịch.</string>
 
   <!-- Bản dịch bổ sung tiếng Việt -->
   <string name="title_pref_tts_engine">Công cụ chuyển văn bản thành giọng nói</string>
@@ -1737,7 +1737,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="media_action_next">Bản nhạc tiếp theo</string>
   <string name="title_pref_speak_items_before_scroll">Đọc các mục trước khi cuộn vào vùng hiển thị</string>
   <string name="title_pref_first_item_interrupts_window_name">Đọc mục đầu tiên mà không cần chờ tên cửa sổ</string>
-  <string name="gemini_error_api_key">Gemini không chấp nhận API key này. Hãy kiểm tra khóa trong phần cài đặt Mô tả tự động.</string>
+  <string name="gemini_error_api_key">Gemini không chấp nhận API key này. Hãy kiểm tra khóa trong mục API của bạn.</string>
   <string name="gemini_error_quota">API key Gemini của bạn đã đạt giới hạn sử dụng. Vui lòng thử lại sau.</string>
   <string name="gemini_error_busy">Gemini hiện đang bận. Vui lòng thử lại sau giây lát.</string>
   <string name="gemini_error_timeout">Gemini phản hồi quá lâu. Vui lòng thử lại.</string>
