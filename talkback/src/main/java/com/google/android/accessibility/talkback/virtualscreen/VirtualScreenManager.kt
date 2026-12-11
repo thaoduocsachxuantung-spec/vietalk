@@ -102,8 +102,8 @@ object VirtualScreenManager {
   }
 
   /**
-   * Scans the current screen with 0 AI tokens (Accessibility nodes + local ML Kit OCR +
-   * perceptual Icon Hash Cache). Used by both Virtual Screen and Tier-2 AI Assistant fallback.
+   * Scans the screen with local OCR and cache first, then asks the configured AI provider only
+   * about clickable icons that remain unlabeled. Used by Virtual Screen and AI Assistant fallback.
    */
   @JvmStatic
   fun scanCurrentScreen(
@@ -232,7 +232,8 @@ object VirtualScreenManager {
       val bounds = Rect()
       node.getBoundsInScreen(bounds)
       if (bounds.width() <= 4 || bounds.height() <= 4) continue
-      if (findShortOcrLabel(bounds, ocrLabels) != null) continue
+      if (bounds.width() > 256 || bounds.height() > 256 || bounds.width() * bounds.height() > 65_536) continue
+      if (hasOcrTextInBounds(bounds, ocrLabels)) continue
 
       val cropped = safeCrop(screenshot, bounds) ?: continue
       if (!IconLabelCache.lookup(service, packageName, cropped).isNullOrBlank()) {
@@ -293,6 +294,14 @@ object VirtualScreenManager {
       }
     }
   }
+
+  private fun hasOcrTextInBounds(
+    nodeBounds: Rect,
+    ocrLabels: List<Pair<String, Rect>>,
+  ): Boolean =
+    ocrLabels.any { (_, textBounds) ->
+      nodeBounds.contains(textBounds.centerX(), textBounds.centerY())
+    }
 
   private fun findShortOcrLabel(
     nodeBounds: Rect,
