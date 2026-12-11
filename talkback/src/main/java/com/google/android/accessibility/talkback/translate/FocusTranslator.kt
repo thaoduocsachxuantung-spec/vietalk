@@ -37,6 +37,7 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse
 import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationKeyPreference
+import com.google.android.accessibility.talkback.actor.gemini.ApiKeyRotator
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
 import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
@@ -287,47 +288,63 @@ class FocusTranslator private constructor(context: Context) {
     })
   }
 
-  /** Uses the OpenAI-compatible service already configured in Automatic descriptions settings. */
+  /** Uses the shared OpenRouter key pool and its free-model router for translation. */
   private fun translateWithOpenRouter(
     text: String,
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    val apiKey = prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, "")?.trim().orEmpty()
-    if (apiKey.isBlank()) {
+    val rawKeys = prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, "")?.orEmpty()
+    val keys = ApiKeyRotator.parseKeys(rawKeys)
+    if (keys.isEmpty()) {
       callback(appContext.getString(R.string.translate_ai_not_configured), false)
       return
     }
+    val firstKey = ApiKeyRotator.pickKey(rawKeys, ApiKeyRotator.getRpmLimit(prefs))
+    val orderedKeys = listOf(firstKey) + keys.filterNot { it == firstKey }
     val languageName = Locale.forLanguageTag(targetLang).getDisplayName(Locale.ENGLISH)
     val prompt = "Translate the following text into " + languageName + " (" + targetLang +
-      "). Automatically identify its source language. Output only the translation, without explanation:\n\n" + text
+      "). Automatically identify its source language. Output only the translation, without explanation:\\n\\n" + text
     val body = JSONObject()
       .put("model", "openrouter/free")
       .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
-    val request = object : JsonObjectRequest(
-      Request.Method.POST,
-      "https://openrouter.ai/api/v1/chat/completions",
-      body,
-      { response ->
-        val content = response.optJSONArray("choices")?.optJSONObject(0)
-          ?.optJSONObject("message")?.optString("content")?.trim()
-        if (content.isNullOrBlank()) callback(appContext.getString(R.string.translate_error), false)
-        else callback(content, true)
-      },
-      { error ->
-        LogUtils.w(TAG, "OpenRouter translation failed: %s", error.toString())
-        callback(appContext.getString(R.string.translate_network_error), false)
-      },
-    ) {
-      override fun getHeaders(): Map<String, String> = HashMap<String, String>().apply {
-        put("Authorization", "Bearer " + apiKey)
-        put("Content-Type", "application/json")
-        put("HTTP-Referer", "https://thaoduocsachxuantung-spec.github.io/vietalk-web/")
-        put("X-Title", "VieTalk")
+
+    fun attempt(index: Int) {
+      val apiKey = orderedKeys[index]
+      val request = object : JsonObjectRequest(
+        Request.Method.POST,
+        "https://openrouter.ai/api/v1/chat/completions",
+        JSONObject(body.toString()),
+        { response ->
+          val content = response.optJSONArray("choices")?.optJSONObject(0)
+            ?.optJSONObject("message")?.optString("content")?.trim()
+          if (content.isNullOrBlank()) callback(appContext.getString(R.string.translate_error), false)
+          else callback(content, true)
+        },
+        { error ->
+          val status = error.networkResponse?.statusCode ?: 0
+          val retryWithAnotherKey = status == 401 || status == 402 || status == 403 || status == 429
+          if (retryWithAnotherKey) ApiKeyRotator.markRateLimited(apiKey)
+          if (retryWithAnotherKey && index + 1 < orderedKeys.size) {
+            attempt(index + 1)
+          } else {
+            LogUtils.w(TAG, "OpenRouter translation failed (HTTP %d): %s", status, error.toString())
+            callback(appContext.getString(R.string.translate_network_error), false)
+          }
+        },
+      ) {
+        override fun getHeaders(): Map<String, String> = HashMap<String, String>().apply {
+          put("Authorization", "Bearer " + apiKey)
+          put("Content-Type", "application/json")
+          put("HTTP-Referer", "https://thaoduocsachxuantung-spec.github.io/vietalk-web/")
+          put("X-Title", "VieTalk")
+        }
       }
+      request.retryPolicy =
+        DefaultRetryPolicy(OPENROUTER_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+      requestQueue.add(request)
     }
-    request.retryPolicy = DefaultRetryPolicy(OPENROUTER_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
-    requestQueue.add(request)
+    attempt(0)
   }
 
   private fun postResult(callback: Consumer<CharSequence>, text: CharSequence) {
