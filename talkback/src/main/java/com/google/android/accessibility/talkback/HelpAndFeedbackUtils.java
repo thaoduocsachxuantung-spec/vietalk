@@ -71,9 +71,12 @@ public final class HelpAndFeedbackUtils {
 
   private static void launchGmailFeedback(Context context) {
     String device = (Build.MANUFACTURER + " " + Build.MODEL).trim();
-    String version = getAppVersionName(context);
+    String androidVersion = Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")";
+    String version = getAppVersionLabel(context);
     String subject = "[VieTalk " + version + "] Phản hồi / Góp ý";
-    String body = "Thiết bị: " + device + "\nPhiên bản: " + version + "\n\nNội dung góp ý:\n";
+    String body =
+        "Thiết bị: " + device + "\nAndroid: " + androidVersion
+            + "\nPhiên bản ứng dụng: " + version + "\n\nNội dung góp ý:\n";
 
     Uri mailtoUri =
         Uri.parse(
@@ -105,23 +108,30 @@ public final class HelpAndFeedbackUtils {
 
   private static Uri buildFeedbackUri(Context context) {
     String device = (Build.MANUFACTURER + " " + Build.MODEL).trim();
-    String version = getAppVersionName(context);
+    String version = getAppVersionLabel(context);
+    String androidVersion = Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")";
     String uid = getOrCreateAnonUid(context);
     return Uri.parse(FEEDBACK_BASE_URL)
         .buildUpon()
         .appendQueryParameter("feedback", "1")
         .appendQueryParameter("device", device)
         .appendQueryParameter("version", version)
+        .appendQueryParameter("android", androidVersion)
         .appendQueryParameter("uid", uid)
         .build();
   }
 
-  private static String getAppVersionName(Context context) {
+  private static String getAppVersionLabel(Context context) {
     try {
       PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
-      return info.versionName != null ? info.versionName : "v1.2612";
+      String name = info.versionName != null ? info.versionName : "unknown";
+      long code =
+          Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+              ? info.getLongVersionCode()
+              : info.versionCode;
+      return name + " (build " + code + ")";
     } catch (Exception e) {
-      return "v1.2612";
+      return "unknown";
     }
   }
 
