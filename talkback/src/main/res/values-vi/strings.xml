@@ -1959,7 +1959,10 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="feedback_chooser_message">Email nhận góp ý: %1$s\nEmail sẽ điền sẵn model thiết bị, phiên bản Android và phiên bản/mã build VietTalk. Gửi qua web sẽ mở một phản hồi công khai trên GitHub, kèm model thiết bị, phiên bản Android, phiên bản/mã build ứng dụng và mã cài đặt ẩn danh.</string>
   <string name="feedback_send_gmail">Gửi qua Gmail</string>
   <string name="feedback_send_web">Góp ý qua web</string>
-  <string name="feedback_attach_diagnostics">Đưa nhật ký chẩn đoán vào nội dung email dưới dạng văn bản?</string>
+  <string name="feedback_attach_diagnostics">Đính kèm tệp nhật ký chẩn đoán JSON vào email? Tệp được giới hạn tối đa 64 KB.</string>
+  <string name="feedback_web_diagnostics_notice">Trang web hiện tại mở biểu mẫu góp ý công khai trên GitHub và chưa có chức năng nhận hoặc lưu tệp JSON. Bạn có thể mở trang web mà không gửi nhật ký, hoặc gửi email riêng tư có đính kèm báo cáo JSON.</string>
+  <string name="feedback_open_web_without_logs">Mở trang web, không gửi nhật ký</string>
+  <string name="feedback_email_with_json">Gửi email kèm tệp JSON</string>
   <string name="pref_diagnostics_key">pref_diagnostics</string>
   <string name="diagnostics_title">Chẩn đoán và nhật ký</string>
   <string name="diagnostics_activity_title">Nhật ký hoạt động</string>
