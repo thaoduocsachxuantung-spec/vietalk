@@ -78,22 +78,11 @@ public final class HelpAndFeedbackUtils {
 
   private static void confirmDiagnostics(Activity activity, boolean useEmail) {
     A11yAlertDialogWrapper.materialDialogBuilder(activity)
-          .setMessage(R.string.feedback_web_diagnostics_notice)
-          .setPositiveButton(R.string.feedback_open_web_without_logs,
-              (dialog, which) -> launchWebFeedback(activity, false))
-          .setNegativeButton(R.string.feedback_email_with_json,
-              (dialog, which) -> launchGmailFeedback(activity, true))
-          .setNeutralButton(android.R.string.cancel, null)
-          .create()
-          .show();
-      return;
-    }
-    A11yAlertDialogWrapper.materialDialogBuilder(activity)
         .setMessage(R.string.feedback_attach_diagnostics)
-        .setPositiveButton(android.R.string.yes,
-            (dialog, which) -> launchGmailFeedback(activity, true))
-        .setNegativeButton(android.R.string.no,
-            (dialog, which) -> launchGmailFeedback(activity, false))
+        .setPositiveButton(
+            android.R.string.yes, (dialog, which) -> launchGmailFeedback(activity, true))
+        .setNegativeButton(
+            android.R.string.no, (dialog, which) -> launchGmailFeedback(activity, false))
         .setNeutralButton(android.R.string.cancel, null)
         .create()
         .show();
