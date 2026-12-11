@@ -8,10 +8,10 @@
  * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
- * License for the specific language governing permissions and limitations under
- * the License.
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 
 package com.google.android.accessibility.talkback.actor.gemini
@@ -26,14 +26,14 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestP
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Sends Gemini requests to the [AiService] the user set up, as chat requests. */
+/** Sends requests to an OpenAI-compatible service, rotating keys on quota or key errors. */
 internal class AiServiceRequestPerformer(context: Context) {
   private val requestQueue: RequestQueue = Volley.newRequestQueue(context)
 
   fun performRequest(
     address: String,
     model: String,
-    apiKey: String,
+    rawApiKeys: String,
     geminiRequest: JSONObject,
     callback: GeminiRestResponseCallback,
   ) {
@@ -49,37 +49,54 @@ internal class AiServiceRequestPerformer(context: Context) {
         return
       }
     val wantsJson = AiService.wantsJson(geminiRequest)
-    val request =
-      object :
-        JsonObjectRequest(
-          Request.Method.POST,
-          AiService.chatUrl(address),
-          chatRequest,
-          { response ->
-            try {
-              callback.onResponse(AiService.parseChatResponse(response, wantsJson))
-            } catch (e: JSONException) {
-              callback.onFailure(GeminiFailure.other("Could not read the answer: $e"))
-            }
-          },
-          { error -> callback.onFailure(GeminiFailure.fromVolleyError(error).fromAiService()) },
-        ) {
-        override fun getHeaders(): MutableMap<String, String> {
-          val headers = HashMap(super.getHeaders())
-          // Sent in a header rather than the address, which Volley and the system log.
-          if (apiKey.isNotEmpty()) headers["Authorization"] = "Bearer $apiKey"
-          return headers
+    val keys = ApiKeyRotator.parseKeys(rawApiKeys)
+    val firstKey =
+      if (keys.isEmpty()) ""
+      else ApiKeyRotator.pickKey(rawApiKeys, ApiKeyRotator.DEFAULT_RPM_LIMIT)
+    val orderedKeys = if (firstKey.isEmpty()) listOf("") else listOf(firstKey) + keys.filterNot { it == firstKey }
+
+    fun sendWithKey(index: Int) {
+      val key = orderedKeys[index]
+      val request =
+        object :
+          JsonObjectRequest(
+            Request.Method.POST,
+            AiService.chatUrl(address),
+            JSONObject(chatRequest.toString()),
+            { response ->
+              try {
+                callback.onResponse(AiService.parseChatResponse(response, wantsJson))
+              } catch (e: JSONException) {
+                callback.onFailure(GeminiFailure.other("Could not read the answer: $e"))
+              }
+            },
+            { error ->
+              val failure = GeminiFailure.fromVolleyError(error).fromAiService()
+              val canTryAnotherKey =
+                !key.isEmpty() &&
+                  (failure.kind == GeminiFailure.Kind.QUOTA || failure.kind == GeminiFailure.Kind.API_KEY) &&
+                  index + 1 < orderedKeys.size
+              if (failure.kind == GeminiFailure.Kind.QUOTA || failure.kind == GeminiFailure.Kind.API_KEY) {
+                ApiKeyRotator.markRateLimited(key)
+              }
+              if (canTryAnotherKey) sendWithKey(index + 1) else callback.onFailure(failure)
+            },
+          ) {
+          override fun getHeaders(): MutableMap<String, String> {
+            val headers = HashMap(super.getHeaders())
+            if (key.isNotEmpty()) headers["Authorization"] = "Bearer $key"
+            return headers
+          }
         }
-      }
-    request.retryPolicy =
-      DefaultRetryPolicy(TIMEOUT_MS, MAX_RETRIES, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
-    requestQueue.add(request)
+      request.retryPolicy =
+        DefaultRetryPolicy(TIMEOUT_MS, MAX_RETRIES, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+      requestQueue.add(request)
+    }
+    sendWithKey(0)
   }
 
   private companion object {
-    // Services that run large models on demand can take longer than Gemini to answer.
     const val TIMEOUT_MS = 60_000
-    // Retrying a request that timed out sends and pays for the same slow request again.
     const val MAX_RETRIES = 0
   }
 }
