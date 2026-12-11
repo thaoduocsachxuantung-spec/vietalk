@@ -162,24 +162,30 @@ object DiagnosticLogger {
 
   @JvmStatic
   fun clearLogs(context: Context) {
-    val dir = diagnosticsDir(context.applicationContext)
-    listOf("activity.log", "warning.log", "error.log", "crash.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach {
-      File(dir, it).delete()
+    synchronized(lock) {
+      val dir = diagnosticsDir(context.applicationContext)
+      listOf("activity.log", "warning.log", "error.log", "crash.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach {
+        File(dir, it).delete()
+      }
     }
   }
 
   @JvmStatic
   fun clearUsage(context: Context) {
-    context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    synchronized(lock) {
+      usagePrefs(context.applicationContext).edit().clear().apply()
+    }
   }
 
   @JvmStatic
   fun readLogs(context: Context, name: String): String {
     if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log")) return ""
-    val file = File(diagnosticsDir(context.applicationContext), name)
-    val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
-    val text = (if (previous.isFile) previous.readText() else "") + (if (file.isFile) file.readText() else "")
-    return text.takeLast(120000)
+    return synchronized(lock) {
+      val file = File(diagnosticsDir(context.applicationContext), name)
+      val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
+      val text = (if (previous.isFile) previous.readText() else "") + (if (file.isFile) file.readText() else "")
+      text.takeLast(120000)
+    }
   }
 
   private fun buildUsageSummary(context: Context): String {
