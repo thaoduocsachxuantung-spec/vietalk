@@ -175,7 +175,7 @@ object DiagnosticLogger {
 
   @JvmStatic
   fun clearUsage(context: Context) {
-    synchronized(lock) {
+    synchronized(usageLock) {
       usagePrefs(context.applicationContext).edit().clear().apply()
     }
   }
@@ -199,19 +199,20 @@ object DiagnosticLogger {
     return root.toString(2)
   }
 
-  private fun collectUsageTotals(context: Context): Map<String, Int> {
-    val prefs = usagePrefs(context)
-    val nowDay = System.currentTimeMillis() / DAY_MS
-    val totals = sortedMapOf<String, Int>()
-    prefs.all.forEach { (key, value) ->
-      val day = key.substringBefore('|').toLongOrNull() ?: return@forEach
-      if (nowDay - day in 0..(USAGE_RETENTION_DAYS - 1)) {
-        val feature = key.substringAfter('|', "unknown")
-        totals[feature] = (totals[feature] ?: 0) + (value as? Int ?: 0)
+  private fun collectUsageTotals(context: Context): Map<String, Int> =
+    synchronized(usageLock) {
+      val prefs = usagePrefs(context)
+      val nowDay = System.currentTimeMillis() / DAY_MS
+      val totals = sortedMapOf<String, Int>()
+      prefs.all.forEach { (key, value) ->
+        val day = key.substringBefore('|').toLongOrNull() ?: return@forEach
+        if (nowDay - day in 0..(USAGE_RETENTION_DAYS - 1)) {
+          val feature = key.substringAfter('|', "unknown")
+          totals[feature] = (totals[feature] ?: 0) + (value as? Int ?: 0)
+        }
       }
+      totals
     }
-    return totals
-  }
 
   private fun enqueue(context: Context, fileName: String, retentionDays: Long, line: String) {
     val dir = diagnosticsDir(context.applicationContext)
