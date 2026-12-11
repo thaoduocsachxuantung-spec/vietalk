@@ -102,8 +102,11 @@ object DiagnosticLogger {
     val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     synchronized(lock) {
       prefs.edit().putInt(key, prefs.getInt(key, 0) + 1).apply()
+      if (prefs.getLong("last_usage_prune_day", -1L) != day) {
+        pruneUsage(prefs)
+        prefs.edit().putLong("last_usage_prune_day", day).apply()
+      }
     }
-    writer.execute { pruneUsage(prefs) }
   }
 
   /** Creates a ZIP in private cache containing retained logs and aggregated 30-day usage. */
