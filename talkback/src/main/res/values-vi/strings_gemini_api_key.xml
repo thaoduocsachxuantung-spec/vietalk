@@ -29,4 +29,9 @@
   <string name="summary_pref_gemini_api_key_other_service">Không dùng khi Dịch vụ AI khác đang được thiết lập</string>
   <string name="title_pref_gemini_model">Mô hình Gemini</string>
   <string name="gemini_model_dialog_message">Nếu Gemini liên tục báo bận hoặc báo mô hình không tồn tại, hãy nhập tên một mô hình khác từ Google AI Studio, chẳng hạn như gemini-3.5-flash. Xóa trống trường này rồi lưu để sử dụng lại <xliff:g id="model" example="gemini-3.5-flash">%1$s</xliff:g>.</string>
+  <string name="gemini_model_discover">Tìm mô hình</string>
+  <string name="gemini_model_no_api_key">Hãy thiết lập API key Gemini trước.</string>
+  <string name="gemini_model_loading">Đang tải danh sách mô hình Gemini…</string>
+  <string name="gemini_model_no_results">Không tìm thấy mô hình hỗ trợ generateContent.</string>
+  <string name="gemini_model_choose">Chọn mô hình Gemini</string>
 </resources>
