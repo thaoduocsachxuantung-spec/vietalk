@@ -34,6 +34,7 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiActor.Gemini
 import com.google.android.accessibility.talkback.actor.gemini.GeminiCommand.CommonRequest;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -61,6 +62,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   private final Object keyRetryToken = new Object();
   private final Object providerFallbackToken = new Object();
   private final AtomicInteger pendingProviderFallbacks = new AtomicInteger();
+  private final java.util.Set<GeminiRestResponseCallback> scheduledFallbackCallbacks =
+      Collections.synchronizedSet(new java.util.HashSet<>());
   private volatile AiServiceRequestPerformer aiServiceRequestPerformer;
   private final String safetyThresholdHarassment;
   private final String safetyThresholdHateSpeech;
@@ -138,10 +141,12 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             }
             AtomicBoolean fallbackFinished = new AtomicBoolean(false);
             pendingProviderFallbacks.incrementAndGet();
+            scheduledFallbackCallbacks.add(callback);
             Runnable finishFallback =
                 () -> pendingProviderFallbacks.updateAndGet(value -> Math.max(0, value - 1));
             keyRetryHandler.postAtTime(
                 () -> {
+                  scheduledFallbackCallbacks.remove(callback);
                   AiServiceRequestPerformer performer = aiServiceRequestPerformer;
                   if (performer == null) {
                     synchronized (GeminiRestEndpoint.this) {
@@ -424,6 +429,12 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     keyRetryHandler.removeCallbacksAndMessages(keyRetryToken);
     keyRetryHandler.removeCallbacksAndMessages(providerFallbackToken);
     pendingProviderFallbacks.set(0);
+    List<GeminiRestResponseCallback> scheduled =
+        new ArrayList<>(scheduledFallbackCallbacks);
+    scheduledFallbackCallbacks.clear();
+    for (GeminiRestResponseCallback callback : scheduled) {
+      callback.onCancelled();
+    }
     AiServiceRequestPerformer performer = aiServiceRequestPerformer;
     if (performer != null) {
       performer.cancelExistingRequests();
