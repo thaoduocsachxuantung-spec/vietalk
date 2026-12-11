@@ -211,7 +211,7 @@ object VirtualScreenManager {
     val output = initialItems.toMutableList()
     if (!VirtualScreenSettings.isAutoLabelEnabled(service)) {
       screenshot.recycle()
-      onDone(output)
+      mainHandler.post { onDone(output) }
       return
     }
 
@@ -258,7 +258,9 @@ object VirtualScreenManager {
 
     if (iconImages.isEmpty()) {
       screenshot.recycle()
-      onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
+      mainHandler.post {
+        onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
+      }
       return
     }
 
