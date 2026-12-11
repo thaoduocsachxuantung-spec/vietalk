@@ -86,6 +86,30 @@ class AiServiceTest {
   @Test
   fun imageInputIsDetectedForVisionRouting() {
     assertTrue(AiService.hasImageInput(geminiRequest()))
+    val fileDataRequest =
+      JSONObject().put(
+        "contents",
+        JSONArray().put(
+          JSONObject().put(
+            "parts",
+            JSONArray().put(
+              JSONObject().put(
+                "fileData",
+                JSONObject().put("mimeType", "image/png").put("fileUri", "https://example.test/image"),
+              ),
+            ),
+          ),
+        ),
+      )
+    assertTrue(AiService.hasImageInput(fileDataRequest))
+    val imageInLaterContent =
+      JSONObject().put(
+        "contents",
+        JSONArray()
+          .put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "first"))))
+          .put(JSONObject().put("parts", JSONArray().put(JSONObject().put("inlineData", JSONObject())))),
+      )
+    assertTrue(AiService.hasImageInput(imageInLaterContent))
     val textOnly = JSONObject().put(
       "contents",
       JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "hello")))),
@@ -98,6 +122,14 @@ class AiServiceTest {
     val imageRequest = geminiRequest()
     assertFalse(AiService.canRouteRequest("https://openrouter.ai/api/v1", imageRequest))
     assertTrue(AiService.canRouteRequest("https://api.example.com/v1", imageRequest))
+    val fileDataRequest =
+      JSONObject().put(
+        "contents",
+        JSONArray().put(
+          JSONObject().put("parts", JSONArray().put(JSONObject().put("fileData", JSONObject()))),
+        ),
+      )
+    assertFalse(AiService.canRouteRequest("https://openrouter.ai/api/v1", fileDataRequest))
     val textOnly = JSONObject().put(
       "contents",
       JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "hello")))),
