@@ -145,9 +145,13 @@ object DiagnosticLogger {
         zip.putNextEntry(ZipEntry("device-info.txt"))
         val packageInfo = app.packageManager.getPackageInfo(app.packageName, 0)
         val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) packageInfo.longVersionCode else packageInfo.versionCode.toLong()
+        val enabledServices = android.provider.Settings.Secure.getString(
+          app.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+        val serviceEnabled = enabledServices.split(':').any { it.startsWith(app.packageName + "/") }
         val info = "App: ${packageInfo.versionName ?: "unknown"} ($versionCode)\n" +
           "Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n" +
-          "Device: ${Build.MANUFACTURER} ${Build.MODEL}\n"
+          "Device: ${Build.MANUFACTURER} ${Build.MODEL}\n" +
+          "Accessibility service enabled: $serviceEnabled\n"
         zip.write(info.toByteArray(Charsets.UTF_8))
         zip.closeEntry()
       }
