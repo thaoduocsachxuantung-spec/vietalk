@@ -4738,7 +4738,7 @@ Do not use any markdown in your response."</string>
   <string name="feedback_chooser_message">Email: %1$s\nThe email draft includes your device model, Android version, and VieTalk version/build. Web feedback opens a public GitHub issue and includes your device model, Android version, app version/build, and an anonymous install ID.</string>
   <string name="feedback_send_gmail">Send via Gmail</string>
   <string name="feedback_send_web">Web feedback</string>
-  <string name="feedback_attach_diagnostics">Attach diagnostic logs?</string>
+  <string name="feedback_attach_diagnostics">Include diagnostic logs as plain text in the email body?</string>
   <string name="pref_diagnostics_key">pref_diagnostics</string>
   <string name="diagnostics_title">Diagnostics and logs</string>
   <string name="diagnostics_activity_title">Activity log</string>
