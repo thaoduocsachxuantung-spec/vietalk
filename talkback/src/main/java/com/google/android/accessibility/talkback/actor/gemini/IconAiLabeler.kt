@@ -42,9 +42,9 @@ object IconAiLabeler {
   @JvmStatic
   fun isConfigured(context: Context): Boolean {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context.applicationContext)
-    val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
+    val hasGeminiKey = GeminiApiKey.hasKey(prefs, "")
     val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
-    val useGemini = geminiKey.isNotEmpty() && geminiModel.isNotEmpty()
+    val useGemini = hasGeminiKey && geminiModel.isNotEmpty()
     val useAiService =
       AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
     return useGemini || useAiService
