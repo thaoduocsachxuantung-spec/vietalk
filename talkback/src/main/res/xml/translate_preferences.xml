@@ -19,6 +19,15 @@
       android:summary="@string/summary_translate_openrouter"
       android:title="@string/title_translate_openrouter" />
 
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+      android:defaultValue="@string/pref_translate_target_language_default"
+      android:dialogTitle="@string/title_pref_translate_target_language"
+      android:entries="@array/pref_translate_target_language_entries"
+      android:entryValues="@array/pref_translate_target_language_values"
+      android:key="@string/pref_translate_target_language_key"
+      android:summary="%s"
+      android:title="@string/title_pref_translate_target_language" />
+
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_translate_rolling_default"
       android:key="@string/pref_translate_rolling_key"
