@@ -134,7 +134,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     }
 
     class KeyAttempt {
-      void send(int index) {
+      void send(int index, boolean rpmDelayReserved) {
         if (index >= orderedKeys.size()) {
           callback.onFailure(GeminiFailure.other("All configured Gemini API keys were rejected or rate-limited."));
           return;
@@ -142,13 +142,13 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
         String key = orderedKeys.get(index);
         long cooldownMs = ApiKeyRotator.cooldownDelayMs(key);
         long rpmDelayMs =
-            configuredKeys.contains(key)
+            !rpmDelayReserved && configuredKeys.contains(key)
                 ? ApiKeyRotator.computeDelayMs(rawKeys, key, ApiKeyRotator.getRpmLimit(prefs))
                 : 0L;
         long delayMs = Math.max(cooldownMs, rpmDelayMs);
         if (delayMs > 0L) {
           keyRetryHandler.postAtTime(
-              () -> send(index), keyRetryToken, android.os.SystemClock.uptimeMillis() + delayMs);
+              () -> send(index, true), keyRetryToken, android.os.SystemClock.uptimeMillis() + delayMs);
           return;
         }
         requestPerformer.performRequest(
@@ -176,7 +176,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                 long switchDelayMs =
                     failure.getKind() == GeminiFailure.Kind.QUOTA ? 1_000L : 250L;
                 keyRetryHandler.postAtTime(
-                    () -> send(index + 1),
+                    () -> send(index + 1, false),
                     keyRetryToken,
                     android.os.SystemClock.uptimeMillis() + switchDelayMs);
               }
@@ -188,7 +188,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             });
       }
     }
-    new KeyAttempt().send(0);
+    new KeyAttempt().send(0, false);
   }
 
   /** Looked up for each request, so that a model entered in settings is used at once. */
