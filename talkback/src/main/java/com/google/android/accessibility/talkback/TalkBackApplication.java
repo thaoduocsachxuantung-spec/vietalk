@@ -18,6 +18,7 @@ package com.google.android.accessibility.talkback;
 
 import android.app.Application;
 import com.google.android.accessibility.talkback.migration.SettingsImporter;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.training.PageConfigMapperImpl;
 import com.google.android.accessibility.talkback.training.TalkBackDisabledWarmingDialogImpl;
 import com.google.android.accessibility.talkback.training.TrainingConfigMapperImpl;
@@ -36,6 +37,9 @@ public class TalkBackApplication extends Application {
 
     // Before anything loads the preferences, so settings from the old app ID are not overwritten.
     SettingsImporter.importIfNeeded(this);
+
+    // Initialize local diagnostics before app features start running.
+    DiagnosticLogger.initialize(this);
 
     FormFactorUtils.initialize(this);
     PackageNameProvider.initialize(this);
