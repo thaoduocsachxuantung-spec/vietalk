@@ -8,42 +8,29 @@
  * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
  * License for the specific language governing permissions and limitations under
  * the License.
  */
 
 package com.google.android.accessibility.talkback.dynamicfeature;
 
-import static com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils.CaptionType.ICON_LABEL;
-import static com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils.CaptionType.IMAGE_DESCRIPTION;
-
 import android.content.Context;
 import androidx.annotation.Nullable;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils.CaptionType;
-import com.google.common.collect.ImmutableList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
 
 /**
- * A downloader stub for TalkBack dynamic features. It always reports successful for download
- * requests.
+ * No dynamic feature packages are shipped or downloaded by this VieTalk build.
+ *
+ * This implementation deliberately reports modules as unavailable instead of simulating
+ * successful downloads or marking placeholder modules as installed.
  */
 public class SplitApkDownloader implements Downloader {
-
-  private static final String TAG = "FeatureDownloader";
 
   @SuppressWarnings("NonFinalStaticField")
   @Nullable
   private static SplitApkDownloader instance;
-
-  // Keeps all installed listeners which can be used during the uninstall phase.
-  private final Set<DownloadStateUpdateListener> installedListeners = new HashSet<>();
-  private final Map<String, DownloadStatus> installStatus = new HashMap<>();
-  private boolean isInstallStatusUpdated = false;
 
   private SplitApkDownloader(Context unusedContext) {}
 
@@ -51,107 +38,55 @@ public class SplitApkDownloader implements Downloader {
     if (instance == null) {
       instance = new SplitApkDownloader(context);
     }
-    instance.updateAllDownloadStatus();
     return instance;
   }
 
   @Override
   public String getModuleName(CaptionType captionType) {
-    switch (captionType) {
-      case ICON_LABEL -> {
-        return "fake_icon_detection_module_name";
-      }
-      case IMAGE_DESCRIPTION -> {
-        return "fake_image_description_module_name";
-      }
-      default -> {}
-    }
     return "";
   }
 
-  /** Creates a request to install the module. */
   @Override
   public void download(Context context, String... moduleNames) {
-    ImmutableList<String> moduleNameList = ImmutableList.of(moduleNames[0]);
-    DownloadState fakeStateInstalled =
-        DownloadState.create(
-            moduleNameList,
-            DownloadStatus.INSTALLED,
-            DownloadErrorCode.NO_ERROR,
-            /* bytesDownloaded= */ 0,
-            /* totalBytesToDownload= */ 0);
-
-    for (DownloadStateUpdateListener listener : installedListeners) {
-      listener.onStateUpdate(fakeStateInstalled);
-    }
+    // No downloadable module is available in this build.
   }
 
-  /** Uninstalls the module. */
   @Override
-  public void uninstall(Context context, String... moduleName) {
-    // do nothing.
+  public void uninstall(Context context, String... moduleNames) {
+    // No downloadable module is available in this build.
   }
 
-  /** Returns {@code true} is the status is in the process of download or installation. */
   @Override
   public boolean isDownloading(String moduleName) {
-    DownloadStatus status = installStatus.get(moduleName);
-    return (status == DownloadStatus.DOWNLOADING
-        || status == DownloadStatus.DOWNLOADED
-        || status == DownloadStatus.INSTALLING);
-  }
-
-  /** Checks if the modules is installed. */
-  @Override
-  public boolean isInstalled(String moduleName) {
-    return installStatus.get(moduleName) == DownloadStatus.INSTALLED;
+    return false;
   }
 
   @Override
-  public void registerListener(DownloadStateUpdateListener installStateListener) {
-    installedListeners.add(installStateListener);
+  public boolean isInstalled(String moduleName) {
+    return false;
   }
 
   @Override
-  public void unregisterListener(DownloadStateUpdateListener installStateListener) {
-    if (!installedListeners.contains(installStateListener)) {
-      return;
-    }
+  public void registerListener(DownloadStateUpdateListener listener) {}
 
-    installedListeners.remove(installStateListener);
-    if (installedListeners.isEmpty()) {
-      isInstallStatusUpdated = false;
-    }
-  }
+  @Override
+  public void unregisterListener(DownloadStateUpdateListener listener) {}
 
-  /** Returns a {@link DownloadStatus} for the given module. */
   @Override
   @Nullable
   public DownloadStatus getDownloadStatus(String moduleName) {
-    return installStatus.get(moduleName);
+    return null;
   }
 
-  /** Updates the {@link DownloadStatus} for the given module. */
   @Override
-  public void updateDownloadStatus(String moduleName, DownloadStatus status) {
-    installStatus.put(moduleName, status);
-  }
+  public void updateDownloadStatus(String moduleName, DownloadStatus status) {}
 
-  /** Updates the {@link DownloadStatus} for all module. */
   @Override
-  public synchronized void updateAllDownloadStatus() {
-    if (isInstallStatusUpdated) {
-      return;
-    }
-
-    isInstallStatusUpdated = true;
-    installStatus.put(getModuleName(ICON_LABEL), DownloadStatus.INSTALLED);
-    installStatus.put(getModuleName(IMAGE_DESCRIPTION), DownloadStatus.INSTALLED);
-  }
+  public void updateAllDownloadStatus() {}
 
   @Override
   public boolean install(Context context, CaptionType captionType) {
-    return true;
+    return false;
   }
 
   @Override
