@@ -5,7 +5,7 @@
   <string name="title_translate_gemini">Google Gemini</string>
   <string name="summary_translate_gemini">Fallback using the Gemini API key in Automatic descriptions settings.</string>
   <string name="title_translate_openrouter">OpenRouter</string>
-  <string name="summary_translate_openrouter">Last fallback using the OpenRouter-compatible AI service configured in Automatic descriptions settings.</string>
+  <string name="summary_translate_openrouter">Last fallback, using OpenRouter free-model routing only.</string>
   <string name="title_translate_openrouter_key">OpenRouter API key</string>
   <string name="summary_translate_openrouter_key">Shared by VieTalk AI features. Enter one key per line. OpenRouter requests use free models only.</string>
   <string name="summary_translate_openrouter_key_missing">Not set. Enter one or more API keys to use OpenRouter.</string>
