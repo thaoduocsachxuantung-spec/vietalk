@@ -4,18 +4,23 @@
  */
 package com.google.android.accessibility.talkback.diagnostics
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.core.content.FileProvider
 import androidx.preference.Preference
+import com.google.android.accessibility.talkback.HelpAndFeedbackUtils
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper
 
-/** Local viewer and controls for VieTalk's private diagnostic data. */
+/** Compact diagnostic screen with two viewers and two report actions. */
 class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
+  private var pendingExportJson: String? = null
+
   override fun getTitle(): CharSequence = getText(R.string.diagnostics_title)
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -23,22 +28,29 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
     val screen = preferenceManager.createPreferenceScreen(context)
 
     screen.addPreference(item(R.string.diagnostics_activity_title) {
-      showLog(R.string.diagnostics_activity_title, "activity.log")
+      val activity = DiagnosticLogger.readLogs(context, "activity.log")
+      val usage = DiagnosticLogger.getUsageSummary(context)
+      val content = buildString {
+        appendLine("=== NHẬT KÝ HOẠT ĐỘNG ===")
+        appendLine(activity.ifBlank { getString(R.string.diagnostics_empty) })
+        appendLine()
+        appendLine("=== THỐNG KÊ SỬ DỤNG TÍNH NĂNG · 30 NGÀY ===")
+        append(usage.ifBlank { getString(R.string.diagnostics_usage_empty) })
+      }
+      showText(R.string.diagnostics_activity_title, content, true)
     })
     screen.addPreference(item(R.string.diagnostics_incident_title) {
       val incidents = DiagnosticLogger.readIncidentLogs(context)
       showText(
         R.string.diagnostics_incident_title,
-        incidents.takeLast(20000).ifBlank { getString(R.string.diagnostics_empty) }
+        incidents.ifBlank { getString(R.string.diagnostics_empty) },
+        false
       )
     })
-    screen.addPreference(item(R.string.diagnostics_usage_title) {
-      val summary = DiagnosticLogger.getUsageSummary(context)
-      showText(R.string.diagnostics_usage_title, summary.ifBlank { getString(R.string.diagnostics_usage_empty) })
+    screen.addPreference(item(R.string.diagnostics_download_title) { saveReport() })
+    screen.addPreference(item(R.string.diagnostics_send_title) {
+      HelpAndFeedbackUtils.launchDiagnosticEmail(requireContext())
     })
-    screen.addPreference(item(R.string.diagnostics_export_title) { exportReport() })
-    screen.addPreference(item(R.string.diagnostics_clear_logs_title) { confirmClearLogs() })
-    screen.addPreference(item(R.string.diagnostics_clear_usage_title) { confirmClearUsage() })
 
     preferenceScreen = screen
   }
@@ -52,64 +64,74 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
       }
     }
 
-  private fun showLog(title: Int, fileName: String) {
-    val text = DiagnosticLogger.readLogs(requireContext(), fileName)
-    showText(title, text.takeLast(20000).ifBlank { getString(R.string.diagnostics_empty) })
-  }
-
-  private fun showText(title: Int, text: String) {
+  private fun showText(title: Int, text: String, isActivity: Boolean) {
     A11yAlertDialogWrapper.materialDialogBuilder(requireContext())
       .setTitle(title)
       .setMessage(text)
-      .setPositiveButton(android.R.string.ok, null)
+      .setPositiveButton(R.string.diagnostics_copy) { _, _ -> copyText(text) }
+      .setNegativeButton(R.string.diagnostics_delete) { _, _ -> confirmDelete(isActivity) }
+      .setNeutralButton(R.string.diagnostics_close, null)
       .create()
       .show()
   }
 
-  private fun exportReport() {
-    try {
-      val file = DiagnosticLogger.exportReport(requireContext())
-      val uri: Uri = FileProvider.getUriForFile(
-        requireContext(),
-        requireContext().packageName + ".providers.FileProvider",
-        file,
-      )
-      val send = Intent(Intent.ACTION_SEND).apply {
-        type = "application/zip"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        clipData = android.content.ClipData.newUri(
-          requireContext().contentResolver, "VieTalk diagnostic report", uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+  private fun copyText(text: String) {
+    val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("VieTalk diagnostic log", text))
+    Toast.makeText(requireContext(), R.string.diagnostics_copied, Toast.LENGTH_SHORT).show()
+  }
+
+  private fun confirmDelete(isActivity: Boolean) {
+    A11yAlertDialogWrapper.materialDialogBuilder(requireContext())
+      .setTitle(R.string.diagnostics_delete)
+      .setMessage(R.string.diagnostics_confirm_clear)
+      .setPositiveButton(android.R.string.ok) { _, _ ->
+        if (isActivity) {
+          DiagnosticLogger.clearActivityAndUsage(requireContext())
+        } else {
+          DiagnosticLogger.clearIncidentLogs(requireContext())
+        }
+        Toast.makeText(requireContext(), R.string.diagnostics_cleared, Toast.LENGTH_SHORT).show()
       }
-      startActivity(Intent.createChooser(send, getString(R.string.diagnostics_export_title)))
-    } catch (error: Exception) {
+      .setNegativeButton(android.R.string.cancel, null)
+      .create()
+      .show()
+  }
+
+  private fun saveReport() {
+    try {
+      pendingExportJson = DiagnosticLogger.buildReportJson(requireContext())
+      val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "application/json"
+        putExtra(Intent.EXTRA_TITLE, "vietalk-diagnostic-report.json")
+      }
+      startActivityForResult(intent, REQUEST_SAVE_JSON)
+    } catch (_: Exception) {
+      pendingExportJson = null
       Toast.makeText(requireContext(), R.string.diagnostics_export_failed, Toast.LENGTH_SHORT).show()
     }
   }
 
-  private fun confirmClearLogs() {
-    A11yAlertDialogWrapper.materialDialogBuilder(requireContext())
-      .setTitle(R.string.diagnostics_clear_logs_title)
-      .setMessage(R.string.diagnostics_confirm_clear)
-      .setPositiveButton(android.R.string.ok) { _, _ ->
-        DiagnosticLogger.clearLogs(requireContext())
-        Toast.makeText(requireContext(), R.string.diagnostics_cleared, Toast.LENGTH_SHORT).show()
-      }
-      .setNegativeButton(android.R.string.cancel, null)
-      .create()
-      .show()
+  @Deprecated("Deprecated in Android, retained for compatibility with the fragment base class.")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode != REQUEST_SAVE_JSON) return
+    val json = pendingExportJson
+    pendingExportJson = null
+    val uri: Uri = data?.data ?: return
+    if (json == null) return
+    try {
+      requireContext().contentResolver.openOutputStream(uri)?.use {
+        it.write(json.toByteArray(Charsets.UTF_8))
+      } ?: throw IllegalStateException("Cannot open destination")
+      Toast.makeText(requireContext(), R.string.diagnostics_saved, Toast.LENGTH_SHORT).show()
+    } catch (_: Exception) {
+      Toast.makeText(requireContext(), R.string.diagnostics_export_failed, Toast.LENGTH_SHORT).show()
+    }
   }
 
-  private fun confirmClearUsage() {
-    A11yAlertDialogWrapper.materialDialogBuilder(requireContext())
-      .setTitle(R.string.diagnostics_clear_usage_title)
-      .setMessage(R.string.diagnostics_confirm_clear)
-      .setPositiveButton(android.R.string.ok) { _, _ ->
-        DiagnosticLogger.clearUsage(requireContext())
-        Toast.makeText(requireContext(), R.string.diagnostics_cleared, Toast.LENGTH_SHORT).show()
-      }
-      .setNegativeButton(android.R.string.cancel, null)
-      .create()
-      .show()
+  companion object {
+    private const val REQUEST_SAVE_JSON = 7314
   }
 }
