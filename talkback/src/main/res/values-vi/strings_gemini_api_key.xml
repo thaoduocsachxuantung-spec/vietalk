@@ -17,7 +17,7 @@
   <string name="ai_service_dialog_message">Dịch vụ có API trò chuyện tương thích với OpenAI và hỗ trợ đầu vào hình ảnh, chẳng hạn như OpenRouter (https://openrouter.ai/api/v1), Groq (https://api.groq.com/openai/v1), Mistral (https://api.mistral.ai/v1), Ollama Cloud (https://ollama.com/v1) hoặc Claude (https://api.anthropic.com/v1). Hình ảnh và câu hỏi sẽ được gửi đến dịch vụ này. Để dùng lại Gemini, hãy xóa trống địa chỉ.</string>
   <string name="ai_service_address_hint">Địa chỉ, ví dụ: https://openrouter.ai/api/v1</string>
   <string name="ai_service_model_hint">Mô hình</string>
-  <string name="ai_service_api_key_hint">API key</string>
+  <string name="ai_service_api_key_hint">API key (mỗi dòng một khóa)</string>
   <string name="ai_service_address_invalid">Địa chỉ phải bắt đầu bằng https://. Chưa có gì được lưu.</string>
   <string name="dialog_message_ai_service_consent">Hình ảnh và ảnh chụp màn hình được gửi tới <xliff:g id="host" example="openrouter.ai">%1$s</xliff:g> để mô tả, quá trình này mất vài giây. Điều khoản và chính sách quyền riêng tư của dịch vụ đó sẽ được áp dụng. AI tạo sinh đang trong giai đoạn thử nghiệm nên có thể mắc lỗi.</string>
   <string name="ai_service_error_api_key">Dịch vụ AI không chấp nhận API key. Hãy kiểm tra mục Dịch vụ AI khác trong cài đặt Mô tả tự động.</string>
