@@ -47,7 +47,7 @@ internal class AiServiceRequestPerformer(context: Context) {
     if (!AiService.canRouteRequest(address, geminiRequest)) {
       callback.onFailure(
         GeminiFailure.other(
-          "OpenRouter free-model image support is not verified; image requests are not sent."
+          "This image reference cannot be transferred safely to the configured AI service."
         )
       )
       return
