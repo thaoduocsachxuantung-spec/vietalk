@@ -149,6 +149,11 @@ object IconAiLabeler {
         return
       }
       val apiKey = orderedKeys[index]
+      val cooldownMs = ApiKeyRotator.cooldownDelayMs(apiKey)
+      if (cooldownMs > 0L) {
+        fallbackHandler.postDelayed({ attempt(index) }, cooldownMs)
+        return
+      }
       performer.performRequest(
         GEMINI_URL.format(model),
         apiKey,
