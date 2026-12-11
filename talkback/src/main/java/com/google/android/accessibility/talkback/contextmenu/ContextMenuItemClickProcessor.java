@@ -122,7 +122,8 @@ public class ContextMenuItemClickProcessor {
     String feature = service.getResources().getResourceEntryName(itemId);
     DiagnosticLogger.trackFeature(service, "menu_" + feature);
     DiagnosticLogger.logEvent(service, "main_menu", "action_" + feature);
-    if (itemId == R.id.read_from_top) {
+    try {
+      if (itemId == R.id.read_from_top) {
       pipeline.returnFeedback(eventId, Feedback.continuousRead(START_AT_TOP));
     } else if (itemId == R.id.read_from_current) {
       pipeline.returnFeedback(eventId, Feedback.continuousRead(START_AT_CURSOR));
@@ -192,7 +193,11 @@ public class ContextMenuItemClickProcessor {
       pipeline.returnFeedback(eventId, Feedback.keyboard(SHOW_KEYBOARD_SHORTCUTS_DIALOG));
     }
 
-    return true;
+      return true;
+    } catch (RuntimeException error) {
+      DiagnosticLogger.logError(service, "main_menu." + feature, error);
+      throw error;
+    }
   }
 
   private void onManuallyChangeSetting(@StringRes int key) {
