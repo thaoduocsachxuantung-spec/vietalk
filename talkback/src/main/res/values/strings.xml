@@ -4739,6 +4739,20 @@ Do not use any markdown in your response."</string>
   <string name="feedback_send_gmail">Send via Gmail</string>
   <string name="feedback_send_web">Web feedback</string>
   <string name="feedback_attach_diagnostics">Attach diagnostic logs?</string>
+  <string name="pref_diagnostics_key">pref_diagnostics</string>
+  <string name="diagnostics_title">Diagnostics and logs</string>
+  <string name="diagnostics_activity_title">Activity log</string>
+  <string name="diagnostics_warning_title">Warnings</string>
+  <string name="diagnostics_error_title">Errors</string>
+  <string name="diagnostics_crash_title">Crash reports</string>
+  <string name="diagnostics_usage_title">Feature usage (30 days)</string>
+  <string name="diagnostics_export_title">Export diagnostic report</string>
+  <string name="diagnostics_clear_logs_title">Clear diagnostic logs</string>
+  <string name="diagnostics_clear_usage_title">Clear feature usage statistics</string>
+  <string name="diagnostics_empty">No records.</string>
+  <string name="diagnostics_confirm_clear">Delete the selected diagnostic data?</string>
+  <string name="diagnostics_cleared">Deleted.</string>
+  <string name="diagnostics_export_failed">Could not create the diagnostic report.</string>
 
   <string name="macro_step_type_long_press_center">Long press screen center</string>
   <string name="macro_step_type_focus_label">Focus item by label</string>
