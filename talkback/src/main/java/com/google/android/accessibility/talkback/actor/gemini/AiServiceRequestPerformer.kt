@@ -17,6 +17,8 @@
 package com.google.android.accessibility.talkback.actor.gemini
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import com.android.volley.RequestQueue
@@ -29,6 +31,7 @@ import org.json.JSONObject
 /** Sends requests to an OpenAI-compatible service, rotating keys on quota or key errors. */
 internal class AiServiceRequestPerformer(context: Context) {
   private val requestQueue: RequestQueue = Volley.newRequestQueue(context)
+  private val handler = Handler(Looper.getMainLooper())
 
   fun performRequest(
     address: String,
@@ -80,7 +83,18 @@ internal class AiServiceRequestPerformer(context: Context) {
               if (keyRejectedOrLimited) {
                 ApiKeyRotator.markRateLimited(key)
               }
-              if (canTryAnotherKey) sendWithKey(index + 1) else callback.onFailure(failure)
+              if (canTryAnotherKey) {
+                // Give quota/billing failures a pause; invalid credentials can switch quickly.
+                val delayMs =
+                  if (failure.kind == GeminiFailure.Kind.QUOTA || failure.statusCode == 402) {
+                    QUOTA_KEY_SWITCH_DELAY_MS
+                  } else {
+                    INVALID_KEY_SWITCH_DELAY_MS
+                  }
+                handler.postDelayed({ sendWithKey(index + 1) }, delayMs)
+              } else {
+                callback.onFailure(failure)
+              }
             },
           ) {
           override fun getHeaders(): MutableMap<String, String> {
@@ -97,7 +111,10 @@ internal class AiServiceRequestPerformer(context: Context) {
   }
 
   private companion object {
-    const val TIMEOUT_MS = 60_000
+    // Icon labels are short background requests; avoid a one-minute accessibility stall.
+    const val TIMEOUT_MS = 20_000
     const val MAX_RETRIES = 0
+    const val INVALID_KEY_SWITCH_DELAY_MS = 250L
+    const val QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
   }
 }
