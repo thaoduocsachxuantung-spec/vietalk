@@ -257,9 +257,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
       JSONObject postData =
           DataFieldUtils.createPostDataJson(prefixPrompt + text, encodedImage, safetySettings);
 
-      requestPerformer.performRequest(
+      performWithKeyRotation(
           url(),
-          /* apiKey= */ "",
           postData,
           new GeminiRestResponseCallback() {
             @Override
