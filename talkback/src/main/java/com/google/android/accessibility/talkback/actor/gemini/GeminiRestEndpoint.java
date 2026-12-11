@@ -297,23 +297,28 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
 
               @Override
               public void onFailure(GeminiFailure failure) {
-                if (operation.finished.get()) return;
-                boolean keySpecific =
-                    failure.getKind() == GeminiFailure.Kind.API_KEY
-                        || failure.getKind() == GeminiFailure.Kind.QUOTA;
-                if (!keySpecific || index + 1 >= orderedKeys.size()) {
+                boolean terminal;
+                synchronized (operation) {
+                  if (operation.finished.get()) return;
+                  boolean keySpecific =
+                      failure.getKind() == GeminiFailure.Kind.API_KEY
+                          || failure.getKind() == GeminiFailure.Kind.QUOTA;
+                  terminal = !keySpecific || index + 1 >= orderedKeys.size();
+                  if (!terminal) {
+                    if (failure.getKind() == GeminiFailure.Kind.QUOTA) {
+                      ApiKeyRotator.markRateLimited(key);
+                    }
+                    long switchDelayMs =
+                        failure.getKind() == GeminiFailure.Kind.QUOTA ? 1_000L : 250L;
+                    keyRetryHandler.postAtTime(
+                        () -> send(index + 1, false),
+                        operation.token,
+                        android.os.SystemClock.uptimeMillis() + switchDelayMs);
+                  }
+                }
+                if (terminal) {
                   finishKeyRotation(operation, () -> callback.onFailure(failure));
-                  return;
                 }
-                if (failure.getKind() == GeminiFailure.Kind.QUOTA) {
-                  ApiKeyRotator.markRateLimited(key);
-                }
-                long switchDelayMs =
-                    failure.getKind() == GeminiFailure.Kind.QUOTA ? 1_000L : 250L;
-                keyRetryHandler.postAtTime(
-                    () -> send(index + 1, false),
-                    operation.token,
-                    android.os.SystemClock.uptimeMillis() + switchDelayMs);
               }
 
               @Override
