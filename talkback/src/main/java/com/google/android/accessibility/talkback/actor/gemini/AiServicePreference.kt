@@ -85,7 +85,7 @@ object AiServicePreference {
         minLines = 2
         maxLines = 5
         setHint(R.string.ai_service_api_key_hint)
-        setText(prefs.getString(AiService.PREF_API_KEY, "") ?: "")
+        setText(AiService.rawApiKeys(prefs))
       }
     // Lines the fields up with the dialog's message.
     val padding = (24 * context.resources.displayMetrics.density).toInt()
@@ -112,6 +112,7 @@ object AiServicePreference {
           AiService.save(prefs, newAddress, model.text.toString(), cleanedKeys)
           updateSummary(preference)
           GeminiApiKeyPreference.refresh(fragment)
+          OpenRouterTranslationKeyPreference.refresh(fragment)
         }
         .setNeutralButton(R.string.ai_service_preset_openrouter, null)
         .setNegativeButton(android.R.string.cancel, null)
@@ -120,7 +121,7 @@ object AiServicePreference {
       dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
         address.setText("https://openrouter.ai/api/v1")
         if (model.text.isNullOrBlank()) {
-          model.setText("google/gemini-2.0-flash-exp:free")
+          model.setText("openrouter/free")
         }
         apiKey.requestFocus()
       }
