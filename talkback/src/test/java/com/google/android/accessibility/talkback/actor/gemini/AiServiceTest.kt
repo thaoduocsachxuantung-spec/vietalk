@@ -203,6 +203,21 @@ class AiServiceTest {
   }
 
   @Test
+  fun unsupportedGeminiPartsAreNotEligibleForProviderFallback() {
+    val request =
+      JSONObject().put(
+        "contents",
+        JSONArray().put(
+          JSONObject().put(
+            "parts",
+            JSONArray().put(JSONObject().put("functionCall", JSONObject().put("name", "doThing"))),
+          ),
+        ),
+      )
+    assertFalse(AiService.canRouteRequest("https://openrouter.ai/api/v1", request))
+  }
+
+  @Test
   fun conversionRejectsUnsupportedGeminiPartsInsteadOfDroppingThem() {
     val request =
       JSONObject().put(
