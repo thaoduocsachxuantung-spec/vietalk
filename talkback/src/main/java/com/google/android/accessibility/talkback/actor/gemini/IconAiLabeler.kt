@@ -9,7 +9,6 @@ package com.google.android.accessibility.talkback.actor.gemini
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.text.TextUtils
 import com.google.android.accessibility.talkback.BuildConfig
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.utils.SharedPreferencesUtils
@@ -42,7 +41,8 @@ object IconAiLabeler {
     val geminiKey = GeminiApiKey.userKey(prefs)
     val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
     val useGemini = geminiKey.isNotEmpty() && geminiModel.isNotEmpty()
-    val useAiService = AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
+    val useAiService =
+      AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
 
     val request =
       try {
@@ -173,7 +173,7 @@ object IconAiLabeler {
     if (value.length > 20 || value.any { it == '\n' || it == '\r' }) return null
     if (value.split(Regex("\\s+")).size > 4) return null
     if (!value.any { it.isLetterOrDigit() }) return null
-    if (TextUtils.equals(value, PROMPT)) return null
+    if (value == PROMPT) return null
     return value
   }
 }
