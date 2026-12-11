@@ -58,7 +58,7 @@ internal class AiServiceRequestPerformer(context: Context) {
       else ApiKeyRotator.pickKey(rawApiKeys, ApiKeyRotator.DEFAULT_RPM_LIMIT)
     val orderedKeys = if (firstKey.isEmpty()) listOf("") else listOf(firstKey) + keys.filterNot { it == firstKey }
 
-    fun sendWithKey(index: Int) {
+    fun sendWithKey(index: Int, busyAttempt: Int = 0) {
       val key = orderedKeys[index]
       val request =
         object :
@@ -80,13 +80,18 @@ internal class AiServiceRequestPerformer(context: Context) {
                   failure.kind == GeminiFailure.Kind.API_KEY ||
                   failure.statusCode == 402
               val canTryAnotherKey = !key.isEmpty() && keyRejectedOrLimited && index + 1 < orderedKeys.size
-              if (keyRejectedOrLimited) {
-                ApiKeyRotator.markRateLimited(key)
-              }
-              if (canTryAnotherKey) {
+              val isQuota = failure.kind == GeminiFailure.Kind.QUOTA || failure.statusCode == 402
+              if (isQuota) ApiKeyRotator.markRateLimited(key)
+              val canRetryBusy =
+                failure.kind == GeminiFailure.Kind.BUSY &&
+                  busyAttempt < BUSY_RETRY_DELAYS_MS.size
+              if (canRetryBusy) {
+                val delayMs = BUSY_RETRY_DELAYS_MS[busyAttempt]
+                handler.postDelayed({ sendWithKey(index, busyAttempt + 1) }, delayMs)
+              } else if (canTryAnotherKey) {
                 // Give quota/billing failures a pause; invalid credentials can switch quickly.
                 val delayMs =
-                  if (failure.kind == GeminiFailure.Kind.QUOTA || failure.statusCode == 402) {
+                  if (isQuota) {
                     QUOTA_KEY_SWITCH_DELAY_MS
                   } else {
                     INVALID_KEY_SWITCH_DELAY_MS
@@ -116,5 +121,6 @@ internal class AiServiceRequestPerformer(context: Context) {
     const val MAX_RETRIES = 0
     const val INVALID_KEY_SWITCH_DELAY_MS = 250L
     const val QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
+    val BUSY_RETRY_DELAYS_MS = longArrayOf(1_000L, 2_000L)
   }
 }
