@@ -8,8 +8,8 @@
  * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
  * License for the specific language governing permissions and limitations under
  * the License.
  */
@@ -23,13 +23,16 @@ import com.google.android.accessibility.utils.SharedPreferencesUtils
 import org.json.JSONObject
 
 /**
- * Caches AI-recognized icon labels keyed by (packageName + 64-bit perceptual average hash) so
- * icons with the same shape are recognized instantly in <1ms with 0 AI tokens even if they move.
+ * Stores short, verified labels for icons, scoped to the app package and a 64-bit perceptual hash.
+ * A hit avoids repeating OCR/AI work for the same icon.
  */
 object IconLabelCache {
   private const val PREF_KEY = "pref_virtual_screen_icon_cache"
-  private const val MAX_ENTRIES = 1000
-  /** Allow up to 6 differing bits out of 64 (~90% visual similarity) for minor theme/shift changes. */
+  /** Keep the cache bounded to avoid unbounded SharedPreferences growth. */
+  const val MAX_ENTRIES = 500
+  /** Only compact labels are cached; longer OCR passages remain ordinary OCR output. */
+  const val MAX_LABEL_LENGTH = 20
+  /** Allow small rendering differences while avoiding overly broad icon matches. */
   private const val MAX_HAMMING_DISTANCE = 6
 
   @JvmStatic
@@ -45,15 +48,11 @@ object IconLabelCache {
         sum += gray
       }
     }
-    if (scaled != bitmap) {
-      scaled.recycle()
-    }
+    if (scaled !== bitmap) scaled.recycle()
     val avg = sum / 64L
     var hash = 0L
     for (i in 0 until 64) {
-      if (lum[i] >= avg) {
-        hash = hash or (1L shl i)
-      }
+      if (lum[i] >= avg) hash = hash or (1L shl i)
     }
     return java.lang.Long.toHexString(hash)
   }
@@ -65,24 +64,25 @@ object IconLabelCache {
     val prefix = "$packageName:"
     val json = loadJson(context)
 
-    // Exact match first
     val exact = json.optString(prefix + targetHex, "")
-    if (exact.isNotEmpty()) return exact
+    if (isValidLabel(exact)) return exact
 
-    // Fuzzy match by Hamming distance (<= 6 bits out of 64)
     val targetBits = java.lang.Long.parseUnsignedLong(targetHex, 16)
     var bestDistance = MAX_HAMMING_DISTANCE + 1
     var bestLabel: String? = null
     val keys = json.keys()
     while (keys.hasNext()) {
-      val k = keys.next()
-      if (!k.startsWith(prefix)) continue
-      val storedHex = k.substring(prefix.length)
+      val key = keys.next()
+      if (!key.startsWith(prefix)) continue
+      val storedHex = key.substring(prefix.length)
       val storedBits = runCatching { java.lang.Long.parseUnsignedLong(storedHex, 16) }.getOrNull() ?: continue
-      val dist = java.lang.Long.bitCount(targetBits xor storedBits)
-      if (dist < bestDistance) {
-        bestDistance = dist
-        bestLabel = json.optString(k, "").ifEmpty { null }
+      val distance = java.lang.Long.bitCount(targetBits xor storedBits)
+      if (distance < bestDistance) {
+        val label = json.optString(key, "")
+        if (isValidLabel(label)) {
+          bestDistance = distance
+          bestLabel = label
+        }
       }
     }
     return bestLabel
@@ -90,14 +90,15 @@ object IconLabelCache {
 
   @JvmStatic
   fun put(context: Context, packageName: String, iconBitmap: Bitmap, label: String) {
-    if (packageName.isEmpty() || label.isBlank()) return
-    val hash = computeAverageHash(iconBitmap)
-    val key = "$packageName:$hash"
+    val normalized = normalizeLabel(label) ?: return
+    if (packageName.isEmpty()) return
+    val key = "$packageName:${computeAverageHash(iconBitmap)}"
     val json = loadJson(context)
-    json.put(key, label.trim())
+    json.put(key, normalized)
     while (json.length() > MAX_ENTRIES) {
-      val firstKey = json.keys().next()
-      json.remove(firstKey)
+      val keys = json.keys()
+      if (!keys.hasNext()) break
+      json.remove(keys.next())
     }
     SharedPreferencesUtils.getSharedPreferences(context)
       .edit()
@@ -105,12 +106,18 @@ object IconLabelCache {
       .apply()
   }
 
+  @JvmStatic
+  fun normalizeLabel(label: String): String? {
+    val normalized = label.trim().replace(Regex("\\s+"), " ")
+    if (normalized.length !in 2..MAX_LABEL_LENGTH) return null
+    if (!normalized.any { it.isLetterOrDigit() }) return null
+    return normalized
+  }
+
+  private fun isValidLabel(label: String): Boolean = normalizeLabel(label) != null
+
   private fun loadJson(context: Context): JSONObject {
     val raw = SharedPreferencesUtils.getSharedPreferences(context).getString(PREF_KEY, null)
-    return if (raw.isNullOrEmpty()) {
-      JSONObject()
-    } else {
-      runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
-    }
+    return if (raw.isNullOrEmpty()) JSONObject() else runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
   }
 }
