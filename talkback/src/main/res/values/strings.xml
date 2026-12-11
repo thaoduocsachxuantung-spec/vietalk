@@ -4818,4 +4818,6 @@ Do not use any markdown in your response."</string>
   <string name="edittext_delete_sentence_turned_on">Delete by sentence on</string>
   <string name="edittext_delete_sentence_turned_off">Delete by sentence off</string>
   <string name="edittext_deleted_announcement">Deleted: %1$s</string>
+  <string name="pref_vietalk_feedback_key" translatable="false">pref_vietalk_feedback</string>
+  <string name="title_pref_vietalk_feedback">Send feedback about VieTalk</string>
 </resources>
