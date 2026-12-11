@@ -16,8 +16,6 @@ import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import org.json.JSONObject
 
 /**
@@ -115,50 +113,39 @@ object DiagnosticLogger {
     }
   }
 
-  /** Creates a ZIP in private cache containing retained logs and aggregated 30-day usage. */
+  /** Builds one labelled JSON report for saving or placing in an email body. */
   @JvmStatic
-  fun exportReport(context: Context): File {
+  fun buildReportJson(context: Context): String {
     val app = context.applicationContext
     try {
       val barrier = java.util.concurrent.CountDownLatch(1)
       writer.execute { barrier.countDown() }
       barrier.await(2, TimeUnit.SECONDS)
     } catch (_: Exception) {
-      // Include the records already persisted if the writer cannot drain in time.
+      // Include all records already persisted if the writer cannot drain in time.
     }
-    return synchronized(lock) {
-      prune(app)
-      val output = File(app.cacheDir, "vietalk-diagnostic-report.zip")
-      val dir = diagnosticsDir(app)
-      ZipOutputStream(FileOutputStream(output)).use { zip ->
-        listOf("activity.log", "warning.log", "error.log", "crash.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach { name ->
-          val file = File(dir, name)
-          if (file.isFile) {
-            zip.putNextEntry(ZipEntry(name))
-            file.inputStream().use { it.copyTo(zip) }
-            zip.closeEntry()
-          }
-        }
-        zip.putNextEntry(ZipEntry("usage-summary.json"))
-        zip.write(buildUsageSummary(app).toByteArray(Charsets.UTF_8))
-        zip.closeEntry()
-        zip.putNextEntry(ZipEntry("device-info.txt"))
-        val packageInfo = app.packageManager.getPackageInfo(app.packageName, 0)
-        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) packageInfo.longVersionCode else packageInfo.versionCode.toLong()
-        val enabledServices = android.provider.Settings.Secure.getString(
-          app.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-        val serviceEnabled = enabledServices.split(':').any { it.startsWith(app.packageName + "/") }
-        val info = "App: ${packageInfo.versionName ?: "unknown"} ($versionCode)\n" +
-          "Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n" +
-          "Device: ${Build.MANUFACTURER} ${Build.MODEL}\n" +
-          "Accessibility service enabled: $serviceEnabled\n"
-        zip.write(info.toByteArray(Charsets.UTF_8))
-        zip.closeEntry()
-      }
-      output
-    }
+    val packageInfo = app.packageManager.getPackageInfo(app.packageName, 0)
+    val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) packageInfo.longVersionCode else packageInfo.versionCode.toLong()
+    val enabledServices = android.provider.Settings.Secure.getString(app.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+    val serviceEnabled = enabledServices.split(':').any { it.startsWith(app.packageName + "/") }
+    val report = JSONObject()
+    report.put("report_type", "vietalk_diagnostic_report")
+    report.put("created_at", synchronized(formatter) { formatter.format(Date()) })
+    report.put("app", JSONObject().put("name", "VieTalk").put("version", packageInfo.versionName ?: "unknown").put("build", versionCode))
+    report.put("device", JSONObject().put("manufacturer", Build.MANUFACTURER).put("model", Build.MODEL).put("android_version", Build.VERSION.RELEASE).put("android_sdk", Build.VERSION.SDK_INT).put("accessibility_service_enabled", serviceEnabled))
+    val activity = JSONObject()
+    activity.put("label", "NHAT_KY_HOAT_DONG")
+    activity.put("events", readLogs(app, "activity.log"))
+    activity.put("feature_usage_30_days", JSONObject(buildUsageSummary(app)))
+    report.put("activity_and_usage", activity)
+    val incidents = JSONObject()
+    incidents.put("label", "NHAT_KY_SU_CO")
+    incidents.put("warnings", readLogs(app, "warning.log"))
+    incidents.put("errors", readLogs(app, "error.log"))
+    incidents.put("crashes", readLogs(app, "crash.log"))
+    report.put("incidents", incidents)
+    return report.toString(2)
   }
-
   /** Combines warning, error, and crash records for a compact in-app view. */
   @JvmStatic
   fun readIncidentLogs(context: Context): String {
@@ -178,6 +165,22 @@ object DiagnosticLogger {
       .joinToString("\n") { "${it.key}: ${it.value}" }
   }
 
+  @JvmStatic
+  fun clearActivityAndUsage(context: Context) {
+    synchronized(lock) {
+      val dir = diagnosticsDir(context.applicationContext)
+      listOf("activity.log", "activity.previous.log").forEach { File(dir, it).delete() }
+    }
+    clearUsage(context)
+  }
+
+  @JvmStatic
+  fun clearIncidentLogs(context: Context) {
+    synchronized(lock) {
+      val dir = diagnosticsDir(context.applicationContext)
+      listOf("warning.log", "error.log", "crash.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach { File(dir, it).delete() }
+    }
+  }
   @JvmStatic
   fun clearLogs(context: Context) {
     synchronized(lock) {
