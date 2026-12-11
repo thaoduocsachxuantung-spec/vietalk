@@ -18,6 +18,7 @@ package com.google.android.accessibility.talkback.actor.gemini
 
 import android.text.InputType
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -62,15 +63,45 @@ object GeminiModelPreference {
         setPadding(padding, 0, padding, 0)
         addView(field)
       }
-    AlertDialog.Builder(context)
-      .setTitle(R.string.title_pref_gemini_model)
-      .setMessage(context.getString(R.string.gemini_model_dialog_message, BuildConfig.GEMINI_MODEL))
-      .setView(container)
-      .setPositiveButton(R.string.gemini_api_key_save) { _, _ ->
-        GeminiModel.setUserModel(prefs, field.text.toString())
-        updateSummary(preference)
+    val dialog =
+      AlertDialog.Builder(context)
+        .setTitle(R.string.title_pref_gemini_model)
+        .setMessage(context.getString(R.string.gemini_model_dialog_message, BuildConfig.GEMINI_MODEL))
+        .setView(container)
+        .setPositiveButton(R.string.gemini_api_key_save) { _, _ ->
+          GeminiModel.setUserModel(prefs, field.text.toString())
+          updateSummary(preference)
+        }
+        .setNeutralButton(R.string.gemini_model_discover, null)
+        .setNegativeButton(android.R.string.cancel, null)
+        .create()
+    dialog.setOnShowListener {
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+        val apiKey = GeminiApiKey.effectiveKey(prefs, BuildConfig.GEMINI_API_KEY)
+        if (apiKey.isEmpty()) {
+          Toast.makeText(context, R.string.gemini_model_no_api_key, Toast.LENGTH_SHORT).show()
+        } else {
+          Toast.makeText(context, R.string.gemini_model_loading, Toast.LENGTH_SHORT).show()
+          GeminiModelCatalog.fetch(context, apiKey) { models, failure ->
+            when {
+              failure != null ->
+                Toast.makeText(context, failure.userMessage(context), Toast.LENGTH_LONG).show()
+              models.isNullOrEmpty() ->
+                Toast.makeText(context, R.string.gemini_model_no_results, Toast.LENGTH_LONG).show()
+              else ->
+                AlertDialog.Builder(context)
+                  .setTitle(R.string.gemini_model_choose)
+                  .setItems(models.toTypedArray()) { _, which ->
+                    field.setText(models[which])
+                    field.setSelection(field.text?.length ?: 0)
+                  }
+                  .setNegativeButton(android.R.string.cancel, null)
+                  .show()
+            }
+          }
+        }
       }
-      .setNegativeButton(android.R.string.cancel, null)
-      .show()
+    }
+    dialog.show()
   }
 }
