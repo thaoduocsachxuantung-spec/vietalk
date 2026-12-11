@@ -118,31 +118,38 @@ object DiagnosticLogger {
   @JvmStatic
   fun exportReport(context: Context): File {
     val app = context.applicationContext
-    prune(app)
-    val output = File(app.cacheDir, "vietalk-diagnostic-report.zip")
-    val dir = diagnosticsDir(app)
-    ZipOutputStream(FileOutputStream(output)).use { zip ->
-      listOf("activity.log", "warning.log", "error.log", "crash.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach { name ->
-        val file = File(dir, name)
-        if (file.isFile) {
-          zip.putNextEntry(ZipEntry(name))
-          file.inputStream().use { it.copyTo(zip) }
-          zip.closeEntry()
-        }
-      }
-      zip.putNextEntry(ZipEntry("usage-summary.json"))
-      zip.write(buildUsageSummary(app).toByteArray(Charsets.UTF_8))
-      zip.closeEntry()
-      zip.putNextEntry(ZipEntry("device-info.txt"))
-      val packageInfo = app.packageManager.getPackageInfo(app.packageName, 0)
-      val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) packageInfo.longVersionCode else packageInfo.versionCode.toLong()
-      val info = "App: ${packageInfo.versionName ?: "unknown"} ($versionCode)\\n" +
-        "Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\\n" +
-        "Device: ${Build.MANUFACTURER} ${Build.MODEL}\\n"
-      zip.write(info.toByteArray(Charsets.UTF_8))
-      zip.closeEntry()
+    try {
+      writer.submit {}.get(2, TimeUnit.SECONDS)
+    } catch (_: Exception) {
+      // Include the records already persisted if the writer cannot drain in time.
     }
-    return output
+    return synchronized(lock) {
+      prune(app)
+      val output = File(app.cacheDir, "vietalk-diagnostic-report.zip")
+      val dir = diagnosticsDir(app)
+      ZipOutputStream(FileOutputStream(output)).use { zip ->
+        listOf("activity.log", "warning.log", "error.log", "crash.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach { name ->
+          val file = File(dir, name)
+          if (file.isFile) {
+            zip.putNextEntry(ZipEntry(name))
+            file.inputStream().use { it.copyTo(zip) }
+            zip.closeEntry()
+          }
+        }
+        zip.putNextEntry(ZipEntry("usage-summary.json"))
+        zip.write(buildUsageSummary(app).toByteArray(Charsets.UTF_8))
+        zip.closeEntry()
+        zip.putNextEntry(ZipEntry("device-info.txt"))
+        val packageInfo = app.packageManager.getPackageInfo(app.packageName, 0)
+        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) packageInfo.longVersionCode else packageInfo.versionCode.toLong()
+        val info = "App: ${packageInfo.versionName ?: "unknown"} ($versionCode)\\n" +
+          "Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\\n" +
+          "Device: ${Build.MANUFACTURER} ${Build.MODEL}\\n"
+        zip.write(info.toByteArray(Charsets.UTF_8))
+        zip.closeEntry()
+      }
+      output
+    }
   }
 
   @JvmStatic
