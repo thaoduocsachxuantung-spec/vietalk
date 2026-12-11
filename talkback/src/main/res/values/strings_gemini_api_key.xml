@@ -37,7 +37,7 @@
     <!-- Hint of the field for the model the AI service runs. [CHAR LIMIT=NONE] -->
     <string name="ai_service_model_hint">Model</string>
     <!-- Hint of the field for the API key of the AI service. [CHAR LIMIT=NONE] -->
-    <string name="ai_service_api_key_hint">API key</string>
+    <string name="ai_service_api_key_hint">API keys (one per line)</string>
     <!-- Shown when the address entered for the AI service is not an https address. [CHAR LIMIT=NONE] -->
     <string name="ai_service_address_invalid">The address must start with https://. Nothing was saved.</string>
     <!-- Message of the dialogs that ask before images or screenshots are sent to be described, when another AI service is set up. [CHAR LIMIT=NONE] -->
