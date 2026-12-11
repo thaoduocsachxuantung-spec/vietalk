@@ -171,8 +171,8 @@ object AiService {
    */
   fun canRouteRequest(address: String, request: JSONObject): Boolean {
     if (hasFileDataInput(request)) return false
-    // OpenRouter is pinned to openrouter/free by [model], whose router filters for image support.
-    return true
+    // Only OpenRouter's free router has verified dynamic filtering for image-capable endpoints.
+    return !hasImageInput(request) || isOpenRouterAddress(address)
   }
 
   private fun hasFileDataInput(request: JSONObject): Boolean {
