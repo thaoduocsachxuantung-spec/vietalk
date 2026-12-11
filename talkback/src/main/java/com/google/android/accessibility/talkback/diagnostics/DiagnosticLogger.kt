@@ -141,7 +141,7 @@ object DiagnosticLogger {
   @JvmStatic
   fun clearLogs(context: Context) {
     val dir = diagnosticsDir(context.applicationContext)
-    listOf("activity.log", "warning.log", "error.log", "crash.log").forEach {
+    listOf("activity.log", "warning.log", "error.log", "crash.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach {
       File(dir, it).delete()
     }
   }
@@ -191,8 +191,8 @@ object DiagnosticLogger {
 
   private fun prune(context: Context) {
     val dir = diagnosticsDir(context)
-    listOf("activity.log", "warning.log").forEach { pruneFile(File(dir, it), ACTIVITY_RETENTION_DAYS) }
-    listOf("error.log", "crash.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
+    listOf("activity.log", "warning.log", "activity.previous.log", "warning.previous.log").forEach { pruneFile(File(dir, it), ACTIVITY_RETENTION_DAYS) }
+    listOf("error.log", "crash.log", "error.previous.log", "crash.previous.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
     pruneUsage(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
   }
 
