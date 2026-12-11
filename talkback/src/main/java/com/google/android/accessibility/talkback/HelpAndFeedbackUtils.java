@@ -59,7 +59,11 @@ public final class HelpAndFeedbackUtils {
     if (context == null) {
       return;
     }
-    launchWebFeedback(context, false);
+    if (context instanceof Activity && !((Activity) context).isFinishing()) {
+      confirmDiagnostics((Activity) context, false);
+    } else {
+      launchWebFeedback(context, false);
+    }
   }
 
   private static void confirmDiagnostics(Activity activity, boolean useEmail) {
