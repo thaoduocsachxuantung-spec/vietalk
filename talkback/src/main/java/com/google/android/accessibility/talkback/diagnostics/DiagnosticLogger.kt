@@ -206,7 +206,7 @@ object DiagnosticLogger {
       val totals = sortedMapOf<String, Int>()
       prefs.all.forEach { (key, value) ->
         val day = key.substringBefore('|').toLongOrNull() ?: return@forEach
-        if (nowDay - day in 0..(USAGE_RETENTION_DAYS - 1)) {
+        if (nowDay - day in 0L..(USAGE_RETENTION_DAYS - 1)) {
           val feature = key.substringAfter('|', "unknown")
           totals[feature] = (totals[feature] ?: 0) + (value as? Int ?: 0)
         }
