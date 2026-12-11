@@ -10,4 +10,5 @@
   <string name="summary_translate_openrouter_key">Shared by VieTalk AI features. Enter one key per line. OpenRouter requests use free models only.</string>
   <string name="summary_translate_openrouter_key_missing">Not set. Enter one or more API keys to use OpenRouter.</string>
   <string name="summary_translate_openrouter_key_set">Saved %1$d API keys. Shared by VieTalk AI features; free models only.</string>
-  <string name="openrouter_api_key_multi_hint">Paste one or more API keys (one per line)</string>\n</resources>
+  <string name="openrouter_api_key_multi_hint">Paste one or more API keys (one per line)</string>
+</resources>
