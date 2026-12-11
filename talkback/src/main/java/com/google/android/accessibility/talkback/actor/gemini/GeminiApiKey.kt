@@ -56,6 +56,12 @@ object GeminiApiKey {
   @JvmStatic
   fun clean(key: String?): String = key.orEmpty().filter { it in '!'..'~' }
 
+  /** Checks configuration without recording a request or consuming RPM capacity. */
+  @JvmStatic
+  fun hasKey(prefs: SharedPreferences, builtInKey: String): Boolean =
+    ApiKeyRotator.parseKeys(prefs.getString(PREF_KEY, null)).isNotEmpty() ||
+      clean(builtInKey).isNotEmpty()
+
   /** Picks the next available key via [ApiKeyRotator], or falls back to [builtInKey]. */
   @JvmStatic
   fun effectiveKey(prefs: SharedPreferences, builtInKey: String): String {
