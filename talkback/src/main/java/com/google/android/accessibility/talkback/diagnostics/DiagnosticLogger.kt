@@ -138,7 +138,12 @@ object DiagnosticLogger {
   }
 
   @JvmStatic
-  fun getUsageSummary(context: Context): String = buildUsageSummary(context.applicationContext)
+  fun getUsageSummary(context: Context): String {
+    val totals = collectUsageTotals(context.applicationContext)
+    if (totals.isEmpty()) return "No feature usage recorded in the last 30 days."
+    return totals.entries.sortedByDescending { it.value }
+      .joinToString("\\n") { "${it.key}: ${it.value}" }
+  }
 
   @JvmStatic
   fun clearLogs(context: Context) {
@@ -163,6 +168,14 @@ object DiagnosticLogger {
   }
 
   private fun buildUsageSummary(context: Context): String {
+    val totals = collectUsageTotals(context)
+    val root = JSONObject()
+    root.put("period_days", 30)
+    root.put("features", JSONObject(totals as Map<*, *>))
+    return root.toString(2)
+  }
+
+  private fun collectUsageTotals(context: Context): Map<String, Int> {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val nowDay = System.currentTimeMillis() / DAY_MS
     val totals = sortedMapOf<String, Int>()
@@ -173,10 +186,7 @@ object DiagnosticLogger {
         totals[feature] = (totals[feature] ?: 0) + (value as? Int ?: 0)
       }
     }
-    val root = JSONObject()
-    root.put("period_days", 30)
-    root.put("features", JSONObject(totals as Map<*, *>))
-    return root.toString(2)
+    return totals
   }
 
   private fun enqueue(context: Context, fileName: String, retentionDays: Long, line: String) {
