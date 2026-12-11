@@ -123,30 +123,76 @@ object AiService {
   }
 
   /**
-   * Turns a Gemini request, a text part and an image part in one user message, into a chat request
-   * for [model]. JSON answers are asked for in the prompt only, since not every service accepts a
-   * response format, and the service's own sampling settings are used.
+   * Converts the supported Gemini request parts to OpenAI chat-completions messages.
+   *
+   * All contents are preserved in order, including assistant/model turns, and Gemini's
+   * systemInstruction becomes a system message. Unsupported part types and fileData references
+   * fail explicitly rather than being silently dropped or forwarded with Google-only credentials.
+   * Sampling parameters are intentionally left to the destination model.
    */
   @Throws(JSONException::class)
   fun toChatRequest(geminiRequest: JSONObject, model: String): JSONObject {
-    val content = JSONArray()
-    val parts = geminiRequest.getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
-    for (i in 0 until parts.length()) {
-      val part = parts.getJSONObject(i)
-      if (part.has("text")) {
-        content.put(JSONObject().put("type", "text").put("text", part.getString("text")))
-      } else if (part.has("inlineData")) {
-        val data = part.getJSONObject("inlineData")
-        val url = "data:${data.optString("mimeType", "image/jpeg")};base64,${data.getString("data")}"
-        content.put(
-          JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", url))
-        )
+    val messages = JSONArray()
+    val systemInstruction = geminiRequest.optJSONObject("systemInstruction")
+    if (systemInstruction != null) {
+      val systemContent = convertParts(systemInstruction.optJSONArray("parts"))
+      if (systemContent.length() > 0) {
+        messages.put(JSONObject().put("role", "system").put("content", systemContent))
       }
     }
+
+    val contents = geminiRequest.optJSONArray("contents")
+      ?: throw JSONException("Gemini request is missing contents")
+    for (contentIndex in 0 until contents.length()) {
+      val item = contents.optJSONObject(contentIndex)
+        ?: throw JSONException("Invalid Gemini content at index $contentIndex")
+      val role = when (item.optString("role", "user")) {
+        "user" -> "user"
+        "model" -> "assistant"
+        else -> throw JSONException("Unsupported Gemini content role")
+      }
+      val converted = convertParts(item.optJSONArray("parts"))
+      if (converted.length() == 0) {
+        throw JSONException("Gemini content has no supported parts")
+      }
+      messages.put(JSONObject().put("role", role).put("content", converted))
+    }
+    if (messages.length() == 0) throw JSONException("Gemini request has no messages")
+
     // No temperature: Gemini's requests ask for 0, which recent Claude models refuse.
-    return JSONObject()
-      .put("model", model)
-      .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+    return JSONObject().put("model", model).put("messages", messages)
+  }
+
+  @Throws(JSONException::class)
+  private fun convertParts(parts: JSONArray?): JSONArray {
+    val converted = JSONArray()
+    if (parts == null) return converted
+    for (index in 0 until parts.length()) {
+      val part = parts.optJSONObject(index)
+        ?: throw JSONException("Invalid Gemini part at index $index")
+      when {
+        part.has("text") -> {
+          val text = part.optString("text", "")
+          converted.put(JSONObject().put("type", "text").put("text", text))
+        }
+        part.has("inlineData") -> {
+          val data = part.getJSONObject("inlineData")
+          val mimeType = data.optString("mimeType", "image/jpeg")
+          val encoded = data.optString("data", "")
+          if (mimeType.isBlank() || encoded.isBlank()) {
+            throw JSONException("Gemini inlineData is missing mimeType or data")
+          }
+          val url = "data:$mimeType;base64,$encoded"
+          converted.put(
+            JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", url))
+          )
+        }
+        part.has("fileData") ->
+          throw JSONException("Gemini fileData cannot be forwarded to another provider")
+        else -> throw JSONException("Unsupported Gemini part at index $index")
+      }
+    }
+    return converted
   }
 
   /** Whether the Gemini [request] contains image data that needs a vision-capable model. */
