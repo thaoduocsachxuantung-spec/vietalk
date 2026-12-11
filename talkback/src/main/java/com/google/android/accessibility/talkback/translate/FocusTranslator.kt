@@ -347,7 +347,16 @@ class FocusTranslator private constructor(context: Context) {
         DefaultRetryPolicy(OPENROUTER_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
       requestQueue.add(request)
     }
-    attempt(0)
+    val initialDelayMs =
+      maxOf(
+        ApiKeyRotator.cooldownDelayMs(firstKey),
+        ApiKeyRotator.computeDelayMs(rawKeys, firstKey, ApiKeyRotator.getRpmLimit(prefs)),
+      )
+    if (initialDelayMs > 0L) {
+      mainHandler.postDelayed({ attempt(0) }, initialDelayMs)
+    } else {
+      attempt(0)
+    }
   }
 
   private fun postResult(callback: Consumer<CharSequence>, text: CharSequence) {
