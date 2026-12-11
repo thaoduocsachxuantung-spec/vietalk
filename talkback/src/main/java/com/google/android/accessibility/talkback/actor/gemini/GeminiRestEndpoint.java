@@ -115,6 +115,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
    */
   private void performWithProviderFallback(
       String requestUrl, JSONObject postData, GeminiRestResponseCallback callback) {
+    int requestGeneration = providerFallbackGeneration.get();
     performWithKeyRotation(
         requestUrl,
         postData,
@@ -126,6 +127,10 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
 
           @Override
           public void onFailure(GeminiFailure failure) {
+            if (requestGeneration != providerFallbackGeneration.get()) {
+              callback.onCancelled();
+              return;
+            }
             String address = AiService.INSTANCE.address(prefs);
             boolean recoverable =
                 failure.getKind() == GeminiFailure.Kind.API_KEY
@@ -142,7 +147,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             }
             AtomicBoolean fallbackFinished = new AtomicBoolean(false);
             pendingProviderFallbacks.incrementAndGet();
-            int fallbackGeneration = providerFallbackGeneration.get();
+            int fallbackGeneration = requestGeneration;
             scheduledFallbackCallbacks.add(callback);
             Runnable finishFallback =
                 () -> pendingProviderFallbacks.updateAndGet(value -> Math.max(0, value - 1));
