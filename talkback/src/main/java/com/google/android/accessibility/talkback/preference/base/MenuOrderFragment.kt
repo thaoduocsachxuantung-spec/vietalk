@@ -49,7 +49,6 @@ class MenuOrderFragment : TalkbackBaseFragment() {
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
     val context = requireContext()
-    DiagnosticLogger.trackFeature(context, "menu_customization")
     preferenceManager.setStorageDeviceProtected()
     loadEntries(context)
     preferenceScreen = preferenceManager.createPreferenceScreen(context)
