@@ -199,13 +199,6 @@ object StartupSetupChecker {
 
     val voiceSpinner = Spinner(context)
     container.addView(voiceSpinner)
-    container.addView(
-      TextView(context).apply {
-        text = context.getString(R.string.startup_voice_preview_note)
-        textSize = 13f
-      }
-    )
-
     val voiceChoices = mutableListOf<Voice>()
     var tts: TextToSpeech? = null
     var ttsReady = false
