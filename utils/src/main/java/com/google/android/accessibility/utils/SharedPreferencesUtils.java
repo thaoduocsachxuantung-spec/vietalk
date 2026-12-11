@@ -20,6 +20,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.preference.PreferenceManager;
+import java.io.File;
 import androidx.core.content.ContextCompat;
 
 /** Utility methods for interacting with {@link SharedPreferences} objects. */
@@ -223,8 +224,25 @@ public class SharedPreferencesUtils {
   public static void migrateSharedPreferences(Context context) {
     if (BuildVersionUtils.isAtLeastN()) {
       Context deContext = ContextCompat.createDeviceProtectedStorageContext(context);
-      deContext.moveSharedPreferencesFrom(
-          context, PreferenceManager.getDefaultSharedPreferencesName(context));
+      if (deContext == null) {
+        return;
+      }
+
+      String name = PreferenceManager.getDefaultSharedPreferencesName(context);
+      File sourceDirectory = new File(context.getDataDir(), "shared_prefs");
+      File targetDirectory = new File(deContext.getDataDir(), "shared_prefs");
+      File sourceFile = new File(sourceDirectory, name + ".xml");
+      File sourceBackup = new File(sourceDirectory, name + ".xml.bak");
+      File targetFile = new File(targetDirectory, name + ".xml");
+      File targetBackup = new File(targetDirectory, name + ".xml.bak");
+
+      // The service can connect more than once. Do not let an old credential-protected copy
+      // overwrite newer settings already stored in device-protected storage.
+      boolean sourceExists = sourceFile.exists() || sourceBackup.exists();
+      boolean targetExists = targetFile.exists() || targetBackup.exists();
+      if (sourceExists && !targetExists) {
+        deContext.moveSharedPreferencesFrom(context, name);
+      }
     }
   }
 
