@@ -283,10 +283,10 @@ object VirtualScreenManager {
         }
       }.onFailure {
         if (!iconImage.isRecycled) iconImage.recycle()
-        remaining--
-        if (remaining == 0) {
-          if (!screenshot.isRecycled) screenshot.recycle()
-          mainHandler.post {
+        mainHandler.post {
+          remaining--
+          if (remaining == 0) {
+            if (!screenshot.isRecycled) screenshot.recycle()
             onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
           }
         }
