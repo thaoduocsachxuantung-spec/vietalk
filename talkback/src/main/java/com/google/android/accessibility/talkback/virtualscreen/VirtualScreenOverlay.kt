@@ -86,6 +86,41 @@ class VirtualScreenOverlay(
       },
     )
 
+    addItemViews(root, items)
+
+    val heightParam =
+      if (maxHeightPx > 0) maxHeightPx else WindowManager.LayoutParams.MATCH_PARENT
+    val params =
+      WindowManager.LayoutParams(
+        WindowManager.LayoutParams.MATCH_PARENT,
+        heightParam,
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        PixelFormat.TRANSLUCENT,
+      ).apply {
+        if (maxHeightPx > 0) {
+          gravity = Gravity.TOP or Gravity.START
+        }
+      }
+    rootView = root
+    val added = runCatching { windowManager.addView(root, params) }.isSuccess
+    if (!added) {
+      rootView = null
+    }
+  }
+
+  /**
+   * Refreshes recognized labels without removing the accessibility overlay window.
+   * This lets OCR/cache results stay usable while optional AI labels arrive later.
+   */
+  fun update(items: List<VirtualScreenItem>) {
+    val root = rootView as? FrameLayout ?: return
+    root.removeAllViews()
+    addItemViews(root, items)
+  }
+
+  private fun addItemViews(root: FrameLayout, items: List<VirtualScreenItem>) {
     for (item in items) {
       val w = item.bounds.width().coerceAtLeast(1)
       val h = item.bounds.height().coerceAtLeast(1)
@@ -107,27 +142,6 @@ class VirtualScreenOverlay(
           topMargin = item.bounds.top.coerceAtLeast(0)
         }
       root.addView(hitView, lp)
-    }
-
-    val heightParam =
-      if (maxHeightPx > 0) maxHeightPx else WindowManager.LayoutParams.MATCH_PARENT
-    val params =
-      WindowManager.LayoutParams(
-        WindowManager.LayoutParams.MATCH_PARENT,
-        heightParam,
-        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-        PixelFormat.TRANSLUCENT,
-      ).apply {
-        if (maxHeightPx > 0) {
-          gravity = Gravity.TOP or Gravity.START
-        }
-      }
-    rootView = root
-    val added = runCatching { windowManager.addView(root, params) }.isSuccess
-    if (!added) {
-      rootView = null
     }
   }
 
