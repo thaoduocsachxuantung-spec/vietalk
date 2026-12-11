@@ -4694,6 +4694,7 @@ Do not use any markdown in your response."</string>
   <string name="startup_speech_rate_label">Default speech rate: %1$d%%</string>
   <string name="startup_speech_rate_sample">This is VieTalk speaking at %1$d percent.</string>
   <string name="startup_voice_label">Select an available voice (e.g. Google TTS):</string>
+  <string name="startup_voice_preview_note">This selection is for preview only. To change the voice used by TalkBack, use TTS Settings.</string>
   <string name="startup_voice_default">System default voice</string>
   <string name="startup_test_voice">Test voice</string>
   <string name="startup_open_tts_settings">TTS Settings</string>
