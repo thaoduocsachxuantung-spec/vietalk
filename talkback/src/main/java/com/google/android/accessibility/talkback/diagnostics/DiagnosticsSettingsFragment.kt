@@ -35,7 +35,8 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
       showLog(R.string.diagnostics_crash_title, "crash.log")
     })
     screen.addPreference(item(R.string.diagnostics_usage_title) {
-      showText(R.string.diagnostics_usage_title, DiagnosticLogger.getUsageSummary(context))
+      val summary = DiagnosticLogger.getUsageSummary(context)
+      showText(R.string.diagnostics_usage_title, summary.ifBlank { getString(R.string.diagnostics_usage_empty) })
     })
     screen.addPreference(item(R.string.diagnostics_export_title) { exportReport() })
     screen.addPreference(item(R.string.diagnostics_clear_logs_title) { confirmClearLogs() })
