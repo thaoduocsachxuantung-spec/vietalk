@@ -25,9 +25,11 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.LocaleSpan
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.android.volley.AuthFailureError
 import com.android.volley.DefaultRetryPolicy
 import com.android.volley.Request
 import com.android.volley.RequestQueue
+import com.android.volley.toolbox.JsonObjectRequest
 import com.android.volley.toolbox.StringRequest
 import com.android.volley.toolbox.Volley
 import com.google.android.accessibility.talkback.BuildConfig
@@ -35,6 +37,7 @@ import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse
+import com.google.android.accessibility.talkback.actor.gemini.AiService
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
 import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
@@ -48,6 +51,7 @@ import com.google.android.accessibility.utils.output.SpeechController
 import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 import java.util.Locale
+import java.util.HashMap
 import java.util.function.Consumer
 import org.json.JSONArray
 import org.json.JSONObject
@@ -65,6 +69,7 @@ class FocusTranslator private constructor(context: Context) {
   private val appContext: Context = context.applicationContext
   private val prefs: SharedPreferences = SharedPreferencesUtils.getSharedPreferences(appContext)
   private val requestQueue: RequestQueue = Volley.newRequestQueue(appContext)
+  private val translationCache by lazy { TranslationCache(appContext) }
   private val aiPerformer: LocalGemmaRequestPerformer by lazy {
     LocalGemmaRequestPerformer(appContext)
   }
@@ -99,12 +104,11 @@ class FocusTranslator private constructor(context: Context) {
     val chunks = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS)
     val rolling = TranslateSettings.isRollingEnabled(prefs)
     val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
-    val engine = TranslateSettings.engine(prefs)
 
     if (!rolling) {
       val firstChunk = chunks.firstOrNull().orEmpty()
       val hasMore = chunks.size > 1
-      translateSingleChunk(firstChunk, targetLang, engine) { result, ok ->
+      translateSingleChunk(firstChunk, targetLang) { result, ok ->
         if (sessionId != activeSessionId) return@translateSingleChunk
         pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
         if (ok && hasMore) {
@@ -114,7 +118,7 @@ class FocusTranslator private constructor(context: Context) {
       return
     }
 
-    translateRolling(chunks, index = 0, sessionId = sessionId, targetLang = targetLang, engine = engine, pipeline = pipeline)
+    translateRolling(chunks, index = 0, sessionId = sessionId, targetLang = targetLang, pipeline = pipeline)
   }
 
   private fun translateRolling(
@@ -122,11 +126,10 @@ class FocusTranslator private constructor(context: Context) {
     index: Int,
     sessionId: Int,
     targetLang: String,
-    engine: String,
     pipeline: Pipeline.FeedbackReturner,
   ) {
     if (sessionId != activeSessionId || index >= chunks.size) return
-    translateSingleChunk(chunks[index], targetLang, engine) { result, ok ->
+    translateSingleChunk(chunks[index], targetLang) { result, ok ->
       if (sessionId != activeSessionId) return@translateSingleChunk
       if (index == 0) {
         pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
@@ -138,7 +141,7 @@ class FocusTranslator private constructor(context: Context) {
         pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.speech(result, options))
       }
       if (ok && index + 1 < chunks.size) {
-        translateRolling(chunks, index + 1, sessionId, targetLang, engine, pipeline)
+        translateRolling(chunks, index + 1, sessionId, targetLang, pipeline)
       }
     }
   }
@@ -158,115 +161,173 @@ class FocusTranslator private constructor(context: Context) {
 
     val safeText = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS).firstOrNull().orEmpty()
     val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
-    val engine = TranslateSettings.engine(prefs)
-    translateSingleChunk(safeText, targetLang, engine) { result, _ ->
+    translateSingleChunk(safeText, targetLang) { result, _ ->
       callback.accept(result)
     }
   }
 
+
   private fun translateSingleChunk(
     text: String,
     targetLang: String,
-    engine: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    if (engine == TranslateSettings.ENGINE_AI) {
-      translateWithAi(text, targetLang, callback)
-    } else {
-      translateWithGoogle(text, targetLang, callback)
+    val cached = translationCache.get("auto", targetLang, text)
+    if (!cached.isNullOrBlank()) {
+      callback(withLocaleSpan(cached, targetLang), true)
+      return
     }
+    val providers = buildList {
+      if (TranslateSettings.isGoogleEnabled(prefs)) add(TranslateSettings.PROVIDER_GOOGLE)
+      if (TranslateSettings.isGeminiEnabled(prefs)) add(TranslateSettings.PROVIDER_GEMINI)
+      if (TranslateSettings.isOpenRouterEnabled(prefs)) add(TranslateSettings.PROVIDER_OPENROUTER)
+    }
+    fun tryProvider(index: Int) {
+      if (index >= providers.size) {
+        mainHandler.post { callback(appContext.getString(R.string.translate_network_error), false) }
+        return
+      }
+      when (providers[index]) {
+        TranslateSettings.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLang) { result, ok ->
+          if (ok) {
+            translationCache.put("auto", targetLang, text, result.toString())
+            callback(withLocaleSpan(result.toString(), targetLang), true)
+          } else tryProvider(index + 1)
+        }
+        TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang) { result, ok ->
+          if (ok) {
+            translationCache.put("auto", targetLang, text, result.toString())
+            callback(withLocaleSpan(result.toString(), targetLang), true)
+          } else tryProvider(index + 1)
+        }
+        TranslateSettings.PROVIDER_OPENROUTER -> translateWithOpenRouter(text, targetLang) { result, ok ->
+          if (ok) {
+            translationCache.put("auto", targetLang, text, result.toString())
+            callback(withLocaleSpan(result.toString(), targetLang), true)
+          } else tryProvider(index + 1)
+        }
+        else -> tryProvider(index + 1)
+      }
+    }
+    tryProvider(0)
   }
 
+  /** Tries the known Google web interfaces in sequence, allowing each request up to 12 seconds. */
   private fun translateWithGoogle(
     text: String,
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    val url =
-      Uri.parse(GOOGLE_TRANSLATE_URL)
-        .buildUpon()
-        .appendQueryParameter("client", "gtx")
+    data class Endpoint(val url: String, val client: String)
+    val endpoints = listOf(
+      Endpoint("https://translate.googleapis.com/translate_a/single", "gtx"),
+      Endpoint("https://translate.googleapis.com/translate_a/single", "dict-chrome-ex"),
+      Endpoint("https://translate.googleapis.com/translate_a/t", "gtx"),
+      Endpoint("https://clients5.google.com/translate_a/t", "dict-chrome-ex"),
+    )
+    fun attempt(index: Int) {
+      if (index >= endpoints.size) {
+        callback(appContext.getString(R.string.translate_network_error), false)
+        return
+      }
+      val endpoint = endpoints[index]
+      val url = Uri.parse(endpoint.url).buildUpon()
+        .appendQueryParameter("client", endpoint.client)
         .appendQueryParameter("sl", "auto")
         .appendQueryParameter("tl", targetLang)
         .appendQueryParameter("dt", "t")
         .appendQueryParameter("q", text)
-        .build()
-        .toString()
-
-    val request =
-      StringRequest(
-        Request.Method.GET,
-        url,
+        .build().toString()
+      val request = StringRequest(
+        Request.Method.GET, url,
         { response ->
           val translated = parseGoogleTranslateResponse(response)
-          if (translated.isNullOrBlank()) {
-            mainHandler.post { callback(appContext.getString(R.string.translate_error), false) }
-          } else {
-            mainHandler.post { callback(withLocaleSpan(translated, targetLang), true) }
-          }
+          if (translated.isNullOrBlank()) attempt(index + 1)
+          else callback(translated, true)
         },
         { error ->
-          LogUtils.e(TAG, "Google Translate request failed: %s", error.toString())
-          mainHandler.post { callback(appContext.getString(R.string.translate_network_error), false) }
+          LogUtils.w(TAG, "Google interface %d failed: %s", index + 1, error.toString())
+          attempt(index + 1)
         },
       )
-    request.retryPolicy =
-      DefaultRetryPolicy(GOOGLE_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
-    requestQueue.add(request)
+      request.retryPolicy = DefaultRetryPolicy(GOOGLE_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+      requestQueue.add(request)
+    }
+    attempt(0)
   }
 
-  private fun translateWithAi(
+  private fun translateWithGemini(
     text: String,
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     val apiKey = GeminiApiKey.effectiveKey(prefs, BuildConfig.GEMINI_API_KEY)
     if (apiKey.isEmpty() && !aiPerformer.isKeylessInitialized) {
-      mainHandler.post { callback(appContext.getString(R.string.translate_ai_not_configured), false) }
+      callback(appContext.getString(R.string.translate_ai_not_configured), false)
       return
     }
-
     val model = GeminiConfiguration.getGeminiModel(appContext)
     val url = GEMINI_URL + model + GEMINI_URL_SUFFIX
     val languageName = Locale.forLanguageTag(targetLang).getDisplayName(Locale.ENGLISH)
-    val prompt =
-      "Translate the following text into $languageName ($targetLang). " +
-        "Output ONLY the translation with no quotes, explanation, or extra text:\n\n$text"
-
-    val postData =
-      JSONObject().apply {
-        put(
-          "contents",
-          JSONArray()
-            .put(
-              JSONObject()
-                .put("parts", JSONArray().put(JSONObject().put("text", prompt)))
-            ),
-        )
+    val prompt = "Translate the following text into " + languageName + " (" + targetLang +
+      "). Automatically identify its source language. Output ONLY the translation, without explanation:\n\n" + text
+    val postData = JSONObject().apply {
+      put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+    }
+    aiPerformer.performRequest(url, apiKey, postData, object : GeminiRestResponseCallback {
+      override fun onResponse(response: GeminiResponse) {
+        val translated = response.text()?.trim()
+        if (translated.isNullOrEmpty()) callback(appContext.getString(R.string.translate_error), false)
+        else callback(translated, true)
       }
+      override fun onFailure(failure: GeminiFailure) {
+        LogUtils.w(TAG, "Gemini translation failed: %s", failure.logMessage)
+        callback(failure.userMessage(appContext), false)
+      }
+      override fun onCancelled() {}
+    })
+  }
 
-    aiPerformer.performRequest(
-      url,
-      apiKey,
-      postData,
-      object : GeminiRestResponseCallback {
-        override fun onResponse(response: GeminiResponse) {
-          val translated = response.text()?.trim()
-          if (translated.isNullOrEmpty()) {
-            mainHandler.post { callback(appContext.getString(R.string.translate_error), false) }
-          } else {
-            mainHandler.post { callback(withLocaleSpan(translated, targetLang), true) }
-          }
-        }
-
-        override fun onFailure(failure: GeminiFailure) {
-          LogUtils.e(TAG, "AI translation failed: %s", failure.logMessage)
-          mainHandler.post { callback(failure.userMessage(appContext), false) }
-        }
-
-        override fun onCancelled() {}
+  /** Uses the OpenAI-compatible service already configured in Automatic descriptions settings. */
+  private fun translateWithOpenRouter(
+    text: String,
+    targetLang: String,
+    callback: (CharSequence, Boolean) -> Unit,
+  ) {
+    if (!AiService.isSetUp(prefs) || AiService.apiKey(prefs).isBlank()) {
+      callback(appContext.getString(R.string.translate_ai_not_configured), false)
+      return
+    }
+    val languageName = Locale.forLanguageTag(targetLang).getDisplayName(Locale.ENGLISH)
+    val prompt = "Translate the following text into " + languageName + " (" + targetLang +
+      "). Automatically identify its source language. Output only the translation, without explanation:\n\n" + text
+    val body = JSONObject()
+      .put("model", AiService.model(prefs))
+      .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+    val request = object : JsonObjectRequest(
+      Request.Method.POST,
+      AiService.chatUrl(AiService.address(prefs)),
+      body,
+      { response ->
+        val content = response.optJSONArray("choices")?.optJSONObject(0)
+          ?.optJSONObject("message")?.optString("content")?.trim()
+        if (content.isNullOrBlank()) callback(appContext.getString(R.string.translate_error), false)
+        else callback(content, true)
       },
-    )
+      { error ->
+        LogUtils.w(TAG, "OpenRouter translation failed: %s", error.toString())
+        callback(appContext.getString(R.string.translate_network_error), false)
+      },
+    ) {
+      override fun getHeaders(): Map<String, String> = HashMap<String, String>().apply {
+        put("Authorization", "Bearer " + AiService.apiKey(prefs))
+        put("Content-Type", "application/json")
+        put("HTTP-Referer", "https://thaoduocsachxuantung-spec.github.io/vietalk-web/")
+        put("X-Title", "VieTalk")
+      }
+    }
+    request.retryPolicy = DefaultRetryPolicy(OPENROUTER_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+    requestQueue.add(request)
   }
 
   private fun postResult(callback: Consumer<CharSequence>, text: CharSequence) {
@@ -283,7 +344,8 @@ class FocusTranslator private constructor(context: Context) {
   companion object {
     private const val TAG = "FocusTranslator"
     private const val GOOGLE_TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
-    private const val GOOGLE_TIMEOUT_MS = 10_000
+    private const val GOOGLE_TIMEOUT_MS = 12_000
+    private const val OPENROUTER_TIMEOUT_MS = 20_000
     private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val GEMINI_URL_SUFFIX = ":generateContent"
     private const val MAX_TRAVERSAL_NODES = 100
@@ -388,24 +450,27 @@ class FocusTranslator private constructor(context: Context) {
 }
 
 object TranslateSettings {
-  const val PREF_ENGINE = "pref_translate_engine"
+  const val PREF_GOOGLE_ENABLED = "pref_translate_google_enabled"
+  const val PREF_GEMINI_ENABLED = "pref_translate_gemini_enabled"
+  const val PREF_OPENROUTER_ENABLED = "pref_translate_openrouter_enabled"
   const val PREF_TARGET_LANGUAGE = "pref_translate_target_language"
   const val PREF_ROLLING = "pref_translate_rolling"
 
-  const val ENGINE_GOOGLE = "google"
-  const val ENGINE_AI = "ai"
+  const val PROVIDER_GOOGLE = "google"
+  const val PROVIDER_GEMINI = "gemini"
+  const val PROVIDER_OPENROUTER = "openrouter"
 
   const val DEFAULT_TARGET_LANGUAGE = "vi"
   const val LANGUAGE_SYSTEM = "system"
 
-  fun engine(prefs: SharedPreferences): String =
-    prefs.getString(PREF_ENGINE, ENGINE_GOOGLE) ?: ENGINE_GOOGLE
+  fun isGoogleEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GOOGLE_ENABLED, true)
+  fun isGeminiEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GEMINI_ENABLED, true)
+  fun isOpenRouterEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_OPENROUTER_ENABLED, true)
 
   fun targetLanguage(prefs: SharedPreferences): String =
     prefs.getString(PREF_TARGET_LANGUAGE, DEFAULT_TARGET_LANGUAGE) ?: DEFAULT_TARGET_LANGUAGE
 
-  fun isRollingEnabled(prefs: SharedPreferences): Boolean =
-    prefs.getBoolean(PREF_ROLLING, false)
+  fun isRollingEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_ROLLING, false)
 
   fun resolvedTargetLanguage(prefs: SharedPreferences): String {
     val lang = targetLanguage(prefs)
