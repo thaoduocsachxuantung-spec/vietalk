@@ -159,6 +159,17 @@ object DiagnosticLogger {
     }
   }
 
+  /** Combines warning, error, and crash records for a compact in-app view. */
+  @JvmStatic
+  fun readIncidentLogs(context: Context): String {
+    val sections = listOf(
+      "=== CẢNH BÁO ===" to readLogs(context, "warning.log"),
+      "=== LỖI ===" to readLogs(context, "error.log"),
+      "=== SỰ CỐ / CRASH ===" to readLogs(context, "crash.log")
+    ).filter { it.second.isNotBlank() }
+    return sections.joinToString("\\n\\n") { (title, content) -> "$title\\n$content" }
+  }
+
   @JvmStatic
   fun getUsageSummary(context: Context): String {
     val totals = collectUsageTotals(context.applicationContext)
