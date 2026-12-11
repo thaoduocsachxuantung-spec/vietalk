@@ -1971,6 +1971,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="diagnostics_clear_logs_title">Xóa nhật ký chẩn đoán</string>
   <string name="diagnostics_clear_usage_title">Xóa thống kê sử dụng tính năng</string>
   <string name="diagnostics_empty">Chưa có dữ liệu.</string>
+  <string name="diagnostics_usage_empty">Chưa ghi nhận lượt sử dụng tính năng trong 30 ngày qua.</string>
   <string name="diagnostics_confirm_clear">Bạn có chắc chắn muốn xóa dữ liệu đã chọn không?</string>
   <string name="diagnostics_cleared">Đã xóa.</string>
   <string name="diagnostics_export_failed">Không thể tạo báo cáo chẩn đoán.</string>
