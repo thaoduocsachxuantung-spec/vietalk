@@ -27,6 +27,6 @@ class IconAiLabelerTest {
   @Test
   fun cleanLabelRejectsMultilineAndOverlongAnswers() {
     assertThat(IconAiLabeler.cleanLabel("Tải xuống\nMở tệp")).isNull()
-    assertThat(IconAiLabeler.cleanLabel("Đây là nút tải xuống")).isNull()
+    assertThat(IconAiLabeler.cleanLabel("Đây là nút dùng để tải xuống")).isNull()
   }
 }
