@@ -151,6 +151,7 @@ object VirtualScreenManager {
   ): List<VirtualScreenItem> {
     val items = ArrayList<VirtualScreenItem>()
     val seenTexts = HashSet<String>()
+    val ocrLabels = ArrayList<Pair<String, Rect>>()
 
     for (info in ocrResults) {
       val blocks = info.textBlocks ?: continue
@@ -159,7 +160,9 @@ object VirtualScreenManager {
           val text = line.text.trim()
           val box = line.boundingBox ?: continue
           if (text.isNotEmpty() && seenTexts.add("$text@${box.centerX()},${box.centerY()}")) {
-            items.add(VirtualScreenItem(text, Rect(box), VirtualItemSource.OCR))
+            val textBounds = Rect(box)
+            items.add(VirtualScreenItem(text, textBounds, VirtualItemSource.OCR))
+            ocrLabels.add(text to textBounds)
           }
         }
       }
@@ -176,14 +179,34 @@ object VirtualScreenManager {
         if (bounds.width() <= 4 || bounds.height() <= 4) continue
         val cropped = safeCrop(bitmap, bounds) ?: continue
         val cached = IconLabelCache.lookup(service, packageName, cropped)
-        cropped.recycle()
         if (!cached.isNullOrBlank()) {
           items.add(VirtualScreenItem(cached, bounds, VirtualItemSource.ICON_CACHE))
+        } else {
+          // Reuse a short OCR label already found inside this control. This gives the icon cache
+          // a stable label for later scans without inventing a name when OCR found no text.
+          val ocrLabel = findShortOcrLabel(bounds, ocrLabels)
+          if (ocrLabel != null) {
+            IconLabelCache.put(service, packageName, cropped, ocrLabel)
+          }
         }
+        cropped.recycle()
       }
     }
 
     return items.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
+  }
+
+  private fun findShortOcrLabel(
+    nodeBounds: Rect,
+    ocrLabels: List<Pair<String, Rect>>,
+  ): String? {
+    val match =
+      ocrLabels
+        .asSequence()
+        .filter { (_, textBounds) -> nodeBounds.contains(textBounds.centerX(), textBounds.centerY()) }
+        .mapNotNull { (text, _) -> IconLabelCache.normalizeLabel(text) }
+        .firstOrNull()
+    return match
   }
 
   private fun collectInteractiveNodes(
