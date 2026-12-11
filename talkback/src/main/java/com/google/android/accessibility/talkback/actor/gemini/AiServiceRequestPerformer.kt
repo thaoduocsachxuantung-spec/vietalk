@@ -56,8 +56,11 @@ internal class AiServiceRequestPerformer(context: Context) {
       operation.pendingCallbacks.remove(task)
       if (!operation.cancelled && !operation.completed) action()
     }
-    operation.pendingCallbacks.add(task)
-    handler.postDelayed(task, delayMs)
+    synchronized(operation) {
+      if (operation.cancelled || operation.completed) return
+      operation.pendingCallbacks.add(task)
+      handler.postDelayed(task, delayMs)
+    }
   }
 
   /** Cancels queued retries and active Volley requests. */
