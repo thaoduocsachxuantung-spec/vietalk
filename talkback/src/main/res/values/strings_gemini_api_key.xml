@@ -60,4 +60,9 @@
     <string name="title_pref_gemini_model">Gemini model</string>
     <!-- Message in the dialog where the user enters a Gemini model name. The model built into the app is filled in. [CHAR LIMIT=NONE] -->
     <string name="gemini_model_dialog_message">If Gemini keeps saying it\'s busy, or that the model doesn\'t exist, enter another model\'s name from Google AI Studio, such as gemini-3.5-flash. Clear the field and save to use <xliff:g id="model" example="gemini-3.5-flash">%1$s</xliff:g> again.</string>
+    <string name="gemini_model_discover">Find models</string>
+    <string name="gemini_model_no_api_key">Set a Gemini API key first.</string>
+    <string name="gemini_model_loading">Loading available Gemini models…</string>
+    <string name="gemini_model_no_results">No models supporting generateContent were returned.</string>
+    <string name="gemini_model_choose">Choose a Gemini model</string>
 </resources>
