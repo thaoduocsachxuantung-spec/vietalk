@@ -42,6 +42,7 @@ class VirtualScreenOverlay(
 ) {
   private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
   private var rootView: View? = null
+  private val displayedItemKeys = HashSet<String>()
 
   val isShowing: Boolean
     get() = rootView != null
@@ -49,6 +50,7 @@ class VirtualScreenOverlay(
   fun show(items: List<VirtualScreenItem>, maxHeightPx: Int = -1) {
     dismiss()
 
+    displayedItemKeys.clear()
     val root =
       FrameLayout(context).apply {
         setBackgroundColor(Color.parseColor("#1A000000"))
@@ -116,12 +118,14 @@ class VirtualScreenOverlay(
    */
   fun update(items: List<VirtualScreenItem>) {
     val root = rootView as? FrameLayout ?: return
-    root.removeAllViews()
+    // Add only newly recognized items. Keeping existing views preserves accessibility focus.
     addItemViews(root, items)
   }
 
   private fun addItemViews(root: FrameLayout, items: List<VirtualScreenItem>) {
     for (item in items) {
+      val key = "${item.source}:${item.text}:${item.bounds.flattenToString()}"
+      if (!displayedItemKeys.add(key)) continue
       val w = item.bounds.width().coerceAtLeast(1)
       val h = item.bounds.height().coerceAtLeast(1)
       val hitView =
@@ -148,6 +152,7 @@ class VirtualScreenOverlay(
   fun dismiss() {
     val view = rootView ?: return
     rootView = null
+    displayedItemKeys.clear()
     runCatching { windowManager.removeViewImmediate(view) }
   }
 }
