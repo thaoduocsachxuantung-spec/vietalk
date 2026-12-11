@@ -261,11 +261,32 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    val apiKey = GeminiApiKey.effectiveKey(prefs, BuildConfig.GEMINI_API_KEY)
-    if (apiKey.isEmpty() && !aiPerformer.isKeylessInitialized) {
+    val rawKeys = GeminiApiKey.rawUserKeys(prefs)
+    val configuredKeys = ApiKeyRotator.parseKeys(rawKeys)
+    val builtInKey = GeminiApiKey.clean(BuildConfig.GEMINI_API_KEY)
+    if (configuredKeys.isEmpty() && builtInKey.isEmpty() && !aiPerformer.isKeylessInitialized) {
       callback(appContext.getString(R.string.translate_ai_not_configured), false)
       return
     }
+    val selectedKey =
+      if (configuredKeys.isNotEmpty()) {
+        ApiKeyRotator.pickKey(rawKeys, ApiKeyRotator.getRpmLimit(prefs))
+      } else {
+        builtInKey
+      }
+    val orderedKeys =
+      if (selectedKey.isEmpty()) {
+        configuredKeys + listOf(builtInKey).filter { it.isNotEmpty() && it !in configuredKeys }
+      } else {
+        listOf(selectedKey) +
+          configuredKeys.filterNot { it == selectedKey } +
+          listOf(builtInKey).filter { it.isNotEmpty() && it != selectedKey && it !in configuredKeys }
+      }
+    if (orderedKeys.isEmpty()) {
+      callback(appContext.getString(R.string.translate_ai_not_configured), false)
+      return
+    }
+
     val model = GeminiConfiguration.getGeminiModel(appContext)
     val url = GEMINI_URL + model + GEMINI_URL_SUFFIX
     val languageName = Locale.forLanguageTag(targetLang).getDisplayName(Locale.ENGLISH)
@@ -274,18 +295,63 @@ class FocusTranslator private constructor(context: Context) {
     val postData = JSONObject().apply {
       put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
     }
-    aiPerformer.performRequest(url, apiKey, postData, object : GeminiRestResponseCallback {
-      override fun onResponse(response: GeminiResponse) {
-        val translated = response.text()?.trim()
-        if (translated.isNullOrEmpty()) callback(appContext.getString(R.string.translate_error), false)
-        else callback(translated, true)
+
+    fun attempt(index: Int) {
+      if (index >= orderedKeys.size) {
+        callback(appContext.getString(R.string.translate_network_error), false)
+        return
       }
-      override fun onFailure(failure: GeminiFailure) {
-        LogUtils.w(TAG, "Gemini translation failed: %s", failure.logMessage)
-        callback(failure.userMessage(appContext), false)
+      val apiKey = orderedKeys[index]
+      val cooldownMs = ApiKeyRotator.cooldownDelayMs(apiKey)
+      if (cooldownMs > 0L) {
+        mainHandler.postDelayed({ attempt(index) }, cooldownMs)
+        return
       }
-      override fun onCancelled() {}
-    })
+      aiPerformer.performRequest(url, apiKey, postData, object : GeminiRestResponseCallback {
+        override fun onResponse(response: GeminiResponse) {
+          val translated = response.text()?.trim()
+          if (translated.isNullOrEmpty()) {
+            callback(appContext.getString(R.string.translate_error), false)
+          } else {
+            callback(translated, true)
+          }
+        }
+
+        override fun onFailure(failure: GeminiFailure) {
+          LogUtils.w(TAG, "Gemini translation failed: %s", failure.logMessage)
+          val keySpecificFailure =
+            failure.kind == GeminiFailure.Kind.API_KEY || failure.kind == GeminiFailure.Kind.QUOTA
+          if (failure.kind == GeminiFailure.Kind.QUOTA && apiKey in configuredKeys) {
+            ApiKeyRotator.markRateLimited(apiKey)
+          }
+          if (keySpecificFailure && index + 1 < orderedKeys.size) {
+            val delayMs =
+              if (failure.kind == GeminiFailure.Kind.QUOTA) GEMINI_QUOTA_KEY_SWITCH_DELAY_MS
+              else GEMINI_INVALID_KEY_SWITCH_DELAY_MS
+            mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
+          } else {
+            callback(failure.userMessage(appContext), false)
+          }
+        }
+
+        override fun onCancelled() {}
+      })
+    }
+
+    val initialDelayMs =
+      maxOf(
+        ApiKeyRotator.cooldownDelayMs(orderedKeys.first()),
+        if (orderedKeys.first() in configuredKeys) {
+          ApiKeyRotator.computeDelayMs(rawKeys, orderedKeys.first(), ApiKeyRotator.getRpmLimit(prefs))
+        } else {
+          0L
+        },
+      )
+    if (initialDelayMs > 0L) {
+      mainHandler.postDelayed({ attempt(0) }, initialDelayMs)
+    } else {
+      attempt(0)
+    }
   }
 
   /** Uses the shared OpenRouter key pool and its free-model router for translation. */
@@ -389,6 +455,8 @@ class FocusTranslator private constructor(context: Context) {
     private const val PROVIDER_SWITCH_DELAY_MS = 500L
     private const val OPENROUTER_INVALID_KEY_SWITCH_DELAY_MS = 250L
     private const val OPENROUTER_QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
+    private const val GEMINI_INVALID_KEY_SWITCH_DELAY_MS = 250L
+    private const val GEMINI_QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
     private val OPENROUTER_BUSY_RETRY_DELAYS_MS = longArrayOf(1_000L, 2_000L)
     private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val GEMINI_URL_SUFFIX = ":generateContent"
