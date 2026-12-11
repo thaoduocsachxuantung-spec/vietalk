@@ -121,6 +121,8 @@ object AiServicePreference {
       dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
         address.setText("https://openrouter.ai/api/v1")
         model.setText("openrouter/free")
+        val sharedKeys = prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, "").orEmpty()
+        if (sharedKeys.isNotBlank()) apiKey.setText(sharedKeys)
         apiKey.requestFocus()
       }
     }
