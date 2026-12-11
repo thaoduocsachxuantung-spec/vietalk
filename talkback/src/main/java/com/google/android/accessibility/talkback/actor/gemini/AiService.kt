@@ -149,6 +149,19 @@ object AiService {
       .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
   }
 
+  /** Whether the Gemini [request] contains image data that needs a vision-capable model. */
+  fun hasImageInput(request: JSONObject): Boolean {
+    val contents = request.optJSONArray("contents") ?: return false
+    for (contentIndex in 0 until contents.length()) {
+      val parts = contents.optJSONObject(contentIndex)?.optJSONArray("parts") ?: continue
+      for (partIndex in 0 until parts.length()) {
+        val part = parts.optJSONObject(partIndex) ?: continue
+        if (part.has("inlineData") || part.has("fileData")) return true
+      }
+    }
+    return false
+  }
+
   /** Whether the Gemini [request] asks for a JSON answer. */
   fun wantsJson(request: JSONObject): Boolean =
     request.optJSONObject("generationConfig")?.optString("responseMimeType") == "application/json"
