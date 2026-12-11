@@ -57,6 +57,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   private final GeminiRestRequestPerformer requestPerformer;
   private final Handler keyRetryHandler = new Handler(Looper.getMainLooper());
   private final Object keyRetryToken = new Object();
+  private final Object providerFallbackToken = new Object();
+  private volatile AiServiceRequestPerformer aiServiceRequestPerformer;
   private final String safetyThresholdHarassment;
   private final String safetyThresholdHateSpeech;
   private final String safetyThresholdSexuallyExplicit;
@@ -92,11 +94,88 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                   : PromptStyle.ON_DEVICE;
             },
             (postData, callback) -> {
-              performWithKeyRotation(url(), postData, callback);
+              performWithProviderFallback(url(), postData, callback);
               return kotlin.Unit.INSTANCE;
             },
             failure -> failure.userMessage(context));
     prefs = SharedPreferencesUtils.getSharedPreferences(context);
+  }
+
+  /**
+   * Tries Gemini first, then the user's configured OpenRouter free router for recoverable failures.
+   * The router filters image requests to endpoints that support image input. Only inline image data
+   * is transferable; fileData references are rejected by AiService.canRouteRequest().
+   */
+  private void performWithProviderFallback(
+      String requestUrl, JSONObject postData, GeminiRestResponseCallback callback) {
+    performWithKeyRotation(
+        requestUrl,
+        postData,
+        new GeminiRestResponseCallback() {
+          @Override
+          public void onResponse(GeminiResponse response) {
+            callback.onResponse(response);
+          }
+
+          @Override
+          public void onFailure(GeminiFailure failure) {
+            String address = AiService.INSTANCE.address(prefs);
+            boolean recoverable =
+                failure.getKind() == GeminiFailure.Kind.API_KEY
+                    || failure.getKind() == GeminiFailure.Kind.QUOTA
+                    || failure.getKind() == GeminiFailure.Kind.BUSY
+                    || failure.getKind() == GeminiFailure.Kind.NO_CONNECTION
+                    || failure.getKind() == GeminiFailure.Kind.TIMEOUT;
+            if (!recoverable
+                || !AiService.isSetUp(prefs)
+                || !AiService.INSTANCE.isOpenRouterAddress(address)
+                || !AiService.INSTANCE.canRouteRequest(address, postData)) {
+              callback.onFailure(failure);
+              return;
+            }
+            keyRetryHandler.postAtTime(
+                () -> {
+                  AiServiceRequestPerformer performer = aiServiceRequestPerformer;
+                  if (performer == null) {
+                    synchronized (GeminiRestEndpoint.this) {
+                      performer = aiServiceRequestPerformer;
+                      if (performer == null) {
+                        performer = new AiServiceRequestPerformer(context);
+                        aiServiceRequestPerformer = performer;
+                      }
+                    }
+                  }
+                  performer.performRequest(
+                      address,
+                      AiService.INSTANCE.model(prefs),
+                      AiService.INSTANCE.rawApiKeys(prefs),
+                      postData,
+                      new GeminiRestResponseCallback() {
+                        @Override
+                        public void onResponse(GeminiResponse response) {
+                          callback.onResponse(response);
+                        }
+
+                        @Override
+                        public void onFailure(GeminiFailure fallbackFailure) {
+                          callback.onFailure(fallbackFailure);
+                        }
+
+                        @Override
+                        public void onCancelled() {
+                          callback.onCancelled();
+                        }
+                      });
+                },
+                providerFallbackToken,
+                android.os.SystemClock.uptimeMillis() + 500L);
+          }
+
+          @Override
+          public void onCancelled() {
+            callback.onCancelled();
+          }
+        });
   }
 
   /**
@@ -257,7 +336,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
       JSONObject postData =
           DataFieldUtils.createPostDataJson(prefixPrompt + text, encodedImage, safetySettings);
 
-      performWithKeyRotation(
+      performWithProviderFallback(
           url(),
           postData,
           new GeminiRestResponseCallback() {
@@ -333,6 +412,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   @Override
   public void cancelCommand() {
     keyRetryHandler.removeCallbacksAndMessages(keyRetryToken);
+    keyRetryHandler.removeCallbacksAndMessages(providerFallbackToken);
     requestPerformer.cancelExistingRequestIfNeeded();
   }
 
