@@ -71,6 +71,7 @@ public class ProviderFallbackStateTest {
     cancelled.get(0).onCancelled();
     assertEquals(1, callback.cancelledCount);
     assertFalse(state.isCurrent(generation));
+    assertFalse(state.registerQueued(generation, callback));
     assertFalse(state.markLaunched(generation, callback));
     assertEquals(0, state.pendingCount());
   }
@@ -86,4 +87,26 @@ public class ProviderFallbackStateTest {
 
     assertEquals(0, state.pendingCount());
   }
+  @Test
+  public void cancellingMultipleQueuedFallbacksReturnsEveryCallbackOnce() {
+    ProviderFallbackState state = new ProviderFallbackState();
+    RecordingCallback first = new RecordingCallback();
+    RecordingCallback second = new RecordingCallback();
+    int generation = state.generation();
+
+    assertTrue(state.registerQueued(generation, first));
+    assertTrue(state.registerQueued(generation, second));
+    assertEquals(2, state.pendingCount());
+
+    List<GeminiRestResponseCallback> cancelled = state.cancelAll();
+
+    assertEquals(2, cancelled.size());
+    for (GeminiRestResponseCallback callback : cancelled) {
+      callback.onCancelled();
+    }
+    assertEquals(1, first.cancelledCount);
+    assertEquals(1, second.cancelledCount);
+    assertEquals(0, state.pendingCount());
+  }
+
 }
