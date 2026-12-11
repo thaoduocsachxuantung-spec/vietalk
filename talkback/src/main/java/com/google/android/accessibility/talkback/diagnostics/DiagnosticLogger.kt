@@ -258,8 +258,10 @@ object DiagnosticLogger {
     rotateIfNeeded(file)
   }
 
-  private fun record(type: String, feature: String, detail: String): String =
-    "${System.currentTimeMillis()}\t${formatter.format(Date())}\t$type\t${safeFeature(feature)}\t${safe(detail).take(24000)}"
+  private fun record(type: String, feature: String, detail: String): String {
+    val timestamp = synchronized(formatter) { formatter.format(Date()) }
+    return "${System.currentTimeMillis()}\\t$timestamp\\t$type\\t${safeFeature(feature)}\\t${safe(detail).take(24000)}"
+  }
 
   private fun safeFeature(value: String): String =
     value.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(80)
