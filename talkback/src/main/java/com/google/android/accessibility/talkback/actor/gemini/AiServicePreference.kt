@@ -120,9 +120,7 @@ object AiServicePreference {
     dialog.setOnShowListener {
       dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
         address.setText("https://openrouter.ai/api/v1")
-        if (model.text.isNullOrBlank()) {
-          model.setText("openrouter/free")
-        }
+        model.setText("openrouter/free")
         apiKey.requestFocus()
       }
     }
