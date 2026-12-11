@@ -28,7 +28,6 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.SwitchPreferenceCompat
 import com.google.android.accessibility.talkback.R
-import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
 import java.io.File
 import java.text.SimpleDateFormat
@@ -55,7 +54,6 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
     val context = requireContext()
-    DiagnosticLogger.trackFeature(context, "backup_restore")
     // Keep auto-backup preferences in the same device-protected store as the service settings.
     preferenceManager.setStorageDeviceProtected()
     val screen = preferenceManager.createPreferenceScreen(context)
