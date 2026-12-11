@@ -2038,4 +2038,6 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="title_pref_vietalk_feedback">Góp ý cho VieTalk</string>
 
   <string name="title_pref_api_settings">API của bạn</string>
+  <string name="title_pref_enhanced_icon_ocr_recognition">Nhận dạng biểu tượng và OCR nâng cao</string>
+  <string name="summary_pref_enhanced_icon_ocr_recognition">Bật để dùng AI nhận dạng biểu tượng và bộ nhớ nhãn. Khi tắt, VietTalk ngừng cơ chế AI và bộ nhớ biểu tượng mới; OCR và các thiết lập nhận dạng nguyên bản của TalkBack vẫn được giữ nguyên.</string>
 </resources>
