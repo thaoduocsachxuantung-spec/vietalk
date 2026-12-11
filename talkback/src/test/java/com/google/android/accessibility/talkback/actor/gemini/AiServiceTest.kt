@@ -84,6 +84,16 @@ class AiServiceTest {
   }
 
   @Test
+  fun imageInputIsDetectedForVisionRouting() {
+    assertTrue(AiService.hasImageInput(geminiRequest()))
+    val textOnly = JSONObject().put(
+      "contents",
+      JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "hello")))),
+    )
+    assertFalse(AiService.hasImageInput(textOnly))
+  }
+
+  @Test
   fun geminiRequestBecomesOneUserMessageWithTextAndImage() {
     val chat = AiService.toChatRequest(geminiRequest(), "claude-sonnet-5-5")
 
