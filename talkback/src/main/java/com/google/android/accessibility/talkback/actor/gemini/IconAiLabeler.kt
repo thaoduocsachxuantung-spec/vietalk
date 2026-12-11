@@ -124,6 +124,9 @@ object IconAiLabeler {
         }
 
         override fun onFailure(failure: GeminiFailure) {
+          if (failure.kind == GeminiFailure.Kind.QUOTA) {
+            ApiKeyRotator.markRateLimited(apiKey)
+          }
           callback(null)
         }
 
