@@ -230,6 +230,15 @@ object VirtualScreenManager {
       mainHandler.post { onDone(output) }
       return
     }
+    // With no explicitly configured provider, keep the original local OCR/cache path and
+    // avoid even cropping or hashing icon images for AI that cannot be called.
+    if (!IconAiLabeler.isConfigured(service)) {
+      screenshot.recycle()
+      mainHandler.post {
+        onDone(output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left })))
+      }
+      return
+    }
 
     val ocrLabels =
       initialItems
