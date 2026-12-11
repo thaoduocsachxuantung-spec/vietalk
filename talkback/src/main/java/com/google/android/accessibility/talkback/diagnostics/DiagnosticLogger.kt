@@ -245,17 +245,19 @@ object DiagnosticLogger {
   }
 
   private fun pruneUsage(prefs: android.content.SharedPreferences) {
-    val cutoffDay = System.currentTimeMillis() / DAY_MS - (USAGE_RETENTION_DAYS - 1)
-    val edit = prefs.edit()
-    var changed = false
-    prefs.all.keys.forEach { key ->
-      val day = key.substringBefore('|').toLongOrNull()
-      if (day != null && day < cutoffDay) {
-        edit.remove(key)
-        changed = true
+    synchronized(usageLock) {
+      val cutoffDay = System.currentTimeMillis() / DAY_MS - (USAGE_RETENTION_DAYS - 1)
+      val edit = prefs.edit()
+      var changed = false
+      prefs.all.keys.forEach { key ->
+        val day = key.substringBefore('|').toLongOrNull()
+        if (day != null && day < cutoffDay) {
+          edit.remove(key)
+          changed = true
+        }
       }
+      if (changed) edit.apply()
     }
-    if (changed) edit.apply()
   }
 
   private fun rotateIfNeeded(file: File) {
