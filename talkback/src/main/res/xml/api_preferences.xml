@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="pref_gemini_api_key"
+      android:title="@string/title_pref_gemini_api_key" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="pref_translate_openrouter_api_key"
+      android:title="@string/title_translate_openrouter_key"
+      android:summary="@string/summary_translate_openrouter_key_missing" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="pref_gemini_model"
+      android:title="@string/title_pref_gemini_model" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="pref_ai_service"
+      android:title="@string/title_pref_ai_service" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="pref_ai_system_instruction"
+      android:title="@string/title_pref_ai_system_instruction" />
+</PreferenceScreen>
