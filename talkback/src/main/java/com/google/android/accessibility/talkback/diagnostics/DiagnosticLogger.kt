@@ -230,7 +230,7 @@ object DiagnosticLogger {
     val dir = diagnosticsDir(context)
     listOf("activity.log", "warning.log", "activity.previous.log", "warning.previous.log").forEach { pruneFile(File(dir, it), ACTIVITY_RETENTION_DAYS) }
     listOf("error.log", "crash.log", "error.previous.log", "crash.previous.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
-    pruneUsage(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE))
+    pruneUsage(usagePrefs(context))
   }
 
   private fun pruneFile(file: File, days: Long) {
