@@ -198,13 +198,13 @@ class FocusTranslator private constructor(context: Context) {
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else tryProvider(index + 1)
+          } else mainHandler.postDelayed({ tryProvider(index + 1) }, PROVIDER_SWITCH_DELAY_MS)
         }
         TranslateSettings.PROVIDER_OPENROUTER -> translateWithOpenRouter(text, targetLang) { result, ok ->
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else tryProvider(index + 1)
+          } else mainHandler.postDelayed({ tryProvider(index + 1) }, PROVIDER_SWITCH_DELAY_MS)
         }
         else -> tryProvider(index + 1)
       }
