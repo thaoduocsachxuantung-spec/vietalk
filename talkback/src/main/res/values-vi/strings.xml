@@ -2035,4 +2035,5 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="edittext_delete_sentence_turned_on">Đã bật xóa theo câu</string>
   <string name="edittext_delete_sentence_turned_off">Đã tắt xóa theo câu</string>
   <string name="edittext_deleted_announcement">Đã xóa: %1$s</string>
+  <string name="title_pref_vietalk_feedback">Góp ý cho VieTalk</string>
 </resources>
