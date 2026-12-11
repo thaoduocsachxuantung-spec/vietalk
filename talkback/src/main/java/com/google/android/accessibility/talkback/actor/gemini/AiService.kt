@@ -25,9 +25,9 @@ import org.json.JSONObject
 
 /**
  * An AI service with an OpenAI-compatible chat completions API. The current integration uses it
- * for icon labeling when configured in Automatic descriptions settings. OpenRouter credentials are
- * shared with translation. Image and screen descriptions still use the Gemini REST endpoint; this
- * class does not yet route those requests. Requests are converted from Gemini's JSON shape to chat
+ * for AI features configured in Automatic descriptions settings. OpenRouter credentials are shared
+ * with translation. OpenRouter is pinned to its free-model router, which filters image requests to
+ * endpoints advertising image input. Requests are converted from Gemini's JSON shape to chat
  * completions and the answers back into Gemini's response type.
  */
 object AiService {
@@ -162,9 +162,29 @@ object AiService {
     return false
   }
 
-  /** Whether the configured provider is known to accept every input modality in [request]. */
-  fun canRouteRequest(address: String, request: JSONObject): Boolean =
-    !(isOpenRouterAddress(address) && hasImageInput(request))
+  /**
+   * Whether this request can be represented safely by the current chat-completions adapter.
+   *
+   * OpenRouter's openrouter/free router selects only free endpoints supporting the modalities in
+   * each request, including image understanding. Gemini fileData references are not converted
+   * because their URLs may require Google credentials and are not portable to another provider.
+   */
+  fun canRouteRequest(address: String, request: JSONObject): Boolean {
+    if (hasFileDataInput(request)) return false
+    // OpenRouter is pinned to openrouter/free by [model], whose router filters for image support.
+    return true
+  }
+
+  private fun hasFileDataInput(request: JSONObject): Boolean {
+    val contents = request.optJSONArray("contents") ?: return false
+    for (contentIndex in 0 until contents.length()) {
+      val parts = contents.optJSONObject(contentIndex)?.optJSONArray("parts") ?: continue
+      for (partIndex in 0 until parts.length()) {
+        if (parts.optJSONObject(partIndex)?.has("fileData") == true) return true
+      }
+    }
+    return false
+  }
 
   /** Whether the Gemini [request] asks for a JSON answer. */
   fun wantsJson(request: JSONObject): Boolean =
