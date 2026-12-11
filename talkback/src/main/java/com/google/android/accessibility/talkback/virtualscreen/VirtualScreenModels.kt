@@ -36,6 +36,7 @@ data class VirtualScreenItem(
 object VirtualScreenSettings {
   private const val PREF_ALWAYS_APPS = "pref_virtual_screen_always_apps"
   private const val PREF_AUTO_LABEL = "pref_virtual_screen_auto_label"
+  private const val PREF_ENHANCED_RECOGNITION = "pref_enhanced_icon_ocr_recognition"
 
   @JvmStatic
   fun isAlwaysUseForApp(context: Context, packageName: CharSequence?): Boolean {
@@ -65,6 +66,12 @@ object VirtualScreenSettings {
     prefs.edit().putStringSet(PREF_ALWAYS_APPS, next).apply()
     return enabled
   }
+
+  /** Whether the optional AI + icon-cache recognition layer is enabled. OCR remains independent. */
+  @JvmStatic
+  fun isEnhancedRecognitionEnabled(context: Context): Boolean =
+    SharedPreferencesUtils.getSharedPreferences(context)
+      .getBoolean(PREF_ENHANCED_RECOGNITION, true)
 
   @JvmStatic
   fun isAutoLabelEnabled(context: Context): Boolean =
