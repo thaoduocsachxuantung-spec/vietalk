@@ -51,6 +51,40 @@ public final class HelpAndFeedbackUtils {
   private static final int MAX_ACTIVITY_BYTES = 6 * 1024;
   private static final int MAX_USAGE_BYTES = 4 * 1024;
 
+  /** Opens a pre-addressed email with the diagnostic JSON in the message body. */
+  public static void launchDiagnosticEmail(Context context) {
+    if (context == null) {
+      return;
+    }
+    try {
+      String json = DiagnosticLogger.buildReportJson(context);
+      String subject = "[VieTalk " + getAppVersionLabel(context) + "] Báo cáo chẩn đoán";
+      Intent emailIntent = new Intent(Intent.ACTION_SEND);
+      emailIntent.setType("message/rfc822");
+      emailIntent.putExtra(Intent.EXTRA_EMAIL, new String[] {FEEDBACK_EMAIL});
+      emailIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
+      emailIntent.putExtra(
+          Intent.EXTRA_TEXT,
+          "BÁO CÁO CHẨN ĐOÁN VIETALK\\n"
+              + "Dữ liệu bên dưới ở định dạng JSON, gồm nhật ký hoạt động, thống kê 30 ngày, "
+              + "cảnh báo, lỗi, crash và thông tin thiết bị/phiên bản.\\n\\n"
+              + json);
+      emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      emailIntent.setPackage("com.google.android.gm");
+      try {
+        context.startActivity(emailIntent);
+      } catch (Exception noGmail) {
+        emailIntent.setPackage(null);
+        context.startActivity(
+            Intent.createChooser(emailIntent, context.getString(R.string.diagnostics_send_title))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+      }
+    } catch (Exception error) {
+      android.widget.Toast.makeText(
+          context, R.string.diagnostics_email_failed, android.widget.Toast.LENGTH_LONG).show();
+    }
+  }
+
   public static void launchHelpAndFeedback(Activity activity) {
     if (activity == null || activity.isFinishing()) {
       return;
