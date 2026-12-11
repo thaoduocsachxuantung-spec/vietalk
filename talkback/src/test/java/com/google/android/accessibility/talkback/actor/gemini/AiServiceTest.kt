@@ -164,6 +164,104 @@ class AiServiceTest {
     )
   }
 
+  @Test
+  fun conversionPreservesSystemInstructionAndMultipleTurns() {
+    val request =
+      JSONObject()
+        .put(
+          "systemInstruction",
+          JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "Be concise."))),
+        )
+        .put(
+          "contents",
+          JSONArray()
+            .put(
+              JSONObject()
+                .put("role", "user")
+                .put("parts", JSONArray().put(JSONObject().put("text", "First question"))),
+            )
+            .put(
+              JSONObject()
+                .put("role", "model")
+                .put("parts", JSONArray().put(JSONObject().put("text", "First answer"))),
+            )
+            .put(
+              JSONObject()
+                .put("role", "user")
+                .put("parts", JSONArray().put(JSONObject().put("text", "Follow-up"))),
+            ),
+        )
+
+    val messages = AiService.toChatRequest(request, "test-model").getJSONArray("messages")
+    assertEquals(4, messages.length())
+    assertEquals("system", messages.getJSONObject(0).getString("role"))
+    assertEquals("Be concise.", messages.getJSONObject(0).getJSONArray("content")
+      .getJSONObject(0).getString("text"))
+    assertEquals("user", messages.getJSONObject(1).getString("role"))
+    assertEquals("assistant", messages.getJSONObject(2).getString("role"))
+    assertEquals("user", messages.getJSONObject(3).getString("role"))
+  }
+
+  @Test
+  fun conversionRejectsUnsupportedGeminiPartsInsteadOfDroppingThem() {
+    val request =
+      JSONObject().put(
+        "contents",
+        JSONArray().put(
+          JSONObject().put(
+            "role",
+            "user",
+          ).put(
+            "parts",
+            JSONArray().put(JSONObject().put("functionCall", JSONObject().put("name", "doThing"))),
+          ),
+        ),
+      )
+    try {
+      AiService.toChatRequest(request, "test-model")
+      throw AssertionError("Unsupported part should not be silently discarded")
+    } catch (expected: org.json.JSONException) {
+      assertTrue(expected.message.orEmpty().contains("Unsupported Gemini part"))
+    }
+  }
+
+  @Test
+  fun conversionRejectsFileDataAndMalformedInlineImages() {
+    val fileData =
+      JSONObject().put(
+        "contents",
+        JSONArray().put(
+          JSONObject().put(
+            "parts",
+            JSONArray().put(JSONObject().put("fileData", JSONObject().put("fileUri", "https://example.test"))),
+          ),
+        ),
+      )
+    try {
+      AiService.toChatRequest(fileData, "test-model")
+      throw AssertionError("fileData must not be forwarded")
+    } catch (expected: org.json.JSONException) {
+      assertTrue(expected.message.orEmpty().contains("fileData"))
+    }
+
+    val malformedImage =
+      JSONObject().put(
+        "contents",
+        JSONArray().put(
+          JSONObject().put(
+            "parts",
+            JSONArray().put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/png"))),
+          ),
+        ),
+      )
+    try {
+      AiService.toChatRequest(malformedImage, "test-model")
+      throw AssertionError("Malformed inlineData must be rejected")
+    } catch (expected: org.json.JSONException) {
+      assertTrue(expected.message.orEmpty().contains("inlineData"))
+    }
+  }
+
   private fun chatResponse(content: Any, finish: Any = "stop") =
     JSONObject()
       .put(
