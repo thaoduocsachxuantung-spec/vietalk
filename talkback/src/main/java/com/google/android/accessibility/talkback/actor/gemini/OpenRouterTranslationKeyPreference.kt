@@ -28,7 +28,7 @@ object OpenRouterTranslationKeyPreference {
         minLines = 3
         maxLines = 6
         setHint(R.string.openrouter_api_key_multi_hint)
-        setText(ApiKeyRotator.parseKeys(prefs.getString(PREF_KEY, "")).joinToString("\\n"))
+        setText(ApiKeyRotator.parseKeys(prefs.getString(PREF_KEY, "")).joinToString("\n"))
         post { requestFocus() }
       }
       AlertDialog.Builder(context)
@@ -38,7 +38,7 @@ object OpenRouterTranslationKeyPreference {
         .setPositiveButton(R.string.gemini_api_key_save) { _, _ ->
           val keys = ApiKeyRotator.parseKeys(field.text.toString())
           if (keys.isEmpty()) prefs.edit().remove(PREF_KEY).apply()
-          else prefs.edit().putString(PREF_KEY, keys.joinToString("\\n")).apply()
+          else prefs.edit().putString(PREF_KEY, keys.joinToString("\n")).apply()
           updateSummary(preference)
         }
         .setNegativeButton(android.R.string.cancel, null)
