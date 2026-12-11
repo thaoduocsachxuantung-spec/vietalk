@@ -99,8 +99,9 @@ public final class HelpAndFeedbackUtils {
     String androidVersion = Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")";
     String version = getAppVersionLabel(context);
     String subject = "[VieTalk " + version + "] Phản hồi / Góp ý";
-    String body = "Thiết bị: " + device + "\nAndroid: " + androidVersion
-        + "\nPhiên bản ứng dụng: " + version + "\n\nNội dung góp ý:\n";
+    String body = "Thiết bị: " + device + "\\nAndroid: " + androidVersion
+        + "\\nPhiên bản ứng dụng: " + version + "\\n\\nNội dung góp ý:\\n"
+        + (includeDiagnostics ? "\\nĐính kèm: Nhật ký chẩn đoán lỗi." : "");
 
     Uri mailtoUri = Uri.parse("mailto:" + FEEDBACK_EMAIL + "?subject=" + Uri.encode(subject)
         + "&body=" + Uri.encode(body));
