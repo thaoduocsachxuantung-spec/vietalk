@@ -162,6 +162,10 @@ object AiService {
     return false
   }
 
+  /** Whether the configured provider is known to accept every input modality in [request]. */
+  fun canRouteRequest(address: String, request: JSONObject): Boolean =
+    !(isOpenRouterAddress(address) && hasImageInput(request))
+
   /** Whether the Gemini [request] asks for a JSON answer. */
   fun wantsJson(request: JSONObject): Boolean =
     request.optJSONObject("generationConfig")?.optString("responseMimeType") == "application/json"
