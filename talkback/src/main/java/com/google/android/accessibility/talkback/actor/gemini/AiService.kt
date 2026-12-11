@@ -41,20 +41,52 @@ object AiService {
 
   fun address(prefs: SharedPreferences): String = prefs.getString(PREF_ADDRESS, null)?.trim() ?: ""
 
-  fun model(prefs: SharedPreferences): String = prefs.getString(PREF_MODEL, null)?.trim() ?: ""
+  /** OpenRouter is deliberately pinned to its free-model router. */
+  fun model(prefs: SharedPreferences): String =
+    if (isOpenRouterAddress(address(prefs))) "openrouter/free"
+    else prefs.getString(PREF_MODEL, null)?.trim() ?: ""
 
-  fun apiKey(prefs: SharedPreferences): String = GeminiApiKey.clean(prefs.getString(PREF_API_KEY, null))
+  /** Raw key pool, one key per line. OpenRouter uses the shared OpenRouter key setting. */
+  fun rawApiKeys(prefs: SharedPreferences): String {
+    val raw =
+      if (isOpenRouterAddress(address(prefs))) {
+        prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, null)
+          ?.takeIf { ApiKeyRotator.parseKeys(it).isNotEmpty() }
+          ?: prefs.getString(PREF_API_KEY, null)
+      } else {
+        prefs.getString(PREF_API_KEY, null)
+      }
+    return ApiKeyRotator.parseKeys(raw).joinToString("\\n")
+  }
 
-  /** Saves the settings, removing each one that is blank. */
+  /** First key for legacy callers; multi-key callers should use [rawApiKeys]. */
+  fun apiKey(prefs: SharedPreferences): String = ApiKeyRotator.parseKeys(rawApiKeys(prefs)).firstOrNull().orEmpty()
+
+  /** Saves settings. OpenRouter credentials are shared with translation and all AI features. */
   fun save(prefs: SharedPreferences, address: String, model: String, apiKey: String) {
+    val cleanedKeys = ApiKeyRotator.parseKeys(apiKey).joinToString("\\n")
+    val openRouter = isOpenRouterAddress(address)
     val editor = prefs.edit()
-    val values = listOf(PREF_ADDRESS to address, PREF_MODEL to model, PREF_API_KEY to apiKey)
-    for ((key, value) in values) {
-      val trimmed = if (key == PREF_API_KEY) GeminiApiKey.clean(value) else value.trim()
-      if (trimmed.isEmpty()) editor.remove(key) else editor.putString(key, trimmed)
+      .putString(PREF_ADDRESS, address.trim())
+      .putString(PREF_MODEL, if (openRouter) "openrouter/free" else model.trim())
+    if (openRouter) {
+      editor.remove(PREF_API_KEY)
+      if (cleanedKeys.isEmpty()) editor.remove(OpenRouterTranslationKeyPreference.PREF_KEY)
+      else editor.putString(OpenRouterTranslationKeyPreference.PREF_KEY, cleanedKeys)
+    } else {
+      editor.remove(OpenRouterTranslationKeyPreference.PREF_KEY)
+      if (cleanedKeys.isEmpty()) editor.remove(PREF_API_KEY)
+      else editor.putString(PREF_API_KEY, cleanedKeys)
     }
     editor.apply()
   }
+
+  fun isOpenRouterAddress(address: String): Boolean =
+    try {
+      URI(address.trim()).host.equals("openrouter.ai", ignoreCase = true)
+    } catch (e: URISyntaxException) {
+      false
+    }
 
   /** The host of the service's address, to name it to the user. */
   fun host(prefs: SharedPreferences): String =
