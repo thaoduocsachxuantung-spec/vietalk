@@ -304,7 +304,7 @@ class FocusTranslator private constructor(context: Context) {
     val orderedKeys = listOf(firstKey) + keys.filterNot { it == firstKey }
     val languageName = Locale.forLanguageTag(targetLang).getDisplayName(Locale.ENGLISH)
     val prompt = "Translate the following text into " + languageName + " (" + targetLang +
-      "). Automatically identify its source language. Output only the translation, without explanation:\\n\\n" + text
+      "). Automatically identify its source language. Output only the translation, without explanation:\n\n" + text
     val body = JSONObject()
       .put("model", "openrouter/free")
       .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
