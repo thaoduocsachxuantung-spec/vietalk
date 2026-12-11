@@ -18,15 +18,13 @@ package com.google.android.accessibility.talkback.actor.gemini;
 
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 /** Tracks queued provider fallbacks and invalidates them when a command is cancelled. */
 final class ProviderFallbackState {
   private int generation;
   private int pendingCount;
-  private final Set<GeminiRestResponseCallback> queuedCallbacks = new HashSet<>();
+  private final List<GeminiRestResponseCallback> queuedCallbacks = new ArrayList<>();
 
   synchronized int generation() {
     return generation;
