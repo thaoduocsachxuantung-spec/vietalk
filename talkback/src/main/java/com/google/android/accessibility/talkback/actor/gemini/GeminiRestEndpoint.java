@@ -34,10 +34,8 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiActor.Gemini
 import com.google.android.accessibility.talkback.actor.gemini.GeminiCommand.CommonRequest;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
 import com.google.android.accessibility.talkback.actor.gemini.screenqa.OverviewResponse;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
@@ -61,10 +59,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   private final Handler keyRetryHandler = new Handler(Looper.getMainLooper());
   private final Object keyRetryToken = new Object();
   private final Object providerFallbackToken = new Object();
-  private final AtomicInteger pendingProviderFallbacks = new AtomicInteger();
-  private final AtomicInteger providerFallbackGeneration = new AtomicInteger();
-  private final java.util.Set<GeminiRestResponseCallback> scheduledFallbackCallbacks =
-      Collections.synchronizedSet(new java.util.HashSet<>());
+  private final ProviderFallbackState providerFallbackState = new ProviderFallbackState();
   private volatile AiServiceRequestPerformer aiServiceRequestPerformer;
   private final String safetyThresholdHarassment;
   private final String safetyThresholdHateSpeech;
@@ -115,7 +110,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
    */
   private void performWithProviderFallback(
       String requestUrl, JSONObject postData, GeminiRestResponseCallback callback) {
-    int requestGeneration = providerFallbackGeneration.get();
+    int requestGeneration = providerFallbackState.generation();
     performWithKeyRotation(
         requestUrl,
         postData,
@@ -127,7 +122,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
 
           @Override
           public void onFailure(GeminiFailure failure) {
-            if (requestGeneration != providerFallbackGeneration.get()) {
+            if (!providerFallbackState.isCurrent(requestGeneration)) {
               callback.onCancelled();
               return;
             }
@@ -146,14 +141,15 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
               return;
             }
             AtomicBoolean fallbackFinished = new AtomicBoolean(false);
-            pendingProviderFallbacks.incrementAndGet();
             int fallbackGeneration = requestGeneration;
-            scheduledFallbackCallbacks.add(callback);
-            Runnable finishFallback =
-                () -> pendingProviderFallbacks.updateAndGet(value -> Math.max(0, value - 1));
+            if (!providerFallbackState.registerQueued(fallbackGeneration, callback)) {
+              callback.onCancelled();
+              return;
+            }
+            Runnable finishFallback = providerFallbackState::finishOne;
             keyRetryHandler.postAtTime(
                 () -> {
-                  if (fallbackGeneration != providerFallbackGeneration.get()) return;
+                  if (!providerFallbackState.isCurrent(fallbackGeneration)) return;
                   AiServiceRequestPerformer performer = aiServiceRequestPerformer;
                   if (performer == null) {
                     synchronized (GeminiRestEndpoint.this) {
@@ -165,8 +161,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                     }
                   }
                   synchronized (GeminiRestEndpoint.this) {
-                    if (fallbackGeneration != providerFallbackGeneration.get()) return;
-                    scheduledFallbackCallbacks.remove(callback);
+                    if (!providerFallbackState.markLaunched(fallbackGeneration, callback)) return;
                     performer.performRequest(
                       address,
                       AiService.INSTANCE.model(prefs),
@@ -437,15 +432,12 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
 
   @Override
   public void cancelCommand() {
+    List<GeminiRestResponseCallback> scheduled;
     synchronized (this) {
-      providerFallbackGeneration.incrementAndGet();
+      scheduled = providerFallbackState.cancelAll();
     }
     keyRetryHandler.removeCallbacksAndMessages(keyRetryToken);
     keyRetryHandler.removeCallbacksAndMessages(providerFallbackToken);
-    pendingProviderFallbacks.set(0);
-    List<GeminiRestResponseCallback> scheduled =
-        new ArrayList<>(scheduledFallbackCallbacks);
-    scheduledFallbackCallbacks.clear();
     for (GeminiRestResponseCallback callback : scheduled) {
       callback.onCancelled();
     }
@@ -460,7 +452,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   public boolean hasPendingTransaction() {
     AiServiceRequestPerformer performer = aiServiceRequestPerformer;
     return requestPerformer.hasPendingTransaction()
-        || pendingProviderFallbacks.get() > 0
+        || providerFallbackState.pendingCount() > 0
         || (performer != null && performer.hasPendingTransaction());
   }
 
