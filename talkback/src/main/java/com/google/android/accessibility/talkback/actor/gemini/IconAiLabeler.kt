@@ -1,0 +1,159 @@
+/*
+ * Copyright 2026 Backtalk contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not
+ * use this file except in compliance with the License.
+ */
+
+package com.google.android.accessibility.talkback.actor.gemini
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.text.TextUtils
+import com.google.android.accessibility.talkback.BuildConfig
+import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
+import com.google.android.accessibility.utils.SharedPreferencesUtils
+import org.json.JSONObject
+
+/**
+ * Gives a short label to an otherwise unlabeled screen icon.
+ *
+ * Gemini is tried first when the user has supplied a Gemini key. The configured OpenAI-compatible
+ * service (for example OpenRouter) is used when Gemini is unavailable or cannot provide a label.
+ * No built-in key is used, so this background feature cannot silently consume a paid app key.
+ */
+object IconAiLabeler {
+  private const val GEMINI_URL =
+    "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
+  private const val PROMPT =
+    "Identify the likely function of this single app interface icon. Reply with only a short " +
+      "Vietnamese button label of 1 to 4 words and no more than 20 characters. Do not describe " +
+      "the picture. If the icon is ambiguous or its function cannot be determined confidently, " +
+      "reply exactly UNKNOWN."
+
+  @Volatile private var geminiPerformer: GeminiRestRequestPerformer? = null
+  @Volatile private var aiServicePerformer: AiServiceRequestPerformer? = null
+
+  @JvmStatic
+  fun label(context: Context, image: Bitmap, callback: (String?) -> Unit) {
+    val appContext = context.applicationContext
+    val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
+    val geminiKey = GeminiApiKey.userKey(prefs)
+    val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
+    val useGemini = geminiKey.isNotEmpty() && geminiModel.isNotEmpty()
+    val useAiService = AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
+
+    val request =
+      try {
+        val encoded = DataFieldUtils.encodeImage(image)
+        if (encoded.isEmpty()) {
+          callback(null)
+          return
+        }
+        DataFieldUtils.createPostDataJson(
+          PROMPT,
+          encoded,
+          DataFieldUtils.createSafetySettingsJson(
+            "BLOCK_MEDIUM_AND_ABOVE",
+            "BLOCK_MEDIUM_AND_ABOVE",
+            "BLOCK_MEDIUM_AND_ABOVE",
+            "BLOCK_MEDIUM_AND_ABOVE",
+          ),
+        )
+      } catch (e: Exception) {
+        callback(null)
+        return
+      }
+
+    if (useGemini) {
+      requestGemini(appContext, geminiKey, geminiModel, request) { label ->
+        if (label != null) {
+          callback(label)
+        } else if (useAiService) {
+          requestAiService(appContext, prefs, request, callback)
+        } else {
+          callback(null)
+        }
+      }
+    } else if (useAiService) {
+      requestAiService(appContext, prefs, request, callback)
+    } else {
+      callback(null)
+    }
+  }
+
+  private fun requestGemini(
+    context: Context,
+    apiKey: String,
+    model: String,
+    request: JSONObject,
+    callback: (String?) -> Unit,
+  ) {
+    val performer =
+      geminiPerformer
+        ?: synchronized(this) {
+          geminiPerformer ?: GeminiRestRequestPerformer(context).also { geminiPerformer = it }
+        }
+    performer.performRequest(
+      GEMINI_URL.format(model),
+      apiKey,
+      request,
+      object : GeminiRestResponseCallback {
+        override fun onResponse(response: DataFieldUtils.GeminiResponse) {
+          callback(cleanLabel(response.text()))
+        }
+
+        override fun onFailure(failure: GeminiFailure) {
+          callback(null)
+        }
+
+        override fun onCancelled() {
+          callback(null)
+        }
+      },
+    )
+  }
+
+  private fun requestAiService(
+    context: Context,
+    prefs: android.content.SharedPreferences,
+    request: JSONObject,
+    callback: (String?) -> Unit,
+  ) {
+    val performer =
+      aiServicePerformer
+        ?: synchronized(this) {
+          aiServicePerformer ?: AiServiceRequestPerformer(context).also { aiServicePerformer = it }
+        }
+    performer.performRequest(
+      AiService.address(prefs),
+      AiService.model(prefs),
+      AiService.apiKey(prefs),
+      request,
+      object : GeminiRestResponseCallback {
+        override fun onResponse(response: DataFieldUtils.GeminiResponse) {
+          callback(cleanLabel(response.text()))
+        }
+
+        override fun onFailure(failure: GeminiFailure) {
+          callback(null)
+        }
+
+        override fun onCancelled() {
+          callback(null)
+        }
+      },
+    )
+  }
+
+  /** Rejects uncertain, verbose, or instruction-like answers instead of inventing a label. */
+  internal fun cleanLabel(answer: String?): String? {
+    val value = answer.orEmpty().trim().trim('"', '\'', '.', ':', ';')
+    if (value.isEmpty() || value.equals("UNKNOWN", ignoreCase = true)) return null
+    if (value.length > 20 || value.any { it == '\n' || it == '\r' }) return null
+    if (value.split(Regex("\\s+")).size > 4) return null
+    if (!value.any { it.isLetterOrDigit() }) return null
+    if (TextUtils.equals(value, PROMPT)) return null
+    return value
+  }
+}
