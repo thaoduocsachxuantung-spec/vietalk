@@ -94,6 +94,18 @@ class AiServiceTest {
   }
 
   @Test
+  fun unverifiedOpenRouterFreeRouterDoesNotReceiveImages() {
+    val imageRequest = geminiRequest()
+    assertFalse(AiService.canRouteRequest("https://openrouter.ai/api/v1", imageRequest))
+    assertTrue(AiService.canRouteRequest("https://api.example.com/v1", imageRequest))
+    val textOnly = JSONObject().put(
+      "contents",
+      JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "hello")))),
+    )
+    assertTrue(AiService.canRouteRequest("https://openrouter.ai/api/v1", textOnly))
+  }
+
+  @Test
   fun geminiRequestBecomesOneUserMessageWithTextAndImage() {
     val chat = AiService.toChatRequest(geminiRequest(), "claude-sonnet-5-5")
 
