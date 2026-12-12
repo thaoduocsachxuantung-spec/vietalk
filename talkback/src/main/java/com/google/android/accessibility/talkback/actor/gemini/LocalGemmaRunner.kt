@@ -59,6 +59,9 @@ internal class LocalGemmaRunner(
   }
 
   private val pending = AtomicReference<Job?>(null)
+  // The job actually executing on the worker. It lets asynchronous cancellation target the old
+  // inference only, without accidentally cancelling a newer request that reuses the same model.
+  private val activeJob = AtomicReference<Job?>(null)
   // Serialize request submission with shutdown so no task can be queued after the worker closes.
   private val lifecycleLock = Any()
   private val closed = AtomicBoolean(false)
@@ -96,11 +99,17 @@ internal class LocalGemmaRunner(
     if (closed.get()) return
     pending.get()?.let {
       it.cancelled.set(true)
-      // LocalModelManager exposes RemoteLocalLlm here. Its cancel() sends a request-ID-scoped
-      // Binder message and returns without waiting for inference to stop. Send it immediately:
-      // queuing this on another executor could let the old request finish and the next request
-      // start first, causing a late cancellation to stop the new request instead.
-      activeLlm()?.cancel()
+      // Do not call the model accessor or its Binder cancellation path on the caller
+      // (normally main) thread. The active-job identity prevents a delayed cancellation from
+      // reaching a newer request that has already started with the same model instance.
+      try {
+        canceller.execute {
+          if (activeJob.get() === it) activeLlm()?.cancel()
+        }
+      } catch (_: RejectedExecutionException) {
+        // The request cancellation flag is still authoritative if shutdown already closed
+        // the canceller. The inference result will be discarded when it returns.
+      }
     }
   }
 
@@ -131,6 +140,7 @@ internal class LocalGemmaRunner(
   }
 
   private fun execute(job: Job, callback: GeminiRestResponseCallback) {
+    activeJob.set(job)
     try {
       if (job.cancelled.get()) {
         report(job) { callback.onCancelled() }
@@ -172,7 +182,8 @@ internal class LocalGemmaRunner(
     } catch (e: Exception) {
       report(job) { callback.onFailure(GeminiFailure.other(e.toString())) }
     } finally {
-      // Already cleared when a result was reported, unless something unexpected was thrown.
+      // Clear only this job. A newer request may already have replaced pending.
+      activeJob.compareAndSet(job, null)
       pending.compareAndSet(job, null)
     }
   }
