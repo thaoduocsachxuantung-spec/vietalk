@@ -139,7 +139,24 @@ class AudioDeviceRouter @JvmOverloads constructor(
         val active = isVoiceInput(configs)
         if (active == isVoiceInputActive) return
         isVoiceInputActive = active
-        Log.i(TAG, "Voice input ${if (active) "started" else "stopped"} in another app")
+
+        // Record only Android audio-source constants for diagnosis. Do not log app package names,
+        // microphone content, recognized text, or other identifying recording details.
+        val activeSources =
+          configs.orEmpty()
+            .filter { isVoiceInput(listOf(it)) }
+            .map { it.clientAudioSource }
+            .distinct()
+            .sorted()
+        Log.i(
+          TAG,
+          "Other-app voice input ${if (active) "started" else "stopped"} " +
+            "(clientAudioSources=$activeSources, currentTarget=$currentTarget)",
+        )
+
+        // When another app records (including keyboard voice typing), yield any forced output
+        // route. With SystemDefault this callback remains observational and does not override
+        // Android's routing policy.
         applyRouting()
         if (!active) scheduleReassertion()
       }
