@@ -53,8 +53,9 @@ final class ProviderFallbackState {
     return true;
   }
 
-  synchronized void finishOne() {
-    if (pendingCount > 0) {
+  synchronized void finishOne(int expectedGeneration) {
+    // A completion from a cancelled generation must not decrement a newer request's count.
+    if (generation == expectedGeneration && pendingCount > 0) {
       pendingCount--;
     }
   }
