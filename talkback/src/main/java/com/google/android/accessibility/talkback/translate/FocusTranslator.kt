@@ -564,15 +564,15 @@ class FocusTranslator private constructor(context: Context) {
         Request.Method.POST,
         "https://openrouter.ai/api/v1/chat/completions",
         JSONObject(body.toString()),
-        { response ->
-          if (!isCurrentSession(sessionId)) return@JsonObjectRequest
+        response@{ response ->
+          if (!isCurrentSession(sessionId)) return@response
           val content = response.optJSONArray("choices")?.optJSONObject(0)
             ?.optJSONObject("message")?.optString("content")?.trim()
           if (content.isNullOrBlank()) callback(appContext.getString(R.string.translate_error), false)
           else callback(content, true)
         },
-        { error ->
-          if (!isCurrentSession(sessionId)) return@JsonObjectRequest
+        error@{ error ->
+          if (!isCurrentSession(sessionId)) return@error
           val status = error.networkResponse?.statusCode ?: 0
           val retryWithAnotherKey = status == 401 || status == 402 || status == 403 || status == 429
           val quotaLimited = status == 402 || status == 429
