@@ -78,7 +78,7 @@ data class LocalModel(
           "Mô hình đa nhiệm để mô tả hình ảnh, đọc hiểu nội dung trực quan và trả lời câu hỏi."
       }
 
-  /** Keep the limitation explicit: a general VLM is not a trained icon or banknote detector. */
+  /** Keep the limitation explicit: a general VLM is not a specialized icon detector. */
   val limitation: String
     get() =
       if (id == "paddleocr-vl") {
