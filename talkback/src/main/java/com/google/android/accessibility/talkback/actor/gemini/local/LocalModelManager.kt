@@ -308,16 +308,27 @@ class LocalModelManager private constructor(context: Context) {
       main.post { onDone(false) }
       return
     }
-    synchronized(llmLock) {
-      if (deletingModel != null) {
-        main.post { onDone(false) }
-        return
+    val modelInUse =
+      synchronized(llmLock) {
+        if (deletingModel != null) {
+          main.post { onDone(false) }
+          return
+        }
+        deletingModel = model
+        // Only cancel an inference when it is using the model being deleted. A different model
+        // may be serving another task through the same manager and must not be interrupted.
+        if (llmKey?.first == model) llm else null
       }
-      deletingModel = model
-    }
     worker.execute {
       var deleted = false
+      var ownsInferenceLock = false
       try {
+        // Stop an active request for this exact model, then wait for the shared inference slot.
+        // Keeping the slot through release and file deletion prevents another task from loading
+        // or running a replacement model while the old engine is being closed.
+        modelInUse?.cancel()
+        inferenceLock.lock()
+        ownsInferenceLock = true
         // Never remove a model file until its service has acknowledged that the matching
         // LiteRT-LM engine is closed. The barrier also follows any earlier asynchronous close.
         val released = releaseLlm(model).get(RELEASE_WAIT_SECONDS, TimeUnit.SECONDS)
@@ -336,6 +347,7 @@ class LocalModelManager private constructor(context: Context) {
       } catch (_: Exception) {
         setState(State.Failed(ModelFiles.Failure.STORAGE))
       } finally {
+        if (ownsInferenceLock) inferenceLock.unlock()
         synchronized(llmLock) { deletingModel = null }
         main.post { onDone(deleted) }
       }
