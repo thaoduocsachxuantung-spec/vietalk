@@ -20,6 +20,7 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestP
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalLlm
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalLlmCancelledException
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalLlmMemoryException
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
 import java.util.Base64
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
@@ -53,6 +54,7 @@ internal class LocalGemmaRunner(
   private val worker: ExecutorService,
   private val canceller: ExecutorService,
   private val callbackExecutor: Executor,
+  private val task: LocalModelTask = LocalModelTask.IMAGE_DESCRIPTION,
 ) {
   private class Job(val prompt: String, val jpeg: ByteArray?, val json: Boolean) {
     val cancelled = AtomicBoolean(false)
