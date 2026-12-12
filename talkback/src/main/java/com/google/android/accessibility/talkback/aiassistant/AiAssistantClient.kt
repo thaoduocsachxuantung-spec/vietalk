@@ -65,10 +65,10 @@ class AiAssistantClient(context: Context) {
         )
         return
       }
-  
+
       val model = GeminiConfiguration.getGeminiModel(appContext)
       val url = GEMINI_URL + model + GEMINI_URL_SUFFIX
-  
+
       val prompt = buildString {
         appendLine("Bạn là Trợ lý AI điều khiển điện thoại tích hợp trong trình đọc màn hình VieTalk.")
         appendLine("Hãy trả lời bằng tiếng Việt ngắn gọn, rõ ràng và thân thiện với người khiếm thị.")
@@ -94,7 +94,7 @@ class AiAssistantClient(context: Context) {
         }
         appendLine("Yêu cầu hiện tại của người dùng: $userMessage")
       }
-  
+
       val parts = JSONArray().put(JSONObject().put("text", prompt))
       if (!attachedImageBase64.isNullOrBlank()) {
         parts.put(
@@ -107,12 +107,12 @@ class AiAssistantClient(context: Context) {
             )
         )
       }
-  
+
       val postData =
         JSONObject().apply {
           put("contents", JSONArray().put(JSONObject().put("parts", parts)))
         }
-  
+
       try {
         performer.performRequest(
           url,
@@ -135,7 +135,7 @@ class AiAssistantClient(context: Context) {
                 deliver(Result.failure(error))
               }
             }
-  
+
             override fun onFailure(failure: GeminiFailure) {
               try {
                 val msg =
@@ -149,7 +149,7 @@ class AiAssistantClient(context: Context) {
                 deliver(Result.failure(error))
               }
             }
-  
+
             override fun onCancelled() {
               deliver(Result.failure(CancellationException("Yêu cầu AI đã bị hủy")))
             }
