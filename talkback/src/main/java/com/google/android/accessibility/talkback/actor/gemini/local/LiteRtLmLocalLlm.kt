@@ -55,6 +55,8 @@ class LiteRtLmLocalLlm(
       Thread(runnable, "on-device-ai-unload").apply { isDaemon = true }
     }
   private var engine: Engine? = null
+  // If native cleanup fails, do not reuse a possibly corrupted engine on the next request.
+  private var engineCloseFailed = false
   private var unloadTask: ScheduledFuture<*>? = null
   @Volatile private var conversation: Conversation? = null
   @Volatile private var cancelRequested = false
@@ -134,6 +136,9 @@ class LiteRtLmLocalLlm(
   }
 
   private fun loadEngine(): Engine {
+    if (engineCloseFailed) {
+      throw LocalLlmException("The on-device model could not release its previous engine")
+    }
     engine?.let {
       return it
     }
@@ -186,6 +191,7 @@ class LiteRtLmLocalLlm(
       try {
         candidate.close()
       } catch (closeError: Throwable) {
+        engineCloseFailed = true
         error.addSuppressed(closeError)
         Log.e(TAG, "Could not release a partially initialized engine", closeError)
       }
@@ -197,8 +203,14 @@ class LiteRtLmLocalLlm(
     val loaded = engine ?: return
     // Keep the reference if native close fails. In particular, the service must not acknowledge
     // model release and let the manager delete a file while LiteRT may still be using it.
-    loaded.close()
-    engine = null
+    try {
+      loaded.close()
+      engine = null
+      engineCloseFailed = false
+    } catch (error: Throwable) {
+      engineCloseFailed = true
+      throw error
+    }
   }
 
   private fun scheduleUnload() {
