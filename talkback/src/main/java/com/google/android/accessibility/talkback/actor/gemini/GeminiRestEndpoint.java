@@ -123,6 +123,9 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
       return;
     }
     int requestGeneration = providerFallbackState.generation();
+    // Provider choice belongs to this request. A settings change while inference is running must
+    // not turn a local failure into a cloud upload (or suppress a cloud request's normal fallback).
+    final boolean onDeviceRequest = OnDeviceAiSettings.INSTANCE.isOnDevice(prefs);
     performWithKeyRotation(
         requestUrl,
         postData,
@@ -152,7 +155,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             // On-device mode is a strict provider choice: a failed local inference must never
             // send the same screenshot to a cloud provider. Also avoid retrying OpenRouter when
             // it was already the primary AI service; this fallback is only for Gemini failures.
-            if (OnDeviceAiSettings.INSTANCE.isOnDevice(prefs)
+            if (onDeviceRequest
                 || failure.getAiService()
                 || !AiRequestController.shouldSwitchProvider(failure)
                 || !hasFallbackProvider) {
