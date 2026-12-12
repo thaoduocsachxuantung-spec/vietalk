@@ -102,9 +102,21 @@ class LocalModelService : Service() {
         val data = Bundle(message.data)
         val replyTo = message.replyTo
         worker.execute {
-          releaseModel(data)
+          // Report a release error immediately. The client treats anything but MSG_RELEASED as
+          // failure and keeps the model file, so a failed close can never race with deletion.
+          val reply =
+            try {
+              releaseModel(data)
+              Message.obtain(null, MSG_RELEASED)
+            } catch (e: Exception) {
+              Log.e(TAG, "Could not release the on-device model", e)
+              Message.obtain(null, MSG_FAILED).apply {
+                data.putString(KEY_TEXT, e.message ?: "Could not release the on-device model")
+              }
+            }
+          reply.arg1 = id
           try {
-            replyTo.send(Message.obtain(null, MSG_RELEASED).apply { arg1 = id })
+            replyTo.send(reply)
           } catch (e: RemoteException) {
             Log.w(TAG, "Could not acknowledge model release", e)
           }
