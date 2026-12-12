@@ -7,6 +7,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse;
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager;
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
@@ -42,6 +43,11 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   }
 
   public LocalGemmaRequestPerformer(Context context, int timeoutMs, int maxBusyRetries) {
+    this(context, timeoutMs, maxBusyRetries, LocalModelTask.IMAGE_DESCRIPTION);
+  }
+
+  public LocalGemmaRequestPerformer(
+      Context context, int timeoutMs, int maxBusyRetries, LocalModelTask task) {
     super(context, timeoutMs, maxBusyRetries);
     this.context = context.getApplicationContext();
     this.prefs = SharedPreferencesUtils.getSharedPreferences(context);
@@ -61,11 +67,12 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
             });
     this.runner =
         new LocalGemmaRunner(
-            () -> LocalModelManager.Companion.get(this.context).llm(),
+            () -> LocalModelManager.Companion.get(this.context).llm(task),
             () -> LocalModelManager.Companion.get(this.context).currentLlm(),
             worker,
             canceller,
-            mainHandler::post);
+            mainHandler::post,
+            task);
     this.aiService = new AiServiceRequestPerformer(this.context, timeoutMs, maxBusyRetries);
   }
 
