@@ -29,6 +29,8 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -65,6 +67,8 @@ class LocalModelManager private constructor(context: Context) {
   private val llmLock = Any()
   @Volatile private var llm: RemoteLocalLlm? = null
   private var llmKey: Triple<LocalModel, Boolean, Long>? = null
+  // Blocks new requests for a model while its engine is being released for file deletion.
+  @Volatile private var deletingModel: LocalModel? = null
 
   val store = LocalModelStore(File(appContext.filesDir, "models"))
 
@@ -111,10 +115,12 @@ class LocalModelManager private constructor(context: Context) {
    */
   fun llm(): LocalLlm? {
     val model = activeModel() ?: return null
+    if (deletingModel == model) return null
     val gpu = OnDeviceAiSettings.useGpu(prefs)
     val file = store.file(model)
     val key = Triple(model, gpu, file.lastModified())
     synchronized(llmLock) {
+      if (deletingModel == model) return null
       val current = llm
       if (current == null || llmKey != key) {
         current?.let { retire(it) }
@@ -128,18 +134,19 @@ class LocalModelManager private constructor(context: Context) {
   /** The model that is loaded now, if any, without creating one. Never blocks. */
   fun currentLlm(): LocalLlm? = llm
 
-  private fun releaseLlm() {
+  private fun releaseLlm(): Future<Boolean>? {
     synchronized(llmLock) {
-      llm?.let { retire(it) }
+      val old = llm
       llm = null
       llmKey = null
+      return old?.let { retire(it) }
     }
   }
 
-  private fun retire(old: RemoteLocalLlm) {
-    old.cancel()
-    closer.execute { old.close() }
-  }
+  private fun retire(old: RemoteLocalLlm): Future<Boolean> =
+    closer.submit<Boolean> {
+      old.close()
+    }
 
   fun startDownload(model: LocalModel) {
     if (state is State.Downloading || state == State.Importing) return
@@ -205,11 +212,25 @@ class LocalModelManager private constructor(context: Context) {
 
   fun delete(model: LocalModel) {
     worker.execute {
-      if (activeModel() == model) releaseLlm()
-      store.delete(model)
-      // With no model left there is nothing to answer, so go back to the cloud.
-      if (!isReady()) OnDeviceAiSettings.setOnDevice(prefs, false)
-      setState(State.Idle)
+      deletingModel = model
+      try {
+        // Never remove a model file until its service has acknowledged that the matching
+        // LiteRT-LM engine is closed. If release times out, keep the file for a safe retry.
+        val release = if (activeModel() == model) releaseLlm() else null
+        val released = release?.get(RELEASE_WAIT_SECONDS, TimeUnit.SECONDS) ?: true
+        if (!released) {
+          setState(State.Failed(ModelFiles.Failure.STORAGE))
+          return@execute
+        }
+        store.delete(model)
+        // With no model left there is nothing to answer, so go back to the cloud.
+        if (!isReady()) OnDeviceAiSettings.setOnDevice(prefs, false)
+        setState(State.Idle)
+      } catch (e: Exception) {
+        setState(State.Failed(ModelFiles.Failure.STORAGE))
+      } finally {
+        deletingModel = null
+      }
     }
   }
 
@@ -243,6 +264,7 @@ class LocalModelManager private constructor(context: Context) {
 
   companion object {
     private const val PROGRESS_INTERVAL_MS = 500L
+    private const val RELEASE_WAIT_SECONDS = 25L
 
     @Volatile private var instance: LocalModelManager? = null
 
