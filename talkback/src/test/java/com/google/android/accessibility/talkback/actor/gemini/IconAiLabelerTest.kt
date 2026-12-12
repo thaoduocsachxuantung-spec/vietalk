@@ -12,6 +12,55 @@ import org.junit.Test
 
 class IconAiLabelerTest {
   @Test
+  fun aiServiceEligibilityRejectsGenericVisionEndpoints() {
+    val imageRequest =
+      org.json.JSONObject()
+        .put(
+          "contents",
+          org.json.JSONArray().put(
+            org.json.JSONObject().put(
+              "parts",
+              org.json.JSONArray().put(
+                org.json.JSONObject().put(
+                  "inlineData",
+                  org.json.JSONObject().put("mimeType", "image/jpeg").put("data", "YWJj"),
+                ),
+              ),
+            ),
+          ),
+        )
+
+    assertThat(
+        IconAiLabeler.isAiServiceEligible(
+          "https://example.com/v1",
+          isSetUp = true,
+          imageRequest = imageRequest,
+        )
+      )
+      .isFalse()
+  }
+
+  @Test
+  fun aiServiceEligibilityRequiresConfiguredOpenRouter() {
+    assertThat(
+        IconAiLabeler.isAiServiceEligible(
+          "https://openrouter.ai/api/v1",
+          isSetUp = false,
+          imageRequest = null,
+        )
+      )
+      .isFalse()
+    assertThat(
+        IconAiLabeler.isAiServiceEligible(
+          "https://openrouter.ai/api/v1",
+          isSetUp = true,
+          imageRequest = null,
+        )
+      )
+      .isTrue()
+  }
+
+  @Test
   fun cleanLabelAcceptsShortVietnameseButtonNames() {
     assertThat(IconAiLabeler.cleanLabel("Tải xuống")).isEqualTo("Tải xuống")
     assertThat(IconAiLabeler.cleanLabel("\"Lưu ảnh.\"")).isEqualTo("Lưu ảnh")
