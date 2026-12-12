@@ -70,8 +70,12 @@ class FocusTranslator private constructor(context: Context) {
   private val prefs: SharedPreferences = SharedPreferencesUtils.getSharedPreferences(appContext)
   private val requestQueue: RequestQueue = Volley.newRequestQueue(appContext)
   private val translationCache by lazy { TranslationCache(appContext) }
+  private val translationPolicy =
+    com.google.android.accessibility.talkback.actor.gemini.AiRequestController.policy(
+      com.google.android.accessibility.talkback.actor.gemini.AiRequestController.Task.TRANSLATION_SEGMENT)
   private val aiPerformer: LocalGemmaRequestPerformer by lazy {
-    LocalGemmaRequestPerformer(appContext)
+    LocalGemmaRequestPerformer(
+      appContext, translationPolicy.timeoutMs, translationPolicy.maxBusyRetries)
   }
   private val mainHandler = Handler(Looper.getMainLooper())
   private var activeSessionId = 0
@@ -326,8 +330,8 @@ class FocusTranslator private constructor(context: Context) {
           }
           if (keySpecificFailure && index + 1 < orderedKeys.size) {
             val delayMs =
-              if (failure.kind == GeminiFailure.Kind.QUOTA) GEMINI_QUOTA_KEY_SWITCH_DELAY_MS
-              else GEMINI_INVALID_KEY_SWITCH_DELAY_MS
+              com.google.android.accessibility.talkback.actor.gemini.AiRequestController
+                .keySwitchDelayMs(failure.kind == GeminiFailure.Kind.QUOTA)
             mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
           } else {
             callback(failure.userMessage(appContext), false)
@@ -394,7 +398,10 @@ class FocusTranslator private constructor(context: Context) {
           if (quotaLimited) ApiKeyRotator.markRateLimited(apiKey)
           val canRetryBusy =
             (status == 408 || status == 500 || status == 502 || status == 503 || status == 504) &&
-              busyAttempt < OPENROUTER_BUSY_RETRY_DELAYS_MS.size
+              busyAttempt < minOf(
+                OPENROUTER_BUSY_RETRY_DELAYS_MS.size,
+                translationPolicy.maxBusyRetries,
+              )
           if (canRetryBusy) {
             mainHandler.postDelayed(
               { attempt(index, busyAttempt + 1) },
@@ -402,8 +409,8 @@ class FocusTranslator private constructor(context: Context) {
             )
           } else if (retryWithAnotherKey && index + 1 < orderedKeys.size) {
             val delayMs =
-              if (quotaLimited) OPENROUTER_QUOTA_KEY_SWITCH_DELAY_MS
-              else OPENROUTER_INVALID_KEY_SWITCH_DELAY_MS
+              com.google.android.accessibility.talkback.actor.gemini.AiRequestController
+                .keySwitchDelayMs(quotaLimited)
             mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
           } else {
             LogUtils.w(TAG, "OpenRouter translation failed (HTTP %d): %s", status, error.toString())
@@ -419,7 +426,8 @@ class FocusTranslator private constructor(context: Context) {
         }
       }
       request.retryPolicy =
-        DefaultRetryPolicy(OPENROUTER_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+        DefaultRetryPolicy(
+          translationPolicy.timeoutMs, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
       requestQueue.add(request)
     }
     val initialDelayMs =
@@ -449,14 +457,9 @@ class FocusTranslator private constructor(context: Context) {
     private const val TAG = "FocusTranslator"
     private const val GOOGLE_TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
     private const val GOOGLE_TIMEOUT_MS = 12_000
-    private const val OPENROUTER_TIMEOUT_MS = 20_000
     // Short pauses separate fallback attempts without making translation feel unresponsive.
     private const val GOOGLE_ENDPOINT_SWITCH_DELAY_MS = 300L
     private const val PROVIDER_SWITCH_DELAY_MS = 500L
-    private const val OPENROUTER_INVALID_KEY_SWITCH_DELAY_MS = 250L
-    private const val OPENROUTER_QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
-    private const val GEMINI_INVALID_KEY_SWITCH_DELAY_MS = 250L
-    private const val GEMINI_QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
     private val OPENROUTER_BUSY_RETRY_DELAYS_MS = longArrayOf(1_000L, 2_000L)
     private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val GEMINI_URL_SUFFIX = ":generateContent"
