@@ -84,7 +84,7 @@ data class LocalModel(
       if (id == "paddleocr-vl") {
         "Tập trung đọc chữ; không thay thế mô hình nhận dạng vật thể."
       } else {
-        "Không phải bộ phân loại biểu tượng hay công cụ xác thực tiền; kết quả có thể sai."
+        "Không phải bộ phân loại biểu tượng chuyên dụng hay công cụ xác thực; kết quả có thể sai."
       }
 
   val url: String
