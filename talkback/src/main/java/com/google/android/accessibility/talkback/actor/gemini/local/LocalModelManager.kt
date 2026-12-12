@@ -150,9 +150,10 @@ class LocalModelManager private constructor(context: Context) {
           // If the user disabled every installed model, release the previously selected engine
           // rather than leaving it resident in the isolated process.
           synchronized(llmLock) {
-            llm?.let { retire(it) }
+            val old = llm
             llm = null
             llmKey = null
+            if (old != null && !retireAndWait(old)) return null
           }
           return null
         }
@@ -164,7 +165,13 @@ class LocalModelManager private constructor(context: Context) {
       if (deletingModel == model) return null
       val current = llm
       if (current == null || llmKey != key) {
-        current?.let { retire(it) }
+        if (current != null) {
+          llm = null
+          llmKey = null
+          // A replacement must not bind to the shared service until the previous engine has
+          // acknowledged release. Otherwise an asynchronous close can unload the new model.
+          if (!retireAndWait(current)) return null
+        }
         llm = RemoteLocalLlm(appContext, model, file, gpu)
         llmKey = key
       }
@@ -236,6 +243,14 @@ class LocalModelManager private constructor(context: Context) {
   private fun retire(old: RemoteLocalLlm): Future<Boolean> =
     closer.submit<Boolean> {
       old.close()
+    }
+
+  /** Waits for the service to release the previous engine before another one can be loaded. */
+  private fun retireAndWait(old: RemoteLocalLlm): Boolean =
+    try {
+      retire(old).get(RELEASE_WAIT_SECONDS, TimeUnit.SECONDS)
+    } catch (_: Exception) {
+      false
     }
 
   fun startDownload(model: LocalModel) {
