@@ -118,7 +118,7 @@ class ModelDownloader(
     val start = match.groupValues[1].toLongOrNull() ?: return false
     val end = match.groupValues[2].toLongOrNull() ?: return false
     val total = match.groupValues[3].toLongOrNull() ?: return false
-    return start == requestedStart && end >= start && total == expectedSize && end < total
+    return start == requestedStart && end == expectedSize - 1L && total == expectedSize
   }
 
   /** Returns false when cancelled. Rejects a response before writing bytes beyond [expectedSize]. */
