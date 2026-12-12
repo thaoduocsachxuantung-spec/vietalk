@@ -42,6 +42,13 @@ class AiRequestControllerTest {
   }
 
   @Test
+  fun translationSegmentsUseThirtySecondTimeoutAndOneBusyRetry() {
+    val policy = AiRequestController.policy(AiRequestController.Task.TRANSLATION_SEGMENT)
+    assertTrue(policy.timeoutMs == 30_000)
+    assertTrue(policy.maxBusyRetries == 1)
+  }
+
+  @Test
   fun iconRecognitionHasShorterTimeoutThanScreenQuestions() {
     assertTrue(
       AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs <
