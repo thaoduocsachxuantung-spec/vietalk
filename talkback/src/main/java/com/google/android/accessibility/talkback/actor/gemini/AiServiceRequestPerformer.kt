@@ -35,6 +35,8 @@ internal class AiServiceRequestPerformer(
   private val timeoutMs: Int =
     AiRequestController.policy(AiRequestController.Task.SCREEN_QA).timeoutMs,
 ) {
+  private val maxBusyRetries: Int =
+    AiRequestController.policy(AiRequestController.Task.SCREEN_QA).maxBusyRetries,
   private val requestQueue: RequestQueue = Volley.newRequestQueue(context)
   private val handler = Handler(Looper.getMainLooper())
   private val operations = Collections.synchronizedSet(mutableSetOf<Operation>())
@@ -176,7 +178,7 @@ internal class AiServiceRequestPerformer(
                 if (isQuota) ApiKeyRotator.markRateLimited(key)
                 val canRetryBusy =
                   failure.kind == GeminiFailure.Kind.BUSY &&
-                    busyAttempt < BUSY_RETRY_DELAYS_MS.size
+                    busyAttempt < minOf(BUSY_RETRY_DELAYS_MS.size, maxBusyRetries)
                 if (canRetryBusy) {
                   val delayMs = BUSY_RETRY_DELAYS_MS[busyAttempt]
                   schedule(operation, delayMs) { sendWithKey(index, busyAttempt + 1) }
