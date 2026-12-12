@@ -500,7 +500,11 @@ public class SpeechRecognizerPerformer {
       LogUtils.e(TAG, "timeOut:Speech listener's not set.");
       return;
     }
+    // Keep a cached partial result across the explicit stop below. Engines that only provide
+    // partial results rely on the timeout to deliver their last recognized phrase.
+    String pendingPartial = cachedResult;
     stopListening();
+    cachedResult = pendingPartial;
     if (!feedbackPendingResult()) {
       // Check whether a partial result's pending.
       speechRecognizerRequester.onError(ERROR_SPEECH_TIMEOUT);
