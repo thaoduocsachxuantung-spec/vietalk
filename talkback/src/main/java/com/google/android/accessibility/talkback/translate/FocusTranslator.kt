@@ -421,14 +421,18 @@ class FocusTranslator private constructor(context: Context) {
     }
 
     val initialDelayMs =
-      maxOf(
-        ApiKeyRotator.cooldownDelayMs(requestKeys.first()),
-        if (requestKeys.first() in configuredKeys) {
-          ApiKeyRotator.computeDelayMs(rawKeys, requestKeys.first(), ApiKeyRotator.getRpmLimit(prefs))
-        } else {
-          0L
-        },
-      )
+      if (requestKeys.first().isEmpty()) {
+        0L
+      } else {
+        maxOf(
+          ApiKeyRotator.cooldownDelayMs(requestKeys.first()),
+          if (requestKeys.first() in configuredKeys) {
+            ApiKeyRotator.computeDelayMs(rawKeys, requestKeys.first(), ApiKeyRotator.getRpmLimit(prefs))
+          } else {
+            0L
+          },
+        )
+      }
     if (initialDelayMs > 0L) {
       mainHandler.postDelayed({ attempt(0) }, initialDelayMs)
     } else {
