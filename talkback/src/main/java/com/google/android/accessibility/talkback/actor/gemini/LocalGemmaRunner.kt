@@ -92,6 +92,7 @@ internal class LocalGemmaRunner(
   }
 
   fun cancel() {
+    if (closed.get()) return
     pending.get()?.let {
       it.cancelled.set(true)
       try {
