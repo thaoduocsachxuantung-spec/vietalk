@@ -19,7 +19,7 @@ import com.google.mlkit.nl.translate.TranslatorOptions
 
 /**
  * Manages the two requested offline translation pairs. ML Kit stores language packs individually;
- * Vietnamese is shared by both pairs, so deleting one pair removes only its source-language pack.
+ * Vietnamese is shared by both pairs, so it is removed only after neither pair needs it.
  */
 internal class OfflineTranslationManager {
   private val models = RemoteModelManager.getInstance()
@@ -30,67 +30,56 @@ internal class OfflineTranslationManager {
     ENGLISH_TO_VIETNAMESE(TranslateLanguage.ENGLISH, R.string.offline_translate_english_vietnamese),
   }
 
+  private fun model(language: String) = TranslateRemoteModel.Builder(language).build()
+
   fun isPairReady(pair: Pair, callback: (Boolean) -> Unit) {
     models.getDownloadedModels(TranslateRemoteModel::class.java)
       .addOnSuccessListener { downloaded ->
-        val vietnameseModel = TranslateRemoteModel.Builder(TranslateLanguage.VIETNAMESE).build()
-        val vietnameseReady = downloaded.contains(vietnameseModel)
-        // English is built into ML Kit and must not be downloaded or deleted as a language pack.
-        val sourceReady =
-          pair == Pair.ENGLISH_TO_VIETNAMESE ||
-            downloaded.contains(TranslateRemoteModel.Builder(TranslateLanguage.CHINESE).build())
-        callback(vietnameseReady && sourceReady)
+        callback(downloaded.contains(model(pair.source)) &&
+          downloaded.contains(model(TranslateLanguage.VIETNAMESE)))
       }
       .addOnFailureListener { callback(false) }
   }
 
-  /** Downloads only the packs that are not built into ML Kit; English itself is built in. */
+  /** Both source and target language packs are downloaded; neither is assumed to be built in. */
   fun downloadPair(pair: Pair, callback: (Boolean) -> Unit) {
-    val targetModel = TranslateRemoteModel.Builder(TranslateLanguage.VIETNAMESE).build()
-    val downloadTarget = { models.download(targetModel, conditions) }
-    if (pair == Pair.ENGLISH_TO_VIETNAMESE) {
-      downloadTarget()
-        .addOnSuccessListener { callback(true) }
-        .addOnFailureListener { callback(false) }
-      return
-    }
-    val sourceModel = TranslateRemoteModel.Builder(TranslateLanguage.CHINESE).build()
+    val sourceModel = model(pair.source)
+    val targetModel = model(TranslateLanguage.VIETNAMESE)
     models.download(sourceModel, conditions)
-      .continueWithTask { task ->
-        if (!task.isSuccessful) throw task.exception ?: IllegalStateException("Source model download failed")
-        downloadTarget()
+      .continueWithTask { sourceTask ->
+        if (!sourceTask.isSuccessful) {
+          throw sourceTask.exception ?: IllegalStateException("Source model download failed")
+        }
+        models.download(targetModel, conditions)
       }
       .addOnSuccessListener { callback(true) }
       .addOnFailureListener { callback(false) }
   }
 
   /**
-   * Chinese-to-Vietnamese removes only its Chinese source pack because Vietnamese may be shared
-   * with English-to-Vietnamese. English is built in; its only removable dependency is Vietnamese.
-   * Do not remove that shared target pack while the Chinese pair is still installed.
+   * Delete the selected source pack first. Keep Vietnamese while the other source pack remains,
+   * because it is the shared target model for both configured translation pairs.
    */
   fun deletePair(pair: Pair, callback: (Boolean) -> Unit) {
-    val modelToDelete =
-      if (pair == Pair.CHINESE_TO_VIETNAMESE) {
-        TranslateRemoteModel.Builder(TranslateLanguage.CHINESE).build()
-      } else {
+    models.deleteDownloadedModel(model(pair.source))
+      .addOnSuccessListener {
         models.getDownloadedModels(TranslateRemoteModel::class.java)
           .addOnSuccessListener { downloaded ->
-            val chineseModel = TranslateRemoteModel.Builder(TranslateLanguage.CHINESE).build()
-            if (downloaded.contains(chineseModel)) {
-              callback(false)
+            val otherPair = if (pair == Pair.CHINESE_TO_VIETNAMESE) {
+              Pair.ENGLISH_TO_VIETNAMESE
             } else {
-              val vietnameseModel = TranslateRemoteModel.Builder(TranslateLanguage.VIETNAMESE).build()
-              models.deleteDownloadedModel(vietnameseModel)
+              Pair.CHINESE_TO_VIETNAMESE
+            }
+            if (downloaded.contains(model(otherPair.source))) {
+              callback(true)
+            } else {
+              models.deleteDownloadedModel(model(TranslateLanguage.VIETNAMESE))
                 .addOnSuccessListener { callback(true) }
                 .addOnFailureListener { callback(false) }
             }
           }
           .addOnFailureListener { callback(false) }
-        return
       }
-    models.deleteDownloadedModel(modelToDelete)
-      .addOnSuccessListener { callback(true) }
       .addOnFailureListener { callback(false) }
   }
 
