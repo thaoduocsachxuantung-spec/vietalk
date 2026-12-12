@@ -41,9 +41,6 @@ internal class AiServiceRequestPerformer(context: Context) {
     val pendingCallbacks = Collections.synchronizedSet(mutableSetOf<Runnable>())
   }
 
-  private fun isActive(operation: Operation): Boolean =
-    synchronized(operation) { !operation.cancelled && !operation.completed }
-
   private fun finish(operation: Operation, action: () -> Unit) {
     synchronized(operation) {
       if (operation.cancelled || operation.completed) return
