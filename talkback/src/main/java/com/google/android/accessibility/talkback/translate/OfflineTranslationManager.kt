@@ -8,7 +8,6 @@
 
 package com.google.android.accessibility.talkback.translate
 
-import android.content.Context
 import com.google.android.accessibility.talkback.R
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
@@ -22,7 +21,7 @@ import com.google.mlkit.nl.translate.TranslatorOptions
  * Manages the two requested offline translation pairs. ML Kit stores language packs individually;
  * Vietnamese is shared by both pairs, so deleting one pair removes only its source-language pack.
  */
-internal class OfflineTranslationManager(context: Context) {
+internal class OfflineTranslationManager {
   private val models = RemoteModelManager.getInstance()
   private val conditions = DownloadConditions.Builder().requireWifi().build()
 
