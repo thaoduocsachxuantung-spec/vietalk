@@ -151,13 +151,17 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         )
       )
       .setPositiveButton(R.string.manage_models_delete) { _, _ ->
-        manager.delete(model)
-        Toast.makeText(
-            context,
-            getString(R.string.manage_models_deleted, model.name),
-            Toast.LENGTH_SHORT,
-          )
-          .show()
+        manager.delete(model) { deleted ->
+          if (!isAdded) return@delete
+          val message =
+            if (deleted) {
+              getString(R.string.manage_models_deleted, model.name)
+            } else {
+              "Không thể xóa ${model.name}. Mô hình đang được sử dụng hoặc chưa giải phóng được."
+            }
+          Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+          refresh(force = true)
+        }
       }
       .setNegativeButton(R.string.on_device_ai_cancel, null)
       .show()
