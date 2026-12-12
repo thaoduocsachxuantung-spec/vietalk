@@ -466,7 +466,9 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   }
 
   private boolean isSupported() {
-    return GeminiApiKey.hasKey(prefs, builtInApiKey) || requestPerformer.isKeylessInitialized();
+    return GeminiApiKey.hasKey(prefs, builtInApiKey)
+        || requestPerformer.isKeylessInitialized()
+        || hasLocalFallbackForRequest();
   }
 
   @Override
