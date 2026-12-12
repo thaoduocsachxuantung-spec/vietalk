@@ -65,6 +65,9 @@ class LocalModelManager private constructor(context: Context) {
   // runs on the main thread may take llmLock or wait for a model.
   private val closer =
     Executors.newSingleThreadExecutor { Thread(it, "on-device-ai-close").apply { isDaemon = true } }
+  // Makes download/import/delete admission atomic. Without it, a delete can be queued after a
+  // download's initial state check but before it publishes Downloading, and both can touch one file.
+  private val operationLock = Any()
   private val llmLock = Any()
   // All task-specific performers share one model service and one loaded engine. This lock
   // serializes inference across image descriptions and icon recognition without blocking UI work.
@@ -236,17 +239,21 @@ class LocalModelManager private constructor(context: Context) {
     }
 
   fun startDownload(model: LocalModel) {
-    if (state is State.Downloading || state == State.Importing || deletingModel != null) return
-    val needed = model.sizeBytes - store.partialBytes(model)
-    store.file(model).parentFile?.mkdirs()
-    val free = StatFs(store.file(model).parentFile!!.path).availableBytes
-    if (free < needed + needed / 10) {
-      setState(State.Failed(ModelFiles.Failure.LOW_SPACE))
-      return
-    }
-    stopDownload.set(null)
-    val resumedFrom = store.partialBytes(model)
-    setState(State.Downloading(model, resumedFrom))
+    val resumedFrom =
+      synchronized(operationLock) {
+        if (state is State.Downloading || state == State.Importing || deletingModel != null) {
+          return
+        }
+        val needed = model.sizeBytes - store.partialBytes(model)
+        store.file(model).parentFile?.mkdirs()
+        val free = StatFs(store.file(model).parentFile!!.path).availableBytes
+        if (free < needed + needed / 10) {
+          setState(State.Failed(ModelFiles.Failure.LOW_SPACE))
+          return
+        }
+        stopDownload.set(null)
+        store.partialBytes(model).also { setState(State.Downloading(model, it)) }
+      }
     ModelDownloadService.start(appContext)
     worker.execute {
       var lastReportTime = SystemClock.elapsedRealtime()
@@ -302,22 +309,20 @@ class LocalModelManager private constructor(context: Context) {
    * the asynchronous operation was queued.
    */
   fun delete(model: LocalModel, onDone: (Boolean) -> Unit = {}) {
-    // Do not queue a deletion behind an active transfer/import: doing so could remove a file that
-    // the user still sees as being downloaded, or race the import's final atomic install.
-    if (state is State.Downloading || state == State.Importing || deletingModel != null) {
-      main.post { onDone(false) }
-      return
-    }
+    // Admission is atomic with download/import publication. The operation lock is never held
+    // while waiting for inference or service shutdown.
     val modelInUse =
-      synchronized(llmLock) {
-        if (deletingModel != null) {
+      synchronized(operationLock) {
+        if (state is State.Downloading || state == State.Importing || deletingModel != null) {
           main.post { onDone(false) }
           return
         }
-        deletingModel = model
-        // Only cancel an inference when it is using the model being deleted. A different model
-        // may be serving another task through the same manager and must not be interrupted.
-        if (llmKey?.first == model) llm else null
+        synchronized(llmLock) {
+          deletingModel = model
+          // Only cancel an inference when it is using the model being deleted. A different model
+          // may be serving another task through the same manager and must not be interrupted.
+          if (llmKey?.first == model) llm else null
+        }
       }
     worker.execute {
       var deleted = false
@@ -348,7 +353,9 @@ class LocalModelManager private constructor(context: Context) {
         setState(State.Failed(ModelFiles.Failure.STORAGE))
       } finally {
         if (ownsInferenceLock) inferenceLock.unlock()
-        synchronized(llmLock) { deletingModel = null }
+        synchronized(operationLock) {
+          synchronized(llmLock) { deletingModel = null }
+        }
         main.post { onDone(deleted) }
       }
     }
@@ -356,11 +363,13 @@ class LocalModelManager private constructor(context: Context) {
 
   /** Installs a model file the user picked, and tells [onDone] which model it was, or null. */
   fun importFrom(uri: Uri, onDone: (LocalModel?) -> Unit) {
-    if (state is State.Downloading || state == State.Importing || deletingModel != null) {
-      main.post { onDone(null) }
-      return
+    synchronized(operationLock) {
+      if (state is State.Downloading || state == State.Importing || deletingModel != null) {
+        main.post { onDone(null) }
+        return
+      }
+      setState(State.Importing)
     }
-    setState(State.Importing)
     worker.execute {
       val model =
         try {
