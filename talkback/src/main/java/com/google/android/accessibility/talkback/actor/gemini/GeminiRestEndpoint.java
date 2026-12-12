@@ -260,6 +260,14 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
 
   private void performWithKeyRotation(
       String requestUrl, JSONObject postData, GeminiRestResponseCallback callback) {
+    // Local Gemma and the configured AI service do not use Gemini API keys. Their own performers
+    // own cancellation and key rotation; retrying them with another Gemini key repeats the same
+    // provider request without changing its credentials.
+    if (!AiRequestController.shouldRotateGeminiKeys(
+        OnDeviceAiSettings.INSTANCE.isOnDevice(prefs), AiService.isSetUp(prefs))) {
+      requestPerformer.performRequest(requestUrl, "", postData, callback);
+      return;
+    }
     final long requestGeneration;
     synchronized (keyRotationLock) {
       requestGeneration = keyRotationGeneration;
