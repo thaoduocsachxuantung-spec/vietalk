@@ -149,7 +149,13 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                         /* geminiAvailable= */ true,
                         openRouterAvailable)
                     .contains(AiRequestController.Provider.OPENROUTER);
-            if (!AiRequestController.shouldSwitchProvider(failure) || !hasFallbackProvider) {
+            // On-device mode is a strict provider choice: a failed local inference must never
+            // send the same screenshot to a cloud provider. Also avoid retrying OpenRouter when
+            // it was already the primary AI service; this fallback is only for Gemini failures.
+            if (OnDeviceAiSettings.INSTANCE.isOnDevice(prefs)
+                || failure.getAiService()
+                || !AiRequestController.shouldSwitchProvider(failure)
+                || !hasFallbackProvider) {
               callback.onFailure(failure);
               return;
             }
