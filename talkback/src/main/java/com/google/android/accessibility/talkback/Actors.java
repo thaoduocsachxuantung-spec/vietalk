@@ -1067,6 +1067,8 @@ class Actors {
   }
 
   public void shutdown() {
+    // Gemini owns request queues and local-model executors in addition to UI state.
+    geminiActor.shutdown();
     speaker.shutdown();
   }
 
