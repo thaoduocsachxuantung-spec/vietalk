@@ -17,6 +17,7 @@
 package com.google.android.accessibility.talkback.actor.gemini.local
 
 import java.io.File
+import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.file.Files
 import org.junit.After
@@ -64,6 +65,46 @@ class LocalModelStoreTest {
   @Test
   fun importUnknownReturnsNullForAFileThatIsNoKnownModel() {
     assertNull(store.importUnknown { ByteArray(10).inputStream() })
+  }
+
+  @Test
+  fun importUnknownCleansPartialFileWhenProviderThrowsRuntimeException() {
+    val result =
+      store.importUnknown {
+        object : InputStream() {
+          private var sent = false
+
+          override fun read(): Int {
+            if (!sent) {
+              sent = true
+              return 1
+            }
+            throw SecurityException("Provider access revoked")
+          }
+        }
+      }
+
+    assertNull(result)
+    assertFalse(File(dir, "import${ModelFiles.PART_SUFFIX}").exists())
+  }
+
+  @Test
+  fun importCleansPartialFileWhenInputThrowsRuntimeException() {
+    val failure =
+      store.import(LocalModel.E2B, object : InputStream() {
+        private var sent = false
+
+        override fun read(): Int {
+          if (!sent) {
+            sent = true
+            return 1
+          }
+          throw SecurityException("Provider access revoked")
+        }
+      })
+
+    assertEquals(ModelFiles.Failure.STORAGE, failure)
+    assertFalse(ModelFiles.partFile(store.file(LocalModel.E2B)).exists())
   }
 
   @Test
