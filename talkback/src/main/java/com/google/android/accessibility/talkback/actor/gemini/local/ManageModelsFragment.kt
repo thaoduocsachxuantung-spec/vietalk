@@ -59,7 +59,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     val downloading = manager.state as? State.Downloading
     val failure = manager.state as? State.Failed
     val snapshot =
-      installed.map { "i:${it.id}:${it.id == manager.preferredModel().id}" } +
+      installed.map { "i:${it.id}:${it.id == manager.preferredModel().id}:${isModelEnabled(it)}" } +
         listOfNotNull(
           downloading?.let { "d:${it.model.id}:${it.bytes}" },
           failure?.let { "f:${it.failure.name}" },
@@ -122,7 +122,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
               Formatter.formatShortFileSize(context, model.sizeBytes),
               model.taskType,
               model.purpose,
-              if (selected) getString(R.string.manage_models_selected) else "",
+              if (!isModelEnabled(it)) getString(R.string.manage_models_disabled) else if (selected) getString(R.string.manage_models_selected) else "",
             )
         }
       )
@@ -193,30 +193,50 @@ class ManageModelsFragment : TalkbackBaseFragment() {
   private fun showInstalledActions(model: LocalModel) {
     val context = requireContext()
     val selected = model.id == manager.preferredModel().id
-    val actions =
-      if (selected) {
-        arrayOf(getString(R.string.manage_models_delete))
-      } else {
-        arrayOf(
-          getString(R.string.manage_models_use),
-          getString(R.string.manage_models_delete),
-        )
-      }
+    val enabled = isModelEnabled(model)
+    val actions = buildList {
+      add(getString(if (enabled) R.string.manage_models_disable else R.string.manage_models_enable))
+      if (enabled && !selected) add(getString(R.string.manage_models_use))
+      add(getString(R.string.manage_models_delete))
+    }
     AlertDialog.Builder(context)
       .setTitle(model.name)
-      .setItems(actions) { _, which ->
-        if (!selected && which == 0) {
-          OnDeviceAiSettings.setPreferredModel(
-            SharedPreferencesUtils.getSharedPreferences(context),
-            model,
-          )
-          refresh(force = true)
-        } else {
-          confirmDelete(model)
+      .setItems(actions.toTypedArray()) { _, which ->
+        when (actions[which]) {
+          getString(R.string.manage_models_enable) -> {
+            setModelEnabled(model, true)
+            refresh(force = true)
+          }
+          getString(R.string.manage_models_disable) -> {
+            setModelEnabled(model, false)
+            refresh(force = true)
+          }
+          getString(R.string.manage_models_use) -> {
+            OnDeviceAiSettings.setPreferredModel(
+              SharedPreferencesUtils.getSharedPreferences(context),
+              model,
+            )
+            refresh(force = true)
+          }
+          getString(R.string.manage_models_delete) -> confirmDelete(model)
         }
       }
       .setNegativeButton(R.string.on_device_ai_cancel, null)
       .show()
+  }
+
+  private fun isModelEnabled(model: LocalModel): Boolean =
+    OnDeviceAiSettings.isModelEnabled(
+      SharedPreferencesUtils.getSharedPreferences(requireContext()),
+      model,
+    )
+
+  private fun setModelEnabled(model: LocalModel, enabled: Boolean) {
+    OnDeviceAiSettings.setModelEnabled(
+      SharedPreferencesUtils.getSharedPreferences(requireContext()),
+      model,
+      enabled,
+    )
   }
 
   private fun confirmDelete(model: LocalModel) {
