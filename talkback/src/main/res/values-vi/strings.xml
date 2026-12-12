@@ -364,7 +364,7 @@ Nếu độ trễ ở mức dưới 0,3 giây, thao tác nhấn đúp để kíc
       </string>
   <string name="title_pref_talkback_gesture_detection">Điều khiển cử chỉ trong VieTalk</string>
   <string name="toast_pref_talkback_gesture_detection">Tắt VieTalk rồi bật lại để kích hoạt cài đặt.</string>
-  <string name="title_pref_auto_image_captioning">Tự động mô tả</string>
+  <string name="title_pref_auto_image_captioning">Mô tả tự động và dịch</string>
   <string name="title_pref_gemini_settings">Cài đặt Gemini</string>
   <string name="title_pref_gemini_enabled">Lệnh thoại Gemini</string>
   <string name="title_pref_category_automatic_description_summary">Nhận nội dung mô tả do AI tạo về hình ảnh khi bạn chọn \“Mô tả hình ảnh\” trong trình đơn VieTalk.\n\nBạn cũng có thể nhận được nội dung mô tả tự động khi đặt tiêu điểm vào một hình ảnh hoặc biểu tượng. Tính năng tự động mô tả hoạt động được mà không cần kết nối Internet.</string>
@@ -1976,8 +1976,6 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="diagnostics_confirm_clear">Bạn có chắc chắn muốn xóa dữ liệu đã chọn không?</string>
   <string name="diagnostics_cleared">Đã xóa.</string>
   <string name="diagnostics_export_failed">Không thể tạo báo cáo chẩn đoán.</string>
-  <string name="diagnostics_activity_title">Nhật ký hoạt động và thống kê 30 ngày</string>
-  <string name="diagnostics_incident_title">Nhật ký sự cố</string>
   <string name="diagnostics_download_title">Tải báo cáo</string>
   <string name="diagnostics_send_title">Gửi báo cáo</string>
   <string name="diagnostics_copy">Sao chép</string>
