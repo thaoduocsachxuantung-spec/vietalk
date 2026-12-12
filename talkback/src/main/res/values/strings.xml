@@ -4532,6 +4532,7 @@ Do not use any markdown in your response."</string>
   <string name="translate_error">Could not translate</string>
   <string name="translate_network_error">Translation failed. Check your internet connection.</string>
   <string name="translate_ai_not_configured">AI is not configured. Add a Gemini API key or enable on-device AI in Automatic descriptions, or switch to Google Translate.</string>
+  <string name="translate_local_ai_not_ready">On-device AI is not ready. Download and select a local AI model before translating.</string>
 
   <!-- Macros -->
   <string name="shortcut_open_macros">Open macros (Macro)</string>
