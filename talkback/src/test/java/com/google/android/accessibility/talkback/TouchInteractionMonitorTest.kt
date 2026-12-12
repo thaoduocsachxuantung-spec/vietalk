@@ -288,14 +288,28 @@ class TouchInteractionMonitorTest {
     ShadowSystemClock.advanceBy(Duration.ofMillis(start + timeMs - SystemClock.uptimeMillis()))
   }
 
+  /** Returns the delay actually selected after the touch event and current feature settings. */
+  private fun scheduledTouchExplorationDelayMs(): Int {
+    val requestField =
+      TouchInteractionMonitor::class.java.getDeclaredField("requestTouchExplorationDelayed")
+        .apply { isAccessible = true }
+    val request = requestField.get(monitor)
+    return request.javaClass.getDeclaredField("actualDelay").apply { isAccessible = true }
+      .getInt(request)
+  }
+
   @Test
   fun fingerHeldStillAsksForTouchExplorationOnTheMainThreadAfterTheDelay() {
     stateChangeAt(STATE_TOUCH_INTERACTING, 0)
     touchAt(ACTION_DOWN, 160f, 200f, 0)
+    // Touch-focus timeout feature flags can select a user-configured delay shorter than the
+    // legacy double-tap timeout. Assert against the delay the monitor actually scheduled.
+    mainLooper.idle()
+    val delayMs = scheduledTouchExplorationDelayMs()
 
-    runUntil(GestureConfiguration.DOUBLE_TAP_TIMEOUT_MS - 1L)
+    runUntil(delayMs - 1L)
     assertEquals(listOf<Thread>(), reporter.requests)
-    runUntil(GestureConfiguration.DOUBLE_TAP_TIMEOUT_MS + 1L)
+    runUntil(delayMs + 1L)
     assertEquals(listOf(mainThread), reporter.requests)
   }
 
