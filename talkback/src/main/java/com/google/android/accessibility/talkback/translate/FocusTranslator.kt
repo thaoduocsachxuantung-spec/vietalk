@@ -189,7 +189,7 @@ class FocusTranslator private constructor(context: Context) {
       return
     }
     // Do not reuse a cloud-produced result when the user has explicitly selected local AI.
-    val cacheSource = if (OnDeviceAiSettings.isOnDevice(prefs)) "local" else "auto"
+    val cacheSource = TranslateSettings.cacheNamespace(OnDeviceAiSettings.isOnDevice(prefs))
     val cached = translationCache.get(cacheSource, targetLang, text)
     if (!cached.isNullOrBlank()) {
       callback(withLocaleSpan(cached, targetLang), true)
@@ -218,7 +218,7 @@ class FocusTranslator private constructor(context: Context) {
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     val localAiEnabled = OnDeviceAiSettings.isOnDevice(prefs)
-    val cacheSource = if (localAiEnabled) "local" else "auto"
+    val cacheSource = TranslateSettings.cacheNamespace(localAiEnabled)
     val providers =
       TranslateSettings.providerOrder(
         localAiEnabled = localAiEnabled,
@@ -362,7 +362,7 @@ class FocusTranslator private constructor(context: Context) {
       }
     // Local AI and a configured OpenAI-compatible service are keyless routes. Do not
     // repeat them once for every unrelated Gemini key in the user's key pool.
-    val requestKeys = if (localAiEnabled || keylessProviderReady) listOf("") else orderedKeys
+    val requestKeys = TranslateSettings.resolveRequestKeys(localAiEnabled, keylessProviderReady, orderedKeys)
     if (requestKeys.isEmpty()) {
       callback(appContext.getString(R.string.translate_ai_not_configured), false)
       return
@@ -662,6 +662,25 @@ object TranslateSettings {
   fun isGoogleEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GOOGLE_ENABLED, true)
   fun isGeminiEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GEMINI_ENABLED, true)
   fun isOpenRouterEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_OPENROUTER_ENABLED, true)
+
+  /** Keep local-model results separate from translations returned by cloud providers. */
+  internal fun cacheNamespace(localAiEnabled: Boolean): String =
+    if (localAiEnabled) "local" else "auto"
+
+  /**
+   * Local AI and a configured AI service are keyless routes. A selected but unready local model
+   * must not fall through to Gemini keys or any other cloud provider.
+   */
+  internal fun resolveRequestKeys(
+    localAiEnabled: Boolean,
+    keylessProviderReady: Boolean,
+    configuredKeys: List<String>,
+  ): List<String> =
+    when {
+      localAiEnabled && !keylessProviderReady -> emptyList()
+      localAiEnabled || keylessProviderReady -> listOf("")
+      else -> configuredKeys
+    }
 
   /** Local AI is a strict route: do not send the same text to cloud providers after it fails. */
   internal fun providerOrder(
