@@ -199,6 +199,13 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   }
 
   @Override
+  public void shutdown() {
+    // Stop HTTP/AI-service work first; then release the local model worker and canceller.
+    super.shutdown();
+    runner.shutdown();
+  }
+
+  @Override
   public boolean hasPendingTransaction() {
     return runner.getHasPending() || super.hasPendingTransaction();
   }
