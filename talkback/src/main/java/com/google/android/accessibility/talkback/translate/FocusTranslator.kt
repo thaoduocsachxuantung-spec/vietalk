@@ -42,6 +42,7 @@ import com.google.android.accessibility.talkback.actor.gemini.AiRequestControlle
 import com.google.android.accessibility.talkback.actor.gemini.ApiKeyRotator
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
+import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings
 import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.talkback.actor.gemini.LocalGemmaRequestPerformer
@@ -214,21 +215,14 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    val aiProviderOrder =
-      AiRequestController.providerOrder(
-        AiRequestController.Provider.GEMINI,
-        geminiAvailable = TranslateSettings.isGeminiEnabled(prefs),
-        openRouterAvailable = TranslateSettings.isOpenRouterEnabled(prefs),
+    val localAiEnabled = OnDeviceAiSettings.isOnDevice(prefs)
+    val providers =
+      TranslateSettings.providerOrder(
+        localAiEnabled = localAiEnabled,
+        googleEnabled = TranslateSettings.isGoogleEnabled(prefs),
+        geminiEnabled = TranslateSettings.isGeminiEnabled(prefs),
+        openRouterEnabled = TranslateSettings.isOpenRouterEnabled(prefs),
       )
-    val providers = buildList {
-      if (TranslateSettings.isGoogleEnabled(prefs)) add(TranslateSettings.PROVIDER_GOOGLE)
-      aiProviderOrder.forEach { provider ->
-        when (provider) {
-          AiRequestController.Provider.GEMINI -> add(TranslateSettings.PROVIDER_GEMINI)
-          AiRequestController.Provider.OPENROUTER -> add(TranslateSettings.PROVIDER_OPENROUTER)
-        }
-      }
-    }
     fun tryProvider(index: Int) {
       if (index >= providers.size) {
         mainHandler.post { callback(appContext.getString(R.string.translate_network_error), false) }
@@ -239,19 +233,31 @@ class FocusTranslator private constructor(context: Context) {
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          } else if (localAiEnabled) {
+            callback(result, false)
+          } else {
+            mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          }
         }
         TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang) { result, ok ->
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          } else if (localAiEnabled) {
+            callback(result, false)
+          } else {
+            mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          }
         }
         TranslateSettings.PROVIDER_OPENROUTER -> translateWithOpenRouter(text, targetLang) { result, ok ->
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          } else if (localAiEnabled) {
+            callback(result, false)
+          } else {
+            mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          }
         }
         else -> tryProvider(index + 1)
       }
@@ -328,10 +334,16 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
+    val localAiEnabled = OnDeviceAiSettings.isOnDevice(prefs)
     val rawKeys = GeminiApiKey.rawUserKeys(prefs)
     val configuredKeys = ApiKeyRotator.parseKeys(rawKeys)
     val builtInKey = GeminiApiKey.clean(BuildConfig.GEMINI_API_KEY)
-    if (configuredKeys.isEmpty() && builtInKey.isEmpty() && !aiPerformer.isKeylessInitialized) {
+    val keylessProviderReady = aiPerformer.isKeylessInitialized
+    if (localAiEnabled && !keylessProviderReady) {
+      callback(appContext.getString(R.string.translate_local_ai_not_ready), false)
+      return
+    }
+    if (configuredKeys.isEmpty() && builtInKey.isEmpty() && !keylessProviderReady) {
       callback(appContext.getString(R.string.translate_ai_not_configured), false)
       return
     }
@@ -349,7 +361,10 @@ class FocusTranslator private constructor(context: Context) {
           configuredKeys.filterNot { it == selectedKey } +
           listOf(builtInKey).filter { it.isNotEmpty() && it != selectedKey && it !in configuredKeys }
       }
-    if (orderedKeys.isEmpty()) {
+    // Local AI and a configured OpenAI-compatible service are keyless routes. Do not
+    // repeat them once for every unrelated Gemini key in the user's key pool.
+    val requestKeys = if (localAiEnabled || keylessProviderReady) listOf("") else orderedKeys
+    if (requestKeys.isEmpty()) {
       callback(appContext.getString(R.string.translate_ai_not_configured), false)
       return
     }
@@ -364,11 +379,11 @@ class FocusTranslator private constructor(context: Context) {
     }
 
     fun attempt(index: Int) {
-      if (index >= orderedKeys.size) {
+      if (index >= requestKeys.size) {
         callback(appContext.getString(R.string.translate_network_error), false)
         return
       }
-      val apiKey = orderedKeys[index]
+      val apiKey = requestKeys[index]
       val cooldownMs = ApiKeyRotator.cooldownDelayMs(apiKey)
       if (cooldownMs > 0L) {
         mainHandler.postDelayed({ attempt(index) }, cooldownMs)
@@ -391,7 +406,7 @@ class FocusTranslator private constructor(context: Context) {
           if (failure.kind == GeminiFailure.Kind.QUOTA && apiKey in configuredKeys) {
             ApiKeyRotator.markRateLimited(apiKey)
           }
-          if (keySpecificFailure && index + 1 < orderedKeys.size) {
+          if (!localAiEnabled && keySpecificFailure && index + 1 < requestKeys.size) {
             val delayMs =
               AiRequestController
                 .keySwitchDelayMs(failure.kind == GeminiFailure.Kind.QUOTA)
@@ -407,9 +422,9 @@ class FocusTranslator private constructor(context: Context) {
 
     val initialDelayMs =
       maxOf(
-        ApiKeyRotator.cooldownDelayMs(orderedKeys.first()),
-        if (orderedKeys.first() in configuredKeys) {
-          ApiKeyRotator.computeDelayMs(rawKeys, orderedKeys.first(), ApiKeyRotator.getRpmLimit(prefs))
+        ApiKeyRotator.cooldownDelayMs(requestKeys.first()),
+        if (requestKeys.first() in configuredKeys) {
+          ApiKeyRotator.computeDelayMs(rawKeys, requestKeys.first(), ApiKeyRotator.getRpmLimit(prefs))
         } else {
           0L
         },
@@ -644,6 +659,31 @@ object TranslateSettings {
   fun isGoogleEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GOOGLE_ENABLED, true)
   fun isGeminiEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GEMINI_ENABLED, true)
   fun isOpenRouterEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_OPENROUTER_ENABLED, true)
+
+  /** Local AI is a strict route: do not send the same text to cloud providers after it fails. */
+  internal fun providerOrder(
+    localAiEnabled: Boolean,
+    googleEnabled: Boolean,
+    geminiEnabled: Boolean,
+    openRouterEnabled: Boolean,
+  ): List<String> {
+    if (localAiEnabled) return listOf(PROVIDER_GEMINI)
+    val aiOrder =
+      AiRequestController.providerOrder(
+        AiRequestController.Provider.GEMINI,
+        geminiAvailable = geminiEnabled,
+        openRouterAvailable = openRouterEnabled,
+      )
+    return buildList {
+      if (googleEnabled) add(PROVIDER_GOOGLE)
+      aiOrder.forEach { provider ->
+        when (provider) {
+          AiRequestController.Provider.GEMINI -> add(PROVIDER_GEMINI)
+          AiRequestController.Provider.OPENROUTER -> add(PROVIDER_OPENROUTER)
+        }
+      }
+    }
+  }
 
   fun targetLanguage(prefs: SharedPreferences): String =
     prefs.getString(PREF_TARGET_LANGUAGE, DEFAULT_TARGET_LANGUAGE) ?: DEFAULT_TARGET_LANGUAGE
