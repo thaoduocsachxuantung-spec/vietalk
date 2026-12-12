@@ -84,7 +84,7 @@ class SettingsBackupTest {
       restored.getString("pref_virtual_screen_icon_cache", null),
     )
     assertTrue(restored.getBoolean("pref_virtual_screen_auto_label", false))
-    assertEquals(setOf("com.example.reader"), restored.getStringSet("pref_virtual_screen_always_apps", emptySet<String>()))
+    assertEquals(setOf("com.example.reader"), restored.getStringSet("pref_virtual_screen_always_apps", mutableSetOf<String>()))
   }
 
   @Test
