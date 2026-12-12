@@ -242,6 +242,7 @@ class FocusTranslator private constructor(context: Context) {
       Endpoint("https://clients5.google.com/translate_a/t", "dict-chrome-ex"),
     )
     val deadline = SystemClock.elapsedRealtime() + GOOGLE_TOTAL_TIMEOUT_MS
+    lateinit var attempt: (Int) -> Unit
 
     fun retryOrFinish(nextIndex: Int) {
       val remainingMs = deadline - SystemClock.elapsedRealtime()
@@ -255,38 +256,38 @@ class FocusTranslator private constructor(context: Context) {
       }
     }
 
-    fun attempt(index: Int) {
+    attempt = { index ->
       val remainingMs = deadline - SystemClock.elapsedRealtime()
       if (index >= endpoints.size || remainingMs <= 0L) {
         callback(appContext.getString(R.string.translate_network_error), false)
-        return
+      } else {
+        val endpoint = endpoints[index]
+        val url = Uri.parse(endpoint.url).buildUpon()
+          .appendQueryParameter("client", endpoint.client)
+          .appendQueryParameter("sl", "auto")
+          .appendQueryParameter("tl", targetLang)
+          .appendQueryParameter("dt", "t")
+          .appendQueryParameter("q", text)
+          .build().toString()
+        val request = StringRequest(
+          Request.Method.GET, url,
+          { response ->
+            val translated = parseGoogleTranslateResponse(response)
+            if (translated.isNullOrBlank()) retryOrFinish(index + 1)
+            else callback(translated, true)
+          },
+          { error ->
+            LogUtils.w(TAG, "Google interface %d failed: %s", index + 1, error.toString())
+            retryOrFinish(index + 1)
+          },
+        )
+        request.retryPolicy = DefaultRetryPolicy(
+          minOf(GOOGLE_TIMEOUT_MS.toLong(), remainingMs).toInt(),
+          0,
+          DefaultRetryPolicy.DEFAULT_BACKOFF_MULT,
+        )
+        requestQueue.add(request)
       }
-      val endpoint = endpoints[index]
-      val url = Uri.parse(endpoint.url).buildUpon()
-        .appendQueryParameter("client", endpoint.client)
-        .appendQueryParameter("sl", "auto")
-        .appendQueryParameter("tl", targetLang)
-        .appendQueryParameter("dt", "t")
-        .appendQueryParameter("q", text)
-        .build().toString()
-      val request = StringRequest(
-        Request.Method.GET, url,
-        { response ->
-          val translated = parseGoogleTranslateResponse(response)
-          if (translated.isNullOrBlank()) retryOrFinish(index + 1)
-          else callback(translated, true)
-        },
-        { error ->
-          LogUtils.w(TAG, "Google interface %d failed: %s", index + 1, error.toString())
-          retryOrFinish(index + 1)
-        },
-      )
-      request.retryPolicy = DefaultRetryPolicy(
-        minOf(GOOGLE_TIMEOUT_MS.toLong(), remainingMs).toInt(),
-        0,
-        DefaultRetryPolicy.DEFAULT_BACKOFF_MULT,
-      )
-      requestQueue.add(request)
     }
     attempt(0)
   }
