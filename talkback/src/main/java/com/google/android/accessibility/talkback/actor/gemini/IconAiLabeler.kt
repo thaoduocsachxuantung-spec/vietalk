@@ -45,8 +45,10 @@ object IconAiLabeler {
     val hasGeminiKey = GeminiApiKey.hasKey(prefs, "")
     val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
     val useGemini = hasGeminiKey && geminiModel.isNotEmpty()
+    // Icon labeling always sends an image. Only OpenRouter's free router is currently
+    // verified to select image-capable endpoints; a generic chat-completions URL is not enough.
     val useAiService =
-      AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
+      isAiServiceEligible(AiService.address(prefs), AiService.isSetUp(prefs), imageRequest = null)
     return useGemini || useAiService
   }
 
@@ -61,13 +63,7 @@ object IconAiLabeler {
       else listOf(geminiKey) + geminiKeys.filterNot { it == geminiKey }
     val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
     val useGemini = orderedGeminiKeys.isNotEmpty() && geminiModel.isNotEmpty()
-    val useAiService =
-      AiService.isSetUp(prefs) && AiService.isValidAddress(AiService.address(prefs))
-    if (!useGemini && !useAiService) {
-      callback(null)
-      return
-    }
-
+    // The request is image-bearing, so eligibility is checked again against its actual payload.
     val request =
       try {
         val encoded = DataFieldUtils.encodeImage(image)
@@ -108,6 +104,17 @@ object IconAiLabeler {
         callback(null)
         return
       }
+
+    val useAiService =
+      isAiServiceEligible(
+        AiService.address(prefs),
+        AiService.isSetUp(prefs),
+        request,
+      )
+    if (!useGemini && !useAiService) {
+      callback(null)
+      return
+    }
 
     if (useGemini) {
       requestGemini(appContext, orderedGeminiKeys, geminiModel, request) { label ->
@@ -221,6 +228,24 @@ object IconAiLabeler {
         }
       },
     )
+  }
+
+  /**
+   * Icon labeling always contains inline image data. Do not send it to arbitrary compatible
+   * endpoints: only the OpenRouter free router has the image-capability routing guarantee used
+   * by the shared AI-service adapter.
+   *
+   * A null request is used by [isConfigured] as a provider-level capability check.
+   */
+  internal fun isAiServiceEligible(
+    address: String,
+    isSetUp: Boolean,
+    imageRequest: JSONObject?,
+  ): Boolean {
+    if (!isSetUp || !AiService.isValidAddress(address) || !AiService.isOpenRouterAddress(address)) {
+      return false
+    }
+    return imageRequest == null || AiService.canRouteRequest(address, imageRequest)
   }
 
   private const val PROVIDER_FALLBACK_DELAY_MS = 500L
