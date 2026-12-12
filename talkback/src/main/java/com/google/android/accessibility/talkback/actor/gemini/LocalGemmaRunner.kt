@@ -23,6 +23,7 @@ import com.google.android.accessibility.talkback.actor.gemini.local.LocalLlmMemo
 import java.util.Base64
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONException
@@ -57,6 +58,9 @@ internal class LocalGemmaRunner(
   }
 
   private val pending = AtomicReference<Job?>(null)
+  // Serialize request submission with shutdown so no task can be queued after the worker closes.
+  private val lifecycleLock = Any()
+  private val closed = AtomicBoolean(false)
 
   val hasPending: Boolean
     get() = pending.get() != null
@@ -71,15 +75,56 @@ internal class LocalGemmaRunner(
         }
         return
       }
-    cancel()
-    pending.set(job)
-    worker.execute { execute(job, callback) }
+    synchronized(lifecycleLock) {
+      if (closed.get()) {
+        callbackExecutor.execute { callback.onCancelled() }
+        return
+      }
+      cancel()
+      pending.set(job)
+      try {
+        worker.execute { execute(job, callback) }
+      } catch (_: RejectedExecutionException) {
+        pending.compareAndSet(job, null)
+        callbackExecutor.execute { callback.onCancelled() }
+      }
+    }
   }
 
   fun cancel() {
     pending.get()?.let {
       it.cancelled.set(true)
-      canceller.execute { activeLlm()?.cancel() }
+      try {
+        canceller.execute { activeLlm()?.cancel() }
+      } catch (_: RejectedExecutionException) {
+        // Shutdown may already have closed the canceller after releasing the active model.
+      }
+    }
+  }
+
+  /**
+   * Stops accepting work, cancels an active inference, then closes both owned executors.
+   * The worker is shut down only after cancellation has been dispatched, so model cleanup is not
+   * interrupted by an executor shutdown race.
+   */
+  fun shutdown() {
+    synchronized(lifecycleLock) {
+      if (!closed.compareAndSet(false, true)) return
+      val activeJob = pending.get()
+      activeJob?.cancelled?.set(true)
+      try {
+        canceller.execute {
+          try {
+            if (activeJob != null) activeLlm()?.cancel()
+          } finally {
+            worker.shutdown()
+            canceller.shutdown()
+          }
+        }
+      } catch (_: RejectedExecutionException) {
+        worker.shutdown()
+        canceller.shutdown()
+      }
     }
   }
 
