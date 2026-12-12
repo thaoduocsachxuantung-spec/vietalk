@@ -84,8 +84,14 @@ class LocalModelManager private constructor(context: Context) {
     listeners.remove(listener)
   }
 
-  /** The installed model that will answer, or null when none is installed. */
-  fun activeModel(): LocalModel? = store.installed(preferredModel())
+  /**
+   * The enabled installed model that will answer. A disabled preferred model is skipped in favor
+   * of another enabled installed model; disabling never deletes a model file.
+   */
+  fun activeModel(): LocalModel? {
+    val installed = store.installedModels().filter { OnDeviceAiSettings.isModelEnabled(prefs, it) }
+    return installed.firstOrNull { it.id == preferredModel().id } ?: installed.firstOrNull()
+  }
 
   /** The model the user chose, or the best one for this phone when they have not chosen. */
   fun preferredModel(): LocalModel = OnDeviceAiSettings.preferredModel(prefs, totalRamBytes())
