@@ -38,12 +38,14 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse
 import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationKeyPreference
+import com.google.android.accessibility.talkback.actor.gemini.AiProviderPreferences
 import com.google.android.accessibility.talkback.actor.gemini.AiRequestController
 import com.google.android.accessibility.talkback.actor.gemini.ApiKeyRotator
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager
 import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.talkback.actor.gemini.LocalGemmaRequestPerformer
@@ -63,7 +65,8 @@ import org.json.JSONObject
 /**
  * Translates the text of the currently focused accessibility node using an installed offline
  * ML Kit language pair first, then the configured translation providers. When on-device AI is
- * enabled, translation remains on the phone and does not fall back to cloud providers.
+ * enabled, a compatible local translation model is used only when the translation provider
+ * preference is local-first; otherwise the configured translation providers are used.
  *
  * Supports optional rolling translation for long text; when rolling translation is disabled,
  * translates up to ~800 characters (preferring sentence boundaries) and plays a scroll tone if more
@@ -85,6 +88,13 @@ class FocusTranslator private constructor(context: Context) {
   }
   private val mainHandler = Handler(Looper.getMainLooper())
   private var activeSessionId = 0
+
+  /** No catalog model is currently verified for translation, so local-first safely uses APIs. */
+  private fun isLocalTranslationAvailable(): Boolean =
+    OnDeviceAiSettings.isOnDevice(prefs) &&
+      AiProviderPreferences.isLocalFirst(
+        prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY) &&
+      LocalModelManager.get(appContext).modelForTask(LocalModelTask.TRANSLATION) != null
 
   /**
    * Extracts text from [focusedNode], translates it respecting the rolling-translation setting,
@@ -191,7 +201,7 @@ class FocusTranslator private constructor(context: Context) {
       return
     }
     // Do not reuse a cloud-produced result when the user has explicitly selected local AI.
-    val cacheSource = TranslateSettings.cacheNamespace(OnDeviceAiSettings.isOnDevice(prefs))
+    val cacheSource = TranslateSettings.cacheNamespace(isLocalTranslationAvailable())
     val cached = translationCache.get(cacheSource, targetLang, text)
     if (!cached.isNullOrBlank()) {
       callback(withLocaleSpan(cached, targetLang), true)
@@ -219,7 +229,7 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    val localAiEnabled = OnDeviceAiSettings.isOnDevice(prefs)
+    val localAiEnabled = isLocalTranslationAvailable()
     val cacheSource = TranslateSettings.cacheNamespace(localAiEnabled)
     val providers =
       TranslateSettings.providerOrder(
