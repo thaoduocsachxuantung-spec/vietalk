@@ -35,6 +35,7 @@ public class GeminiRestRequestPerformer {
   private static final String API_KEY_HEADER = "x-goog-api-key";
   private static final int MAX_RETRIES = 0;
   private final int timeoutMs;
+  private final int maxBusyRetries;
   private static final long[] BUSY_RETRY_DELAYS_MS = {1_000, 2_000};
   private static final long RETRY_WINDOW_MS = 20_000;
 
@@ -57,12 +58,18 @@ public class GeminiRestRequestPerformer {
       Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
 
   public GeminiRestRequestPerformer(Context context) {
-    this(context, AiRequestController.policy(AiRequestController.Task.SCREEN_QA).getTimeoutMs());
+    this(context, AiRequestController.policy(AiRequestController.Task.SCREEN_QA).getTimeoutMs(),
+        AiRequestController.policy(AiRequestController.Task.SCREEN_QA).getMaxBusyRetries());
   }
 
   public GeminiRestRequestPerformer(Context context, int timeoutMs) {
+    this(context, timeoutMs, AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).getMaxBusyRetries());
+  }
+
+  public GeminiRestRequestPerformer(Context context, int timeoutMs, int maxBusyRetries) {
     requestQueue = Volley.newRequestQueue(context);
     this.timeoutMs = Math.max(1_000, timeoutMs);
+    this.maxBusyRetries = Math.max(0, maxBusyRetries);
   }
 
   public boolean isKeylessInitialized() { return false; }
@@ -108,7 +115,7 @@ public class GeminiRestRequestPerformer {
                 // after cancellation has already removed this operation's pending callbacks.
                 if (operation.cancelled || operation.completed) return;
                 if (failure.getKind() == GeminiFailure.Kind.BUSY
-                    && attempt < BUSY_RETRY_DELAYS_MS.length
+                    && attempt < Math.min(BUSY_RETRY_DELAYS_MS.length, maxBusyRetries)
                     && now - firstAt < RETRY_WINDOW_MS) {
                   LogUtils.w(TAG, "Gemini is busy, asking again: %s", failure.getLogMessage());
                   handler.postAtTime(
