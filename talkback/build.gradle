@@ -18,6 +18,8 @@ dependencies {
     wearImplementation project(':materialtheme')
     phoneImplementation project(':quickjs')
     implementation libs.litertlm
+    implementation libs.mlkit.translate
+    implementation libs.mlkit.language.id
     testImplementation libs.junit
     testImplementation libs.json
     testImplementation libs.robolectric
