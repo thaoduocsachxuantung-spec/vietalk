@@ -32,6 +32,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * Owns the on-device model: its files, the download and import, and the running model. One
@@ -65,6 +66,9 @@ class LocalModelManager private constructor(context: Context) {
   private val closer =
     Executors.newSingleThreadExecutor { Thread(it, "on-device-ai-close").apply { isDaemon = true } }
   private val llmLock = Any()
+  // All task-specific performers share one model service and one loaded engine. This lock
+  // serializes inference across image descriptions and icon recognition without blocking UI work.
+  val inferenceLock = ReentrantLock()
   @Volatile private var llm: RemoteLocalLlm? = null
   private var llmKey: Triple<LocalModel, Boolean, Long>? = null
   // Blocks new requests for a model while its engine is being released for file deletion.
