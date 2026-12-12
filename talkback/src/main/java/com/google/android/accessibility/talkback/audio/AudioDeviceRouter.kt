@@ -91,6 +91,9 @@ class AudioDeviceRouter @JvmOverloads constructor(
 
   private var currentTarget: AudioTarget = AudioTarget.SystemDefault
   private var isMonitoring: Boolean = false
+  // TalkBack may reach shutdown() from both onDestroy() and shutdownInfrastructure().
+  // Keep teardown idempotent so Android callbacks are never unregistered twice.
+  private var isShutdown: Boolean = false
   private var audioDeviceCallback: AudioDeviceCallback? = null
   private var communicationDeviceListener: Any? = null
   private var eventReceiver: BroadcastReceiver? = null
@@ -224,7 +227,7 @@ class AudioDeviceRouter @JvmOverloads constructor(
 
   /** Starts listening for audio device connectivity changes and applies initial routing. */
   fun startMonitoring() {
-    if (isMonitoring) return
+    if (isMonitoring || isShutdown) return
     val am = audioManager ?: return
 
     val callback =
@@ -636,6 +639,10 @@ class AudioDeviceRouter @JvmOverloads constructor(
 
   /** Shuts down the router, clearing device overrides and unregistering callbacks. */
   fun shutdown() {
+    if (isShutdown) return
+    // Set the guard before unregistering callbacks: teardown can be reached from more than one
+    // service lifecycle path, and a repeated unregister may throw on some Android implementations.
+    isShutdown = true
     stopKeepAlive()
     val am = audioManager
     if (am != null) {
