@@ -131,7 +131,7 @@ class AiAssistantClient(context: Context) {
                 } else {
                   deliver(Result.success(parsePlanResponse(raw)))
                 }
-              } catch (error: RuntimeException) {
+              } catch (error: Exception) {
                 deliver(Result.failure(error))
               }
             }
@@ -145,7 +145,7 @@ class AiAssistantClient(context: Context) {
                     failure.userMessage(appContext)
                   }
                 deliver(Result.failure(IllegalStateException(msg)))
-              } catch (error: RuntimeException) {
+              } catch (error: Exception) {
                 deliver(Result.failure(error))
               }
             }
@@ -155,10 +155,10 @@ class AiAssistantClient(context: Context) {
             }
           },
         )
-      } catch (error: RuntimeException) {
+      } catch (error: Exception) {
         deliver(Result.failure(error))
       }
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       deliver(Result.failure(error))
     }
   }
