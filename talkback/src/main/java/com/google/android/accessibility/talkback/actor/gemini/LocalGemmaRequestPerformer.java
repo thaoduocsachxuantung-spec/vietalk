@@ -109,56 +109,67 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   @Override
   public void performRequest(
       String url, String apiKey, JSONObject postData, GeminiRestResponseCallback callback) {
+    String sysInstruction = ApiKeyRotator.getSystemInstruction(prefs);
+    JSONObject finalPayload = ApiKeyRotator.injectSystemInstruction(postData, sysInstruction);
+
+    AtomicBoolean localCancelled = new AtomicBoolean(false);
+    AtomicBoolean localResolved = new AtomicBoolean(false);
     synchronized (delayedRequestLock) {
       if (isShutdown) {
         callback.onCancelled();
         return;
       }
-    }
-    String sysInstruction = ApiKeyRotator.getSystemInstruction(prefs);
-    JSONObject finalPayload = ApiKeyRotator.injectSystemInstruction(postData, sysInstruction);
-
-    if (useOnDevice()) {
-      // A local inference error is a provider failure, not the end of the request. Try the
-      // configured API route once with the exact same payload. Cancellation is never a fallback.
-      AtomicBoolean localResolved = new AtomicBoolean(false);
-      AtomicBoolean localCancelled = new AtomicBoolean(false);
-      activeLocalRequest.set(localCancelled);
-      runner.run(
-          finalPayload,
-          new GeminiRestResponseCallback() {
-            @Override
-            public void onResponse(GeminiResponse response) {
-              if (localResolved.compareAndSet(false, true)) {
-                loggingFailures(callback).onResponse(response);
+      if (useOnDevice()) {
+        // Admit the request and publish its cancellation token atomically with respect to
+        // cancelExistingRequestIfNeeded()/shutdown(). Starting the runner inside this lock
+        // prevents cancellation from slipping between token publication and runner admission.
+        activeLocalRequest.set(localCancelled);
+        runner.run(
+            finalPayload,
+            new GeminiRestResponseCallback() {
+              private void clearActiveRequest() {
+                activeLocalRequest.compareAndSet(localCancelled, null);
               }
-            }
 
-            @Override
-            public void onFailure(GeminiFailure failure) {
-              if (localResolved.compareAndSet(false, true)) {
-                LogUtils.w(TAG, "Local inference failed; falling back to configured API: %s",
-                    failure.getMessage());
-                synchronized (delayedRequestLock) {
-                  // Serialize fallback admission with cancellation/shutdown. If cancellation
-                  // wins this lock, no API request is started for the obsolete local job.
-                  if (localCancelled.get() || isShutdown) {
-                    callback.onCancelled();
-                  } else {
-                    performApiRequest(url, apiKey, finalPayload, callback);
+              @Override
+              public void onResponse(GeminiResponse response) {
+                if (localResolved.compareAndSet(false, true)) {
+                  clearActiveRequest();
+                  loggingFailures(callback).onResponse(response);
+                }
+              }
+
+              @Override
+              public void onFailure(GeminiFailure failure) {
+                if (localResolved.compareAndSet(false, true)) {
+                  clearActiveRequest();
+                  LogUtils.w(TAG, "Local inference failed; falling back to configured API: %s",
+                      failure.getMessage());
+                  synchronized (delayedRequestLock) {
+                    // Serialize fallback admission with cancellation/shutdown. If cancellation
+                    // wins this lock, no API request is started for the obsolete local job.
+                    if (localCancelled.get() || isShutdown) {
+                      callback.onCancelled();
+                    } else {
+                      performApiRequest(url, apiKey, finalPayload, callback);
+                    }
                   }
                 }
               }
-            }
 
-            @Override
-            public void onCancelled() {
-              if (localResolved.compareAndSet(false, true)) callback.onCancelled();
-            }
-          });
-    } else {
-      performApiRequest(url, apiKey, finalPayload, callback);
+              @Override
+              public void onCancelled() {
+                if (localResolved.compareAndSet(false, true)) {
+                  clearActiveRequest();
+                  callback.onCancelled();
+                }
+              }
+            });
+        return;
+      }
     }
+
+    performApiRequest(url, apiKey, finalPayload, callback);
   }
 
   /** Uses the existing configured AI-service/Gemini routes, key rotation and rate limiting. */
