@@ -123,8 +123,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
       return;
     }
     int requestGeneration = providerFallbackState.generation();
-    // Provider choice belongs to this request. A settings change while inference is running must
-    // not turn a local failure into a cloud upload (or suppress a cloud request's normal fallback).
+    // Snapshot the task-specific route for this request. The local performer owns its single
+    // local-to-API fallback; the endpoint must not start a second provider fallback afterward.
     final boolean onDeviceRequest = isOnDeviceRequest();
     performWithKeyRotation(
         requestUrl,
