@@ -23,6 +23,12 @@ package com.google.android.accessibility.talkback.actor.gemini.local
  * Only Gemma 4 E2B and E4B have been tried by the Backtalk developers. The others are community
  * conversions that are listed so that people can try them, and are marked [experimental].
  */
+enum class LocalModelTask {
+  IMAGE_DESCRIPTION,
+  ICON_DESCRIPTION,
+  TRANSLATION,
+}
+
 data class LocalModel(
   val id: String,
   val name: String,
@@ -49,6 +55,21 @@ data class LocalModel(
 ) {
   val localFileName: String
     get() = localName ?: "$id.litertlm"
+
+  /**
+   * Capabilities are catalog metadata, not guesses made from a model name.
+   * Vision-language models support image descriptions and general icon descriptions, but are
+   * not dedicated icon classifiers. PaddleOCR-VL remains reserved for the existing OCR path.
+   * No catalog entry is currently verified as a translation model.
+   */
+  val supportedTasks: Set<LocalModelTask>
+    get() =
+      when (id) {
+        "paddleocr-vl" -> emptySet()
+        else -> setOf(LocalModelTask.IMAGE_DESCRIPTION, LocalModelTask.ICON_DESCRIPTION)
+      }
+
+  fun supports(task: LocalModelTask): Boolean = task in supportedTasks
 
   val minTotalRamBytes: Long
     get() = minTotalRamGib * GIB
