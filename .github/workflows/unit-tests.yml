@@ -3,6 +3,9 @@ name: Unit Tests
 on:
   # Runs compilation and JVM unit tests only. This workflow does not assemble an APK.
   workflow_dispatch:
+  push:
+    branches:
+      - recovery/pre-sidebar-fix-7c88f19
 
 permissions:
   contents: read
