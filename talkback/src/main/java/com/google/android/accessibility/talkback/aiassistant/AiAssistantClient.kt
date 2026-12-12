@@ -55,7 +55,8 @@ class AiAssistantClient(context: Context) {
       }
     }
 
-    val apiKey = GeminiApiKey.effectiveKey(prefs, BuildConfig.GEMINI_API_KEY)
+    try {
+      val apiKey = GeminiApiKey.effectiveKey(prefs, BuildConfig.GEMINI_API_KEY)
     if (apiKey.isEmpty() && !performer.isKeylessInitialized) {
       deliver(
         Result.failure(
@@ -154,6 +155,9 @@ class AiAssistantClient(context: Context) {
           }
         },
       )
+    } catch (error: RuntimeException) {
+      deliver(Result.failure(error))
+    }
     } catch (error: RuntimeException) {
       deliver(Result.failure(error))
     }
