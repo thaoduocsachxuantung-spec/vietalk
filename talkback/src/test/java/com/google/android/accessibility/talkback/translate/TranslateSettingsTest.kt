@@ -93,6 +93,13 @@ class TranslateSettingsTest {
   }
 
   @Test
+  fun failedTranslationSegmentGetsOneRetryWithoutRetryingSuccessfulSegments() {
+    assertEquals(true, TranslateSettings.shouldRetryChunk(attempt = 0))
+    assertEquals(false, TranslateSettings.shouldRetryChunk(attempt = 1))
+    assertEquals(false, TranslateSettings.shouldRetryChunk(attempt = 0, maxRetries = 0))
+  }
+
+  @Test
   fun disabledCloudProvidersAreNotAdded() {
     assertEquals(
       listOf(TranslateSettings.PROVIDER_OPENROUTER),
