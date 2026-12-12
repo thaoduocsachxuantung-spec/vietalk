@@ -14,6 +14,9 @@ import android.os.Looper
 import com.google.android.accessibility.talkback.BuildConfig
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.utils.SharedPreferencesUtils
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
+import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -37,6 +40,7 @@ object IconAiLabeler {
 
   @Volatile private var geminiPerformer: GeminiRestRequestPerformer? = null
   @Volatile private var aiServicePerformer: AiServiceRequestPerformer? = null
+  @Volatile private var localPerformer: LocalGemmaRequestPerformer? = null
 
   /** Returns whether an explicitly configured provider can be used for icon labeling. */
   @JvmStatic
@@ -49,7 +53,13 @@ object IconAiLabeler {
     // verified to select image-capable endpoints; a generic chat-completions URL is not enough.
     val useAiService =
       isAiServiceEligible(AiService.address(prefs), AiService.isSetUp(prefs), imageRequest = null)
-    return useGemini || useAiService
+    val useLocal =
+      OnDeviceAiSettings.isOnDevice(prefs) &&
+        AiProviderPreferences.isLocalFirst(
+          prefs, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY) &&
+        LocalModelManager.get(context.applicationContext)
+          .modelForTask(LocalModelTask.ICON_DESCRIPTION) != null
+    return useLocal || useGemini || useAiService
   }
 
   @JvmStatic
@@ -111,11 +121,67 @@ object IconAiLabeler {
         AiService.isSetUp(prefs),
         request,
       )
+    val useLocal =
+      OnDeviceAiSettings.isOnDevice(prefs) &&
+        AiProviderPreferences.isLocalFirst(
+          prefs, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY) &&
+        LocalModelManager.get(appContext).modelForTask(LocalModelTask.ICON_DESCRIPTION) != null
+
+    if (useLocal) {
+      val performer =
+        localPerformer
+          ?: synchronized(this) {
+            localPerformer ?: LocalGemmaRequestPerformer(
+                appContext,
+                AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+                AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
+                LocalModelTask.ICON_DESCRIPTION,
+              ).also { localPerformer = it }
+          }
+      performer.performRequest(
+        GEMINI_URL.format(geminiModel),
+        geminiKey,
+        request,
+        object : GeminiRestResponseCallback {
+          override fun onResponse(response: DataFieldUtils.GeminiResponse) {
+            callback(cleanLabel(response.text()))
+          }
+
+          override fun onFailure(failure: GeminiFailure) {
+            // Local inference failed. Continue once through the existing Gemini/OpenRouter order.
+            requestApiProviders(
+              appContext, prefs, request, orderedGeminiKeys, geminiModel,
+              useGemini, useAiService, callback)
+          }
+
+          override fun onCancelled() {
+            callback(null)
+          }
+        },
+      )
+      return
+    }
+
+    requestApiProviders(
+      appContext, prefs, request, orderedGeminiKeys, geminiModel,
+      useGemini, useAiService, callback)
+  }
+
+
+  private fun requestApiProviders(
+    context: Context,
+    prefs: android.content.SharedPreferences,
+    request: JSONObject,
+    orderedGeminiKeys: List<String>,
+    geminiModel: String,
+    useGemini: Boolean,
+    useAiService: Boolean,
+    callback: (String?) -> Unit,
+  ) {
     if (!useGemini && !useAiService) {
       callback(null)
       return
     }
-
     val providerOrder =
       AiRequestController.providerOrder(
         AiRequestController.Provider.GEMINI,
@@ -124,16 +190,14 @@ object IconAiLabeler {
       )
     when (providerOrder.firstOrNull()) {
       AiRequestController.Provider.GEMINI ->
-        requestGemini(appContext, orderedGeminiKeys, geminiModel, request) { label, canFallback ->
+        requestGemini(context, orderedGeminiKeys, geminiModel, request) { label, canFallback ->
           if (label != null) {
             callback(label)
           } else if (
-            canFallback &&
-              AiRequestController.Provider.OPENROUTER in providerOrder
+            canFallback && AiRequestController.Provider.OPENROUTER in providerOrder
           ) {
-            // Give a recoverable Gemini failure a short gap before switching provider.
             fallbackHandler.postDelayed(
-              { requestAiService(appContext, prefs, request, callback) },
+              { requestAiService(context, prefs, request, callback) },
               AiRequestController.PROVIDER_SWITCH_DELAY_MS,
             )
           } else {
@@ -141,7 +205,7 @@ object IconAiLabeler {
           }
         }
       AiRequestController.Provider.OPENROUTER ->
-        requestAiService(appContext, prefs, request, callback)
+        requestAiService(context, prefs, request, callback)
       null -> callback(null)
     }
   }
