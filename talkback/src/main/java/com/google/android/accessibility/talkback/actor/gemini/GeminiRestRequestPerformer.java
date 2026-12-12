@@ -181,5 +181,11 @@ public class GeminiRestRequestPerformer {
     }
   }
 
+  /** Cancels outstanding work and stops the Volley queue when the owning service is destroyed. */
+  public void shutdown() {
+    cancelExistingRequestIfNeeded();
+    requestQueue.stop();
+  }
+
   public boolean hasPendingTransaction() { return !operations.isEmpty(); }
 }
