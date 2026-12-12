@@ -383,7 +383,7 @@ class FocusTranslator private constructor(context: Context) {
         return
       }
       val apiKey = requestKeys[index]
-      val cooldownMs = ApiKeyRotator.cooldownDelayMs(apiKey)
+      val cooldownMs = if (apiKey.isEmpty()) 0L else ApiKeyRotator.cooldownDelayMs(apiKey)
       if (cooldownMs > 0L) {
         mainHandler.postDelayed({ attempt(index) }, cooldownMs)
         return
