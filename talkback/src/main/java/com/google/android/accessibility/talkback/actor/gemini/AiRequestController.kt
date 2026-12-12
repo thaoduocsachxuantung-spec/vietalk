@@ -73,6 +73,14 @@ object AiRequestController {
       GeminiFailure.Kind.OTHER -> false
     }
 
+  /**
+   * Gemini key rotation is only valid when Gemini is the active provider. On-device inference and
+   * the configured OpenAI-compatible service manage their own execution and key lifecycle.
+   */
+  @JvmStatic
+  fun shouldRotateGeminiKeys(onDeviceRequest: Boolean, aiServiceConfigured: Boolean): Boolean =
+    !onDeviceRequest && !aiServiceConfigured
+
   /** Delay before trying another key after a key-specific failure. */
   @JvmStatic
   fun keySwitchDelayMs(isQuota: Boolean): Long = if (isQuota) 1_000L else 250L
