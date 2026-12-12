@@ -1456,6 +1456,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="translate_error">Không thể dịch nội dung này</string>
   <string name="translate_network_error">Dịch thất bại. Hãy kiểm tra kết nối mạng.</string>
   <string name="translate_ai_not_configured">Chưa cấu hình AI. Hãy thêm Gemini API key hoặc bật AI trên thiết bị trong phần Mô tả tự động, hoặc chuyển sang Google Dịch.</string>
+  <string name="translate_local_ai_not_ready">AI cục bộ chưa sẵn sàng. Hãy tải và chọn một mô hình AI cục bộ trước khi dịch.</string>
 
   <!-- Bản dịch bổ sung tiếng Việt -->
   <string name="title_pref_tts_engine">Công cụ chuyển văn bản thành giọng nói</string>
