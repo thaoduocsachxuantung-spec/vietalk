@@ -166,7 +166,7 @@ object IconAiLabeler {
           useGemini,
           useAiService,
           forceLocal = false,
-          deliver,
+          callback = deliver,
         )
       )
       return
@@ -197,7 +197,7 @@ object IconAiLabeler {
             useGemini,
             useAiService,
             forceLocal = true,
-            deliver,
+            callback = deliver,
           )
         )
       } else {
