@@ -9,6 +9,7 @@ import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.Gem
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
+import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -20,6 +21,8 @@ import org.json.JSONObject;
  * multi-key rotation, rate-limit throttling, and global System Instruction injection.
  */
 public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
+
+  private static final String TAG = "LocalGemmaRequest";
 
   private final Context context;
   private final SharedPreferences prefs;
@@ -229,7 +232,12 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       delayedRequestCallback = null;
     }
     if (delayedCallback != null) {
-      delayedCallback.onCancelled();
+      try {
+        delayedCallback.onCancelled();
+      } catch (RuntimeException e) {
+        // A client callback must not prevent cancellation of the local model and HTTP queues.
+        LogUtils.e(TAG, "Delayed cancellation callback failed: %s", e.getMessage());
+      }
     }
     // This performer owns three independent request paths: local Gemma, the configured AI
     // service, and the inherited Gemini Volley queue. Cancel all three on request replacement.
