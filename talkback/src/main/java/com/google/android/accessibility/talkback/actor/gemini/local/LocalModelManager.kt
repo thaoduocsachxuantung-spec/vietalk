@@ -166,7 +166,7 @@ class LocalModelManager private constructor(context: Context) {
     }
 
   fun startDownload(model: LocalModel) {
-    if (state is State.Downloading || state == State.Importing) return
+    if (state is State.Downloading || state == State.Importing || deletingModel != null) return
     val needed = model.sizeBytes - store.partialBytes(model)
     store.file(model).parentFile?.mkdirs()
     val free = StatFs(store.file(model).parentFile!!.path).availableBytes
@@ -271,7 +271,7 @@ class LocalModelManager private constructor(context: Context) {
 
   /** Installs a model file the user picked, and tells [onDone] which model it was, or null. */
   fun importFrom(uri: Uri, onDone: (LocalModel?) -> Unit) {
-    if (state is State.Downloading || state == State.Importing) {
+    if (state is State.Downloading || state == State.Importing || deletingModel != null) {
       main.post { onDone(null) }
       return
     }
