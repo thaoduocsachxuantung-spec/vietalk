@@ -13,7 +13,7 @@
   <string name="openrouter_api_key_multi_hint">Dán một hoặc nhiều API key (mỗi dòng một khóa)</string>
 
   <string name="offline_translate_title">Mô hình dịch ngoại tuyến</string>
-  <string name="offline_translate_settings_summary">Tải riêng mô hình tiếng Trung – tiếng Việt và tiếng Anh – tiếng Việt để dịch không cần mạng.</string>
+  <string name="offline_translate_settings_summary">Dịch ngoại tuyến bằng Google ML Kit. Tải riêng gói tiếng Trung – tiếng Việt hoặc tiếng Anh – tiếng Việt; bản dịch được đọc rõ là bản dịch tự động của Google Translate.</string>
   <string name="offline_translate_chinese_vietnamese">Tiếng Trung → Tiếng Việt</string>
   <string name="offline_translate_english_vietnamese">Tiếng Anh → Tiếng Việt</string>
   <string name="offline_translate_checking">Đang kiểm tra gói ngôn ngữ…</string>
@@ -28,4 +28,5 @@
   <string name="offline_translate_deleted">Đã xóa gói ngôn ngữ nguồn.</string>
   <string name="offline_translate_delete_failed">Không xóa được gói ngôn ngữ. Gói tiếng Việt có thể đang được cặp tiếng Trung dùng chung nên ứng dụng giữ lại để tránh làm hỏng chức năng dịch.</string>
 
+    <string name="offline_translate_result_prefix">Bản dịch tự động của Google Translate: %1$s</string>
 </resources>
