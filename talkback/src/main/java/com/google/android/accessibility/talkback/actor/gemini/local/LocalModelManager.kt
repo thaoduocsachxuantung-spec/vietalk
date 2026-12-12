@@ -170,7 +170,17 @@ class LocalModelManager private constructor(context: Context) {
    * Returns null when no suitable local model is ready, allowing the caller to try its next provider.
    */
   fun llm(task: LocalModelTask): LocalLlm? {
-    val model = modelForTask(task) ?: return null
+    val model =
+      modelForTask(task)
+        ?: run {
+          // A task with no compatible model must not leave an unrelated model resident.
+          synchronized(llmLock) {
+            llm?.let { retire(it) }
+            llm = null
+            llmKey = null
+          }
+          return null
+        }
     if (deletingModel == model) return null
     val gpu = OnDeviceAiSettings.useGpu(prefs)
     val file = store.file(model)
