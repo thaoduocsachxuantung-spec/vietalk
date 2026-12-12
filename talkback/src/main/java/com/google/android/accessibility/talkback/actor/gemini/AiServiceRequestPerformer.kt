@@ -172,8 +172,8 @@ internal class AiServiceRequestPerformer(
               var terminal = false
               synchronized(operation) {
                 // Keep quota bookkeeping and retry scheduling atomic with cancellation.
-                if (operation.cancelled || operation.completed) return@JsonObjectRequest
-                val keyRejectedOrLimited =
+                if (!operation.cancelled && !operation.completed) {
+                  val keyRejectedOrLimited =
                   failure.kind == GeminiFailure.Kind.QUOTA ||
                     failure.kind == GeminiFailure.Kind.API_KEY ||
                     failure.statusCode == 402
@@ -192,8 +192,9 @@ internal class AiServiceRequestPerformer(
                   // Give quota/billing failures a pause; invalid credentials can switch quickly.
                   val delayMs = AiRequestController.keySwitchDelayMs(isQuota)
                   schedule(operation, delayMs) { sendWithKey(index + 1) }
-                } else {
-                  terminal = true
+                  } else {
+                    terminal = true
+                  }
                 }
               }
               if (terminal) finish(operation) { callback.onFailure(failure) }
