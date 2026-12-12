@@ -131,7 +131,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     // API-first must still work when its API is not configured: use the enabled local model as
     // the secondary provider instead of sending an empty-key cloud request.
     if (!onDeviceRequest && !hasApiProvider && hasLocalFallbackForRequest()) {
-      performLocalFallback(postData, callback);
+      performLocalFallbackIfCurrent(requestGeneration, postData, callback);
       return;
     }
     performWithKeyRotation(
@@ -154,7 +154,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             // This is the opposite direction from LocalGemmaRequestPerformer's local-first
             // fallback, so it is deliberately handled here and is never retried twice.
             if (!onDeviceRequest && hasLocalFallbackForRequest()) {
-              performLocalFallback(postData, callback);
+              performLocalFallbackIfCurrent(requestGeneration, postData, callback);
               return;
             }
             String address = AiService.INSTANCE.address(prefs);
@@ -295,6 +295,21 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
       localPerformer.performLocalFallback(postData, callback);
     } else {
       callback.onFailure(GeminiFailure.other("No local fallback is available"));
+    }
+  }
+
+  /**
+   * Admits API-to-local fallback under the same lock used by cancelCommand(). A request that was
+   * cancelled while its API callback was arriving must not start a new local inference afterward.
+   */
+  private void performLocalFallbackIfCurrent(
+      int requestGeneration, JSONObject postData, GeminiRestResponseCallback callback) {
+    synchronized (keyRotationLock) {
+      if (isShutdown || !providerFallbackState.isCurrent(requestGeneration)) {
+        callback.onCancelled();
+        return;
+      }
+      performLocalFallback(postData, callback);
     }
   }
 
