@@ -45,6 +45,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.actor.DirectClick
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics
 import com.google.android.accessibility.utils.SharedPreferencesUtils
+import com.google.android.accessibility.utils.gestures.GestureConfiguration
 import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -292,9 +293,9 @@ class TouchInteractionMonitorTest {
     stateChangeAt(STATE_TOUCH_INTERACTING, 0)
     touchAt(ACTION_DOWN, 160f, 200f, 0)
 
-    runUntil(140)
+    runUntil(GestureConfiguration.DOUBLE_TAP_TIMEOUT_MS - 1L)
     assertEquals(listOf<Thread>(), reporter.requests)
-    runUntil(200)
+    runUntil(GestureConfiguration.DOUBLE_TAP_TIMEOUT_MS + 1L)
     assertEquals(listOf(mainThread), reporter.requests)
   }
 
