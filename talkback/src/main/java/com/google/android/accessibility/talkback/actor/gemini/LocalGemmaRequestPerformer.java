@@ -194,15 +194,19 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
   @Override
   public void cancelExistingRequestIfNeeded() {
+    // This performer owns three independent request paths: local Gemma, the configured AI
+    // service, and the inherited Gemini Volley queue. Cancel all three on request replacement.
     runner.cancel();
+    aiService.cancelExistingRequests();
     super.cancelExistingRequestIfNeeded();
   }
 
   @Override
   public void shutdown() {
-    // Close the local runner first. The base shutdown's cancellation hook then becomes a no-op
-    // for Gemma while still cancelling and stopping the inherited HTTP request queue.
+    // Close each owned request path. The AI service has its own Volley queue and must be stopped
+    // separately from the inherited Gemini queue.
     runner.shutdown();
+    aiService.shutdown();
     super.shutdown();
   }
 
