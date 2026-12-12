@@ -1,0 +1,64 @@
+/*
+ * Copyright 2026 Backtalk contributors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not
+ * use this file except in compliance with the License. You may obtain a copy of
+ * the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+package com.google.android.accessibility.talkback.translate
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TranslateSettingsTest {
+  @Test
+  fun localAiUsesOnlyTheLocalGeminiRouteEvenWhenCloudProvidersAreEnabled() {
+    assertEquals(
+      listOf(TranslateSettings.PROVIDER_GEMINI),
+      TranslateSettings.providerOrder(
+        localAiEnabled = true,
+        googleEnabled = true,
+        geminiEnabled = true,
+        openRouterEnabled = true,
+      ),
+    )
+  }
+
+  @Test
+  fun cloudTranslationKeepsGoogleThenGeminiThenOpenRouterOrder() {
+    assertEquals(
+      listOf(
+        TranslateSettings.PROVIDER_GOOGLE,
+        TranslateSettings.PROVIDER_GEMINI,
+        TranslateSettings.PROVIDER_OPENROUTER,
+      ),
+      TranslateSettings.providerOrder(
+        localAiEnabled = false,
+        googleEnabled = true,
+        geminiEnabled = true,
+        openRouterEnabled = true,
+      ),
+    )
+  }
+
+  @Test
+  fun disabledCloudProvidersAreNotAdded() {
+    assertEquals(
+      listOf(TranslateSettings.PROVIDER_OPENROUTER),
+      TranslateSettings.providerOrder(
+        localAiEnabled = false,
+        googleEnabled = false,
+        geminiEnabled = false,
+        openRouterEnabled = true,
+      ),
+    )
+  }
+}
