@@ -133,13 +133,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
               return;
             }
             String address = AiService.INSTANCE.address(prefs);
-            boolean recoverable =
-                failure.getKind() == GeminiFailure.Kind.API_KEY
-                    || failure.getKind() == GeminiFailure.Kind.QUOTA
-                    || failure.getKind() == GeminiFailure.Kind.BUSY
-                    || failure.getKind() == GeminiFailure.Kind.NO_CONNECTION
-                    || failure.getKind() == GeminiFailure.Kind.TIMEOUT;
-            if (!recoverable
+            if (!AiRequestController.shouldSwitchProvider(failure)
                 || !AiService.isSetUp(prefs)
                 || !AiService.INSTANCE.isOpenRouterAddress(address)
                 || !AiService.INSTANCE.canRouteRequest(address, postData)) {
@@ -206,7 +200,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                   }
                 },
                 providerFallbackToken,
-                android.os.SystemClock.uptimeMillis() + 500L);
+                android.os.SystemClock.uptimeMillis() + AiRequestController.PROVIDER_SWITCH_DELAY_MS);
           }
 
           @Override
@@ -342,7 +336,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                       ApiKeyRotator.markRateLimited(key);
                     }
                     long switchDelayMs =
-                        failure.getKind() == GeminiFailure.Kind.QUOTA ? 1_000L : 250L;
+                        AiRequestController.keySwitchDelayMs(
+                            failure.getKind() == GeminiFailure.Kind.QUOTA);
                     keyRetryHandler.postAtTime(
                         () -> send(index + 1, false),
                         operation.token,
