@@ -171,7 +171,7 @@ object IconAiLabeler {
       val apiKey = orderedKeys[index]
       val cooldownMs = ApiKeyRotator.cooldownDelayMs(apiKey)
       if (cooldownMs > 0L) {
-        fallbackHandler.postDelayed({ attempt(index) }, cooldownMs)
+        fallbackHandler.postDelayed({ attempt(index, canFallback) }, cooldownMs)
         return
       }
       performer.performRequest(
