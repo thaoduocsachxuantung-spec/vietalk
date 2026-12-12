@@ -3,20 +3,13 @@
  *
  * Licensed under the Apache License, Version 2.0 (the "License"); you may not
  * use this file except in compliance with the License. You may obtain a copy of
- * the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the
- * License for the specific language governing permissions and limitations under
- * the License.
+ * the License at http://www.apache.org/licenses/LICENSE-2.0
  */
 
 package com.google.android.accessibility.talkback.actor.gemini.local
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.os.Bundle
 import android.text.format.Formatter
 import android.widget.Toast
@@ -29,10 +22,11 @@ import androidx.preference.PreferenceViewHolder
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager.State
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
+import com.google.android.accessibility.utils.SharedPreferencesUtils
 
 /**
- * Lists the models on the phone, including downloads that were never finished, and deletes the ones
- * that the user no longer wants. Each delete asks first, because a model is a large download.
+ * The first screen is deliberately an inventory: only installed models are listed here.
+ * The catalogue of models that are not installed is opened only by the explicit Add model action.
  */
 class ManageModelsFragment : TalkbackBaseFragment() {
   private lateinit var manager: LocalModelManager
@@ -59,41 +53,197 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     super.onStop()
   }
 
-  /** Rebuilds the list, but only when it has changed, so that download progress does not reset it. */
   private fun refresh(force: Boolean = false) {
     val context = requireContext()
-    val store = manager.store
-    val downloading = (manager.state as? State.Downloading)?.model
-    val installed = store.installedModels()
-    val unfinished = store.unfinishedDownloads().filter { it.first != downloading }
-    val snapshot = installed.map { "i:${it.id}" } + unfinished.map { "u:${it.first.id}" }
+    val installed = manager.store.installedModels()
+    val downloading = manager.state as? State.Downloading
+    val snapshot =
+      installed.map { "i:${it.id}:${it.id == manager.preferredModel().id}" } +
+        listOfNotNull(downloading?.let { "d:${it.model.id}:${it.bytes}" })
     if (!force && snapshot == shown) return
     shown = snapshot
 
     val screen = preferenceScreen
     screen.removeAll()
-    if (installed.isEmpty() && unfinished.isEmpty()) {
-      screen.addPreference(info(context, getString(R.string.manage_models_empty)))
-      return
-    }
     screen.addPreference(
       info(
         context,
         getString(
           R.string.manage_models_storage_used,
-          Formatter.formatShortFileSize(context, store.usedBytes()),
+          Formatter.formatShortFileSize(context, manager.store.usedBytes()),
         ),
       )
     )
-    for (model in installed) {
-      screen.addPreference(entry(context, model.name, model, model.sizeBytes))
-    }
-    for ((model, bytes) in unfinished) {
+
+    // Add is always visible, including on a clean install. It is the only route to the catalogue.
+    screen.addPreference(
+      action(context, R.string.manage_models_add, R.string.manage_models_add_summary) {
+        showCatalogue()
+      }.apply { isEnabled = downloading == null && manager.state != State.Importing }
+    )
+
+    if (downloading != null) {
+      val percent = DownloadProgress.percent(downloading.bytes, downloading.model.sizeBytes)
       screen.addPreference(
-        entry(context, getString(R.string.manage_models_unfinished, model.name), model, bytes)
+        action(
+          context,
+          getString(R.string.manage_models_downloading, downloading.model.name, percent),
+          getString(
+            R.string.on_device_ai_progress_sizes,
+            Formatter.formatShortFileSize(context, downloading.bytes),
+            Formatter.formatShortFileSize(context, downloading.model.sizeBytes),
+          ),
+        ) { manager.cancelDownload() }
+      )
+    } else if (manager.state == State.Importing) {
+      screen.addPreference(info(context, getString(R.string.pref_on_device_ai_importing)))
+    }
+
+    if (installed.isEmpty()) {
+      screen.addPreference(info(context, getString(R.string.manage_models_empty)))
+      return
+    }
+
+    for (model in installed) {
+      val selected = model.id == manager.preferredModel().id
+      screen.addPreference(
+        ModelPreference(context) { showInstalledActions(model) }.apply {
+          title = model.name
+          summary =
+            getString(
+              R.string.manage_models_installed_summary,
+              Formatter.formatShortFileSize(context, model.sizeBytes),
+              model.taskType,
+              if (selected) getString(R.string.manage_models_selected) else "",
+            )
+        }
       )
     }
   }
+
+  private fun showCatalogue() {
+    val candidates = manager.availableModels().filterNot { manager.store.isInstalled(it) }
+    if (candidates.isEmpty()) {
+      AlertDialog.Builder(requireContext())
+        .setTitle(R.string.manage_models_catalogue_title)
+        .setMessage(R.string.manage_models_catalogue_empty)
+        .setPositiveButton(R.string.on_device_ai_cancel, null)
+        .show()
+      return
+    }
+    val labels =
+      candidates.map {
+        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${it.taskType}"
+      }.toTypedArray()
+    AlertDialog.Builder(requireContext())
+      .setTitle(R.string.manage_models_catalogue_title)
+      .setItems(labels) { _, which -> showModelDetails(candidates[which]) }
+      .setNegativeButton(R.string.on_device_ai_cancel, null)
+      .show()
+  }
+
+  /** Present only facts known before download; runtime speed and actual memory use are unknown yet. */
+  private fun showModelDetails(model: LocalModel) {
+    val context = requireContext()
+    val support = manager.support(model)
+    val message =
+      getString(
+        R.string.manage_models_model_details,
+        model.purpose,
+        model.taskType,
+        Formatter.formatShortFileSize(context, model.sizeBytes),
+        model.minTotalRamGib,
+        "LiteRT-LM (.litertlm)",
+        model.license,
+        model.limitation,
+        if (support == OnDeviceAiSettings.Support.OK) {
+          getString(R.string.manage_models_device_supported)
+        } else if (support == OnDeviceAiSettings.Support.UNSUPPORTED_CPU) {
+          getString(R.string.manage_models_device_unsupported_cpu)
+        } else {
+          getString(R.string.manage_models_device_not_enough_ram)
+        },
+      )
+    val builder =
+      AlertDialog.Builder(context)
+        .setTitle(model.name)
+        .setMessage(message)
+        .setNegativeButton(R.string.on_device_ai_cancel, null)
+    if (support == OnDeviceAiSettings.Support.OK) {
+      builder.setPositiveButton(R.string.manage_models_download) { _, _ ->
+        if (isMetered()) confirmMeteredDownload(model) else manager.startDownload(model)
+      }
+    }
+    builder.show()
+  }
+
+  private fun showInstalledActions(model: LocalModel) {
+    val context = requireContext()
+    val selected = model.id == manager.preferredModel().id
+    val actions =
+      if (selected) {
+        arrayOf(getString(R.string.manage_models_delete))
+      } else {
+        arrayOf(
+          getString(R.string.manage_models_use),
+          getString(R.string.manage_models_delete),
+        )
+      }
+    AlertDialog.Builder(context)
+      .setTitle(model.name)
+      .setItems(actions) { _, which ->
+        if (!selected && which == 0) {
+          OnDeviceAiSettings.setPreferredModel(
+            SharedPreferencesUtils.getSharedPreferences(context),
+            model,
+          )
+          refresh(force = true)
+        } else {
+          confirmDelete(model)
+        }
+      }
+      .setNegativeButton(R.string.on_device_ai_cancel, null)
+      .show()
+  }
+
+  private fun confirmDelete(model: LocalModel) {
+    val context = requireContext()
+    AlertDialog.Builder(context)
+      .setTitle(getString(R.string.manage_models_delete_title, model.name))
+      .setMessage(
+        getString(
+          R.string.manage_models_delete_message,
+          Formatter.formatShortFileSize(context, model.sizeBytes),
+        )
+      )
+      .setPositiveButton(R.string.manage_models_delete) { _, _ ->
+        manager.delete(model) { deleted ->
+          if (!isAdded) return@delete
+          val message =
+            if (deleted) getString(R.string.manage_models_deleted, model.name)
+            else getString(R.string.manage_models_delete_failed, model.name)
+          Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+          refresh(force = true)
+        }
+      }
+      .setNegativeButton(R.string.on_device_ai_cancel, null)
+      .show()
+  }
+
+  private fun confirmMeteredDownload(model: LocalModel) {
+    AlertDialog.Builder(requireContext())
+      .setTitle(R.string.on_device_ai_metered_title)
+      .setMessage(R.string.on_device_ai_metered_message)
+      .setPositiveButton(R.string.on_device_ai_metered_download) { _, _ ->
+        manager.startDownload(model)
+      }
+      .setNegativeButton(R.string.on_device_ai_cancel, null)
+      .show()
+  }
+
+  private fun isMetered(): Boolean =
+    (requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
+      .isActiveNetworkMetered
 
   private fun info(context: Context, text: String) =
     Preference(context).apply {
@@ -103,67 +253,44 @@ class ManageModelsFragment : TalkbackBaseFragment() {
       title = text
     }
 
-  private fun entry(context: Context, title: String, model: LocalModel, bytes: Long) =
-    ModelPreference(context) { confirmDelete(model, bytes) }
-      .apply {
-        this.title = title
-        summary = Formatter.formatShortFileSize(context, bytes)
-      }
+  private fun action(context: Context, title: Int, summary: Int, onClick: () -> Unit) =
+    action(context, context.getString(title), context.getString(summary), onClick)
 
-  /**
-   * A model in the list. The row says its name and size, and its click action is named "Delete", so
-   * that TalkBack says "double tap to delete" instead of the row spelling that out.
-   */
-  private class ModelPreference(context: Context, private val onDelete: () -> Unit) :
+  private fun action(context: Context, title: String, summary: String, onClick: () -> Unit) =
+    Preference(context).apply {
+      isPersistent = false
+      layoutResource = R.layout.listitem_2texts
+      this.title = title
+      this.summary = summary
+      setOnPreferenceClickListener {
+        onClick()
+        true
+      }
+    }
+
+  /** Give TalkBack an explicit action label rather than announcing a generic row click. */
+  private class ModelPreference(context: Context, private val onOpen: () -> Unit) :
     Preference(context) {
     init {
       isPersistent = false
       layoutResource = R.layout.listitem_2texts
       setOnPreferenceClickListener {
-        onDelete()
+        onOpen()
         true
       }
     }
 
     override fun onBindViewHolder(holder: PreferenceViewHolder) {
       super.onBindViewHolder(holder)
-      // Rows are reused, so every bind names the action again.
       ViewCompat.replaceAccessibilityAction(
         holder.itemView,
         AccessibilityActionCompat.ACTION_CLICK,
-        context.getString(R.string.manage_models_delete),
+        context.getString(R.string.manage_models_options),
         AccessibilityViewCommand { _, _ ->
-          onDelete()
+          onOpen()
           true
         },
       )
     }
-  }
-
-  private fun confirmDelete(model: LocalModel, freedBytes: Long) {
-    val context = requireContext()
-    AlertDialog.Builder(context)
-      .setTitle(getString(R.string.manage_models_delete_title, model.name))
-      .setMessage(
-        getString(
-          R.string.manage_models_delete_message,
-          Formatter.formatShortFileSize(context, freedBytes),
-        )
-      )
-      .setPositiveButton(R.string.manage_models_delete) { _, _ ->
-        manager.delete(model) { deleted ->
-          if (!isAdded) return@delete
-          val message =
-            if (deleted) {
-              getString(R.string.manage_models_deleted, model.name)
-            } else {
-              "Không thể xóa ${model.name}. Mô hình đang được sử dụng hoặc chưa giải phóng được."
-            }
-          Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
-          refresh(force = true)
-        }
-      }
-      .setNegativeButton(R.string.on_device_ai_cancel, null)
-      .show()
   }
 }
