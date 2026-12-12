@@ -92,27 +92,86 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     }
   }
 
-  private boolean useOnDevice() {
+  private boolean hasAvailableLocalModel() {
     return OnDeviceAiSettings.INSTANCE.isOnDevice(prefs)
-        && AiProviderPreferences.INSTANCE.isLocalFirst(prefs, providerPreferenceKey())
         && LocalModelManager.Companion.get(context).modelForTask(task) != null;
   }
 
+  private boolean useOnDevice() {
+    return hasAvailableLocalModel()
+        && AiProviderPreferences.INSTANCE.isLocalFirst(prefs, providerPreferenceKey());
+  }
+
   /**
-   * Reports the route selected for this performer's task using the current settings and model
-   * availability. Endpoints use this instead of the global local-AI switch, which may not match
-   * this task's API-first/local-first preference.
+   * Reports the preferred route for this task. This is deliberately distinct from whether a local
+   * model is available as the fallback when API-first is selected.
    */
   public boolean willUseOnDeviceForCurrentTask() {
     return useOnDevice();
   }
 
+  /** Whether an enabled local model can serve as this task's secondary provider. */
+  public boolean hasLocalFallbackForCurrentTask() {
+    return hasAvailableLocalModel();
+  }
+
+  /**
+   * Runs only the local model, for the API-first path after its API providers have failed.
+   * The same system instruction and cancellation lifecycle as normal requests are preserved.
+   */
+  public void performLocalFallback(
+      JSONObject postData, GeminiRestResponseCallback callback) {
+    JSONObject finalPayload =
+        ApiKeyRotator.injectSystemInstruction(
+            postData, ApiKeyRotator.getSystemInstruction(prefs));
+    AtomicBoolean localCancelled = new AtomicBoolean(false);
+    AtomicBoolean localResolved = new AtomicBoolean(false);
+    synchronized (delayedRequestLock) {
+      if (isShutdown) {
+        callback.onCancelled();
+        return;
+      }
+      if (!hasAvailableLocalModel()) {
+        callback.onFailure(GeminiFailure.other("No enabled local model supports this task"));
+        return;
+      }
+      activeLocalRequest.set(localCancelled);
+      runner.run(
+          finalPayload,
+          new GeminiRestResponseCallback() {
+            private void finish(Runnable action) {
+              if (!localResolved.compareAndSet(false, true)) return;
+              synchronized (delayedRequestLock) {
+                activeLocalRequest.compareAndSet(localCancelled, null);
+                if (localCancelled.get() || isShutdown) {
+                  callback.onCancelled();
+                } else {
+                  action.run();
+                }
+              }
+            }
+
+            @Override
+            public void onResponse(GeminiResponse response) {
+              finish(() -> callback.onResponse(response));
+            }
+
+            @Override
+            public void onFailure(GeminiFailure failure) {
+              finish(() -> callback.onFailure(failure));
+            }
+
+            @Override
+            public void onCancelled() {
+              finish(callback::onCancelled);
+            }
+          });
+    }
+  }
+
   @Override
   public boolean isKeylessInitialized() {
-    if (useOnDevice()) {
-      return LocalModelManager.Companion.get(context).modelForTask(task) != null;
-    }
-    return AiService.isSetUp(prefs);
+    return hasAvailableLocalModel() || AiService.isSetUp(prefs);
   }
 
   @Override
