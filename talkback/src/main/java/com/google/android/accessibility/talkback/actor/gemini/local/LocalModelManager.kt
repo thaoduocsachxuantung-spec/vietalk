@@ -225,17 +225,11 @@ class LocalModelManager private constructor(context: Context) {
 
   private fun releaseLlm(model: LocalModel): Future<Boolean> =
     synchronized(llmLock) {
-      // Block new requests for this model until its file is safe to remove.
+      // Block new requests for this model until its file is safe to remove. Keep the current
+      // handle published until the service confirms release, so a failed delete can retry safely.
       deletingModel = model
       val old = if (llmKey?.first == model) llm else null
-      if (old != null) {
-        llm = null
-        llmKey = null
-      }
       closer.submit<Boolean> {
-        // This executor also handles earlier retirements, so this barrier runs after them.
-        // Explicitly contact the service even when llm is null: an earlier asynchronous close
-        // or idle unbind may have left the model resident in the isolated service process.
         val oldReleased = old?.close() ?: true
         val targetReleased =
           RemoteLocalLlm(
@@ -245,7 +239,16 @@ class LocalModelManager private constructor(context: Context) {
               OnDeviceAiSettings.useGpu(prefs),
             )
             .close()
-        oldReleased && targetReleased
+        val released = oldReleased && targetReleased
+        if (released && old != null) {
+          synchronized(llmLock) {
+            if (llm === old) {
+              llm = null
+              llmKey = null
+            }
+          }
+        }
+        released
       }
     }
 
