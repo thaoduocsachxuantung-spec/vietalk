@@ -355,10 +355,10 @@ class AiAssistantActivity : AppCompatActivity() {
               }
               appendChat(getString(R.string.ai_assistant_bot_prefix, msg))
               speakIfPossible(plan.reply)
-  
+
               AiAssistantSession.pendingSteps = plan.steps
               executeBtn.isEnabled = plan.steps.isNotEmpty()
-  
+
               if (
                 autoSimpleCheck.isChecked &&
                   plan.isSimple &&
