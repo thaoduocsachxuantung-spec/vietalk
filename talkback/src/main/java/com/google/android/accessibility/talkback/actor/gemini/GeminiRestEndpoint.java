@@ -168,9 +168,9 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                         /* geminiAvailable= */ true,
                         openRouterAvailable)
                     .contains(AiRequestController.Provider.OPENROUTER);
-            // On-device mode is a strict provider choice: a failed local inference must never
-            // send the same screenshot to a cloud provider. Also avoid retrying OpenRouter when
-            // it was already the primary AI service; this fallback is only for Gemini failures.
+            // LocalGemmaRequestPerformer has already tried its local-to-API fallback when the
+            // preferred route was local. Do not start a second endpoint-level provider attempt.
+            // Also avoid retrying OpenRouter when it was already the primary AI service.
             if (onDeviceRequest
                 || failure.getAiService()
                 || !AiRequestController.shouldSwitchProvider(failure)
@@ -553,7 +553,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     }
     // A verified local model must remain usable without internet. Cloud routes still require
     // connectivity; if local inference later fails, its performer handles the API fallback.
-    if (!hasLocalFallbackForRequest() && !GeminiFunctionUtils.canReachModel(context))
+    if (!hasLocalFallbackForRequest() && !GeminiFunctionUtils.canReachModel(context)) {
       listener.onError(ErrorReason.NETWORK_ERROR);
       return false;
     }
@@ -645,8 +645,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
       return false;
     }
 
-    // Do not block an eligible local-first model just because the device is offline.
-    if (!isOnDeviceRequest() && !GeminiFunctionUtils.canReachModel(context)) {
+    // Do not block a task with an available local primary or fallback model just because the device is offline.
+    if (!hasLocalFallbackForRequest() && !GeminiFunctionUtils.canReachModel(context)) {
       LogUtils.d(TAG, "Internet is not connected");
       geminiResponseListener.onError(ErrorReason.NETWORK_ERROR);
       return false;
