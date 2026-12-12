@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONObject;
 
 /**
@@ -34,6 +35,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
   private final Object delayedRequestToken = new Object();
   private final Object delayedRequestLock = new Object();
+  private final AtomicReference<AtomicBoolean> activeLocalRequest = new AtomicReference<>();
   private GeminiRestResponseCallback delayedRequestCallback;
   private boolean isShutdown;
 
@@ -120,6 +122,8 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       // A local inference error is a provider failure, not the end of the request. Try the
       // configured API route once with the exact same payload. Cancellation is never a fallback.
       AtomicBoolean localResolved = new AtomicBoolean(false);
+      AtomicBoolean localCancelled = new AtomicBoolean(false);
+      activeLocalRequest.set(localCancelled);
       runner.run(
           finalPayload,
           new GeminiRestResponseCallback() {
@@ -135,7 +139,11 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               if (localResolved.compareAndSet(false, true)) {
                 LogUtils.w(TAG, "Local inference failed; falling back to configured API: %s",
                     failure.getMessage());
-                performApiRequest(url, apiKey, finalPayload, callback);
+                if (localCancelled.get()) {
+                  callback.onCancelled();
+                } else {
+                  performApiRequest(url, apiKey, finalPayload, callback);
+                }
               }
             }
 
@@ -282,6 +290,8 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   @Override
   public void cancelExistingRequestIfNeeded() {
     GeminiRestResponseCallback delayedCallback;
+    AtomicBoolean localRequest = activeLocalRequest.get();
+    if (localRequest != null) localRequest.set(true);
     synchronized (delayedRequestLock) {
       mainHandler.removeCallbacksAndMessages(delayedRequestToken);
       delayedCallback = delayedRequestCallback;
