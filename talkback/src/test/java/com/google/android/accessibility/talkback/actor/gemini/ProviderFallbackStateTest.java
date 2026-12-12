@@ -53,7 +53,7 @@ public class ProviderFallbackStateTest {
     assertTrue(state.markLaunched(generation, callback));
     assertEquals(1, state.pendingCount());
 
-    state.finishOne();
+    state.finishOne(generation);
     assertEquals(0, state.pendingCount());
   }
 
@@ -99,9 +99,28 @@ public class ProviderFallbackStateTest {
     assertTrue(state.registerQueued(state.generation(), callback));
 
     state.cancelAll();
-    state.finishOne();
+    state.finishOne(state.generation());
 
     assertEquals(0, state.pendingCount());
+  }
+
+  @Test
+  public void staleCompletionDoesNotDecrementNewGenerationPendingCount() {
+    ProviderFallbackState state = new ProviderFallbackState();
+    RecordingCallback oldCallback = new RecordingCallback();
+    int oldGeneration = state.generation();
+    assertTrue(state.registerQueued(oldGeneration, oldCallback));
+    assertTrue(state.markLaunched(oldGeneration, oldCallback));
+
+    state.cancelAll();
+    int newGeneration = state.generation();
+    RecordingCallback newCallback = new RecordingCallback();
+    assertTrue(state.registerQueued(newGeneration, newCallback));
+
+    state.finishOne(oldGeneration);
+
+    assertEquals(1, state.pendingCount());
+    assertTrue(state.isCurrent(newGeneration));
   }
 
   @Test
