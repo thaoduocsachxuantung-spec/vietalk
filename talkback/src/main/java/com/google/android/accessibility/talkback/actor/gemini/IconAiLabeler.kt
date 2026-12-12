@@ -19,6 +19,7 @@ import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSe
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Gives a short label to an otherwise unlabeled screen icon.
@@ -66,6 +67,10 @@ object IconAiLabeler {
   fun label(context: Context, image: Bitmap, callback: (String?) -> Unit) {
     val appContext = context.applicationContext
     val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
+    val callbackDelivered = AtomicBoolean(false)
+    val deliver: (String?) -> Unit = { label ->
+      if (callbackDelivered.compareAndSet(false, true)) callback(label)
+    }
     val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
     val geminiKeys = ApiKeyRotator.parseKeys(GeminiApiKey.rawUserKeys(prefs))
     val orderedGeminiKeys =
@@ -78,7 +83,7 @@ object IconAiLabeler {
       try {
         val encoded = DataFieldUtils.encodeImage(image)
         if (encoded.isEmpty()) {
-          callback(null)
+          deliver(null)
           return
         }
         // Build the body directly: DataFieldUtils.createPostDataJson logs its parts, which
@@ -111,7 +116,7 @@ object IconAiLabeler {
             JSONObject().put("temperature", 0.0).put("topP", 0.85).put("topK", 1),
           )
       } catch (e: Exception) {
-        callback(null)
+        deliver(null)
         return
       }
 
@@ -145,25 +150,34 @@ object IconAiLabeler {
         request,
         object : GeminiRestResponseCallback {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-            callback(cleanLabel(response.text()))
+            val label = cleanLabel(response.text())
+            if (label != null) {
+              deliver(label)
+            } else {
+              // A completed local answer that cannot be used as a label is a semantic failure;
+              // try the configured cloud providers once before giving up.
+              requestApiProviders(
+                appContext,
+                prefs,
+                request,
+                orderedGeminiKeys,
+                geminiModel,
+                useGemini,
+                useAiService,
+                deliver,
+              )
+            }
           }
 
           override fun onFailure(failure: GeminiFailure) {
-            // Local inference failed. Continue once through the existing Gemini/OpenRouter order.
-            requestApiProviders(
-              appContext,
-              prefs,
-              request,
-              orderedGeminiKeys,
-              geminiModel,
-              useGemini,
-              useAiService,
-              callback,
-            )
+            // LocalGemmaRequestPerformer already performs the one permitted API fallback.
+            // This callback is reached only if that API route also failed; retrying here would
+            // submit the same image a second time.
+            deliver(null)
           }
 
           override fun onCancelled() {
-            callback(null)
+            deliver(null)
           }
         },
       )
@@ -178,7 +192,7 @@ object IconAiLabeler {
       geminiModel,
       useGemini,
       useAiService,
-      callback,
+      deliver,
     )
   }
 
@@ -258,7 +272,9 @@ object IconAiLabeler {
         request,
         object : GeminiRestResponseCallback {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-            callback(cleanLabel(response.text()), false)
+            val label = cleanLabel(response.text())
+            // An empty/uncertain label is not a usable result. Give the next provider one chance.
+            callback(label, label == null)
           }
 
           override fun onFailure(failure: GeminiFailure) {
