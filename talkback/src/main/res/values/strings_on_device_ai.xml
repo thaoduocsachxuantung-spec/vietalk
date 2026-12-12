@@ -157,7 +157,7 @@
     <string name="manage_models_add_summary">Xem các mô hình chưa tải, công dụng, dung lượng và yêu cầu thiết bị.</string>
     <string name="manage_models_catalogue_title">Mô hình chưa tải</string>
     <string name="manage_models_catalogue_empty">Không còn mô hình tương thích nào chưa tải. Các mô hình không phù hợp với thiết bị hiện tại được ẩn khỏi danh sách tải.</string>
-    <string name="manage_models_model_details">Công dụng: %1$s&#10;Nhóm: %2$s&#10;Dung lượng tải: %3$s&#10;RAM hệ thống khuyến nghị tối thiểu: %4$d GB&#10;Định dạng: %5$s&#10;Giấy phép: %6$s&#10;Lưu ý: %7$s&#10;Thiết bị: %8$s&#10;&#10;Tốc độ thực tế, RAM khi chạy và chất lượng tiếng Việt chỉ xác định được sau khi cài và thử trên điện thoại.</string>
+    <string name="manage_models_model_details">Công dụng: %1$s&#10;Nhóm tác vụ: %2$s&#10;Ghi chú: %3$s&#10;Dung lượng tải: %4$s&#10;RAM hệ thống khuyến nghị tối thiểu: %5$d GB&#10;Định dạng: %6$s&#10;Giấy phép: %7$s&#10;Giới hạn: %8$s&#10;Thiết bị: %9$s&#10;&#10;Tốc độ thực tế, RAM khi chạy và chất lượng tiếng Việt chỉ xác định được sau khi cài và thử trên điện thoại.</string>
     <string name="manage_models_device_supported">Đạt điều kiện CPU và RAM tối thiểu theo danh mục.</string>
     <string name="manage_models_device_unsupported_cpu">Không hỗ trợ CPU 64-bit ARM; không thể tải để chạy trên thiết bị này.</string>
     <string name="manage_models_device_not_enough_ram">RAM hệ thống thấp hơn mức khuyến nghị; mô hình không được đưa vào danh sách tải.</string>
@@ -165,7 +165,7 @@
     <string name="manage_models_use">Chọn dùng mô hình này</string>
     <string name="manage_models_options">Tùy chọn mô hình</string>
     <string name="manage_models_selected"> • Đang sử dụng</string>
-    <string name="manage_models_installed_summary">%1$s • %2$s%3$s</string>
+    <string name="manage_models_installed_summary">%1$s • %2$s • %3$s%4$s</string>
     <string name="manage_models_downloading">Đang tải %1$s: %2$d%%</string>
     <string name="manage_models_delete_failed">Không thể xóa %1$s vì mô hình chưa được giải phóng an toàn.</string>
 
