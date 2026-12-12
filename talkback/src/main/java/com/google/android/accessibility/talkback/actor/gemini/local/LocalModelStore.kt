@@ -60,11 +60,13 @@ class LocalModelStore(private val dir: File) {
     try {
       dir.mkdirs()
       part.outputStream().use { input.copyTo(it) }
-    } catch (_: IOException) {
+      return ModelFiles.verifyAndInstall(part, target, model.sizeBytes, model.sha256)
+    } catch (_: Exception) {
+      // Content providers and storage layers may throw SecurityException or other runtime errors.
+      // Remove the incomplete copy so a later import cannot mistake it for a valid transfer.
       part.delete()
       return ModelFiles.Failure.STORAGE
     }
-    return ModelFiles.verifyAndInstall(part, target, model.sizeBytes, model.sha256)
   }
 
   /**
@@ -76,18 +78,20 @@ class LocalModelStore(private val dir: File) {
     try {
       dir.mkdirs()
       source().use { input -> part.outputStream().use { input.copyTo(it) } }
-    } catch (_: IOException) {
-      part.delete()
+      val size = part.length()
+      val candidates = LocalModel.entries.filter { it.sizeBytes == size }
+      val sha = if (candidates.isEmpty()) null else part.inputStream().use { ModelFiles.sha256(it) }
+      val model = candidates.firstOrNull { it.sha256.equals(sha, ignoreCase = true) }
+      if (model == null || ModelFiles.moveIntoPlace(part, file(model)) != null) {
+        return null
+      }
+      return model
+    } catch (_: Exception) {
+      // A picker URI may stop providing bytes midway through import. Never leave import.part behind.
       return null
+    } finally {
+      // On success the atomic move has already removed this path; on every failure clean it up.
+      if (part.exists()) part.delete()
     }
-    val size = part.length()
-    val candidates = LocalModel.entries.filter { it.sizeBytes == size }
-    val sha = if (candidates.isEmpty()) null else part.inputStream().use { ModelFiles.sha256(it) }
-    val model = candidates.firstOrNull { it.sha256.equals(sha, ignoreCase = true) }
-    if (model == null || ModelFiles.moveIntoPlace(part, file(model)) != null) {
-      part.delete()
-      return null
-    }
-    return model
   }
 }
