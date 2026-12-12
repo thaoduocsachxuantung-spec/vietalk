@@ -65,7 +65,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   private final Object keyRotationLock = new Object();
   private long keyRotationGeneration = 0L;
   private final Set<KeyRotationOperation> keyRotationOperations =
-      Collections.newSetFromMap(new IdentityHashMap<>());
+      Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
   private volatile AiServiceRequestPerformer aiServiceRequestPerformer;
   private final String safetyThresholdHarassment;
   private final String safetyThresholdHateSpeech;
