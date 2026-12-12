@@ -26,7 +26,14 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   private final AiServiceRequestPerformer aiService;
 
   public LocalGemmaRequestPerformer(Context context) {
-    super(context);
+    this(
+        context,
+        AiRequestController.policy(AiRequestController.Task.SCREEN_QA).getTimeoutMs(),
+        AiRequestController.policy(AiRequestController.Task.SCREEN_QA).getMaxBusyRetries());
+  }
+
+  public LocalGemmaRequestPerformer(Context context, int timeoutMs, int maxBusyRetries) {
+    super(context, timeoutMs, maxBusyRetries);
     this.context = context.getApplicationContext();
     this.prefs = SharedPreferencesUtils.getSharedPreferences(context);
     ExecutorService worker =
@@ -51,7 +58,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
             worker,
             canceller,
             mainHandler::post);
-    this.aiService = new AiServiceRequestPerformer(this.context);
+    this.aiService = new AiServiceRequestPerformer(this.context, timeoutMs, maxBusyRetries);
   }
 
   private boolean useOnDevice() {
