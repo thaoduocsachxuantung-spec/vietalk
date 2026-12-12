@@ -522,11 +522,19 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     }
     for (KeyRotationOperation operation : keyRotations) {
       keyRetryHandler.removeCallbacksAndMessages(operation.token);
-      finishKeyRotation(operation, operation.callback::onCancelled);
+      try {
+        finishKeyRotation(operation, operation.callback::onCancelled);
+      } catch (RuntimeException e) {
+        LogUtils.e(TAG, "Gemini cancellation callback failed: %s", e.getMessage());
+      }
     }
     keyRetryHandler.removeCallbacksAndMessages(providerFallbackToken);
     for (GeminiRestResponseCallback callback : scheduled) {
-      callback.onCancelled();
+      try {
+        callback.onCancelled();
+      } catch (RuntimeException e) {
+        LogUtils.e(TAG, "Fallback cancellation callback failed: %s", e.getMessage());
+      }
     }
     AiServiceRequestPerformer performer = aiServiceRequestPerformer;
     if (performer != null) {
