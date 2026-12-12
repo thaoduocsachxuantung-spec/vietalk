@@ -76,7 +76,8 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
             () -> LocalModelManager.Companion.get(this.context).currentLlm(),
             worker,
             canceller,
-            mainHandler::post);
+            mainHandler::post,
+            LocalModelManager.Companion.get(this.context).getInferenceLock());
     this.aiService = new AiServiceRequestPerformer(this.context, timeoutMs, maxBusyRetries);
   }
 
