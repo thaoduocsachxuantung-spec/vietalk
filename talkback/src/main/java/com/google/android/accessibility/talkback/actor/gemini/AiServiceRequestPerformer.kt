@@ -34,9 +34,9 @@ internal class AiServiceRequestPerformer(
   context: Context,
   private val timeoutMs: Int =
     AiRequestController.policy(AiRequestController.Task.SCREEN_QA).timeoutMs,
-) {
   private val maxBusyRetries: Int =
     AiRequestController.policy(AiRequestController.Task.SCREEN_QA).maxBusyRetries,
+) {
   private val requestQueue: RequestQueue = Volley.newRequestQueue(context)
   private val handler = Handler(Looper.getMainLooper())
   private val operations = Collections.synchronizedSet(mutableSetOf<Operation>())
