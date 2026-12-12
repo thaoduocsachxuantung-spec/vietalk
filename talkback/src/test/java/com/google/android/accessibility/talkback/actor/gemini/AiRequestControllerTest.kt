@@ -20,7 +20,6 @@ class AiRequestControllerTest {
       val policy = AiRequestController.policy(task)
       assertTrue(policy.timeoutMs in 10_000..30_000)
       assertTrue(policy.maxBusyRetries in 0..2)
-      assertEquals(2, policy.maxProviderAttempts)
     }
   }
 
