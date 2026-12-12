@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -162,11 +163,40 @@ class RemoteLocalLlm(
     }
   }
 
-  /** Stops the model and lets its process go. */
-  fun close() {
+  /**
+   * Stops this client and waits until the service has closed this exact model configuration.
+   * A successful return is the deletion barrier used by LocalModelManager.
+   */
+  fun close(): Boolean {
     cancel()
     main.removeCallbacks(unbindIdle)
-    unbind()
+    val id = -NEXT_ID.incrementAndGet()
+    val future = pending.add(id)
+    return try {
+      val (messenger, sentOn) = connect()
+      val request = Message.obtain(null, LocalModelService.MSG_RELEASE).apply {
+        arg1 = id
+        replyTo = replies
+        data = Bundle().apply {
+          putString(LocalModelService.KEY_MODEL_PATH, modelFile.path)
+          putLong(LocalModelService.KEY_MODEL_LAST_MODIFIED, modelFile.lastModified())
+          putBoolean(LocalModelService.KEY_USE_GPU, useGpu)
+          putInt(
+            LocalModelService.KEY_MAX_TOKENS,
+            model.maxTokens ?: LocalModelService.NO_MAX_TOKENS,
+          )
+        }
+      }
+      if (!pending.sent(id, sentOn)) return false
+      messenger.send(request)
+      future.get(RELEASE_TIMEOUT_SECONDS, TimeUnit.SECONDS).what == LocalModelService.MSG_RELEASED
+    } catch (e: Exception) {
+      Log.w(TAG, "Could not confirm that the on-device model was released", e)
+      false
+    } finally {
+      pending.remove(id)
+      unbind()
+    }
   }
 
   /** Binds to the service if needed, waits for it, and returns it with its binding number. */
@@ -241,6 +271,7 @@ class RemoteLocalLlm(
   companion object {
     private const val TAG = "RemoteLocalLlm"
     private const val CONNECT_TIMEOUT_SECONDS = 10L
+    private const val RELEASE_TIMEOUT_SECONDS = 20L
 
     /** A reply that never comes from the service: its process stopped. */
     private const val MSG_STOPPED = -1
