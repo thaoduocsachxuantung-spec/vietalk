@@ -17,11 +17,9 @@ package com.google.android.accessibility.talkback.actor.gemini
  */
 object AiRequestController {
   enum class Task {
-    IMAGE_RECOGNITION,
     ICON_RECOGNITION,
     SCREEN_QA,
     TRANSLATION_SEGMENT,
-    DEVICE_CONTROL_PLAN,
   }
 
   enum class Provider {
@@ -57,11 +55,9 @@ object AiRequestController {
   @JvmStatic
   fun policy(task: Task): Policy =
     when (task) {
-      Task.IMAGE_RECOGNITION -> Policy(timeoutMs = 20_000, maxBusyRetries = 1)
       Task.ICON_RECOGNITION -> Policy(timeoutMs = 15_000, maxBusyRetries = 1)
       Task.SCREEN_QA -> Policy(timeoutMs = 30_000, maxBusyRetries = 2)
       Task.TRANSLATION_SEGMENT -> Policy(timeoutMs = 30_000, maxBusyRetries = 1)
-      Task.DEVICE_CONTROL_PLAN -> Policy(timeoutMs = 20_000, maxBusyRetries = 1)
     }
 
   /** Gemini errors that justify trying the configured OpenRouter fallback. */
