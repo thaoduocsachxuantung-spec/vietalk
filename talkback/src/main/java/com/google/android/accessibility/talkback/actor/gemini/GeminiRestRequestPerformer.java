@@ -160,7 +160,12 @@ public class GeminiRestRequestPerformer {
       handler.removeCallbacksAndMessages(operation);
       requestQueue.cancelAll(operation);
       operations.remove(operation);
-      operation.callback.onCancelled();
+      // One faulty client callback must not prevent cancellation of later operations.
+      try {
+        operation.callback.onCancelled();
+      } catch (RuntimeException e) {
+        LogUtils.e(TAG, "Cancellation callback failed: %s", e.getMessage());
+      }
     }
   }
 
