@@ -49,6 +49,49 @@ class TranslateSettingsTest {
     )
   }
 
+
+  @Test
+  fun localAiUsesAKeylessRequestAndNeverUsesGeminiKeys() {
+    assertEquals(
+      listOf(""),
+      TranslateSettings.resolveRequestKeys(
+        localAiEnabled = true,
+        keylessProviderReady = true,
+        configuredKeys = listOf("gemini-key"),
+      ),
+    )
+  }
+
+  @Test
+  fun localAiNotReadyDoesNotCreateACloudRequest() {
+    assertEquals(
+      emptyList<String>(),
+      TranslateSettings.resolveRequestKeys(
+        localAiEnabled = true,
+        keylessProviderReady = false,
+        configuredKeys = listOf("gemini-key"),
+      ),
+    )
+  }
+
+  @Test
+  fun configuredAiServiceCanUseItsOwnKeyPoolWithoutGeminiKeys() {
+    assertEquals(
+      listOf(""),
+      TranslateSettings.resolveRequestKeys(
+        localAiEnabled = false,
+        keylessProviderReady = true,
+        configuredKeys = emptyList(),
+      ),
+    )
+  }
+
+  @Test
+  fun localAndCloudTranslationsUseSeparateCacheNamespaces() {
+    assertEquals("local", TranslateSettings.cacheNamespace(localAiEnabled = true))
+    assertEquals("auto", TranslateSettings.cacheNamespace(localAiEnabled = false))
+  }
+
   @Test
   fun disabledCloudProvidersAreNotAdded() {
     assertEquals(
