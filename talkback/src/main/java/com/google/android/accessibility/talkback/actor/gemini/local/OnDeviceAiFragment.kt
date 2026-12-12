@@ -31,8 +31,7 @@ import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFra
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 
 /**
- * Settings for running Describe image and Describe screen on a Gemma 4 model on the phone: the
- * switch, the model, and getting the model onto the phone by download or from storage.
+ * Settings for local inference. Model selection and downloads are centralized in the model inventory.
  */
 class OnDeviceAiFragment : TalkbackBaseFragment() {
   private lateinit var prefs: SharedPreferences
@@ -158,9 +157,6 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
         )
       }
 
-    // Once the model is on the phone there is nothing to download, so the entry goes away.
-    statusPref.isVisible = busy || !manager.store.isInstalled(model)
-
   }
 
   private fun chooseTimeout() {
@@ -183,21 +179,6 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
     val minutes = seconds / 60
     return resources.getQuantityString(R.plurals.on_device_ai_timeout_minutes, minutes, minutes)
   }
-
-  private fun isMetered(): Boolean =
-    (requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
-      .isActiveNetworkMetered
-
-  private fun errorText(failure: ModelFiles.Failure) =
-    when (failure) {
-      ModelFiles.Failure.NETWORK -> R.string.on_device_ai_error_network
-      ModelFiles.Failure.HTTP -> R.string.on_device_ai_error_http
-      ModelFiles.Failure.SIZE_MISMATCH,
-      ModelFiles.Failure.HASH_MISMATCH -> R.string.on_device_ai_error_corrupt
-      ModelFiles.Failure.STORAGE -> R.string.on_device_ai_error_storage
-      ModelFiles.Failure.LOW_SPACE -> R.string.on_device_ai_error_low_space
-      ModelFiles.Failure.TIME_LIMIT -> R.string.on_device_ai_error_time_limit
-    }
 
   private fun checkBox(
     context: Context,
