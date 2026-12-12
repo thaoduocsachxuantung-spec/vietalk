@@ -188,7 +188,9 @@ class FocusTranslator private constructor(context: Context) {
       )
       return
     }
-    val cached = translationCache.get("auto", targetLang, text)
+    // Do not reuse a cloud-produced result when the user has explicitly selected local AI.
+    val cacheSource = if (OnDeviceAiSettings.isOnDevice(prefs)) "local" else "auto"
+    val cached = translationCache.get(cacheSource, targetLang, text)
     if (!cached.isNullOrBlank()) {
       callback(withLocaleSpan(cached, targetLang), true)
       return
@@ -216,6 +218,7 @@ class FocusTranslator private constructor(context: Context) {
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     val localAiEnabled = OnDeviceAiSettings.isOnDevice(prefs)
+    val cacheSource = if (localAiEnabled) "local" else "auto"
     val providers =
       TranslateSettings.providerOrder(
         localAiEnabled = localAiEnabled,
@@ -231,17 +234,15 @@ class FocusTranslator private constructor(context: Context) {
       when (providers[index]) {
         TranslateSettings.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLang) { result, ok ->
           if (ok) {
-            translationCache.put("auto", targetLang, text, result.toString())
+            translationCache.put(cacheSource, targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else if (localAiEnabled) {
-            callback(result, false)
           } else {
             mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
           }
         }
         TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang) { result, ok ->
           if (ok) {
-            translationCache.put("auto", targetLang, text, result.toString())
+            translationCache.put(cacheSource, targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
           } else if (localAiEnabled) {
             callback(result, false)
@@ -253,8 +254,6 @@ class FocusTranslator private constructor(context: Context) {
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else if (localAiEnabled) {
-            callback(result, false)
           } else {
             mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
           }
