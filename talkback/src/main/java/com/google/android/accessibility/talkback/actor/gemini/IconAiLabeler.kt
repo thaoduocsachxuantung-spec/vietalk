@@ -150,6 +150,7 @@ object IconAiLabeler {
           geminiPerformer ?: GeminiRestRequestPerformer(
               context,
               AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+              AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
             ).also { geminiPerformer = it }
         }
 
@@ -213,6 +214,7 @@ object IconAiLabeler {
           aiServicePerformer ?: AiServiceRequestPerformer(
               context,
               AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+              AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
             ).also { aiServicePerformer = it }
         }
     performer.performRequest(
