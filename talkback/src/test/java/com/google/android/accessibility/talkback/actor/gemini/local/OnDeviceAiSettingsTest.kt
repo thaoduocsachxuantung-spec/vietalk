@@ -175,4 +175,20 @@ class OnDeviceAiSettingsTest {
     OnDeviceAiSettings.setShortPrompts(prefs, true)
     assertTrue(OnDeviceAiSettings.shortPrompts(prefs))
   }
+
+  @Test
+  fun downloadedModelsAreEnabledByDefaultAndCanBeDisabledIndividually() {
+    val prefs = FakeSharedPreferences()
+    assertTrue(OnDeviceAiSettings.isModelEnabled(prefs, LocalModel.E2B))
+    assertTrue(OnDeviceAiSettings.isModelEnabled(prefs, LocalModel.E4B))
+
+    OnDeviceAiSettings.setModelEnabled(prefs, LocalModel.E2B, false)
+
+    assertFalse(OnDeviceAiSettings.isModelEnabled(prefs, LocalModel.E2B))
+    assertTrue(OnDeviceAiSettings.isModelEnabled(prefs, LocalModel.E4B))
+
+    OnDeviceAiSettings.setModelEnabled(prefs, LocalModel.E2B, true)
+    assertTrue(OnDeviceAiSettings.isModelEnabled(prefs, LocalModel.E2B))
+  }
+
 }
