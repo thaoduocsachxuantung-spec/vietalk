@@ -93,6 +93,31 @@ class TranslateSettingsTest {
   }
 
   @Test
+  fun cancelledGeminiTranslationDoesNotFallBackToAnotherCloudProvider() {
+    assertEquals(
+      false,
+      TranslateSettings.shouldFallbackAfterGeminiFailure(
+        cancelled = true,
+        localAiEnabled = false,
+      ),
+    )
+    assertEquals(
+      true,
+      TranslateSettings.shouldFallbackAfterGeminiFailure(
+        cancelled = false,
+        localAiEnabled = false,
+      ),
+    )
+    assertEquals(
+      false,
+      TranslateSettings.shouldFallbackAfterGeminiFailure(
+        cancelled = false,
+        localAiEnabled = true,
+      ),
+    )
+  }
+
+  @Test
   fun failedTranslationSegmentGetsOneRetryWithoutRetryingSuccessfulSegments() {
     assertEquals(true, TranslateSettings.shouldRetryChunk(attempt = 0))
     assertEquals(false, TranslateSettings.shouldRetryChunk(attempt = 1))
