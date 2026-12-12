@@ -102,7 +102,18 @@ class FocusTranslator private constructor(context: Context) {
       appContext, translationPolicy.timeoutMs, translationPolicy.maxBusyRetries, LocalModelTask.TRANSLATION)
   }
   private val mainHandler = Handler(Looper.getMainLooper())
-  private var activeSessionId = 0
+  @Volatile private var activeSessionId = 0
+
+  /** Starts a new user translation and invalidates all delayed or in-flight work from the last one. */
+  private fun beginSession(): Int {
+    val previousSessionId = activeSessionId
+    val sessionId = previousSessionId + 1
+    activeSessionId = sessionId
+    if (previousSessionId != 0) requestQueue.cancelAll(previousSessionId)
+    return sessionId
+  }
+
+  private fun isCurrentSession(sessionId: Int): Boolean = activeSessionId == sessionId
 
   /** No catalog model is currently verified for translation, so local-first safely uses APIs. */
   private fun isLocalTranslationAvailable(): Boolean =
@@ -125,8 +136,7 @@ class FocusTranslator private constructor(context: Context) {
 
   /** Translates [text] and speaks via [pipeline], handling chunking and end-of-chunk earcon. */
   fun translateTextAndSpeak(text: String, pipeline: Pipeline.FeedbackReturner) {
-    activeSessionId++
-    val sessionId = activeSessionId
+    val sessionId = beginSession()
 
     if (text.isBlank()) {
       pipeline.returnFeedback(
@@ -143,7 +153,7 @@ class FocusTranslator private constructor(context: Context) {
     if (!rolling) {
       val firstChunk = chunks.firstOrNull().orEmpty()
       val hasMore = chunks.size > 1
-      translateSingleChunk(firstChunk, targetLang) { result, ok ->
+      translateSingleChunk(firstChunk, targetLang, sessionId) { result, ok ->
         if (sessionId != activeSessionId || result === CancelledTranslation) {
           return@translateSingleChunk
         }
@@ -167,7 +177,7 @@ class FocusTranslator private constructor(context: Context) {
     attempt: Int = 0,
   ) {
     if (sessionId != activeSessionId || index >= chunks.size) return
-    translateSingleChunk(chunks[index], targetLang) { result, ok ->
+    translateSingleChunk(chunks[index], targetLang, sessionId) { result, ok ->
       if (sessionId != activeSessionId || result === CancelledTranslation) {
         return@translateSingleChunk
       }
@@ -208,6 +218,7 @@ class FocusTranslator private constructor(context: Context) {
 
   /** Translates raw [text] directly (safe-capped to 800 chars) and passes the result to [callback]. */
   fun translateText(text: String, callback: Consumer<CharSequence>) {
+    val sessionId = beginSession()
     if (text.isBlank()) {
       postResult(callback, appContext.getString(R.string.translate_no_text))
       return
@@ -215,8 +226,8 @@ class FocusTranslator private constructor(context: Context) {
 
     val safeText = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS).firstOrNull().orEmpty()
     val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
-    translateSingleChunk(safeText, targetLang) { result, _ ->
-      if (result !== CancelledTranslation) callback.accept(result)
+    translateSingleChunk(safeText, targetLang, sessionId) { result, _ ->
+      if (isCurrentSession(sessionId) && result !== CancelledTranslation) callback.accept(result)
     }
   }
 
@@ -224,13 +235,14 @@ class FocusTranslator private constructor(context: Context) {
   private fun translateSingleChunk(
     text: String,
     targetLang: String,
+    sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     // Several provider callbacks can race when a timed-out request answers after a fallback starts.
     // Deliver at most one result for this segment so the rolling sequence cannot advance twice.
     val delivered = AtomicBoolean(false)
     fun complete(result: CharSequence, ok: Boolean) {
-      if (delivered.compareAndSet(false, true)) callback(result, ok)
+      if (isCurrentSession(sessionId) && delivered.compareAndSet(false, true)) callback(result, ok)
     }
 
     val cachedOffline = translationCache.get("mlkit", targetLang, text)
@@ -252,6 +264,7 @@ class FocusTranslator private constructor(context: Context) {
     // Prefer an already-installed offline pair. If its source language is unsupported or the
     // required packs are absent, retain the existing Google/Gemini/OpenRouter fallback order.
     offlineTranslation.translateIfReady(text, targetLang) { offlineResult ->
+      if (!isCurrentSession(sessionId)) return@translateIfReady
       if (!offlineResult.isNullOrBlank()) {
         translationCache.put("mlkit", targetLang, text, offlineResult)
         // Spoken attribution distinguishes ML Kit's Google Translate-powered result from AI providers.
@@ -260,7 +273,7 @@ class FocusTranslator private constructor(context: Context) {
           true,
         )
       } else {
-        translateWithOnlineProviders(text, targetLang, ::complete)
+        translateWithOnlineProviders(text, targetLang, sessionId, ::complete)
       }
     }
   }
@@ -268,6 +281,7 @@ class FocusTranslator private constructor(context: Context) {
   private fun translateWithOnlineProviders(
     text: String,
     targetLang: String,
+    sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     val localAiEnabled = isLocalTranslationAvailable()
@@ -280,20 +294,21 @@ class FocusTranslator private constructor(context: Context) {
         openRouterEnabled = TranslateSettings.isOpenRouterEnabled(prefs),
       )
     fun tryProvider(index: Int) {
+      if (!isCurrentSession(sessionId)) return
       if (index >= providers.size) {
         mainHandler.post { callback(appContext.getString(R.string.translate_network_error), false) }
         return
       }
       when (providers[index]) {
-        TranslateSettings.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLang) { result, ok ->
+        TranslateSettings.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLang, sessionId) { result, ok ->
           if (ok) {
             translationCache.put(cacheSource, targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
           } else {
-            mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+            mainHandler.postDelayed({ if (isCurrentSession(sessionId)) tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
           }
         }
-        TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang) { result, ok ->
+        TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang, sessionId) { result, ok ->
           when {
             ok -> {
               translationCache.put(cacheSource, targetLang, text, result.toString())
@@ -305,12 +320,12 @@ class FocusTranslator private constructor(context: Context) {
             ) -> callback(result, false)
             else ->
               mainHandler.postDelayed(
-                { tryProvider(index + 1) },
+                { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
                 AiRequestController.PROVIDER_SWITCH_DELAY_MS,
               )
           }
         }
-        TranslateSettings.PROVIDER_OPENROUTER -> translateWithOpenRouter(text, targetLang) { result, ok ->
+        TranslateSettings.PROVIDER_OPENROUTER -> translateWithOpenRouter(text, targetLang, sessionId) { result, ok ->
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
@@ -328,6 +343,7 @@ class FocusTranslator private constructor(context: Context) {
   private fun translateWithGoogle(
     text: String,
     targetLang: String,
+    sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     data class Endpoint(val url: String, val client: String)
@@ -341,18 +357,20 @@ class FocusTranslator private constructor(context: Context) {
     lateinit var attempt: (Int) -> Unit
 
     fun retryOrFinish(nextIndex: Int) {
+      if (!isCurrentSession(sessionId)) return
       val remainingMs = deadline - SystemClock.elapsedRealtime()
       if (nextIndex >= endpoints.size || remainingMs <= GOOGLE_ENDPOINT_SWITCH_DELAY_MS) {
         callback(appContext.getString(R.string.translate_network_error), false)
       } else {
         mainHandler.postDelayed(
-          { attempt(nextIndex) },
+          { if (isCurrentSession(sessionId)) attempt(nextIndex) },
           GOOGLE_ENDPOINT_SWITCH_DELAY_MS,
         )
       }
     }
 
     attempt = { index ->
+      if (!isCurrentSession(sessionId)) return@attempt
       val remainingMs = deadline - SystemClock.elapsedRealtime()
       if (index >= endpoints.size || remainingMs <= 0L) {
         callback(appContext.getString(R.string.translate_network_error), false)
@@ -368,11 +386,13 @@ class FocusTranslator private constructor(context: Context) {
         val request = StringRequest(
           Request.Method.GET, url,
           { response ->
+            if (!isCurrentSession(sessionId)) return@StringRequest
             val translated = parseGoogleTranslateResponse(response)
             if (translated.isNullOrBlank()) retryOrFinish(index + 1)
             else callback(translated, true)
           },
           { error ->
+            if (!isCurrentSession(sessionId)) return@StringRequest
             LogUtils.w(TAG, "Google interface %d failed: %s", index + 1, error.toString())
             retryOrFinish(index + 1)
           },
@@ -382,6 +402,7 @@ class FocusTranslator private constructor(context: Context) {
           0,
           DefaultRetryPolicy.DEFAULT_BACKOFF_MULT,
         )
+        request.tag = sessionId
         requestQueue.add(request)
       }
     }
@@ -391,6 +412,7 @@ class FocusTranslator private constructor(context: Context) {
   private fun translateWithGemini(
     text: String,
     targetLang: String,
+    sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     // Local-first applies only when a verified, enabled translation model is available.
@@ -440,6 +462,7 @@ class FocusTranslator private constructor(context: Context) {
     }
 
     fun attempt(index: Int) {
+      if (!isCurrentSession(sessionId)) return
       if (index >= requestKeys.size) {
         callback(appContext.getString(R.string.translate_network_error), false)
         return
@@ -447,11 +470,12 @@ class FocusTranslator private constructor(context: Context) {
       val apiKey = requestKeys[index]
       val cooldownMs = if (apiKey.isEmpty()) 0L else ApiKeyRotator.cooldownDelayMs(apiKey)
       if (cooldownMs > 0L) {
-        mainHandler.postDelayed({ attempt(index) }, cooldownMs)
+        mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(index) }, cooldownMs)
         return
       }
       aiPerformer.performRequest(url, apiKey, postData, object : GeminiRestResponseCallback {
         override fun onResponse(response: GeminiResponse) {
+          if (!isCurrentSession(sessionId)) return
           val translated = response.text()?.trim()
           if (translated.isNullOrEmpty()) {
             callback(appContext.getString(R.string.translate_error), false)
@@ -461,6 +485,7 @@ class FocusTranslator private constructor(context: Context) {
         }
 
         override fun onFailure(failure: GeminiFailure) {
+          if (!isCurrentSession(sessionId)) return
           LogUtils.w(TAG, "Gemini translation failed: %s", failure.logMessage)
           val keySpecificFailure =
             failure.kind == GeminiFailure.Kind.API_KEY || failure.kind == GeminiFailure.Kind.QUOTA
@@ -471,13 +496,14 @@ class FocusTranslator private constructor(context: Context) {
             val delayMs =
               AiRequestController
                 .keySwitchDelayMs(failure.kind == GeminiFailure.Kind.QUOTA)
-            mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
+            mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(index + 1) }, delayMs)
           } else {
             callback(failure.userMessage(appContext), false)
           }
         }
 
         override fun onCancelled() {
+          if (!isCurrentSession(sessionId)) return
           // Do not report cancellation as a normal failure: that would start OpenRouter/Google
           // fallback and could speak a stale translation after a newer request replaced this one.
           callback(CancelledTranslation, false)
@@ -499,7 +525,7 @@ class FocusTranslator private constructor(context: Context) {
         )
       }
     if (initialDelayMs > 0L) {
-      mainHandler.postDelayed({ attempt(0) }, initialDelayMs)
+      mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(0) }, initialDelayMs)
     } else {
       attempt(0)
     }
@@ -509,6 +535,7 @@ class FocusTranslator private constructor(context: Context) {
   private fun translateWithOpenRouter(
     text: String,
     targetLang: String,
+    sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     val rawKeys = prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, "")?.orEmpty()
@@ -527,18 +554,21 @@ class FocusTranslator private constructor(context: Context) {
       .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
 
     fun attempt(index: Int, busyAttempt: Int = 0) {
+      if (!isCurrentSession(sessionId)) return
       val apiKey = orderedKeys[index]
       val request = object : JsonObjectRequest(
         Request.Method.POST,
         "https://openrouter.ai/api/v1/chat/completions",
         JSONObject(body.toString()),
         { response ->
+          if (!isCurrentSession(sessionId)) return@JsonObjectRequest
           val content = response.optJSONArray("choices")?.optJSONObject(0)
             ?.optJSONObject("message")?.optString("content")?.trim()
           if (content.isNullOrBlank()) callback(appContext.getString(R.string.translate_error), false)
           else callback(content, true)
         },
         { error ->
+          if (!isCurrentSession(sessionId)) return@JsonObjectRequest
           val status = error.networkResponse?.statusCode ?: 0
           val retryWithAnotherKey = status == 401 || status == 402 || status == 403 || status == 429
           val quotaLimited = status == 402 || status == 429
@@ -551,14 +581,14 @@ class FocusTranslator private constructor(context: Context) {
               )
           if (canRetryBusy) {
             mainHandler.postDelayed(
-              { attempt(index, busyAttempt + 1) },
+              { if (isCurrentSession(sessionId)) attempt(index, busyAttempt + 1) },
               OPENROUTER_BUSY_RETRY_DELAYS_MS[busyAttempt],
             )
           } else if (retryWithAnotherKey && index + 1 < orderedKeys.size) {
             val delayMs =
               AiRequestController
                 .keySwitchDelayMs(quotaLimited)
-            mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
+            mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(index + 1) }, delayMs)
           } else {
             LogUtils.w(TAG, "OpenRouter translation failed (HTTP %d): %s", status, error.toString())
             callback(appContext.getString(R.string.translate_network_error), false)
@@ -575,6 +605,7 @@ class FocusTranslator private constructor(context: Context) {
       request.retryPolicy =
         DefaultRetryPolicy(
           translationPolicy.timeoutMs, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+      request.tag = sessionId
       requestQueue.add(request)
     }
     val initialDelayMs =
@@ -583,7 +614,7 @@ class FocusTranslator private constructor(context: Context) {
         ApiKeyRotator.computeDelayMs(rawKeys, firstKey, ApiKeyRotator.getRpmLimit(prefs)),
       )
     if (initialDelayMs > 0L) {
-      mainHandler.postDelayed({ attempt(0) }, initialDelayMs)
+      mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(0) }, initialDelayMs)
     } else {
       attempt(0)
     }
