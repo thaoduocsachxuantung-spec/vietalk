@@ -13,10 +13,10 @@ import android.os.Handler
 import android.os.Looper
 import com.google.android.accessibility.talkback.BuildConfig
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
-import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings
+import com.google.android.accessibility.utils.SharedPreferencesUtils
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -131,12 +131,13 @@ object IconAiLabeler {
       val performer =
         localPerformer
           ?: synchronized(this) {
-            localPerformer ?: LocalGemmaRequestPerformer(
-                appContext,
-                AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
-                AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
-                LocalModelTask.ICON_DESCRIPTION,
-              ).also { localPerformer = it }
+            localPerformer
+              ?: LocalGemmaRequestPerformer(
+                  appContext,
+                  AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+                  AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
+                  LocalModelTask.ICON_DESCRIPTION,
+                ).also { localPerformer = it }
           }
       performer.performRequest(
         GEMINI_URL.format(geminiModel),
@@ -150,8 +151,15 @@ object IconAiLabeler {
           override fun onFailure(failure: GeminiFailure) {
             // Local inference failed. Continue once through the existing Gemini/OpenRouter order.
             requestApiProviders(
-              appContext, prefs, request, orderedGeminiKeys, geminiModel,
-              useGemini, useAiService, callback)
+              appContext,
+              prefs,
+              request,
+              orderedGeminiKeys,
+              geminiModel,
+              useGemini,
+              useAiService,
+              callback,
+            )
           }
 
           override fun onCancelled() {
@@ -163,10 +171,16 @@ object IconAiLabeler {
     }
 
     requestApiProviders(
-      appContext, prefs, request, orderedGeminiKeys, geminiModel,
-      useGemini, useAiService, callback)
+      appContext,
+      prefs,
+      request,
+      orderedGeminiKeys,
+      geminiModel,
+      useGemini,
+      useAiService,
+      callback,
+    )
   }
-
 
   private fun requestApiProviders(
     context: Context,
