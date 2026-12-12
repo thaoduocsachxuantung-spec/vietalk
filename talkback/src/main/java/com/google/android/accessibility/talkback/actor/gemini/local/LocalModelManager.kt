@@ -96,6 +96,23 @@ class LocalModelManager private constructor(context: Context) {
   /** The model the user chose, or the best one for this phone when they have not chosen. */
   fun preferredModel(): LocalModel = OnDeviceAiSettings.preferredModel(prefs, totalRamBytes())
 
+  /**
+   * Installed, enabled models that support [task], ordered lightest-first.
+   * Catalog metadata is shared by downloaded and imported models, so a successful install
+   * immediately makes the model eligible for every task it actually supports.
+   */
+  fun modelsForTask(task: LocalModelTask): List<LocalModel> =
+    store.installedModels()
+      .asSequence()
+      .filter { OnDeviceAiSettings.isModelEnabled(prefs, it) }
+      .filter { it.supports(task) }
+      .filter { support(it) == OnDeviceAiSettings.Support.OK }
+      .sortedWith(compareBy<LocalModel> { it.sizeBytes }.thenBy { it.id })
+      .toList()
+
+  /** The smallest ready local model for this task, or null for the caller to use its API fallback. */
+  fun modelForTask(task: LocalModelTask): LocalModel? = modelsForTask(task).firstOrNull()
+
   /** The models to offer on this phone, or all of them when memory limits are ignored. */
   fun availableModels(): List<LocalModel> =
     if (OnDeviceAiSettings.ignoreMemoryLimits(prefs)) {
