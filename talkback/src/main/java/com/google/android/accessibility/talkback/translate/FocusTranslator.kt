@@ -345,7 +345,9 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    val localAiEnabled = OnDeviceAiSettings.isOnDevice(prefs)
+    // Local-first applies only when a verified, enabled translation model is available.
+    // Otherwise continue through configured cloud providers instead of returning a local-only error.
+    val localAiEnabled = isLocalTranslationAvailable()
     val rawKeys = GeminiApiKey.rawUserKeys(prefs)
     val configuredKeys = ApiKeyRotator.parseKeys(rawKeys)
     val builtInKey = GeminiApiKey.clean(BuildConfig.GEMINI_API_KEY)
