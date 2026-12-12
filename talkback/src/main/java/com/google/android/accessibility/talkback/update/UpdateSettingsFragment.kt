@@ -89,8 +89,9 @@ class UpdateSettingsFragment : TalkbackBaseFragment() {
         }
       }
     screen.addPreference(intervalPref)
-    intervalPref.dependency = autoCheckKey
 
+    // Register the complete hierarchy before resolving the dependency key.
     preferenceScreen = screen
+    intervalPref.dependency = autoCheckKey
   }
 }
