@@ -47,6 +47,7 @@ class ModelDownloader(
     onProgress: (Long) -> Unit,
     isCancelled: () -> Boolean,
   ): Result {
+    if (expectedSize <= 0L) return Result.Failed(ModelFiles.Failure.SIZE_MISMATCH)
     target.parentFile?.mkdirs()
     val part = ModelFiles.partFile(target)
     var have = if (part.isFile) part.length() else 0L
@@ -68,14 +69,36 @@ class ModelDownloader(
         connection.connectTimeout = TIMEOUT_MS
         connection.readTimeout = TIMEOUT_MS
         if (have > 0) connection.setRequestProperty("Range", "bytes=$have-")
+        val responseCode = connection.responseCode
         val append =
-          when (connection.responseCode) {
-            HttpURLConnection.HTTP_PARTIAL -> true
+          when (responseCode) {
+            HttpURLConnection.HTTP_PARTIAL -> {
+              if (!hasValidContentRange(connection.getHeaderField("Content-Range"), have, expectedSize)) {
+                // A bad range cannot safely be appended. Start clean on the next user retry.
+                part.delete()
+                return Result.Failed(ModelFiles.Failure.HTTP)
+              }
+              true
+            }
             HttpURLConnection.HTTP_OK -> false
             else -> return Result.Failed(ModelFiles.Failure.HTTP)
           }
         if (!append) have = 0L
-        if (!copy(connection, part, append, have, onProgress, isCancelled)) return Result.Cancelled
+        val expectedResponseBytes = expectedSize - have
+        val responseLength = connection.contentLengthLong
+        if (responseLength >= 0L && responseLength != expectedResponseBytes) {
+          if (append) part.delete()
+          return Result.Failed(ModelFiles.Failure.SIZE_MISMATCH)
+        }
+        try {
+          if (!copy(connection, part, append, have, expectedSize, onProgress, isCancelled)) {
+            return Result.Cancelled
+          }
+        } catch (_: SizeLimitExceededException) {
+          // Never keep bytes beyond the registered model size or let them be resumed later.
+          part.delete()
+          return Result.Failed(ModelFiles.Failure.SIZE_MISMATCH)
+        }
       } catch (_: Exception) {
         return Result.Failed(ModelFiles.Failure.NETWORK)
       } finally {
@@ -86,12 +109,25 @@ class ModelDownloader(
     return if (failure == null) Result.Done else Result.Failed(failure)
   }
 
-  /** Returns false when cancelled. */
+  /**
+   * HTTP 206 is only safe to append when the server confirms the exact requested offset and
+   * expected complete object size. A syntactically valid but shifted range would corrupt the file.
+   */
+  private fun hasValidContentRange(header: String?, requestedStart: Long, expectedSize: Long): Boolean {
+    val match = CONTENT_RANGE_REGEX.matchEntire(header?.trim() ?: "") ?: return false
+    val start = match.groupValues[1].toLongOrNull() ?: return false
+    val end = match.groupValues[2].toLongOrNull() ?: return false
+    val total = match.groupValues[3].toLongOrNull() ?: return false
+    return start == requestedStart && end >= start && total == expectedSize && end < total
+  }
+
+  /** Returns false when cancelled. Rejects a response before writing bytes beyond [expectedSize]. */
   private fun copy(
     connection: HttpURLConnection,
     part: File,
     append: Boolean,
     startAt: Long,
+    expectedSize: Long,
     onProgress: (Long) -> Unit,
     isCancelled: () -> Boolean,
   ): Boolean {
@@ -103,6 +139,7 @@ class ModelDownloader(
           if (isCancelled()) return false
           val read = input.read(buffer)
           if (read < 0) break
+          if (read.toLong() > expectedSize - total) throw SizeLimitExceededException()
           output.write(buffer, 0, read)
           total += read
           onProgress(total)
@@ -112,8 +149,11 @@ class ModelDownloader(
     return true
   }
 
+  private class SizeLimitExceededException : IOException()
+
   private companion object {
     const val TIMEOUT_MS = 30_000
     const val BUFFER_SIZE = 64 * 1024
+    val CONTENT_RANGE_REGEX = Regex("bytes (\\d+)-(\\d+)/(\\d+)", RegexOption.IGNORE_CASE)
   }
 }
