@@ -76,6 +76,28 @@ class AiRequestControllerTest {
   }
 
   @Test
+  fun geminiKeysAreRotatedOnlyWhenGeminiIsTheActiveProvider() {
+    assertTrue(
+      AiRequestController.shouldRotateGeminiKeys(
+        onDeviceRequest = false,
+        aiServiceConfigured = false,
+      )
+    )
+    assertFalse(
+      AiRequestController.shouldRotateGeminiKeys(
+        onDeviceRequest = true,
+        aiServiceConfigured = false,
+      )
+    )
+    assertFalse(
+      AiRequestController.shouldRotateGeminiKeys(
+        onDeviceRequest = false,
+        aiServiceConfigured = true,
+      )
+    )
+  }
+
+  @Test
   fun keySwitchDelayIsLongerForQuotaFailures() {
     assertTrue(
       AiRequestController.keySwitchDelayMs(isQuota = true) >
