@@ -64,4 +64,8 @@
       android:summary="@string/summary_pref_translate_rolling"
       android:title="@string/title_pref_translate_rolling" />
 
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="pref_ai_system_instruction"
+      android:title="@string/title_pref_ai_system_instruction" />
+
 </PreferenceScreen>
