@@ -38,8 +38,9 @@ import org.json.JSONObject
  *   the worker thread, because it can take a while.
  * @param activeLlm gives the model that is loaded now without loading one, and never blocks
  * @param worker runs the model; it should have a single thread
- * @param canceller runs the cancelling, because stopping a model can block and cancel is called on
- *   the main thread
+ * @param canceller dispatches the final cancellation during shutdown. During normal request
+ *   replacement, cancellation is sent immediately because [RemoteLocalLlm.cancel] is a
+ *   request-ID-scoped Binder message that does not wait for inference to finish.
  * @param callbackExecutor runs the callbacks, which expect the main thread
  *
  * When the model can't load for lack of memory, the request fails with a [GeminiFailure] whose
