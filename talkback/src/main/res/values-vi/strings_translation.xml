@@ -29,4 +29,10 @@
   <string name="offline_translate_delete_failed">Không xóa được gói ngôn ngữ. Ứng dụng giữ lại các gói còn cần thiết cho cặp dịch khác.</string>
 
     <string name="offline_translate_result_prefix">Bản dịch tự động của Google Translate: %1$s</string>
+  <string name="title_image_description_provider_priority">Ưu tiên nhà cung cấp mô tả hình ảnh</string>
+  <string name="title_icon_description_provider_priority">Ưu tiên nhà cung cấp nhận dạng biểu tượng</string>
+  <string name="title_translation_provider_priority">Ưu tiên nhà cung cấp dịch thuật</string>
+  <string name="ai_provider_priority_local_first">Ưu tiên AI cục bộ trước</string>
+  <string name="ai_provider_priority_api_first">Ưu tiên API trước</string>
+
 </resources>
