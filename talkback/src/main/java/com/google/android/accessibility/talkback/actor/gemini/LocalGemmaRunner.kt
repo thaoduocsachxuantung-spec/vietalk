@@ -50,7 +50,7 @@ internal class LocalGemmaRunner(
   private val llm: () -> LocalLlm?,
   private val activeLlm: () -> LocalLlm?,
   private val worker: ExecutorService,
-  private val canceller: Executor,
+  private val canceller: ExecutorService,
   private val callbackExecutor: Executor,
 ) {
   private class Job(val prompt: String, val jpeg: ByteArray?, val json: Boolean) {
