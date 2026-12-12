@@ -179,6 +179,14 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
+    val cachedOffline = translationCache.get("mlkit", targetLang, text)
+    if (!cachedOffline.isNullOrBlank()) {
+      callback(
+        withLocaleSpan(appContext.getString(R.string.offline_translate_result_prefix, cachedOffline), targetLang),
+        true,
+      )
+      return
+    }
     val cached = translationCache.get("auto", targetLang, text)
     if (!cached.isNullOrBlank()) {
       callback(withLocaleSpan(cached, targetLang), true)
@@ -189,8 +197,12 @@ class FocusTranslator private constructor(context: Context) {
     // required packs are absent, retain the existing Google/Gemini/OpenRouter fallback order.
     offlineTranslation.translateIfReady(text, targetLang) { offlineResult ->
       if (!offlineResult.isNullOrBlank()) {
-        translationCache.put("auto", targetLang, text, offlineResult)
-        callback(withLocaleSpan(offlineResult, targetLang), true)
+        translationCache.put("mlkit", targetLang, text, offlineResult)
+        // Spoken attribution distinguishes ML Kit's Google Translate-powered result from AI providers.
+        callback(
+          withLocaleSpan(appContext.getString(R.string.offline_translate_result_prefix, offlineResult), targetLang),
+          true,
+        )
       } else {
         translateWithOnlineProviders(text, targetLang, callback)
       }
