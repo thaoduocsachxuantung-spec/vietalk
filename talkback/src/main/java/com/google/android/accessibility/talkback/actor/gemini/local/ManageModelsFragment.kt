@@ -141,7 +141,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     }
     val labels =
       candidates.map {
-        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${it.taskType}"
+        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${it.taskType}: ${it.purpose}"
       }.toTypedArray()
     AlertDialog.Builder(requireContext())
       .setTitle(R.string.manage_models_catalogue_title)
