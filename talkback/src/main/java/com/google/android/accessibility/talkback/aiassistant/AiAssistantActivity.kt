@@ -339,41 +339,41 @@ class AiAssistantActivity : AppCompatActivity() {
         runOnUiThread {
           if (isFinishing || isDestroyed) return@runOnUiThread
           sendBtn.isEnabled = true
-        result
-          .onSuccess { plan ->
-            val msg = buildString {
-              append(plan.reply)
-              if (plan.steps.isNotEmpty()) {
-                append("\n\n")
-                append(getString(R.string.ai_assistant_plan_header))
-                plan.steps.forEachIndexed { i, step ->
-                  append("\n${i + 1}. ${step.action}")
-                  if (step.target.isNotEmpty()) append(" → ${step.target}")
-                  if (step.text.isNotEmpty()) append(" (\"${step.text}\")")
+          result
+            .onSuccess { plan ->
+              val msg = buildString {
+                append(plan.reply)
+                if (plan.steps.isNotEmpty()) {
+                  append("\n\n")
+                  append(getString(R.string.ai_assistant_plan_header))
+                  plan.steps.forEachIndexed { i, step ->
+                    append("\n${i + 1}. ${step.action}")
+                    if (step.target.isNotEmpty()) append(" → ${step.target}")
+                    if (step.text.isNotEmpty()) append(" (\"${step.text}\")")
+                  }
                 }
               }
+              appendChat(getString(R.string.ai_assistant_bot_prefix, msg))
+              speakIfPossible(plan.reply)
+  
+              AiAssistantSession.pendingSteps = plan.steps
+              executeBtn.isEnabled = plan.steps.isNotEmpty()
+  
+              if (
+                autoSimpleCheck.isChecked &&
+                  plan.isSimple &&
+                  !plan.needsConfirmation &&
+                  plan.steps.isNotEmpty() &&
+                  plan.steps.none { AiAssistantExecutor.isSensitiveStep(it) }
+              ) {
+                executePendingSteps()
+              }
             }
-            appendChat(getString(R.string.ai_assistant_bot_prefix, msg))
-            speakIfPossible(plan.reply)
-
-            AiAssistantSession.pendingSteps = plan.steps
-            executeBtn.isEnabled = plan.steps.isNotEmpty()
-
-            if (
-              autoSimpleCheck.isChecked &&
-                plan.isSimple &&
-                !plan.needsConfirmation &&
-                plan.steps.isNotEmpty() &&
-                plan.steps.none { AiAssistantExecutor.isSensitiveStep(it) }
-            ) {
-              executePendingSteps()
+            .onFailure { err ->
+              val errText = err.message ?: getString(R.string.translate_error)
+              appendChat(getString(R.string.ai_assistant_bot_prefix, errText))
+              speakIfPossible(errText)
             }
-          }
-          .onFailure { err ->
-            val errText = err.message ?: getString(R.string.translate_error)
-            appendChat(getString(R.string.ai_assistant_bot_prefix, errText))
-            speakIfPossible(errText)
-          }
         }
       }
     } catch (error: RuntimeException) {
