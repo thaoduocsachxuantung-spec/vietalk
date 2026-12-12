@@ -165,6 +165,28 @@ class LocalModelManager private constructor(context: Context) {
     }
   }
 
+  /**
+   * Loads the lightest installed, enabled model that supports [task].
+   * Returns null when no suitable local model is ready, allowing the caller to try its next provider.
+   */
+  fun llm(task: LocalModelTask): LocalLlm? {
+    val model = modelForTask(task) ?: return null
+    if (deletingModel == model) return null
+    val gpu = OnDeviceAiSettings.useGpu(prefs)
+    val file = store.file(model)
+    val key = Triple(model, gpu, file.lastModified())
+    synchronized(llmLock) {
+      if (deletingModel == model) return null
+      val current = llm
+      if (current == null || llmKey != key) {
+        current?.let { retire(it) }
+        llm = RemoteLocalLlm(appContext, model, file, gpu)
+        llmKey = key
+      }
+      return llm
+    }
+  }
+
   /** The model that is loaded now, if any, without creating one. Never blocks. */
   fun currentLlm(): LocalLlm? = llm
 
