@@ -184,9 +184,7 @@ internal class AiServiceRequestPerformer(
                   schedule(operation, delayMs) { sendWithKey(index, busyAttempt + 1) }
                 } else if (canTryAnotherKey) {
                   // Give quota/billing failures a pause; invalid credentials can switch quickly.
-                  val delayMs =
-                    if (isQuota) QUOTA_KEY_SWITCH_DELAY_MS
-                    else INVALID_KEY_SWITCH_DELAY_MS
+                  val delayMs = AiRequestController.keySwitchDelayMs(isQuota)
                   schedule(operation, delayMs) { sendWithKey(index + 1) }
                 } else {
                   terminal = true
@@ -225,8 +223,6 @@ internal class AiServiceRequestPerformer(
   private companion object {
     // Icon labels are short background requests; avoid a one-minute accessibility stall.
     const val MAX_RETRIES = 0
-    const val INVALID_KEY_SWITCH_DELAY_MS = 250L
-    const val QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
     val BUSY_RETRY_DELAYS_MS = longArrayOf(1_000L, 2_000L)
   }
 }
