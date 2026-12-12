@@ -522,7 +522,9 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
       listener.onError(ErrorReason.UNSUPPORTED);
       return false;
     }
-    if (!GeminiFunctionUtils.canReachModel(context)) {
+    // A verified local model must remain usable without internet. Cloud routes still require
+    // connectivity; if local inference later fails, its performer handles the API fallback.
+    if (!isOnDeviceRequest() && !GeminiFunctionUtils.canReachModel(context)) {
       listener.onError(ErrorReason.NETWORK_ERROR);
       return false;
     }
@@ -614,7 +616,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
       return false;
     }
 
-    if (!GeminiFunctionUtils.canReachModel(context)) {
+    // Do not block an eligible local-first model just because the device is offline.
+    if (!isOnDeviceRequest() && !GeminiFunctionUtils.canReachModel(context)) {
       LogUtils.d(TAG, "Internet is not connected");
       geminiResponseListener.onError(ErrorReason.NETWORK_ERROR);
       return false;
