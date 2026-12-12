@@ -22,6 +22,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.provider.OpenableColumns
 import android.util.Base64
 import android.view.View
@@ -411,7 +412,17 @@ class AiAssistantActivity : AppCompatActivity() {
           addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           putExtra(EXTRA_DESCRIBE_SCREEN, describeScreen)
         }
-      context.startActivity(intent)
+      try {
+        context.startActivity(intent)
+      } catch (error: RuntimeException) {
+        Log.e(TAG, "Unable to launch AI assistant Activity", error)
+        AiAssistantSession.pipeline()?.returnFeedback(
+          EVENT_ID_UNTRACKED,
+          Feedback.requestedSpeech(context.getString(R.string.translate_error)),
+        )
+      }
     }
+
+    private const val TAG = "AiAssistantActivity"
   }
 }
