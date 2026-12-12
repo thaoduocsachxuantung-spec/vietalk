@@ -8,14 +8,13 @@
 
 package com.google.android.accessibility.talkback.actor.gemini
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AiRequestControllerTest {
   @Test
-  fun taskPoliciesUseBoundedTimeoutsAndAttempts() {
+  fun taskPoliciesUseBoundedTimeoutsAndRetryCaps() {
     for (task in AiRequestController.Task.values()) {
       val policy = AiRequestController.policy(task)
       assertTrue(policy.timeoutMs in 10_000..30_000)
