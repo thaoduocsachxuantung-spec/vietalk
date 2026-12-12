@@ -32,9 +32,13 @@ class LocalModelStore(private val dir: File) {
   fun installed(preferred: LocalModel?): LocalModel? =
     listOfNotNull(preferred).plus(LocalModel.entries).firstOrNull { isInstalled(it) }
 
-  fun delete(model: LocalModel) {
-    file(model).delete()
-    ModelFiles.partFile(file(model)).delete()
+  /** Deletes the complete and partial files, confirming that neither remains on disk. */
+  fun delete(model: LocalModel): Boolean {
+    val target = file(model)
+    val part = ModelFiles.partFile(target)
+    if (target.exists() && !target.delete()) return false
+    if (part.exists() && !part.delete()) return false
+    return !target.exists() && !part.exists()
   }
 
   /** The models that are on the phone and complete. */
