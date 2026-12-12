@@ -376,7 +376,7 @@ class AiAssistantActivity : AppCompatActivity() {
             }
         }
       }
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       sendBtn.isEnabled = true
       val errorText = error.message ?: getString(R.string.translate_error)
       appendChat(getString(R.string.ai_assistant_bot_prefix, errorText))
