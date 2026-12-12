@@ -95,6 +95,21 @@ class LocalModelService : Service() {
       MSG_CANCEL -> {
         if (requests.cancel(message.arg1)) llm?.cancel()
       }
+      MSG_RELEASE -> {
+        // Run after queued inference on the same worker. The acknowledgement means LiteRT-LM
+        // has closed the matching model before the manager is allowed to delete its file.
+        val id = message.arg1
+        val data = Bundle(message.data)
+        val replyTo = message.replyTo
+        worker.execute {
+          releaseModel(data)
+          try {
+            replyTo.send(Message.obtain(null, MSG_RELEASED).apply { arg1 = id })
+          } catch (e: RemoteException) {
+            Log.w(TAG, "Could not acknowledge model release", e)
+          }
+        }
+      }
     }
   }
 
@@ -128,6 +143,18 @@ class LocalModelService : Service() {
       replyTo.send(reply)
     } catch (e: RemoteException) {
       Log.w(TAG, "Backtalk is gone", e)
+    }
+  }
+
+  /** Closes only the model configuration owned by the releasing client. */
+  private fun releaseModel(data: Bundle) {
+    val file = File(data.getString(KEY_MODEL_PATH).orEmpty())
+    val maxTokens = data.getInt(KEY_MAX_TOKENS, NO_MAX_TOKENS).takeIf { it != NO_MAX_TOKENS }
+    val config = Config(file.path, data.getLong(KEY_MODEL_LAST_MODIFIED), data.getBoolean(KEY_USE_GPU), maxTokens)
+    if (llmConfig == config) {
+      llm?.close()
+      llm = null
+      llmConfig = null
     }
   }
 
@@ -188,6 +215,10 @@ class LocalModelService : Service() {
     /** Backtalk cancels the request whose ID is in arg1, and any before it. */
     const val MSG_CANCEL = 2
 
+    /** Release a matching loaded model and acknowledge only after its engine is closed. */
+    const val MSG_RELEASE = 7
+    const val MSG_RELEASED = 8
+
     /** The answer, in [KEY_TEXT]. */
     const val MSG_ANSWER = 3
 
@@ -200,6 +231,7 @@ class LocalModelService : Service() {
     const val MSG_FAILED = 6
 
     const val KEY_MODEL_PATH = "model_path"
+    const val KEY_MODEL_LAST_MODIFIED = "model_last_modified"
     const val KEY_USE_GPU = "use_gpu"
     const val KEY_MAX_TOKENS = "max_tokens"
     const val KEY_PROMPT = "prompt"
