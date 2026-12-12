@@ -163,7 +163,6 @@
     <string name="manage_models_device_not_enough_ram">RAM hệ thống thấp hơn mức khuyến nghị; mô hình không được đưa vào danh sách tải.</string>
     <string name="manage_models_download">Tải mô hình</string>
     <string name="manage_models_use">Chọn dùng mô hình này</string>
-    <string name="manage_models_delete">Xóa mô hình</string>
     <string name="manage_models_options">Tùy chọn mô hình</string>
     <string name="manage_models_selected"> • Đang sử dụng</string>
     <string name="manage_models_installed_summary">%1$s • %2$s%3$s</string>
