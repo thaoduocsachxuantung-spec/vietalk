@@ -508,6 +508,13 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   }
 
   @Override
+  public void shutdown() {
+    // cancelCommand() notifies active clients; performer shutdown then releases its queues.
+    cancelCommand();
+    requestPerformer.shutdown();
+  }
+
+  @Override
   public void cancelCommand() {
     List<GeminiRestResponseCallback> scheduled;
     synchronized (this) {
