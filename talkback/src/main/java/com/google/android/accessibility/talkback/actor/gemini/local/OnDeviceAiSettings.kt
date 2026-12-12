@@ -26,6 +26,8 @@ object OnDeviceAiSettings {
   const val PREF_SHORT_PROMPTS = "pref_on_device_ai_short_prompts"
   const val PREF_TIMEOUT = "pref_on_device_ai_timeout_seconds"
   const val PREF_IGNORE_MEMORY_LIMITS = "pref_on_device_ai_ignore_memory_limits"
+  /** Stores only disabled model IDs; newly downloaded models are enabled by default. */
+  const val PREF_DISABLED_MODELS = "pref_on_device_ai_disabled_models"
 
   const val PROVIDER_CLOUD = "cloud"
   const val PROVIDER_DEVICE = "device"
@@ -94,6 +96,17 @@ object OnDeviceAiSettings {
 
   fun setPreferredModel(prefs: SharedPreferences, model: LocalModel) {
     prefs.edit().putString(PREF_MODEL, model.id).apply()
+  }
+
+  /** Models are enabled by default, including models installed before this setting existed. */
+  fun isModelEnabled(prefs: SharedPreferences, model: LocalModel): Boolean =
+    model.id !in (prefs.getStringSet(PREF_DISABLED_MODELS, emptySet()) ?: emptySet())
+
+  /** Disabling a model preserves its downloaded file and all of its catalogue metadata. */
+  fun setModelEnabled(prefs: SharedPreferences, model: LocalModel, enabled: Boolean) {
+    val disabled = (prefs.getStringSet(PREF_DISABLED_MODELS, emptySet()) ?: emptySet()).toMutableSet()
+    if (enabled) disabled.remove(model.id) else disabled.add(model.id)
+    prefs.edit().putStringSet(PREF_DISABLED_MODELS, disabled).apply()
   }
 
   fun useGpu(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GPU, false)
