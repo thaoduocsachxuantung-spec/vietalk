@@ -15,7 +15,7 @@ package com.google.android.accessibility.talkback.actor.gemini
  * This class only decides request limits and whether a failed primary-provider request is eligible
  * for a provider fallback. Local OCR and device actions do not pass through this controller.
  */
-internal object AiRequestController {
+object AiRequestController {
   enum class Task {
     IMAGE_RECOGNITION,
     ICON_RECOGNITION,
@@ -32,17 +32,16 @@ internal object AiRequestController {
   data class Policy(
     val timeoutMs: Int,
     val maxBusyRetries: Int,
-    val maxProviderAttempts: Int,
   )
 
   @JvmStatic
   fun policy(task: Task): Policy =
     when (task) {
-      Task.IMAGE_RECOGNITION -> Policy(timeoutMs = 20_000, maxBusyRetries = 1, maxProviderAttempts = 2)
-      Task.ICON_RECOGNITION -> Policy(timeoutMs = 15_000, maxBusyRetries = 1, maxProviderAttempts = 2)
-      Task.SCREEN_QA -> Policy(timeoutMs = 30_000, maxBusyRetries = 2, maxProviderAttempts = 2)
-      Task.TRANSLATION_SEGMENT -> Policy(timeoutMs = 30_000, maxBusyRetries = 1, maxProviderAttempts = 2)
-      Task.DEVICE_CONTROL_PLAN -> Policy(timeoutMs = 20_000, maxBusyRetries = 1, maxProviderAttempts = 2)
+      Task.IMAGE_RECOGNITION -> Policy(timeoutMs = 20_000, maxBusyRetries = 1)
+      Task.ICON_RECOGNITION -> Policy(timeoutMs = 15_000, maxBusyRetries = 1)
+      Task.SCREEN_QA -> Policy(timeoutMs = 30_000, maxBusyRetries = 2)
+      Task.TRANSLATION_SEGMENT -> Policy(timeoutMs = 30_000, maxBusyRetries = 1)
+      Task.DEVICE_CONTROL_PLAN -> Policy(timeoutMs = 20_000, maxBusyRetries = 1)
     }
 
   /** Gemini errors that justify trying the configured OpenRouter fallback. */
