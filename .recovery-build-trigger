@@ -1,1 +1,3 @@
-Temporary marker to trigger the pull_request build for the recovery baseline. Safe to remove after the build.
+Requested Phone Debug APK build for recovery branch.
+Source application commit: 2e503eb4cb395aabcf2ecf43cdc9b7f2ec9b2578
+Build workflow trigger commit generated for this request.
