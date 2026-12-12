@@ -53,6 +53,40 @@ data class LocalModel(
   val minTotalRamBytes: Long
     get() = minTotalRamGib * GIB
 
+  /** Vietnamese catalog metadata shown before download; it describes intended use, not a benchmark. */
+  val taskType: String
+    get() = if (id == "paddleocr-vl") "OCR chuyên đọc chữ trong ảnh" else "VLM đa nhiệm: ảnh và văn bản"
+
+  val purpose: String
+    get() =
+      when (id) {
+        "paddleocr-vl" ->
+          "Đọc và trích xuất chữ trong ảnh, tài liệu và ảnh chụp màn hình."
+        "smolvlm2-500m", "smolvlm2-2b" ->
+          "Mô tả ảnh, trả lời câu hỏi về nội dung nhìn thấy và nhận biết bố cục cơ bản."
+        "lfm25-vl-450m", "lfm25-vl-1.6b", "lfm25-vl-3b" ->
+          "Phân tích ảnh và văn bản kết hợp; phù hợp thử nghiệm mô tả ảnh và hỏi đáp trực quan."
+        "qwen35-vl-0.8b", "qwen35-vl-2b", "qwen2-vl-2b" ->
+          "Hỏi đáp về ảnh, đọc nội dung trực quan và mô tả màn hình."
+        "internvl3-1b", "internvl3-2b", "internvl35-1b", "internvl35-2b", "internvl35-4b" ->
+          "Mô tả ảnh, nhận biết nội dung và phân tích tài liệu có hình ảnh."
+        "llava-ov-0.5b", "fastvlm-0.5b" ->
+          "Mô tả nhanh nội dung hình ảnh và trả lời câu hỏi trực quan."
+        "ovis25-2b", "north-micro", "mage-vl", "decider-2b", "minicpm-v4" ->
+          "Mô hình thị giác-ngôn ngữ đa nhiệm để mô tả ảnh và hỏi đáp về hình ảnh."
+        else ->
+          "Mô hình đa nhiệm để mô tả hình ảnh, đọc hiểu nội dung trực quan và trả lời câu hỏi."
+      }
+
+  /** Keep the limitation explicit: a general VLM is not a trained icon or banknote detector. */
+  val limitation: String
+    get() =
+      if (id == "paddleocr-vl") {
+        "Tập trung đọc chữ; không thay thế mô hình nhận dạng vật thể."
+      } else {
+        "Không phải bộ phân loại biểu tượng hay công cụ xác thực tiền; kết quả có thể sai."
+      }
+
   val url: String
     get() = "https://huggingface.co/$repo/resolve/$revision/$fileName"
 
@@ -70,7 +104,7 @@ data class LocalModel(
       sizeBytes = 2_588_147_712L,
       sha256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c",
       minTotalRamGib = 6,
-      note = "Recommended. Best answers for its size.",
+      note = "Đề xuất cho máy đủ RAM; cân bằng giữa chất lượng và dung lượng.",
       maxTokens = 6144,
     ),
     LocalModel(
@@ -83,7 +117,7 @@ data class LocalModel(
       sizeBytes = 3_659_530_240L,
       sha256 = "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0",
       minTotalRamGib = 8,
-      note = "Better answers, slower. Needs a phone with a lot of memory.",
+      note = "Có thể cho câu trả lời tốt hơn nhưng chậm và cần nhiều RAM.",
       maxTokens = 6144,
     ),
     LocalModel(
@@ -95,7 +129,7 @@ data class LocalModel(
       sizeBytes = 6_883_278_368L,
       sha256 = "58fd31b778ca2c21c80d634fb34fc5a89d11d563a38dfd3cbf1b40dbf252a8b6",
       minTotalRamGib = 16,
-      note = "Very large. For phones with 16 GB of memory or more.",
+      note = "Rất lớn; chỉ nên thử trên điện thoại có RAM từ 16 GB.",
       maxTokens = 6144,
       experimental = true,
     ),
@@ -108,7 +142,7 @@ data class LocalModel(
       sizeBytes = 360_822_960L,
       sha256 = "b808b328d845a600a33c5295f93d9217487317bd334dbc91b2a8d50e26e60ad0",
       minTotalRamGib = 3,
-      note = "Tiny and fast. Short answers.",
+      note = "Rất nhỏ, ưu tiên tốc độ; câu trả lời thường ngắn và ít chi tiết.",
       experimental = true,
     ),
     LocalModel(
@@ -120,7 +154,7 @@ data class LocalModel(
       sizeBytes = 1_511_123_888L,
       sha256 = "fab0ba947699ab405ff8fb9ea2de6c9af3cdfb598ea93f57631a268f3d631da2",
       minTotalRamGib = 4,
-      note = "Small and fast.",
+      note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại.",
       experimental = true,
     ),
     LocalModel(
@@ -132,7 +166,7 @@ data class LocalModel(
       sizeBytes = 406_817_104L,
       sha256 = "6854cd9677a34e680070b60076793e49aeb3224de7cb4101076b261cb9bf6033",
       minTotalRamGib = 3,
-      note = "Tiny and fast.",
+      note = "Nhỏ gọn; ưu tiên thử nghiệm trên thiết bị hạn chế tài nguyên.",
       license = "Custom licence",
       experimental = true,
     ),
@@ -145,7 +179,7 @@ data class LocalModel(
       sizeBytes = 1_298_139_472L,
       sha256 = "79ca9db8af91e40486a5dfcaf26549180fd6c811ad85f826e3aef20ad0bd565c",
       minTotalRamGib = 4,
-      note = "Small and fast.",
+      note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại.",
       license = "Custom licence",
       experimental = true,
     ),
@@ -158,7 +192,7 @@ data class LocalModel(
       sizeBytes = 2_352_023_888L,
       sha256 = "2393cfba9d78e930bca56e92a752b222bc8b0cb111356faf6c5f23d021a3fa5e",
       minTotalRamGib = 6,
-      note = "Medium size.",
+      note = "Cỡ trung bình; cần cân nhắc RAM và tốc độ.",
       license = "Custom licence",
       experimental = true,
     ),
@@ -171,7 +205,7 @@ data class LocalModel(
       sizeBytes = 1_302_262_448L,
       sha256 = "e3360b658c929ff35ab740a21f5e4b688096a72e351b8d347e26ccda314121b7",
       minTotalRamGib = 4,
-      note = "Small and fast.",
+      note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại.",
       experimental = true,
     ),
     LocalModel(
@@ -183,7 +217,7 @@ data class LocalModel(
       sizeBytes = 3_148_905_040L,
       sha256 = "f8821e403dcfc939a033f6b2c9633a5d6b78c29a380ca825e0b90a62df61afe5",
       minTotalRamGib = 6,
-      note = "Medium size.",
+      note = "Cỡ trung bình; cần cân nhắc RAM và tốc độ.",
       experimental = true,
     ),
     LocalModel(
@@ -195,7 +229,7 @@ data class LocalModel(
       sizeBytes = 1_783_424_544L,
       sha256 = "cf481776bcb16fe539a38c924a67fc213bb5ee55e6fa600729f060e64849066b",
       minTotalRamGib = 4,
-      note = "Medium size.",
+      note = "Cỡ trung bình; cần cân nhắc RAM và tốc độ.",
       experimental = true,
     ),
     LocalModel(
@@ -207,7 +241,7 @@ data class LocalModel(
       sizeBytes = 737_314_160L,
       sha256 = "7cf87c35cf364d04bd2e6f957e3a0366830ad0b46eca3dd81e0000891fd1284a",
       minTotalRamGib = 3,
-      note = "Small and fast.",
+      note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại.",
       experimental = true,
     ),
     LocalModel(
@@ -219,7 +253,7 @@ data class LocalModel(
       sizeBytes = 1_429_640_560L,
       sha256 = "cb7d63cbf2f5d9b3eb307012b54dc4fc4d68fef78dc3a5d4fbba41c59812f9b6",
       minTotalRamGib = 4,
-      note = "Medium size.",
+      note = "Cỡ trung bình; cần cân nhắc RAM và tốc độ.",
       experimental = true,
     ),
     LocalModel(
@@ -231,7 +265,7 @@ data class LocalModel(
       sizeBytes = 817_517_936L,
       sha256 = "df984928897c84aa2d6603651850a809dc1fbb2ec5f42c048b988b2d1bd1d456",
       minTotalRamGib = 3,
-      note = "Small and fast.",
+      note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại.",
       experimental = true,
     ),
     LocalModel(
@@ -243,7 +277,7 @@ data class LocalModel(
       sizeBytes = 1_613_223_280L,
       sha256 = "0f288a1cca1674ca3c0c0ee1705aefd78e9bf163594d00f012c9a7817c3679e1",
       minTotalRamGib = 4,
-      note = "Medium size.",
+      note = "Cỡ trung bình; cần cân nhắc RAM và tốc độ.",
       experimental = true,
     ),
     LocalModel(
@@ -255,7 +289,7 @@ data class LocalModel(
       sizeBytes = 2_992_182_640L,
       sha256 = "2721a08faaa12dfb3af5f336c76b56274093468c1e25c1b35edfddfdcc8cb649",
       minTotalRamGib = 6,
-      note = "Larger and slower.",
+      note = "Dung lượng lớn; cần nhiều RAM và có thể phản hồi chậm.",
       experimental = true,
     ),
     LocalModel(
@@ -267,7 +301,7 @@ data class LocalModel(
       sizeBytes = 828_590_400L,
       sha256 = "7f7cd7ae3d2ae435a1f69651de02a9d51e916be60fdfef5cadc721725310971a",
       minTotalRamGib = 3,
-      note = "Small and fast.",
+      note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại.",
       experimental = true,
     ),
     LocalModel(
@@ -279,7 +313,7 @@ data class LocalModel(
       sizeBytes = 1_156_342_768L,
       sha256 = "ccba1e8bfa0bab78345f5d009fdffd20bd8c907cf39b4bc632e391b0a96f3b18",
       minTotalRamGib = 4,
-      note = "Small and fast. Apple research licence.",
+      note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại. Apple research licence.",
       license = "Apple research licence",
       experimental = true,
     ),
@@ -292,7 +326,7 @@ data class LocalModel(
       sizeBytes = 2_148_712_880L,
       sha256 = "b8c5cb82e2a8b945e8f2b72576745acf22e61393074b345a2575245d21ab8e4b",
       minTotalRamGib = 6,
-      note = "Medium size.",
+      note = "Cỡ trung bình; cần cân nhắc RAM và tốc độ.",
       experimental = true,
     ),
     LocalModel(
@@ -304,7 +338,7 @@ data class LocalModel(
       sizeBytes = 2_190_562_720L,
       sha256 = "098c7f7a3d20985136d7cc7311a2477943e5d00a51a6d8d1042cd903d48a9e45",
       minTotalRamGib = 6,
-      note = "Medium size.",
+      note = "Cỡ trung bình; cần cân nhắc RAM và tốc độ.",
       experimental = true,
     ),
     LocalModel(
@@ -316,7 +350,7 @@ data class LocalModel(
       sizeBytes = 2_811_977_104L,
       sha256 = "4231ea9f88ef2bd3aca92fd4554531f17717225418c4527ac858a8a9184dad72",
       minTotalRamGib = 6,
-      note = "Larger and slower.",
+      note = "Dung lượng lớn; cần nhiều RAM và có thể phản hồi chậm.",
       experimental = true,
     ),
     LocalModel(
@@ -328,7 +362,7 @@ data class LocalModel(
       sizeBytes = 3_171_081_088L,
       sha256 = "5fb2e19aa2066d2e3955431366bc572edb7abbc6037db53d4eaf4a4a4d0e7bd9",
       minTotalRamGib = 6,
-      note = "Larger and slower.",
+      note = "Dung lượng lớn; cần nhiều RAM và có thể phản hồi chậm.",
       experimental = true,
     ),
     LocalModel(
@@ -340,7 +374,7 @@ data class LocalModel(
       sizeBytes = 4_214_021_104L,
       sha256 = "d45ef0cd8141597d731d002b72a152ab1a0f8b9cda8d9a0f5e1bc3a4689dcbd0",
       minTotalRamGib = 8,
-      note = "Larger and slower.",
+      note = "Dung lượng lớn; cần nhiều RAM và có thể phản hồi chậm.",
       experimental = true,
     ),
     LocalModel(
@@ -352,7 +386,7 @@ data class LocalModel(
       sizeBytes = 1_390_305_472L,
       sha256 = "314df8b34d6911990d488e825602550a5bbcc5d6700cb1a8914e853e9043f4f1",
       minTotalRamGib = 4,
-      note = "Made for reading text in images, not for describing them.",
+      note = "Chuyên đọc chữ trong ảnh, không tập trung mô tả hình ảnh.",
       experimental = true,
     ),
     )
