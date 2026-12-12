@@ -16,7 +16,9 @@
 
 package com.google.android.accessibility.talkback.actor.gemini
 
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -40,6 +42,10 @@ object AiServicePreference {
       true
     }
   }
+
+  /** Host used to decide whether an API key belongs to the same endpoint. */
+  private fun credentialHost(address: String): String =
+    runCatching { java.net.URI(address.trim()).host?.lowercase().orEmpty() }.getOrDefault("")
 
   private fun updateSummary(preference: Preference) {
     val prefs = SharedPreferencesUtils.getSharedPreferences(preference.context)
@@ -87,6 +93,26 @@ object AiServicePreference {
         setHint(R.string.ai_service_api_key_hint)
         setText(AiService.rawApiKeys(prefs))
       }
+
+    // Never carry credentials from one provider host to another. In particular, changing from
+    // OpenRouter to a custom endpoint must not send the OpenRouter key to that endpoint, or vice
+    // versa. Editing only the path/model on the same host keeps the existing key.
+    var credentialHost = credentialHost(address.text.toString())
+    address.addTextChangedListener(
+      object : TextWatcher {
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+
+        override fun afterTextChanged(s: Editable?) {
+          val newHost = credentialHost(s?.toString().orEmpty())
+          if (newHost != credentialHost) {
+            apiKey.text?.clear()
+            credentialHost = newHost
+          }
+        }
+      }
+    )
     // Lines the fields up with the dialog's message.
     val padding = (24 * context.resources.displayMetrics.density).toInt()
     val container =
@@ -121,8 +147,10 @@ object AiServicePreference {
       dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
         address.setText("https://openrouter.ai/api/v1")
         model.setText("openrouter/free")
+        // Replace any key from the previously selected provider, even when no OpenRouter key
+        // exists; an empty shared key must not leave a different provider's key in the field.
         val sharedKeys = prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, "").orEmpty()
-        if (sharedKeys.isNotBlank()) apiKey.setText(sharedKeys)
+        apiKey.setText(sharedKeys)
         apiKey.requestFocus()
       }
     }
