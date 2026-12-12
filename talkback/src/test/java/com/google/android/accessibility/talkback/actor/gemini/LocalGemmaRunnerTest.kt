@@ -28,6 +28,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -79,17 +80,25 @@ class LocalGemmaRunnerTest {
     @Volatile var cancelled = false
     val started = CountDownLatch(1)
     val release = CountDownLatch(1)
+    val activeGenerations = AtomicInteger(0)
+    val maxConcurrentGenerations = AtomicInteger(0)
     var block = false
 
     override fun generate(prompt: String, jpeg: ByteArray?): String {
       this.prompt = prompt
       this.jpeg = jpeg
+      val active = activeGenerations.incrementAndGet()
+      maxConcurrentGenerations.updateAndGet { maxOf(it, active) }
       started.countDown()
-      if (block) {
-        release.await(5, TimeUnit.SECONDS)
-        if (cancelled) throw LocalLlmCancelledException()
+      try {
+        if (block) {
+          release.await(5, TimeUnit.SECONDS)
+          if (cancelled) throw LocalLlmCancelledException()
+        }
+        return answer()
+      } finally {
+        activeGenerations.decrementAndGet()
       }
-      return answer()
     }
 
     override fun cancel() {
@@ -326,6 +335,32 @@ class LocalGemmaRunnerTest {
       second.await()
       assertEquals("hello", first.response!!.text())
       assertTrue(second.cancelled)
+    } finally {
+      secondWorker.shutdownNow()
+    }
+  }
+
+  @Test
+  fun separateTaskRunnersExecuteLocalInferenceOneAtATime() {
+    val llm = FakeLlm().apply { block = true }
+    val secondWorker = Executors.newSingleThreadExecutor()
+    val sharedLock = ReentrantLock(true)
+    try {
+      val firstRunner = runner(llm, worker, sharedLock)
+      val secondRunner = runner(llm, secondWorker, sharedLock)
+      val first = Recorder()
+      val second = Recorder()
+
+      firstRunner.run(request("image description"), first)
+      assertTrue(llm.started.await(5, TimeUnit.SECONDS))
+      secondRunner.run(request("icon label"), second)
+      llm.release.countDown()
+
+      first.await()
+      second.await()
+      assertEquals("hello", first.response!!.text())
+      assertEquals("hello", second.response!!.text())
+      assertEquals(1, llm.maxConcurrentGenerations.get())
     } finally {
       secondWorker.shutdownNow()
     }
