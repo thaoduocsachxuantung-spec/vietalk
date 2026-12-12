@@ -4,6 +4,8 @@
  */
 package com.google.android.accessibility.talkback.diagnostics
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import java.io.BufferedWriter
@@ -51,8 +53,17 @@ object DiagnosticLogger {
         val dir = diagnosticsDir(app)
         dir.mkdirs()
         val marker = File(dir, "session.active")
-        if (marker.exists()) {
-          appendSync(File(dir, "warning.log"), record("WARNING", "session", "Previous process ended without a clean shutdown; cause unknown"))
+        if (marker.exists() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          val previousSessionStartedAt = marker.readText().toLongOrNull() ?: 0L
+          val previousExit = app.getSystemService(ActivityManager::class.java)
+            ?.getHistoricalProcessExitReasons(app.packageName, 0, 5)
+            ?.firstOrNull { it.timestamp >= previousSessionStartedAt }
+          if (previousExit != null && isUnexpectedExit(previousExit.reason)) {
+            appendSync(
+              File(dir, "warning.log"),
+              record("WARNING", "session", "Previous process exited unexpectedly: ${exitReasonName(previousExit.reason)}")
+            )
+          }
         }
         marker.writeText(System.currentTimeMillis().toString())
         prune(app)
@@ -76,6 +87,24 @@ object DiagnosticLogger {
         initialized = true
       }
     }
+  }
+
+  private fun isUnexpectedExit(reason: Int): Boolean =
+    reason == ApplicationExitInfo.REASON_ANR ||
+      reason == ApplicationExitInfo.REASON_CRASH ||
+      reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
+      reason == ApplicationExitInfo.REASON_INITIALIZATION_FAILURE ||
+      reason == ApplicationExitInfo.REASON_DEPENDENCY_DIED ||
+      reason == ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE
+
+  private fun exitReasonName(reason: Int): String = when (reason) {
+    ApplicationExitInfo.REASON_ANR -> "ANR"
+    ApplicationExitInfo.REASON_CRASH -> "CRASH"
+    ApplicationExitInfo.REASON_CRASH_NATIVE -> "NATIVE_CRASH"
+    ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "INITIALIZATION_FAILURE"
+    ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "DEPENDENCY_DIED"
+    ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE_USAGE"
+    else -> "UNKNOWN_$reason"
   }
 
   @JvmStatic
