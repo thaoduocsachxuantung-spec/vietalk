@@ -11,4 +11,21 @@
   <string name="summary_translate_openrouter_key_missing">Not set. Enter one or more API keys to use OpenRouter.</string>
   <string name="summary_translate_openrouter_key_set">Saved %1$d API keys. Shared by VieTalk AI features; free models only.</string>
   <string name="openrouter_api_key_multi_hint">Paste one or more API keys (one per line)</string>
+
+    <string name="offline_translate_title">Mô hình dịch ngoại tuyến</string>
+    <string name="offline_translate_settings_summary">Tải riêng mô hình tiếng Trung – tiếng Việt và tiếng Anh – tiếng Việt để dịch không cần mạng.</string>
+    <string name="offline_translate_chinese_vietnamese">Tiếng Trung → Tiếng Việt</string>
+    <string name="offline_translate_english_vietnamese">Tiếng Anh → Tiếng Việt</string>
+    <string name="offline_translate_checking">Đang kiểm tra gói ngôn ngữ…</string>
+    <string name="offline_translate_installed_summary">Đã tải. Có thể dịch ngoại tuyến khi nguồn được nhận diện là ngôn ngữ này.</string>
+    <string name="offline_translate_not_installed_summary">Chưa tải. Nhấn để tải gói ngôn ngữ (cần Wi-Fi).</string>
+    <string name="offline_translate_download_message">Tải gói ngôn ngữ nguồn và tiếng Việt để dịch trực tiếp trên điện thoại. Dung lượng do Google Play services/ML Kit quản lý và có thể thay đổi theo phiên bản.</string>
+    <string name="offline_translate_download">Tải gói dịch</string>
+    <string name="offline_translate_downloaded">Đã tải gói dịch ngoại tuyến.</string>
+    <string name="offline_translate_download_failed">Không tải được gói dịch. Kiểm tra Wi-Fi và Google Play services.</string>
+    <string name="offline_translate_delete_title">Xóa gói ngôn ngữ nguồn?</string>
+    <string name="offline_translate_delete_message">Chỉ xóa gói ngôn ngữ nguồn của cặp này. Gói tiếng Việt dùng chung sẽ được giữ lại.</string>
+    <string name="offline_translate_deleted">Đã xóa gói ngôn ngữ nguồn.</string>
+    <string name="offline_translate_delete_failed">Không xóa được gói ngôn ngữ.</string>
+
 </resources>
