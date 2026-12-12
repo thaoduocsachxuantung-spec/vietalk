@@ -182,10 +182,20 @@ class FocusTranslator private constructor(context: Context) {
       callback(withLocaleSpan(cached, targetLang), true)
       return
     }
+    val aiProviderOrder =
+      AiRequestController.providerOrder(
+        AiRequestController.Provider.GEMINI,
+        geminiAvailable = TranslateSettings.isGeminiEnabled(prefs),
+        openRouterAvailable = TranslateSettings.isOpenRouterEnabled(prefs),
+      )
     val providers = buildList {
       if (TranslateSettings.isGoogleEnabled(prefs)) add(TranslateSettings.PROVIDER_GOOGLE)
-      if (TranslateSettings.isGeminiEnabled(prefs)) add(TranslateSettings.PROVIDER_GEMINI)
-      if (TranslateSettings.isOpenRouterEnabled(prefs)) add(TranslateSettings.PROVIDER_OPENROUTER)
+      aiProviderOrder.forEach { provider ->
+        when (provider) {
+          AiRequestController.Provider.GEMINI -> add(TranslateSettings.PROVIDER_GEMINI)
+          AiRequestController.Provider.OPENROUTER -> add(TranslateSettings.PROVIDER_OPENROUTER)
+        }
+      }
     }
     fun tryProvider(index: Int) {
       if (index >= providers.size) {
@@ -197,7 +207,7 @@ class FocusTranslator private constructor(context: Context) {
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else mainHandler.postDelayed({ tryProvider(index + 1) }, PROVIDER_SWITCH_DELAY_MS)
+          } else mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
         }
         TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang) { result, ok ->
           if (ok) {
@@ -460,7 +470,6 @@ class FocusTranslator private constructor(context: Context) {
     private const val GOOGLE_TIMEOUT_MS = 12_000
     // Short pauses separate fallback attempts without making translation feel unresponsive.
     private const val GOOGLE_ENDPOINT_SWITCH_DELAY_MS = 300L
-    private const val PROVIDER_SWITCH_DELAY_MS = 500L
     private val OPENROUTER_BUSY_RETRY_DELAYS_MS = longArrayOf(1_000L, 2_000L)
     private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val GEMINI_URL_SUFFIX = ":generateContent"
