@@ -487,7 +487,6 @@ class FocusTranslator private constructor(context: Context) {
 
   companion object {
     private const val TAG = "FocusTranslator"
-    private const val GOOGLE_TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
     private const val GOOGLE_TIMEOUT_MS = 12_000
     // Bound the complete Google endpoint fallback sequence, not just each HTTP request.
     private const val GOOGLE_TOTAL_TIMEOUT_MS = 25_000L
