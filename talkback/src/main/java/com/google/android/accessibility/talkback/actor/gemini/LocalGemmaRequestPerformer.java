@@ -200,9 +200,10 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
   @Override
   public void shutdown() {
-    // Stop HTTP/AI-service work first; then release the local model worker and canceller.
-    super.shutdown();
+    // Close the local runner first. The base shutdown's cancellation hook then becomes a no-op
+    // for Gemma while still cancelling and stopping the inherited HTTP request queue.
     runner.shutdown();
+    super.shutdown();
   }
 
   @Override
