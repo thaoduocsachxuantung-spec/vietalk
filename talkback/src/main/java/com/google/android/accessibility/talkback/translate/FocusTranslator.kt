@@ -97,10 +97,11 @@ class FocusTranslator private constructor(context: Context) {
   private val translationPolicy =
     AiRequestController.policy(
       AiRequestController.Task.TRANSLATION_SEGMENT)
-  private val aiPerformer: LocalGemmaRequestPerformer by lazy {
+  private val aiPerformerDelegate = lazy {
     LocalGemmaRequestPerformer(
       appContext, translationPolicy.timeoutMs, translationPolicy.maxBusyRetries, LocalModelTask.TRANSLATION)
   }
+  private val aiPerformer: LocalGemmaRequestPerformer by aiPerformerDelegate
   private val mainHandler = Handler(Looper.getMainLooper())
   @Volatile private var activeSessionId = 0
 
@@ -109,7 +110,10 @@ class FocusTranslator private constructor(context: Context) {
     val previousSessionId = activeSessionId
     val sessionId = previousSessionId + 1
     activeSessionId = sessionId
-    if (previousSessionId != 0) requestQueue.cancelAll(previousSessionId)
+    if (previousSessionId != 0) {
+      requestQueue.cancelAll(previousSessionId)
+      if (aiPerformerDelegate.isInitialized()) aiPerformer.cancelExistingRequestIfNeeded()
+    }
     return sessionId
   }
 
@@ -369,7 +373,7 @@ class FocusTranslator private constructor(context: Context) {
       }
     }
 
-    attempt = { index ->
+    attempt = attempt@ { index ->
       if (!isCurrentSession(sessionId)) return@attempt
       val remainingMs = deadline - SystemClock.elapsedRealtime()
       if (index >= endpoints.size || remainingMs <= 0L) {
