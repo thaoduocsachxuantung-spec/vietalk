@@ -58,6 +58,7 @@ import com.google.android.accessibility.utils.output.SpeechController.SpeakOptio
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 import java.util.Locale
 import java.util.HashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Consumer
 import org.json.JSONArray
 import org.json.JSONObject
@@ -147,10 +148,23 @@ class FocusTranslator private constructor(context: Context) {
     sessionId: Int,
     targetLang: String,
     pipeline: Pipeline.FeedbackReturner,
+    attempt: Int = 0,
   ) {
     if (sessionId != activeSessionId || index >= chunks.size) return
     translateSingleChunk(chunks[index], targetLang) { result, ok ->
       if (sessionId != activeSessionId) return@translateSingleChunk
+      if (!ok && TranslateSettings.shouldRetryChunk(attempt)) {
+        // Retry only this failed segment. Earlier successful segments are never sent again.
+        mainHandler.postDelayed(
+          {
+            if (sessionId == activeSessionId) {
+              translateRolling(chunks, index, sessionId, targetLang, pipeline, attempt + 1)
+            }
+          },
+          CHUNK_RETRY_DELAY_MS,
+        )
+        return@translateSingleChunk
+      }
       if (index == 0) {
         pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
       } else {
@@ -160,7 +174,9 @@ class FocusTranslator private constructor(context: Context) {
             .setFlags(FeedbackItem.FLAG_NO_HISTORY)
         pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.speech(result, options))
       }
-      if (ok && index + 1 < chunks.size) {
+      // A segment that still fails after the bounded retry is reported, then processing continues
+      // with the next segment; successful segments are not repeated.
+      if (index + 1 < chunks.size) {
         translateRolling(chunks, index + 1, sessionId, targetLang, pipeline)
       }
     }
@@ -192,9 +208,16 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
+    // Several provider callbacks can race when a timed-out request answers after a fallback starts.
+    // Deliver at most one result for this segment so the rolling sequence cannot advance twice.
+    val delivered = AtomicBoolean(false)
+    fun complete(result: CharSequence, ok: Boolean) {
+      if (delivered.compareAndSet(false, true)) callback(result, ok)
+    }
+
     val cachedOffline = translationCache.get("mlkit", targetLang, text)
     if (!cachedOffline.isNullOrBlank()) {
-      callback(
+      complete(
         withLocaleSpan(appContext.getString(R.string.offline_translate_result_prefix, cachedOffline), targetLang),
         true,
       )
@@ -204,7 +227,7 @@ class FocusTranslator private constructor(context: Context) {
     val cacheSource = TranslateSettings.cacheNamespace(isLocalTranslationAvailable())
     val cached = translationCache.get(cacheSource, targetLang, text)
     if (!cached.isNullOrBlank()) {
-      callback(withLocaleSpan(cached, targetLang), true)
+      complete(withLocaleSpan(cached, targetLang), true)
       return
     }
 
@@ -214,12 +237,12 @@ class FocusTranslator private constructor(context: Context) {
       if (!offlineResult.isNullOrBlank()) {
         translationCache.put("mlkit", targetLang, text, offlineResult)
         // Spoken attribution distinguishes ML Kit's Google Translate-powered result from AI providers.
-        callback(
+        complete(
           withLocaleSpan(appContext.getString(R.string.offline_translate_result_prefix, offlineResult), targetLang),
           true,
         )
       } else {
-        translateWithOnlineProviders(text, targetLang, callback)
+        translateWithOnlineProviders(text, targetLang, ::complete)
       }
     }
   }
@@ -560,6 +583,7 @@ class FocusTranslator private constructor(context: Context) {
     private const val GEMINI_URL_SUFFIX = ":generateContent"
     private const val MAX_TRAVERSAL_NODES = 100
     private const val MAX_TRANSLATE_CHUNK_CHARS = 800
+    private const val CHUNK_RETRY_DELAY_MS = 700L
 
     @Volatile private var instance: FocusTranslator? = null
 
@@ -695,6 +719,10 @@ object TranslateSettings {
       localAiEnabled || keylessProviderReady -> listOf("")
       else -> configuredKeys
     }
+
+  /** A failed long-text segment gets one bounded retry without replaying completed segments. */
+  internal fun shouldRetryChunk(attempt: Int, maxRetries: Int = 1): Boolean =
+    attempt < maxRetries
 
   /** Local AI is a strict route: do not send the same text to cloud providers after it fails. */
   internal fun providerOrder(
