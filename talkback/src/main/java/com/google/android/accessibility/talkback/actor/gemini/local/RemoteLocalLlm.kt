@@ -75,7 +75,6 @@ class RemoteLocalLlm(
   private var binding = 0
   private var connected = CountDownLatch(1)
   @Volatile private var currentId = 0
-  @Volatile private var cancelRequested = false
   private val unbindIdle = Runnable { unbind() }
 
   private val connection =
@@ -107,15 +106,24 @@ class RemoteLocalLlm(
       }
     }
 
-  override fun generate(prompt: String, jpeg: ByteArray?): String {
-    cancelRequested = false
+  override fun generate(prompt: String, jpeg: ByteArray?): String =
+    generate(prompt, jpeg) { false }
+
+  override fun generate(
+    prompt: String,
+    jpeg: ByteArray?,
+    isCancelled: () -> Boolean,
+  ): String {
+    if (isCancelled()) throw LocalLlmCancelledException()
     main.removeCallbacks(unbindIdle)
     val id = NEXT_ID.incrementAndGet()
     val future = pending.add(id)
     currentId = id
     var imageFile: File? = null
     try {
+      if (isCancelled()) throw LocalLlmCancelledException()
       val (messenger, sentOn) = connect()
+      if (isCancelled()) throw LocalLlmCancelledException()
       imageFile = jpeg?.let { File(appContext.cacheDir, "on-device-ai-$id.jpg").apply { writeBytes(it) } }
       val request = Message.obtain(null, LocalModelService.MSG_GENERATE)
       request.arg1 = id
@@ -132,10 +140,12 @@ class RemoteLocalLlm(
         imageFile?.let { putString(LocalModelService.KEY_IMAGE_PATH, it.path) }
       }
       // When that process already stopped, no answer will come.
+      if (isCancelled()) throw LocalLlmCancelledException()
       if (!pending.sent(id, sentOn)) throw stopped()
       messenger.send(request)
-      if (cancelRequested) cancel()
+      if (isCancelled()) cancel()
       val reply = future.get()
+      if (isCancelled()) throw LocalLlmCancelledException()
       return when (reply.what) {
         LocalModelService.MSG_ANSWER -> reply.text.orEmpty()
         LocalModelService.MSG_CANCELLED -> throw LocalLlmCancelledException()
@@ -158,7 +168,6 @@ class RemoteLocalLlm(
   }
 
   override fun cancel() {
-    cancelRequested = true
     val id = currentId
     if (id == 0) return
     // Let Backtalk go on at once. The service drops the answer when it comes.
