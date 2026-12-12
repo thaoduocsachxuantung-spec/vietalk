@@ -177,7 +177,12 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                     synchronized (GeminiRestEndpoint.this) {
                       performer = aiServiceRequestPerformer;
                       if (performer == null) {
-                        performer = new AiServiceRequestPerformer(context);
+                        // Screen overview/query fallback uses the same bounded policy as other screen QA work.
+                        AiRequestController.TaskPolicy policy =
+                            AiRequestController.policy(AiRequestController.Task.SCREEN_QA);
+                        performer =
+                            new AiServiceRequestPerformer(
+                                context, policy.getTimeoutMs(), policy.getMaxBusyRetries());
                         aiServiceRequestPerformer = performer;
                       }
                     }
@@ -272,7 +277,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     synchronized (keyRotationLock) {
       requestGeneration = keyRotationGeneration;
     }
-    String rawKeys = GeminiApiKey.rawUserKeys(prefs);
+    String rawKeys = GeminiApiKey.INSTANCE.rawUserKeys(prefs);
     List<String> configuredKeys = ApiKeyRotator.parseKeys(rawKeys);
     String builtInKey = GeminiApiKey.clean(builtInApiKey);
     String firstKey =
