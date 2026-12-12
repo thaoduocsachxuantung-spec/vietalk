@@ -178,7 +178,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                       performer = aiServiceRequestPerformer;
                       if (performer == null) {
                         // Screen overview/query fallback uses the same bounded policy as other screen QA work.
-                        AiRequestController.TaskPolicy policy =
+                        AiRequestController.Policy policy =
                             AiRequestController.policy(AiRequestController.Task.SCREEN_QA);
                         performer =
                             new AiServiceRequestPerformer(
