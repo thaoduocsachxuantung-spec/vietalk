@@ -147,7 +147,10 @@ object IconAiLabeler {
     val performer =
       geminiPerformer
         ?: synchronized(this) {
-          geminiPerformer ?: GeminiRestRequestPerformer(context).also { geminiPerformer = it }
+          geminiPerformer ?: GeminiRestRequestPerformer(
+              context,
+              AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+            ).also { geminiPerformer = it }
         }
 
     fun attempt(index: Int) {
@@ -207,7 +210,10 @@ object IconAiLabeler {
     val performer =
       aiServicePerformer
         ?: synchronized(this) {
-          aiServicePerformer ?: AiServiceRequestPerformer(context).also { aiServicePerformer = it }
+          aiServicePerformer ?: AiServiceRequestPerformer(
+              context,
+              AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+            ).also { aiServicePerformer = it }
         }
     performer.performRequest(
       AiService.address(prefs),
