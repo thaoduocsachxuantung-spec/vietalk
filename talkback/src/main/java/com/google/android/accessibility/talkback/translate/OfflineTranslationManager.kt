@@ -88,7 +88,7 @@ internal class OfflineTranslationManager {
    * both packs are already present. Otherwise the caller can continue its existing provider chain.
    */
   fun translateIfReady(text: String, targetLanguage: String, callback: (String?) -> Unit) {
-    if (targetLanguage != "vi" || text.isBlank()) {
+    if (!(targetLanguage == "vi" || targetLanguage.startsWith("vi-")) || text.isBlank()) {
       callback(null)
       return
     }
