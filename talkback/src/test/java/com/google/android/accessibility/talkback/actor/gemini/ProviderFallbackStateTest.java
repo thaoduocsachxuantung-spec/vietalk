@@ -96,10 +96,11 @@ public class ProviderFallbackStateTest {
   public void completingAfterCancellationDoesNotMakePendingCountNegative() {
     ProviderFallbackState state = new ProviderFallbackState();
     RecordingCallback callback = new RecordingCallback();
-    assertTrue(state.registerQueued(state.generation(), callback));
+    int generation = state.generation();
+    assertTrue(state.registerQueued(generation, callback));
 
     state.cancelAll();
-    state.finishOne(state.generation());
+    state.finishOne(generation);
 
     assertEquals(0, state.pendingCount());
   }
