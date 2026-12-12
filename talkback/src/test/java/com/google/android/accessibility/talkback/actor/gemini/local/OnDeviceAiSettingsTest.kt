@@ -191,4 +191,22 @@ class OnDeviceAiSettingsTest {
     assertTrue(OnDeviceAiSettings.isModelEnabled(prefs, LocalModel.E2B))
   }
 
+  @Test
+  fun visionModelsAreMappedToVisualTasksButNotTranslation() {
+    val smallVision = LocalModel.fromId("smolvlm2-500m")!!
+    val ocr = LocalModel.fromId("paddleocr-vl")!!
+
+    assertTrue(smallVision.supports(LocalModelTask.IMAGE_DESCRIPTION))
+    assertTrue(smallVision.supports(LocalModelTask.ICON_DESCRIPTION))
+    assertFalse(smallVision.supports(LocalModelTask.TRANSLATION))
+    assertFalse(ocr.supports(LocalModelTask.IMAGE_DESCRIPTION))
+    assertFalse(ocr.supports(LocalModelTask.ICON_DESCRIPTION))
+    assertFalse(ocr.supports(LocalModelTask.TRANSLATION))
+  }
+
+  @Test
+  fun translationHasNoUnverifiedLocalModel() {
+    assertTrue(LocalModel.entries.none { it.supports(LocalModelTask.TRANSLATION) })
+  }
+
 }
