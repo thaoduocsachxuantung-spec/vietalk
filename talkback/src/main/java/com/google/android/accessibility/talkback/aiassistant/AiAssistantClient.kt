@@ -27,10 +27,10 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.talkback.actor.gemini.LocalGemmaRequestPerformer
 import com.google.android.accessibility.utils.SharedPreferencesUtils
-import org.json.JSONArray
-import org.json.JSONObject
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Sends chat + screen context + optional image/text attachments to the configured AI backend. */
 class AiAssistantClient(context: Context) {
@@ -155,7 +155,7 @@ class AiAssistantClient(context: Context) {
             }
           },
         )
-        } catch (error: RuntimeException) {
+      } catch (error: RuntimeException) {
         deliver(Result.failure(error))
       }
     } catch (error: RuntimeException) {
