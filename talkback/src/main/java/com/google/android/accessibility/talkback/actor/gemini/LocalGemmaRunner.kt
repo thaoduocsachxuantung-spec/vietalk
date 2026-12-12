@@ -142,6 +142,12 @@ internal class LocalGemmaRunner(
         }
         return
       }
+      // Model creation can take several seconds. A newer request may cancel this job while
+      // the model is loading, so check again before starting inference and wasting device memory.
+      if (job.cancelled.get()) {
+        report(job) { callback.onCancelled() }
+        return
+      }
       val raw = model.generate(job.prompt, job.jpeg)
       val text = if (job.json) extractJson(raw) else raw.trim()
       if (job.cancelled.get()) {
