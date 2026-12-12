@@ -97,7 +97,7 @@ object AiServicePreference {
     // Never carry credentials from one provider host to another. In particular, changing from
     // OpenRouter to a custom endpoint must not send the OpenRouter key to that endpoint, or vice
     // versa. Editing only the path/model on the same host keeps the existing key.
-    var credentialHost = credentialHost(address.text.toString())
+    var currentCredentialHost = credentialHost(address.text.toString())
     address.addTextChangedListener(
       object : TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -106,9 +106,9 @@ object AiServicePreference {
 
         override fun afterTextChanged(s: Editable?) {
           val newHost = credentialHost(s?.toString().orEmpty())
-          if (newHost != credentialHost) {
+          if (newHost != currentCredentialHost) {
             apiKey.text?.clear()
-            credentialHost = newHost
+            currentCredentialHost = newHost
           }
         }
       }
