@@ -3,7 +3,7 @@
   <string name="title_translate_google">Google Dịch</string>
   <string name="summary_translate_google">Dịch vụ dịch chính. Lần lượt thử các giao diện dịch trên web của Google được hỗ trợ.</string>
   <string name="title_translate_gemini">AI cục bộ / Google Gemini</string>
-  <string name="summary_translate_gemini">Khi bật AI trên thiết bị, dùng mô hình đã chọn để dịch ngay trên điện thoại và không dự phòng lên đám mây. Khi tắt, dùng Gemini API key hoặc dịch vụ AI đã cấu hình.</string>
+  <string name="summary_translate_gemini">Khi bật AI trên thiết bị, bản dịch thủ công luôn được xử lý trên điện thoại: ưu tiên cặp ngôn ngữ ML Kit đã tải, sau đó dùng mô hình AI cục bộ đã chọn; không dự phòng lên đám mây. Khi tắt, dùng Gemini API key hoặc dịch vụ AI đã cấu hình.</string>
   <string name="title_translate_openrouter">OpenRouter</string>
   <string name="summary_translate_openrouter">Lựa chọn dự phòng cuối cùng, chỉ sử dụng bộ định tuyến mô hình miễn phí của OpenRouter.</string>
   <string name="title_translate_openrouter_key">API key OpenRouter</string>
