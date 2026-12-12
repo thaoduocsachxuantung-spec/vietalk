@@ -141,6 +141,16 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
         new GeminiRestResponseCallback() {
           @Override
           public void onResponse(GeminiResponse response) {
+            // Treat an empty or unfinished API answer as a provider failure. Preserve explicit
+            // safety blocks rather than bypassing them with a different model.
+            if (!onDeviceRequest
+                && hasLocalFallbackForRequest()
+                && response.blockReason() == null
+                && (!FINISH_REASON_STOP.equals(response.finishReason())
+                    || TextUtils.isEmpty(response.text()))) {
+              performLocalFallbackIfCurrent(requestGeneration, postData, callback);
+              return;
+            }
             callback.onResponse(response);
           }
 
