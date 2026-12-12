@@ -235,6 +235,42 @@ class LocalGemmaRunnerTest {
   }
 
   @Test
+  fun requestCancellationIsObservedEvenWhenTheModelCannotBeInterrupted() {
+    val started = CountDownLatch(1)
+    val release = CountDownLatch(1)
+    val llm =
+      object : LocalLlm {
+        override fun generate(prompt: String, jpeg: ByteArray?): String =
+          error("The cancellation-aware overload should be used")
+
+        override fun generate(
+          prompt: String,
+          jpeg: ByteArray?,
+          isCancelled: () -> Boolean,
+        ): String {
+          started.countDown()
+          release.await(5, TimeUnit.SECONDS)
+          if (isCancelled()) throw LocalLlmCancelledException()
+          return "late answer"
+        }
+
+        override fun cancel() {
+          // Simulate a backend that cannot interrupt inference immediately.
+        }
+      }
+    val runner = runner(llm)
+    val recorder = Recorder()
+    runner.run(request("p"), recorder)
+    assertTrue(started.await(5, TimeUnit.SECONDS))
+
+    runner.cancel()
+    release.countDown()
+    recorder.await()
+    assertTrue(recorder.cancelled)
+    assertFalse(runner.hasPending)
+  }
+
+  @Test
   fun extractJsonLeavesNonJsonAlone() {
     assertEquals("no json here", LocalGemmaRunner.extractJson(" no json here "))
   }
