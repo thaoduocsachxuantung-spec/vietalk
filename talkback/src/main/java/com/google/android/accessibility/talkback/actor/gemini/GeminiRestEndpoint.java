@@ -509,9 +509,10 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
 
   @Override
   public void shutdown() {
-    // cancelCommand() notifies active clients; performer shutdown then releases its queues.
-    cancelCommand();
+    // Stop accepting performer work first. Endpoint-level fallback/key-rotation callbacks are
+    // then cancelled and notified; the performer's cancellation hook is idempotent after close.
     requestPerformer.shutdown();
+    cancelCommand();
   }
 
   @Override
