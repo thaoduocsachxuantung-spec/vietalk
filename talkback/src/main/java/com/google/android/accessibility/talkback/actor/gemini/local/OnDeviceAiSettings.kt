@@ -100,7 +100,7 @@ object OnDeviceAiSettings {
 
   /** Models are enabled by default, including models installed before this setting existed. */
   fun isModelEnabled(prefs: SharedPreferences, model: LocalModel): Boolean =
-    model.id !in (prefs.getStringSet(PREF_DISABLED_MODELS, emptySet()) ?: emptySet())
+    model.id !in (prefs.getStringSet(PREF_DISABLED_MODELS, mutableSetOf()) ?: emptySet())
 
   /** Disabling a model preserves its downloaded file and all of its catalogue metadata. */
   fun setModelEnabled(prefs: SharedPreferences, model: LocalModel, enabled: Boolean) {
