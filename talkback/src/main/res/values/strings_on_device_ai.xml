@@ -3,12 +3,12 @@
     <!-- Title of the settings screen for running AI on the phone. [CHAR LIMIT=40] -->
     <string name="title_pref_on_device_ai">On-device AI</string>
     <!-- Summary of the on-device AI entry in the main settings. [CHAR LIMIT=NONE] -->
-    <string name="summary_pref_on_device_ai">Describe image and describe screen with a model on this phone, with no API key</string>
+    <string name="summary_pref_on_device_ai">Describe images, describe the screen, and translate text with a model on this phone, without an API key</string>
 
     <!-- Switch that turns on-device AI on. [CHAR LIMIT=40] -->
     <string name="pref_on_device_ai_enable">Use on-device AI</string>
     <!-- Summary of the switch when it can be turned on. [CHAR LIMIT=NONE] -->
-    <string name="pref_on_device_ai_enable_summary">Images and screenshots are described on this phone and are never sent to Google. It is slower than the cloud and uses more battery.</string>
+    <string name="pref_on_device_ai_enable_summary">Images, screenshots, and manual translation requests are processed on this phone, not sent to Google or OpenRouter. It can be slower than the cloud and use more battery.</string>
     <!-- Summary of the switch when no model is installed yet. [CHAR LIMIT=NONE] -->
     <string name="pref_on_device_ai_enable_needs_model">Download or import a model first.</string>
     <!-- Summary of the switch when the phone has a 32-bit processor. [CHAR LIMIT=NONE] -->
