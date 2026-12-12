@@ -54,6 +54,7 @@ object IconAiLabeler {
     val geminiModel: String,
     val useGemini: Boolean,
     val useAiService: Boolean,
+    val forceLocal: Boolean,
     val callback: (String?) -> Unit,
   )
 
@@ -75,13 +76,11 @@ object IconAiLabeler {
     // verified to select image-capable endpoints; a generic chat-completions URL is not enough.
     val useAiService =
       isAiServiceEligible(AiService.address(prefs), AiService.isSetUp(prefs), imageRequest = null)
-    val useLocal =
+    val hasLocalModel =
       OnDeviceAiSettings.isOnDevice(prefs) &&
-        AiProviderPreferences.isLocalFirst(
-          prefs, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY) &&
         LocalModelManager.get(context.applicationContext)
           .modelForTask(LocalModelTask.ICON_DESCRIPTION) != null
-    return useLocal || useGemini || useAiService
+    return hasLocalModel || useGemini || useAiService
   }
 
   @JvmStatic
@@ -147,11 +146,13 @@ object IconAiLabeler {
         AiService.isSetUp(prefs),
         request,
       )
-    val useLocal =
+    val hasLocalModel =
       OnDeviceAiSettings.isOnDevice(prefs) &&
-        AiProviderPreferences.isLocalFirst(
-          prefs, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY) &&
         LocalModelManager.get(appContext).modelForTask(LocalModelTask.ICON_DESCRIPTION) != null
+    val useLocal =
+      hasLocalModel &&
+        AiProviderPreferences.isLocalFirst(
+          prefs, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY)
 
     if (useLocal) {
       enqueueLocalRequest(
@@ -164,6 +165,7 @@ object IconAiLabeler {
           geminiModel,
           useGemini,
           useAiService,
+          forceLocal = false,
           deliver,
         )
       )
@@ -178,8 +180,30 @@ object IconAiLabeler {
       geminiModel,
       useGemini,
       useAiService,
-      deliver,
-    )
+    ) { label ->
+      if (label != null) {
+        deliver(label)
+      } else if (hasLocalModel) {
+        // API-first is a preference, not a prohibition: if the cloud providers cannot label the
+        // icon, use the installed local model as the secondary provider.
+        enqueueLocalRequest(
+          LocalLabelRequest(
+            appContext,
+            prefs,
+            request,
+            orderedGeminiKeys,
+            geminiKey,
+            geminiModel,
+            useGemini,
+            useAiService,
+            forceLocal = true,
+            deliver,
+          )
+        )
+      } else {
+        deliver(null)
+      }
+    }
   }
 
 
@@ -230,11 +254,7 @@ object IconAiLabeler {
                   LocalModelTask.ICON_DESCRIPTION,
                 ).also { localPerformer = it }
           }
-      performer.performRequest(
-        GEMINI_URL.format(pending.geminiModel),
-        pending.geminiKey,
-        pending.request,
-        object : GeminiRestResponseCallback {
+      val localCallback = object : GeminiRestResponseCallback {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
             val label = cleanLabel(response.text())
             if (label != null) {
@@ -267,8 +287,17 @@ object IconAiLabeler {
           override fun onCancelled() {
             finish(null)
           }
-        },
-      )
+        }
+      if (pending.forceLocal) {
+        performer.performLocalFallback(pending.request, localCallback)
+      } else {
+        performer.performRequest(
+          GEMINI_URL.format(pending.geminiModel),
+          pending.geminiKey,
+          pending.request,
+          localCallback,
+        )
+      }
     } catch (_: Exception) {
       finish(null)
     }
