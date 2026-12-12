@@ -187,12 +187,14 @@ object AiAssistantSession {
     var root: AccessibilityNodeInfoCompat? = null
     try {
       root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap)
-      if (root == null) {
+      val activeRoot = root
+      if (activeRoot == null) {
         capturedScreenSummary = "(Không đọc được cây giao diện màn hình)"
         return
       }
-      capturedPackageName = safeNodeValue { root.packageName?.toString().orEmpty() }
-      capturedScreenSummary = summarizeTree(root)
+      capturedPackageName =
+        safeNodeValue("") { activeRoot.packageName?.toString().orEmpty() }
+      capturedScreenSummary = summarizeTree(activeRoot)
     } catch (_: RuntimeException) {
       capturedScreenSummary = "(Không thể thu thập nội dung màn hình)"
     } finally {
