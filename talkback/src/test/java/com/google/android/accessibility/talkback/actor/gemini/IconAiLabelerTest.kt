@@ -9,7 +9,7 @@ package com.google.android.accessibility.talkback.actor.gemini
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.AssertNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
