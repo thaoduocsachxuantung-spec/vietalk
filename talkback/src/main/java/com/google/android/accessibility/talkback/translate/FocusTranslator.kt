@@ -60,8 +60,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Translates the text of the currently focused accessibility node (or most recently spoken phrase)
- * using either Google Translate (default) or VoicebackVN's configured AI backend.
+ * Translates the text of the currently focused accessibility node using an installed offline
+ * ML Kit language pair first, then the configured translation providers. When on-device AI is
+ * enabled, translation remains on the phone and does not fall back to cloud providers.
  *
  * Supports optional rolling translation for long text; when rolling translation is disabled,
  * translates up to ~800 characters (preferring sentence boundaries) and plays a scroll tone if more
