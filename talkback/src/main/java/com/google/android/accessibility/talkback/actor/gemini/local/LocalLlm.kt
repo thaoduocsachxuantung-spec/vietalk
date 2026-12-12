@@ -24,6 +24,18 @@ interface LocalLlm {
    */
   fun generate(prompt: String, jpeg: ByteArray?): String
 
+  /**
+   * Answers while observing the caller's request cancellation state. Implementations that can
+   * interrupt inference should override this; the default still prevents work starting or
+   * returning after the caller has cancelled.
+   */
+  fun generate(prompt: String, jpeg: ByteArray?, isCancelled: () -> Boolean): String {
+    if (isCancelled()) throw LocalLlmCancelledException()
+    val answer = generate(prompt, jpeg)
+    if (isCancelled()) throw LocalLlmCancelledException()
+    return answer
+  }
+
   /** Stops the answer that [generate] is working on, if any. Safe to call from any thread. */
   fun cancel()
 }
