@@ -35,4 +35,7 @@
   <string name="ai_provider_priority_local_first">Prefer on-device AI first</string>
   <string name="ai_provider_priority_api_first">Prefer API first</string>
 
+  <string name="manage_models_enable">Enable model</string>
+  <string name="manage_models_disable">Disable model</string>
+  <string name="manage_models_disabled">Disabled</string>
 </resources>
