@@ -130,6 +130,11 @@ public class GeminiActor {
 
     void cancelCommand();
 
+    /** Releases endpoint-owned resources when TalkBack's service is destroyed. */
+    default void shutdown() {
+      cancelCommand();
+    }
+
     /**
      * In general, TalkBack will maintain at most one outstanding Gemini transaction at all time. It
      * will abort the pending request before requesting a new one. One exception is when a manual
@@ -603,6 +608,17 @@ public class GeminiActor {
       aiCoreEndpoint.onUnbind();
     }
     cachedImageMap.clear();
+  }
+
+  /** Releases Gemini work and UI resources owned by this service instance. */
+  public void shutdown() {
+    stopProgressTones();
+    onUnbind();
+    if (aiCoreEndpoint != null) {
+      aiCoreEndpoint.cancelCommand();
+    }
+    geminiEndpoint.shutdown();
+    bottomSheetResultOverlay.requestDismissDialog();
   }
 
   private boolean isServerSideRequest(int requestId) {
