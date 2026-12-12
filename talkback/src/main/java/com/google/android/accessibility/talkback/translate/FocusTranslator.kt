@@ -295,12 +295,14 @@ class FocusTranslator private constructor(context: Context) {
         }
         TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang) { result, ok ->
           when {
-            result === CancelledTranslation -> callback(CancelledTranslation, false)
             ok -> {
               translationCache.put(cacheSource, targetLang, text, result.toString())
               callback(withLocaleSpan(result.toString(), targetLang), true)
             }
-            localAiEnabled -> callback(result, false)
+            !TranslateSettings.shouldFallbackAfterGeminiFailure(
+              cancelled = result === CancelledTranslation,
+              localAiEnabled = localAiEnabled,
+            ) -> callback(result, false)
             else ->
               mainHandler.postDelayed(
                 { tryProvider(index + 1) },
@@ -746,6 +748,12 @@ object TranslateSettings {
       localAiEnabled || keylessProviderReady -> listOf("")
       else -> configuredKeys
     }
+
+  /** Cancellation and strict local routing must never start another cloud provider. */
+  internal fun shouldFallbackAfterGeminiFailure(
+    cancelled: Boolean,
+    localAiEnabled: Boolean,
+  ): Boolean = !cancelled && !localAiEnabled
 
   /** A failed long-text segment gets one bounded retry without replaying completed segments. */
   internal fun shouldRetryChunk(attempt: Int, maxRetries: Int = 1): Boolean =
