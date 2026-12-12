@@ -28,6 +28,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   private final Context context;
   private final SharedPreferences prefs;
   private final LocalGemmaRunner runner;
+  private final LocalModelTask task;
   private final AiServiceRequestPerformer aiService;
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
   private final Object delayedRequestToken = new Object();
@@ -51,6 +52,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     super(context, timeoutMs, maxBusyRetries);
     this.context = context.getApplicationContext();
     this.prefs = SharedPreferencesUtils.getSharedPreferences(context);
+    this.task = task;
     ExecutorService worker =
         Executors.newSingleThreadExecutor(
             runnable -> {
@@ -75,14 +77,28 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     this.aiService = new AiServiceRequestPerformer(this.context, timeoutMs, maxBusyRetries);
   }
 
+  private String providerPreferenceKey() {
+    switch (task) {
+      case ICON_DESCRIPTION:
+        return AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY;
+      case TRANSLATION:
+        return AiProviderPreferences.PREF_TRANSLATION_PRIORITY;
+      case IMAGE_DESCRIPTION:
+      default:
+        return AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY;
+    }
+  }
+
   private boolean useOnDevice() {
-    return OnDeviceAiSettings.INSTANCE.isOnDevice(prefs);
+    return OnDeviceAiSettings.INSTANCE.isOnDevice(prefs)
+        && AiProviderPreferences.INSTANCE.isLocalFirst(prefs, providerPreferenceKey())
+        && LocalModelManager.Companion.get(context).modelForTask(task) != null;
   }
 
   @Override
   public boolean isKeylessInitialized() {
     if (useOnDevice()) {
-      return LocalModelManager.Companion.get(context).isReady();
+      return LocalModelManager.Companion.get(context).modelForTask(task) != null;
     }
     return AiService.isSetUp(prefs);
   }
