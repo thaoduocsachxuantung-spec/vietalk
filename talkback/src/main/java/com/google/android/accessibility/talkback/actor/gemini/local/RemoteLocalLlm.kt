@@ -95,6 +95,14 @@ class RemoteLocalLlm(
       }
 
       override fun onBindingDied(name: ComponentName) {
+        Log.w(TAG, "The on-device AI service binding died")
+        stopAll()
+      }
+
+      override fun onNullBinding(name: ComponentName) {
+        // A null binder never calls onServiceConnected, so release connect()'s waiters instead
+        // of leaving this ServiceConnection looking bound until a later idle timeout.
+        Log.e(TAG, "The on-device AI service returned a null binder")
         stopAll()
       }
     }
