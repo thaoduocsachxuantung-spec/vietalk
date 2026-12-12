@@ -604,6 +604,9 @@ public class GeminiActor {
   }
 
   public void onUnbind() {
+    // Stop cloud, fallback, and on-device Gemini work when the accessibility service unbinds.
+    // This is cancellation only; the endpoint remains reusable if Android later rebinds the service.
+    geminiEndpoint.cancelCommand();
     if (aiCoreEndpoint != null) {
       aiCoreEndpoint.onUnbind();
     }
