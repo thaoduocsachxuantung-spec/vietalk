@@ -125,7 +125,7 @@ object AiAssistantExecutor {
       val root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap)
       if (root != null && !hasMatchingNodeInTree(root, stepTarget)) {
         val pkg = root.packageName?.toString().orEmpty()
-        VirtualScreenManager.scanCurrentScreen(service, root, pkg) { items ->
+        VirtualScreenManager.scanCurrentScreen(service, root, pkg, onDone = { items ->
           val match =
             items.firstOrNull { it.text.equals(stepTarget, ignoreCase = true) }
               ?: items.firstOrNull { it.text.contains(stepTarget, ignoreCase = true) }
@@ -137,7 +137,7 @@ object AiAssistantExecutor {
               Feedback.requestedSpeech(service.getString(R.string.macro_unavailable)),
             )
           }
-        }
+        })
         if (safeEnd < steps.size) {
           handler.postDelayed(
             { runFromIndex(service, pipeline, focusMonitor, steps, safeEnd) },
