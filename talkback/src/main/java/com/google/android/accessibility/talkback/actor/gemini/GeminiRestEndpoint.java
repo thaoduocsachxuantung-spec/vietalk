@@ -152,7 +152,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
               callback.onCancelled();
               return;
             }
-            Runnable finishFallback = providerFallbackState::finishOne;
+            Runnable finishFallback = () -> providerFallbackState.finishOne(fallbackGeneration);
             keyRetryHandler.postAtTime(
                 () -> {
                   if (!providerFallbackState.isCurrent(fallbackGeneration)) return;
