@@ -146,16 +146,14 @@ internal class AiServiceRequestPerformer(context: Context) {
             AiService.chatUrl(address),
             JSONObject(chatRequest.toString()),
             { response ->
-              val parsedResponse =
-                try {
-                  AiService.parseChatResponse(response, wantsJson)
-                } catch (e: JSONException) {
-                  finish(operation) {
-                    callback.onFailure(GeminiFailure.other("Could not read the answer: $e"))
-                  }
-                  return@JsonObjectRequest
+              try {
+                val parsedResponse = AiService.parseChatResponse(response, wantsJson)
+                finish(operation) { callback.onResponse(parsedResponse) }
+              } catch (e: JSONException) {
+                finish(operation) {
+                  callback.onFailure(GeminiFailure.other("Could not read the answer: $e"))
                 }
-              finish(operation) { callback.onResponse(parsedResponse) }
+              }
             },
             { error ->
               val failure = GeminiFailure.fromVolleyError(error).fromAiService()
