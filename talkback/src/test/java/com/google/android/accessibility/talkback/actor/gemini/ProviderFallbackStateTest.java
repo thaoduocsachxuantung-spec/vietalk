@@ -77,6 +77,22 @@ public class ProviderFallbackStateTest {
   }
 
   @Test
+  public void launchedFallbackIsNotReturnedAsQueuedOnCancellation() {
+    ProviderFallbackState state = new ProviderFallbackState();
+    RecordingCallback callback = new RecordingCallback();
+    int generation = state.generation();
+
+    assertTrue(state.registerQueued(generation, callback));
+    assertTrue(state.markLaunched(generation, callback));
+
+    List<GeminiRestResponseCallback> cancelled = state.cancelAll();
+
+    assertTrue(cancelled.isEmpty());
+    assertEquals(0, state.pendingCount());
+    assertFalse(state.isCurrent(generation));
+  }
+
+  @Test
   public void completingAfterCancellationDoesNotMakePendingCountNegative() {
     ProviderFallbackState state = new ProviderFallbackState();
     RecordingCallback callback = new RecordingCallback();
