@@ -7,7 +7,10 @@
 
 package com.google.android.accessibility.talkback.actor.gemini
 
-import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.AssertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IconAiLabelerTest {
@@ -30,53 +33,44 @@ class IconAiLabelerTest {
           ),
         )
 
-    assertThat(
-        IconAiLabeler.isAiServiceEligible(
+    assertFalse(IconAiLabeler.isAiServiceEligible(
           "https://example.com/v1",
           isSetUp = true,
           imageRequest = imageRequest,
-        )
-      )
-      .isFalse()
+        ))
   }
 
   @Test
   fun aiServiceEligibilityRequiresConfiguredOpenRouter() {
-    assertThat(
-        IconAiLabeler.isAiServiceEligible(
+    assertFalse(IconAiLabeler.isAiServiceEligible(
           "https://openrouter.ai/api/v1",
           isSetUp = false,
           imageRequest = null,
-        )
-      )
-      .isFalse()
-    assertThat(
-        IconAiLabeler.isAiServiceEligible(
+        ))
+    assertTrue(IconAiLabeler.isAiServiceEligible(
           "https://openrouter.ai/api/v1",
           isSetUp = true,
           imageRequest = null,
-        )
-      )
-      .isTrue()
+        ))
   }
 
   @Test
   fun cleanLabelAcceptsShortVietnameseButtonNames() {
-    assertThat(IconAiLabeler.cleanLabel("Tải xuống")).isEqualTo("Tải xuống")
-    assertThat(IconAiLabeler.cleanLabel("\"Lưu ảnh.\"")).isEqualTo("Lưu ảnh")
+    assertEquals("Tải xuống", IconAiLabeler.cleanLabel("Tải xuống"))
+    assertEquals("Lưu ảnh", IconAiLabeler.cleanLabel("\"Lưu ảnh.\""))
   }
 
   @Test
   fun cleanLabelRejectsUncertainOrVerboseAnswers() {
-    assertThat(IconAiLabeler.cleanLabel("UNKNOWN")).isNull()
-    assertThat(IconAiLabeler.cleanLabel("Không rõ")).isNull()
-    assertThat(IconAiLabeler.cleanLabel("Không thể xác định biểu tượng này")).isNull()
-    assertThat(IconAiLabeler.cleanLabel("")).isNull()
+    assertNull(IconAiLabeler.cleanLabel("UNKNOWN"))
+    assertNull(IconAiLabeler.cleanLabel("Không rõ"))
+    assertNull(IconAiLabeler.cleanLabel("Không thể xác định biểu tượng này"))
+    assertNull(IconAiLabeler.cleanLabel(""))
   }
 
   @Test
   fun cleanLabelRejectsMultilineAndOverlongAnswers() {
-    assertThat(IconAiLabeler.cleanLabel("Tải xuống\nMở tệp")).isNull()
-    assertThat(IconAiLabeler.cleanLabel("Đây là nút dùng để tải xuống")).isNull()
+    assertNull(IconAiLabeler.cleanLabel("Tải xuống\nMở tệp"))
+    assertNull(IconAiLabeler.cleanLabel("Đây là nút dùng để tải xuống"))
   }
 }
