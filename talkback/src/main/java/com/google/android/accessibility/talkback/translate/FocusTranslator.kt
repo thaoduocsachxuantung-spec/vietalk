@@ -72,7 +72,7 @@ class FocusTranslator private constructor(context: Context) {
   private val prefs: SharedPreferences = SharedPreferencesUtils.getSharedPreferences(appContext)
   private val requestQueue: RequestQueue = Volley.newRequestQueue(appContext)
   private val translationCache by lazy { TranslationCache(appContext) }
-  private val offlineTranslation by lazy { OfflineTranslationManager(appContext) }
+  private val offlineTranslation by lazy { OfflineTranslationManager() }
   private val translationPolicy =
     AiRequestController.policy(
       AiRequestController.Task.TRANSLATION_SEGMENT)
