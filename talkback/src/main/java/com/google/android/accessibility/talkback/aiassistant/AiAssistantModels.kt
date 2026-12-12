@@ -133,6 +133,12 @@ data class AiPlanResponse(
 
 /** Holds active service references and the captured screen context before opening chat UI. */
 object AiAssistantSession {
+  private const val MAX_TREE_DEPTH = 24
+  private const val MAX_TREE_NODES = 500
+  private const val MAX_SUMMARY_LINES = 120
+  private const val MAX_SUMMARY_CHARS = 12000
+  private const val MAX_NODE_LABEL_CHARS = 500
+
   private var serviceRef: WeakReference<TalkBackService>? = null
   private var pipelineRef: WeakReference<Pipeline.FeedbackReturner>? = null
   private var focusMonitorRef: WeakReference<AccessibilityFocusMonitor>? = null
@@ -142,50 +148,141 @@ object AiAssistantSession {
   @Volatile var capturedScreenshotBase64: String? = null
   @Volatile var pendingSteps: List<AiActionStep> = emptyList()
 
+  /** Prepares a normal assistant session without reading the active screen tree. */
+  @JvmStatic
+  fun prepareForAssistant(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    focusMonitor: AccessibilityFocusMonitor?,
+  ) {
+    prepareSession(service, pipeline, focusMonitor, captureScreen = false)
+  }
+
+  /** Captures screen context safely; failure must not prevent the assistant Activity from opening. */
   @JvmStatic
   fun captureFromService(
     service: TalkBackService,
     pipeline: Pipeline.FeedbackReturner,
     focusMonitor: AccessibilityFocusMonitor?,
   ) {
+    prepareSession(service, pipeline, focusMonitor, captureScreen = true)
+  }
+
+  private fun prepareSession(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    focusMonitor: AccessibilityFocusMonitor?,
+    captureScreen: Boolean,
+  ) {
     serviceRef = WeakReference(service)
     pipelineRef = WeakReference(pipeline)
     focusMonitorRef = focusMonitor?.let { WeakReference(it) }
-    val root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap)
-    capturedPackageName = root?.packageName?.toString().orEmpty()
-    capturedScreenSummary = summarizeTree(root)
+    capturedScreenSummary = ""
+    capturedPackageName = ""
     capturedScreenshotBase64 = null
+    pendingSteps = emptyList()
+
+    if (!captureScreen) return
+
+    var root: AccessibilityNodeInfoCompat? = null
+    try {
+      root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap)
+      if (root == null) {
+        capturedScreenSummary = "(Không đọc được cây giao diện màn hình)"
+        return
+      }
+      capturedPackageName = safeNodeValue { root.packageName?.toString().orEmpty() }
+      capturedScreenSummary = summarizeTree(root)
+    } catch (_: RuntimeException) {
+      capturedScreenSummary = "(Không thể thu thập nội dung màn hình)"
+    } finally {
+      try {
+        root?.recycle()
+      } catch (_: RuntimeException) {
+        // The window may have invalidated the node while it was being inspected.
+      }
+    }
   }
 
   fun service(): TalkBackService? = serviceRef?.get()
   fun pipeline(): Pipeline.FeedbackReturner? = pipelineRef?.get()
   fun focusMonitor(): AccessibilityFocusMonitor? = focusMonitorRef?.get()
 
+  private inline fun <T> safeNodeValue(defaultValue: T, block: () -> T): T =
+    try {
+      block()
+    } catch (_: RuntimeException) {
+      defaultValue
+    }
+
   private fun summarizeTree(root: AccessibilityNodeInfoCompat?): String {
     if (root == null) return "(Không đọc được cây giao diện màn hình)"
     val lines = ArrayList<String>()
-    fun walk(node: AccessibilityNodeInfoCompat) {
-      if (lines.size >= 120) return
-      if (!node.isVisibleToUser) return
-      val t = node.text?.toString()?.trim().orEmpty()
-      val d = node.contentDescription?.toString()?.trim().orEmpty()
-      val label = listOf(t, d).filter { it.isNotEmpty() }.distinct().joinToString(" / ")
-      if (label.isNotEmpty() || node.isClickable || node.isEditable || node.isScrollable) {
+    var visitedNodes = 0
+    var truncated = false
+
+    fun walk(node: AccessibilityNodeInfoCompat, depth: Int) {
+      if (depth > MAX_TREE_DEPTH || visitedNodes >= MAX_TREE_NODES ||
+        lines.size >= MAX_SUMMARY_LINES
+      ) {
+        truncated = true
+        return
+      }
+      visitedNodes++
+
+      if (!safeNodeValue(false) { node.isVisibleToUser }) return
+
+      val text = safeNodeValue("") { node.text?.toString()?.trim().orEmpty() }
+      val description = safeNodeValue("") { node.contentDescription?.toString()?.trim().orEmpty() }
+      val label =
+        listOf(text, description)
+          .filter { it.isNotEmpty() }
+          .distinct()
+          .joinToString(" / ")
+          .take(MAX_NODE_LABEL_CHARS)
+      val clickable = safeNodeValue(false) { node.isClickable }
+      val longClickable = safeNodeValue(false) { node.isLongClickable }
+      val editable = safeNodeValue(false) { node.isEditable }
+      val scrollable = safeNodeValue(false) { node.isScrollable }
+
+      if (label.isNotEmpty() || clickable || editable || scrollable) {
         val flags = buildList {
-          if (node.isClickable) add("clickable")
-          if (node.isLongClickable) add("longClickable")
-          if (node.isEditable) add("editable")
-          if (node.isScrollable) add("scrollable")
+          if (clickable) add("clickable")
+          if (longClickable) add("longClickable")
+          if (editable) add("editable")
+          if (scrollable) add("scrollable")
         }.joinToString(",")
         val desc = if (label.isNotEmpty()) "\"$label\"" else "(unlabeled)"
         lines.add("- $desc [$flags]")
       }
-      for (i in 0 until node.childCount) {
-        val child = node.getChild(i) ?: continue
-        walk(child)
+
+      val childCount = safeNodeValue(0) { node.childCount.coerceAtMost(MAX_TREE_NODES) }
+      for (i in 0 until childCount) {
+        if (visitedNodes >= MAX_TREE_NODES || lines.size >= MAX_SUMMARY_LINES) {
+          truncated = true
+          break
+        }
+        val child = safeNodeValue<AccessibilityNodeInfoCompat?>(null) { node.getChild(i) }
+          ?: continue
+        try {
+          walk(child, depth + 1)
+        } finally {
+          try {
+            child.recycle()
+          } catch (_: RuntimeException) {
+            // Ignore nodes invalidated by the accessibility provider.
+          }
+        }
       }
     }
-    walk(root)
-    return if (lines.isEmpty()) "(Màn hình không có phần tử văn bản)" else lines.joinToString("\n")
+
+    walk(root, 0)
+    val summary =
+      if (lines.isEmpty()) "(Màn hình không có phần tử văn bản)"
+      else lines.joinToString("\n")
+    val boundedSummary =
+      if (summary.length > MAX_SUMMARY_CHARS) summary.take(MAX_SUMMARY_CHARS) else summary
+    return if (truncated) "$boundedSummary\n(Đã giới hạn nội dung màn hình để bảo đảm an toàn)"
+    else boundedSummary
   }
 }
