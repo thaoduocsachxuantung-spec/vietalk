@@ -936,6 +936,12 @@ public class TalkBackService extends AccessibilityServiceCompat
 
   @Override
   public boolean onUnbind(Intent intent) {
+    // Release TalkBack's SpeechRecognizer before unbinding. Otherwise an active voice-command
+    // session may retain microphone resources while another app (for example, Gboard) starts
+    // voice typing. This stops only TalkBack's recognizer; it does not control another app's mic.
+    if (voiceCommandActor != null) {
+      voiceCommandActor.stopListening();
+    }
     if (voiceCommandProcessor != null) {
       voiceCommandProcessor.shutdown();
     }
@@ -979,6 +985,11 @@ public class TalkBackService extends AccessibilityServiceCompat
 
   @Override
   public void onDestroy() {
+    // Defensive second cleanup path: onDestroy can follow a lifecycle path that did not leave
+    // SpeechRecognizer fully released during onUnbind. stopListening() is safe when already idle.
+    if (voiceCommandActor != null) {
+      voiceCommandActor.stopListening();
+    }
     if (voiceCommandProcessor != null) {
       voiceCommandProcessor.shutdown();
     }
