@@ -55,7 +55,15 @@ class ModelDownloader(
       have = 0L
     }
     if (have < expectedSize) {
-      val connection = connect(URL(url))
+      // Opening a connection can fail before a connection object exists (including provider or
+      // platform SecurityException). Convert that into a download result so the manager can leave
+      // Downloading state and stop its foreground notification cleanly.
+      val connection =
+        try {
+          connect(URL(url))
+        } catch (_: Exception) {
+          return Result.Failed(ModelFiles.Failure.NETWORK)
+        }
       try {
         connection.connectTimeout = TIMEOUT_MS
         connection.readTimeout = TIMEOUT_MS
@@ -68,7 +76,7 @@ class ModelDownloader(
           }
         if (!append) have = 0L
         if (!copy(connection, part, append, have, onProgress, isCancelled)) return Result.Cancelled
-      } catch (_: IOException) {
+      } catch (_: Exception) {
         return Result.Failed(ModelFiles.Failure.NETWORK)
       } finally {
         connection.disconnect()
