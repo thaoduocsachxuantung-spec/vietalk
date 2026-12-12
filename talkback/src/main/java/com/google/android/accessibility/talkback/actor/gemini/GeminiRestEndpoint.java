@@ -503,7 +503,9 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     List<KeyRotationOperation> keyRotations;
     synchronized (keyRotationLock) {
       keyRotationGeneration++;
-      keyRotations = new ArrayList<>(keyRotationOperations);
+      synchronized (keyRotationOperations) {
+        keyRotations = new ArrayList<>(keyRotationOperations);
+      }
       // Cancel currently registered HTTP operations while new key attempts are excluded.
       requestPerformer.cancelExistingRequestIfNeeded();
     }
