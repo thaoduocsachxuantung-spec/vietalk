@@ -149,7 +149,7 @@ internal class LocalGemmaRunner(
         report(job) { callback.onCancelled() }
         return
       }
-      val raw = model.generate(job.prompt, job.jpeg)
+      val raw = model.generate(job.prompt, job.jpeg) { job.cancelled.get() }
       val text = if (job.json) extractJson(raw) else raw.trim()
       if (job.cancelled.get()) {
         report(job) { callback.onCancelled() }
