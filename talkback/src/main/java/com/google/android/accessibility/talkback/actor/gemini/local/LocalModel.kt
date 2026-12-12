@@ -180,7 +180,7 @@ data class LocalModel(
       sha256 = "79ca9db8af91e40486a5dfcaf26549180fd6c811ad85f826e3aef20ad0bd565c",
       minTotalRamGib = 4,
       note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại.",
-      license = "Custom licence",
+      license = "Giấy phép riêng (cần xem điều khoản)",
       experimental = true,
     ),
     LocalModel(
@@ -193,7 +193,7 @@ data class LocalModel(
       sha256 = "2393cfba9d78e930bca56e92a752b222bc8b0cb111356faf6c5f23d021a3fa5e",
       minTotalRamGib = 6,
       note = "Cỡ trung bình; cần cân nhắc RAM và tốc độ.",
-      license = "Custom licence",
+      license = "Giấy phép riêng (cần xem điều khoản)",
       experimental = true,
     ),
     LocalModel(
