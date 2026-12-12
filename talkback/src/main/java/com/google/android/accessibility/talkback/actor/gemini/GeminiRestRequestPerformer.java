@@ -63,7 +63,7 @@ public class GeminiRestRequestPerformer {
   }
 
   public GeminiRestRequestPerformer(Context context, int timeoutMs) {
-    this(context, timeoutMs, AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).getMaxBusyRetries());
+    this(context, timeoutMs, AiRequestController.policy(AiRequestController.Task.SCREEN_QA).getMaxBusyRetries());
   }
 
   public GeminiRestRequestPerformer(Context context, int timeoutMs, int maxBusyRetries) {
