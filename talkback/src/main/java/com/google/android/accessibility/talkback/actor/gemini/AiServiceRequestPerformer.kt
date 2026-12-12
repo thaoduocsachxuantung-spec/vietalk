@@ -99,6 +99,12 @@ internal class AiServiceRequestPerformer(
     }
   }
 
+  /** Stops active requests and releases the Volley queue when the owner is destroyed. */
+  fun shutdown() {
+    cancelExistingRequests()
+    requestQueue.stop()
+  }
+
   fun hasPendingTransaction(): Boolean = operations.isNotEmpty()
 
   fun performRequest(
