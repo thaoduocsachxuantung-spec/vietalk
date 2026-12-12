@@ -174,24 +174,24 @@ internal class AiServiceRequestPerformer(
                 // Keep quota bookkeeping and retry scheduling atomic with cancellation.
                 if (!operation.cancelled && !operation.completed) {
                   val keyRejectedOrLimited =
-                  failure.kind == GeminiFailure.Kind.QUOTA ||
-                    failure.kind == GeminiFailure.Kind.API_KEY ||
-                    failure.statusCode == 402
-                val canTryAnotherKey =
-                  key.isNotEmpty() && keyRejectedOrLimited && index + 1 < orderedKeys.size
-                val isQuota =
-                  failure.kind == GeminiFailure.Kind.QUOTA || failure.statusCode == 402
-                if (isQuota) ApiKeyRotator.markRateLimited(key)
-                val canRetryBusy =
-                  failure.kind == GeminiFailure.Kind.BUSY &&
-                    busyAttempt < minOf(BUSY_RETRY_DELAYS_MS.size, maxBusyRetries)
-                if (canRetryBusy) {
-                  val delayMs = BUSY_RETRY_DELAYS_MS[busyAttempt]
-                  schedule(operation, delayMs) { sendWithKey(index, busyAttempt + 1) }
-                } else if (canTryAnotherKey) {
-                  // Give quota/billing failures a pause; invalid credentials can switch quickly.
-                  val delayMs = AiRequestController.keySwitchDelayMs(isQuota)
-                  schedule(operation, delayMs) { sendWithKey(index + 1) }
+                    failure.kind == GeminiFailure.Kind.QUOTA ||
+                      failure.kind == GeminiFailure.Kind.API_KEY ||
+                      failure.statusCode == 402
+                  val canTryAnotherKey =
+                    key.isNotEmpty() && keyRejectedOrLimited && index + 1 < orderedKeys.size
+                  val isQuota =
+                    failure.kind == GeminiFailure.Kind.QUOTA || failure.statusCode == 402
+                  if (isQuota) ApiKeyRotator.markRateLimited(key)
+                  val canRetryBusy =
+                    failure.kind == GeminiFailure.Kind.BUSY &&
+                      busyAttempt < minOf(BUSY_RETRY_DELAYS_MS.size, maxBusyRetries)
+                  if (canRetryBusy) {
+                    val delayMs = BUSY_RETRY_DELAYS_MS[busyAttempt]
+                    schedule(operation, delayMs) { sendWithKey(index, busyAttempt + 1) }
+                  } else if (canTryAnotherKey) {
+                    // Give quota/billing failures a pause; invalid credentials can switch quickly.
+                    val delayMs = AiRequestController.keySwitchDelayMs(isQuota)
+                    schedule(operation, delayMs) { sendWithKey(index + 1) }
                   } else {
                     terminal = true
                   }
