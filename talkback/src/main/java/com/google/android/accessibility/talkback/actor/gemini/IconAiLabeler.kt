@@ -53,6 +53,7 @@ object IconAiLabeler {
     val geminiModel: String,
     val useGemini: Boolean,
     val useAiService: Boolean,
+    val apiAlreadyTried: Boolean,
     val callback: (String?) -> Unit,
   )
 
@@ -162,6 +163,7 @@ object IconAiLabeler {
           geminiModel,
           useGemini,
           useAiService,
+          apiAlreadyTried = false,
           callback = deliver,
         )
       )
@@ -193,6 +195,7 @@ object IconAiLabeler {
             geminiModel,
             useGemini,
             useAiService,
+            apiAlreadyTried = true,
             callback = deliver,
           )
         )
@@ -255,9 +258,11 @@ object IconAiLabeler {
             val label = cleanLabel(response.text())
             if (label != null) {
               finish(label)
+            } else if (pending.apiAlreadyTried) {
+              finish(null)
             } else {
-              // An unusable local answer is a semantic failure; try the configured cloud providers
-              // once before advancing to the next queued icon.
+              // Local-first received no usable label. Try the configured cloud providers once
+              // before advancing to the next queued icon.
               try {
                 requestApiProviders(
                   pending.context,
@@ -275,20 +280,24 @@ object IconAiLabeler {
           }
 
           override fun onFailure(failure: GeminiFailure) {
-            // The local-only attempt failed. Try the configured API providers once, in their
-            // normal order, before advancing to the next queued icon.
-            try {
-              requestApiProviders(
-                pending.context,
-                pending.prefs,
-                pending.request,
-                pending.orderedGeminiKeys,
-                pending.geminiModel,
-                pending.useGemini,
-                pending.useAiService,
-              ) { label, cancelled -> finish(if (cancelled) null else label) }
-            } catch (_: Exception) {
+            if (pending.apiAlreadyTried) {
               finish(null)
+            } else {
+              // Local-first inference failed. Try the configured API providers once, in their
+              // normal order, before advancing to the next queued icon.
+              try {
+                requestApiProviders(
+                  pending.context,
+                  pending.prefs,
+                  pending.request,
+                  pending.orderedGeminiKeys,
+                  pending.geminiModel,
+                  pending.useGemini,
+                  pending.useAiService,
+                ) { label, cancelled -> finish(if (cancelled) null else label) }
+              } catch (_: Exception) {
+                finish(null)
+              }
             }
           }
 
