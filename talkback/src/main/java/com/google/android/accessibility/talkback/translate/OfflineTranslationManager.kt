@@ -78,7 +78,7 @@ internal class OfflineTranslationManager {
         identifier.close()
         val pair = when {
           languageTag == "zh" || languageTag.startsWith("zh-") -> Pair.CHINESE_TO_VIETNAMESE
-          languageTag == "en" -> Pair.ENGLISH_TO_VIETNAMESE
+          languageTag == "en" || languageTag.startsWith("en-") -> Pair.ENGLISH_TO_VIETNAMESE
           else -> null
         }
         if (pair == null) {
