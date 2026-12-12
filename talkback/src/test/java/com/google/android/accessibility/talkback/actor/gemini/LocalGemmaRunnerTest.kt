@@ -23,6 +23,7 @@ import com.google.android.accessibility.talkback.actor.gemini.local.LocalLlmCanc
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalLlmException
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalLlmMemoryException
 import java.util.Base64
+import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -37,7 +38,34 @@ import org.junit.Test
 
 class LocalGemmaRunnerTest {
   private val worker = Executors.newSingleThreadExecutor()
-  private val sameThread = java.util.concurrent.Executor { it.run() }
+
+  // The production canceller is an ExecutorService so shutdown can be coordinated. Tests use a
+  // direct executor to keep callback ordering deterministic without creating a thread per test.
+  private class DirectExecutorService : AbstractExecutorService() {
+    @Volatile private var stopped = false
+
+    override fun execute(command: Runnable) {
+      check(!stopped) { "Executor is shut down" }
+      command.run()
+    }
+
+    override fun shutdown() {
+      stopped = true
+    }
+
+    override fun shutdownNow(): MutableList<Runnable> {
+      stopped = true
+      return mutableListOf()
+    }
+
+    override fun isShutdown(): Boolean = stopped
+
+    override fun isTerminated(): Boolean = stopped
+
+    override fun awaitTermination(timeout: Long, unit: TimeUnit): Boolean = stopped
+  }
+
+  private val sameThread = DirectExecutorService()
 
   @After
   fun tearDown() {
