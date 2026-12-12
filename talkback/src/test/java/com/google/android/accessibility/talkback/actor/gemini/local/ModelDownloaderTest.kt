@@ -34,6 +34,7 @@ class ModelDownloaderTest {
   private lateinit var dir: File
   private val rangeRequests = mutableListOf<String?>()
   private var ignoreRange = false
+  private var malformedRange = false
 
   @Before
   fun setUp() {
@@ -46,8 +47,20 @@ class ModelDownloaderTest {
         if (range != null && !ignoreRange) range.removePrefix("bytes=").removeSuffix("-").toInt()
         else 0
       val body = data.copyOfRange(start, data.size)
+      if (start > 0) {
+        val declaredStart = if (malformedRange) 0 else start
+        ex.responseHeaders.add(
+          "Content-Range",
+          "bytes $declaredStart-${data.size - 1}/${data.size}",
+        )
+      }
       ex.sendResponseHeaders(if (start > 0) 206 else 200, body.size.toLong())
       ex.responseBody.use { it.write(body) }
+    }
+    server.createContext("/oversized") { ex ->
+      // Chunked response omits Content-Length so the streaming byte cap is exercised.
+      ex.sendResponseHeaders(200, 0)
+      ex.responseBody.use { it.write(data) }
     }
     server.createContext("/missing") { ex ->
       ex.sendResponseHeaders(404, -1)
@@ -110,6 +123,31 @@ class ModelDownloaderTest {
     ignoreRange = true
     assertEquals(ModelDownloader.Result.Done, run(target))
     assertTrue(data.contentEquals(target.readBytes()))
+  }
+
+  @Test
+  fun rejectsAContentRangeThatDoesNotStartAtTheRequestedOffset() {
+    val target = File(dir, "m.litertlm")
+    assertEquals(ModelDownloader.Result.Cancelled, run(target, cancelAfter = 100_000))
+    malformedRange = true
+
+    assertEquals(
+      ModelDownloader.Result.Failed(ModelFiles.Failure.HTTP),
+      run(target),
+    )
+    assertFalse(ModelFiles.partFile(target).exists())
+    assertFalse(target.exists())
+  }
+
+  @Test
+  fun rejectsChunkedResponsesThatExceedTheExpectedSize() {
+    val target = File(dir, "m.litertlm")
+    assertEquals(
+      ModelDownloader.Result.Failed(ModelFiles.Failure.SIZE_MISMATCH),
+      run(target, size = data.size.toLong() - 1, path = "/oversized"),
+    )
+    assertFalse(target.exists())
+    assertFalse(ModelFiles.partFile(target).exists())
   }
 
   @Test
