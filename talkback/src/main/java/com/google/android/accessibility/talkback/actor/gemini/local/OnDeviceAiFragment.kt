@@ -18,10 +18,7 @@ package com.google.android.accessibility.talkback.actor.gemini.local
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.net.ConnectivityManager
 import android.os.Bundle
-import android.text.format.DateUtils
-import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -41,16 +38,12 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
   private lateinit var prefs: SharedPreferences
   private lateinit var manager: LocalModelManager
   private lateinit var enablePref: CheckBoxPreference
-  private lateinit var modelPref: Preference
-  private lateinit var statusPref: Preference
   private lateinit var managePref: Preference
   private lateinit var importPref: Preference
   private lateinit var timeoutPref: Preference
   private lateinit var shortPromptsPref: CheckBoxPreference
   private lateinit var gpuPref: CheckBoxPreference
 
-  private var lastAnnounced = -1
-  private var wasDownloading = false
 
   private val listener: () -> Unit = { if (isAdded) refresh() }
 
@@ -84,9 +77,6 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
           true
         }
       }
-    modelPref =
-      action(context, R.string.pref_on_device_ai_model) { chooseModel() }
-    statusPref = action(context, R.string.pref_on_device_ai_download) { onStatusClicked() }
     // No click listener: one that returns true would stop the preference from opening its fragment.
     managePref =
       Preference(context).apply {
@@ -118,7 +108,7 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
       }
     gpuPref.setSummary(R.string.pref_on_device_ai_gpu_summary)
 
-    listOf(enablePref, modelPref, statusPref, managePref, importPref, timeoutPref, shortPromptsPref, gpuPref).forEach {
+    listOf(enablePref, managePref, importPref, timeoutPref, shortPromptsPref, gpuPref).forEach {
       screen.addPreference(it)
     }
     preferenceScreen = screen
@@ -154,18 +144,6 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
       }
     )
 
-    modelPref.summary =
-      context.getString(R.string.on_device_ai_model_summary, model.name, sizeLabel(model))
-    modelPref.isEnabled = !busy
-
-    timeoutPref.summary =
-      context.getString(
-        R.string.pref_on_device_ai_timeout_summary,
-        timeoutLabel(OnDeviceAiSettings.timeoutSeconds(prefs)),
-      )
-    shortPromptsPref.isChecked = OnDeviceAiSettings.shortPrompts(prefs)
-    gpuPref.isChecked = OnDeviceAiSettings.useGpu(prefs)
-
     importPref.isEnabled = !busy
 
     val installedCount = manager.store.installedModels().size
@@ -183,104 +161,6 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
     // Once the model is on the phone there is nothing to download, so the entry goes away.
     statusPref.isVisible = busy || !manager.store.isInstalled(model)
 
-    when {
-      state is State.Downloading -> {
-        val total = state.model.sizeBytes
-        val percent = DownloadProgress.percent(state.bytes, total)
-        val sizes =
-          context.getString(
-            R.string.on_device_ai_progress_sizes,
-            Formatter.formatShortFileSize(context, state.bytes),
-            Formatter.formatShortFileSize(context, total),
-          )
-        val seconds = DownloadProgress.secondsLeft(state.bytes, total, state.bytesPerSecond)
-        val progress =
-          if (seconds == null) sizes
-          else
-            context.getString(
-              R.string.on_device_ai_progress_with_time,
-              sizes,
-              DateUtils.formatElapsedTime(seconds),
-            )
-        statusPref.title = context.getString(R.string.pref_on_device_ai_downloading, percent)
-        statusPref.summary =
-          context.getString(R.string.pref_on_device_ai_downloading_summary, progress)
-      }
-      state == State.Importing -> {
-        statusPref.setTitle(R.string.pref_on_device_ai_importing)
-        statusPref.summary = null
-      }
-      else -> {
-        statusPref.title =
-          context.getString(R.string.pref_on_device_ai_download, sizeLabel(model))
-        statusPref.summary =
-          (state as? State.Failed)?.let { context.getString(errorText(it.failure)) }
-            ?: context.getString(R.string.pref_on_device_ai_download_summary)
-      }
-    }
-    statusPref.isEnabled = state != State.Importing
-    announceProgress(state)
-  }
-
-  /** Speaks each quarter of the download and its end, because the numbers change silently. */
-  private fun announceProgress(state: State) {
-    val view = view ?: return
-    if (state is State.Downloading) {
-      val milestone = DownloadProgress.milestone(state.bytes, state.model.sizeBytes)
-      if (milestone > lastAnnounced) {
-        view.announceForAccessibility(getString(R.string.on_device_ai_announce_progress, milestone))
-      }
-      lastAnnounced = milestone
-      wasDownloading = true
-    } else {
-      if (wasDownloading && manager.isReady()) {
-        view.announceForAccessibility(getString(R.string.on_device_ai_announce_done))
-      }
-      lastAnnounced = -1
-      wasDownloading = false
-    }
-  }
-
-  private fun onStatusClicked() {
-    val model = manager.preferredModel()
-    when {
-      manager.state is State.Downloading -> manager.cancelDownload()
-      // Deleting is done in Manage models, so a stray tap here cannot remove a 3 GB download.
-      manager.store.isInstalled(model) -> {}
-      isMetered() -> confirmMeteredDownload(model)
-      else -> manager.startDownload(model)
-    }
-  }
-
-  private fun confirmMeteredDownload(model: LocalModel) {
-    AlertDialog.Builder(requireContext())
-      .setTitle(R.string.on_device_ai_metered_title)
-      .setMessage(R.string.on_device_ai_metered_message)
-      .setPositiveButton(R.string.on_device_ai_metered_download) { _, _ ->
-        manager.startDownload(model)
-      }
-      .setNegativeButton(R.string.on_device_ai_cancel, null)
-      .show()
-  }
-
-  private fun chooseModel() {
-    val models = manager.availableModels()
-    val labels = models.map { modelLabel(it) }.toTypedArray()
-    val current = models.indexOf(manager.preferredModel())
-    AlertDialog.Builder(requireContext())
-      .setTitle(R.string.on_device_ai_choose_model)
-      .setSingleChoiceItems(labels, current) { dialog, which ->
-        val chosen = models[which]
-        if (support(chosen) == Support.NOT_ENOUGH_RAM) {
-          toast(R.string.on_device_ai_model_too_big)
-        } else {
-          OnDeviceAiSettings.setPreferredModel(prefs, chosen)
-          refresh()
-        }
-        dialog.dismiss()
-      }
-      .setNegativeButton(R.string.on_device_ai_cancel, null)
-      .show()
   }
 
   private fun chooseTimeout() {
@@ -307,33 +187,6 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
   private fun isMetered(): Boolean =
     (requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
       .isActiveNetworkMetered
-
-  /** One line for the model picker, such as "SmolVLM2 500M, 0.4 GB (experimental). Tiny and fast." */
-  private fun modelLabel(model: LocalModel): String {
-    val tags =
-      listOfNotNull(
-        getString(R.string.on_device_ai_tag_downloaded).takeIf { manager.store.isInstalled(model) },
-        getString(R.string.on_device_ai_tag_experimental).takeIf { model.experimental },
-        model.license.takeIf { it != "Apache-2.0" },
-      )
-    val tagText = if (tags.isEmpty()) "" else " (${tags.joinToString(", ")})"
-    val memory =
-      if (support(model) == Support.NOT_ENOUGH_RAM) {
-        getString(R.string.on_device_ai_tag_not_enough_memory)
-      } else {
-        getString(R.string.on_device_ai_tag_needs_memory, model.minTotalRamGib)
-      }
-    return getString(
-      R.string.on_device_ai_model_entry,
-      model.name,
-      sizeLabel(model),
-      tagText,
-      model.note,
-      memory,
-    )
-  }
-
-  private fun sizeLabel(model: LocalModel) = "%.1f GB".format(model.sizeBytes / 1_000_000_000.0)
 
   private fun errorText(failure: ModelFiles.Failure) =
     when (failure) {
