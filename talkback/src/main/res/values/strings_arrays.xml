@@ -12,4 +12,13 @@
     <!-- The third item. [CHAR_LIMIT=NONE]-->
     <item>@string/scrolling_item_text</item>
   </string-array>
+  <string-array name="ai_provider_priority_entries">
+    <item>@string/ai_provider_priority_local_first</item>
+    <item>@string/ai_provider_priority_api_first</item>
+  </string-array>
+  <string-array name="ai_provider_priority_values">
+    <item>local_first</item>
+    <item>api_first</item>
+  </string-array>
+
 </resources>
