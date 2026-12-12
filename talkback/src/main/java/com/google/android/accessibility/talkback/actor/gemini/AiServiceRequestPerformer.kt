@@ -30,7 +30,11 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** Sends requests to an OpenAI-compatible service, rotating keys on quota or key errors. */
-internal class AiServiceRequestPerformer(context: Context) {
+internal class AiServiceRequestPerformer(
+  context: Context,
+  private val timeoutMs: Int =
+    AiRequestController.policy(AiRequestController.Task.SCREEN_QA).timeoutMs,
+) {
   private val requestQueue: RequestQueue = Volley.newRequestQueue(context)
   private val handler = Handler(Looper.getMainLooper())
   private val operations = Collections.synchronizedSet(mutableSetOf<Operation>())
@@ -196,7 +200,7 @@ internal class AiServiceRequestPerformer(context: Context) {
           }
         }
       request.retryPolicy =
-        DefaultRetryPolicy(TIMEOUT_MS, MAX_RETRIES, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+        DefaultRetryPolicy(timeoutMs.coerceAtLeast(1_000), MAX_RETRIES, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
       synchronized(operation) {
         if (!operation.cancelled && !operation.completed) {
           request.tag = operation
@@ -218,7 +222,6 @@ internal class AiServiceRequestPerformer(context: Context) {
 
   private companion object {
     // Icon labels are short background requests; avoid a one-minute accessibility stall.
-    const val TIMEOUT_MS = 20_000
     const val MAX_RETRIES = 0
     const val INVALID_KEY_SWITCH_DELAY_MS = 250L
     const val QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
