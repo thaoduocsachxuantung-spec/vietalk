@@ -185,40 +185,40 @@ class LocalModelManager private constructor(context: Context) {
    * Loads the lightest installed, enabled model that supports [task].
    * Returns null when no suitable local model is ready, allowing the caller to try its next provider.
    */
-  fun llm(task: LocalModelTask): LocalLlm? {
-    val model =
-      modelForTask(task)
-        ?: run {
-          // A task with no compatible model must not leave an unrelated model resident.
-          synchronized(llmLock) {
-            val old = llm
-            llm = null
-            llmKey = null
-            if (old != null && !retireAndWait(old)) return null
-          }
-          return null
-        }
-    if (deletingModel == model) return null
-    val gpu = OnDeviceAiSettings.useGpu(prefs)
-    val file = store.file(model)
-    val key = Triple(model, gpu, file.lastModified())
+  fun llm(task: LocalModelTask): LocalLlm? =
     synchronized(llmLock) {
-      if (deletingModel == model) return null
+      // Read the global switch and task eligibility under the same lock as model replacement.
+      // A settings change between an earlier eligibility check and this point must not start a
+      // request with a model the user has just disabled.
+      val model =
+        if (OnDeviceAiSettings.isOnDevice(prefs)) modelForTask(task) else null
+      if (model == null) {
+        // A task with no compatible model must not leave an unrelated engine resident.
+        val old = llm
+        if (old != null && !retireAndWait(old)) return@synchronized null
+        llm = null
+        llmKey = null
+        return@synchronized null
+      }
+      if (deletingModel != null) return@synchronized null
+
+      val gpu = OnDeviceAiSettings.useGpu(prefs)
+      val file = store.file(model)
+      val key = Triple(model, gpu, file.lastModified())
       val current = llm
       if (current == null || llmKey != key) {
         if (current != null) {
           // Keep the current handle until close is confirmed. If close times out, a later request
           // must retry it rather than creating a second engine in the shared service.
-          if (!retireAndWait(current)) return null
+          if (!retireAndWait(current)) return@synchronized null
           llm = null
           llmKey = null
         }
         llm = RemoteLocalLlm(appContext, model, file, gpu)
         llmKey = key
       }
-      return llm
+      llm
     }
-  }
 
   /** The model that is loaded now, if any, without creating one. Never blocks. */
   fun currentLlm(): LocalLlm? = llm
