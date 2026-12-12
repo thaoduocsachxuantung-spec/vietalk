@@ -18,10 +18,10 @@ import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelMa
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings
 import com.google.android.accessibility.utils.SharedPreferencesUtils
-import org.json.JSONArray
-import org.json.JSONObject
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Gives a short label to an otherwise unlabeled screen icon.
@@ -242,15 +242,19 @@ object IconAiLabeler {
             } else {
               // An unusable local answer is a semantic failure; try the configured cloud providers
               // once before advancing to the next queued icon.
-              requestApiProviders(
-                pending.context,
-                pending.prefs,
-                pending.request,
-                pending.orderedGeminiKeys,
-                pending.geminiModel,
-                pending.useGemini,
-                pending.useAiService,
-              ) { finish(it) }
+              try {
+                requestApiProviders(
+                  pending.context,
+                  pending.prefs,
+                  pending.request,
+                  pending.orderedGeminiKeys,
+                  pending.geminiModel,
+                  pending.useGemini,
+                  pending.useAiService,
+                ) { finish(it) }
+              } catch (_: Exception) {
+                finish(null)
+              }
             }
           }
 
@@ -265,7 +269,7 @@ object IconAiLabeler {
           }
         },
       )
-    } catch (e: Exception) {
+    } catch (_: Exception) {
       finish(null)
     }
   }
