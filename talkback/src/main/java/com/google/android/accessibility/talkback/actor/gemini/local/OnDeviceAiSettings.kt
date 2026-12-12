@@ -18,7 +18,7 @@ package com.google.android.accessibility.talkback.actor.gemini.local
 
 import android.content.SharedPreferences
 
-/** The settings for running Describe image and Describe screen on the phone instead of the cloud. */
+/** Shared settings for local image, screen, and manual text-translation inference. */
 object OnDeviceAiSettings {
   const val PREF_PROVIDER = "pref_on_device_ai_provider"
   const val PREF_MODEL = "pref_on_device_ai_model"
