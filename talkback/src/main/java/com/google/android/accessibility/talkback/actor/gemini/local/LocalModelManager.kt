@@ -189,9 +189,10 @@ class LocalModelManager private constructor(context: Context) {
         ?: run {
           // A task with no compatible model must not leave an unrelated model resident.
           synchronized(llmLock) {
-            llm?.let { retire(it) }
+            val old = llm
             llm = null
             llmKey = null
+            if (old != null && !retireAndWait(old)) return null
           }
           return null
         }
@@ -203,7 +204,12 @@ class LocalModelManager private constructor(context: Context) {
       if (deletingModel == model) return null
       val current = llm
       if (current == null || llmKey != key) {
-        current?.let { retire(it) }
+        if (current != null) {
+          llm = null
+          llmKey = null
+          // Do not let an asynchronous close unload the replacement engine in the shared service.
+          if (!retireAndWait(current)) return null
+        }
         llm = RemoteLocalLlm(appContext, model, file, gpu)
         llmKey = key
       }
