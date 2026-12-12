@@ -98,6 +98,15 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         && LocalModelManager.Companion.get(context).modelForTask(task) != null;
   }
 
+  /**
+   * Reports the route selected for this performer's task using the current settings and model
+   * availability. Endpoints use this instead of the global local-AI switch, which may not match
+   * this task's API-first/local-first preference.
+   */
+  public boolean willUseOnDeviceForCurrentTask() {
+    return useOnDevice();
+  }
+
   @Override
   public boolean isKeylessInitialized() {
     if (useOnDevice()) {
