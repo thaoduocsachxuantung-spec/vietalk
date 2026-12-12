@@ -63,7 +63,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         listOfNotNull(
           downloading?.let { "d:${it.model.id}:${it.bytes}" },
           failure?.let { "f:${it.failure.name}" },
-        )
+        ) + if (manager.state == State.Importing) listOf("importing") else emptyList()
     if (!force && snapshot == shown) return
     shown = snapshot
 
@@ -130,7 +130,11 @@ class ManageModelsFragment : TalkbackBaseFragment() {
   }
 
   private fun showCatalogue() {
-    val candidates = manager.availableModels().filterNot { manager.store.isInstalled(it) }
+    // Do not offer a download button for a model that this CPU/RAM configuration cannot run.
+    val candidates =
+      manager.availableModels().filter {
+        !manager.store.isInstalled(it) && manager.support(it) == OnDeviceAiSettings.Support.OK
+      }
     if (candidates.isEmpty()) {
       AlertDialog.Builder(requireContext())
         .setTitle(R.string.manage_models_catalogue_title)
