@@ -122,7 +122,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
               Formatter.formatShortFileSize(context, model.sizeBytes),
               model.taskType,
               model.purpose,
-              if (!isModelEnabled(it)) getString(R.string.manage_models_disabled) else if (selected) getString(R.string.manage_models_selected) else "",
+              if (!isModelEnabled(model)) getString(R.string.manage_models_disabled) else if (selected) getString(R.string.manage_models_selected) else "",
             )
         }
       )
