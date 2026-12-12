@@ -21,6 +21,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.LocaleSpan
@@ -240,8 +241,23 @@ class FocusTranslator private constructor(context: Context) {
       Endpoint("https://translate.googleapis.com/translate_a/t", "gtx"),
       Endpoint("https://clients5.google.com/translate_a/t", "dict-chrome-ex"),
     )
+    val deadline = SystemClock.elapsedRealtime() + GOOGLE_TOTAL_TIMEOUT_MS
+
+    fun retryOrFinish(nextIndex: Int) {
+      val remainingMs = deadline - SystemClock.elapsedRealtime()
+      if (nextIndex >= endpoints.size || remainingMs <= GOOGLE_ENDPOINT_SWITCH_DELAY_MS) {
+        callback(appContext.getString(R.string.translate_network_error), false)
+      } else {
+        mainHandler.postDelayed(
+          { attempt(nextIndex) },
+          GOOGLE_ENDPOINT_SWITCH_DELAY_MS,
+        )
+      }
+    }
+
     fun attempt(index: Int) {
-      if (index >= endpoints.size) {
+      val remainingMs = deadline - SystemClock.elapsedRealtime()
+      if (index >= endpoints.size || remainingMs <= 0L) {
         callback(appContext.getString(R.string.translate_network_error), false)
         return
       }
@@ -257,15 +273,19 @@ class FocusTranslator private constructor(context: Context) {
         Request.Method.GET, url,
         { response ->
           val translated = parseGoogleTranslateResponse(response)
-          if (translated.isNullOrBlank()) mainHandler.postDelayed({ attempt(index + 1) }, GOOGLE_ENDPOINT_SWITCH_DELAY_MS)
+          if (translated.isNullOrBlank()) retryOrFinish(index + 1)
           else callback(translated, true)
         },
         { error ->
           LogUtils.w(TAG, "Google interface %d failed: %s", index + 1, error.toString())
-          mainHandler.postDelayed({ attempt(index + 1) }, GOOGLE_ENDPOINT_SWITCH_DELAY_MS)
+          retryOrFinish(index + 1)
         },
       )
-      request.retryPolicy = DefaultRetryPolicy(GOOGLE_TIMEOUT_MS, 0, DefaultRetryPolicy.DEFAULT_BACKOFF_MULT)
+      request.retryPolicy = DefaultRetryPolicy(
+        minOf(GOOGLE_TIMEOUT_MS.toLong(), remainingMs).toInt(),
+        0,
+        DefaultRetryPolicy.DEFAULT_BACKOFF_MULT,
+      )
       requestQueue.add(request)
     }
     attempt(0)
@@ -468,6 +488,8 @@ class FocusTranslator private constructor(context: Context) {
     private const val TAG = "FocusTranslator"
     private const val GOOGLE_TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
     private const val GOOGLE_TIMEOUT_MS = 12_000
+    // Bound the complete Google endpoint fallback sequence, not just each HTTP request.
+    private const val GOOGLE_TOTAL_TIMEOUT_MS = 25_000L
     // Short pauses separate fallback attempts without making translation feel unresponsive.
     private const val GOOGLE_ENDPOINT_SWITCH_DELAY_MS = 300L
     private val OPENROUTER_BUSY_RETRY_DELAYS_MS = longArrayOf(1_000L, 2_000L)
