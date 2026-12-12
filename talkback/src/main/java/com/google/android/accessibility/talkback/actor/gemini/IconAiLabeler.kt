@@ -180,9 +180,11 @@ object IconAiLabeler {
       geminiModel,
       useGemini,
       useAiService,
-    ) { label ->
+    ) { label, cancelled ->
       if (label != null) {
         deliver(label)
+      } else if (cancelled) {
+        deliver(null)
       } else if (hasLocalModel) {
         // API-first is a preference, not a prohibition: if the cloud providers cannot label the
         // icon, use the installed local model as the secondary provider.
@@ -271,7 +273,7 @@ object IconAiLabeler {
                   pending.geminiModel,
                   pending.useGemini,
                   pending.useAiService,
-                ) { finish(it) }
+                ) { label, _ -> finish(label) }
               } catch (_: Exception) {
                 finish(null)
               }
@@ -311,10 +313,10 @@ object IconAiLabeler {
     geminiModel: String,
     useGemini: Boolean,
     useAiService: Boolean,
-    callback: (String?) -> Unit,
+    callback: (String?, Boolean) -> Unit,
   ) {
     if (!useGemini && !useAiService) {
-      callback(null)
+      callback(null, false)
       return
     }
     val providerOrder =
@@ -325,9 +327,9 @@ object IconAiLabeler {
       )
     when (providerOrder.firstOrNull()) {
       AiRequestController.Provider.GEMINI ->
-        requestGemini(context, orderedGeminiKeys, geminiModel, request) { label, canFallback ->
-          if (label != null) {
-            callback(label)
+        requestGemini(context, orderedGeminiKeys, geminiModel, request) { label, canFallback, cancelled ->
+          if (label != null || cancelled) {
+            callback(label, cancelled)
           } else if (
             canFallback && AiRequestController.Provider.OPENROUTER in providerOrder
           ) {
@@ -336,12 +338,12 @@ object IconAiLabeler {
               AiRequestController.PROVIDER_SWITCH_DELAY_MS,
             )
           } else {
-            callback(null)
+            callback(null, false)
           }
         }
       AiRequestController.Provider.OPENROUTER ->
         requestAiService(context, prefs, request, callback)
-      null -> callback(null)
+      null -> callback(null, false)
     }
   }
 
@@ -350,7 +352,7 @@ object IconAiLabeler {
     orderedKeys: List<String>,
     model: String,
     request: JSONObject,
-    callback: (String?, Boolean) -> Unit,
+    callback: (String?, Boolean, Boolean) -> Unit,
   ) {
     val performer =
       geminiPerformer
@@ -364,7 +366,7 @@ object IconAiLabeler {
 
     fun attempt(index: Int, canFallback: Boolean = false) {
       if (index >= orderedKeys.size) {
-        callback(null, canFallback)
+        callback(null, canFallback, false)
         return
       }
       val apiKey = orderedKeys[index]
@@ -381,7 +383,7 @@ object IconAiLabeler {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
             val label = cleanLabel(response.text())
             // An empty/uncertain label is not a usable result. Give the next provider one chance.
-            callback(label, label == null)
+            callback(label, label == null, false)
           }
 
           override fun onFailure(failure: GeminiFailure) {
@@ -400,12 +402,12 @@ object IconAiLabeler {
                 )
               fallbackHandler.postDelayed({ attempt(index + 1, shouldFallback) }, delayMs)
             } else {
-              callback(null, shouldFallback)
+              callback(null, shouldFallback, false)
             }
           }
 
           override fun onCancelled() {
-            callback(null, false)
+            callback(null, false, true)
           }
         },
       )
@@ -418,7 +420,7 @@ object IconAiLabeler {
     context: Context,
     prefs: android.content.SharedPreferences,
     request: JSONObject,
-    callback: (String?) -> Unit,
+    callback: (String?, Boolean) -> Unit,
   ) {
     val performer =
       aiServicePerformer
@@ -436,15 +438,15 @@ object IconAiLabeler {
       request,
       object : GeminiRestResponseCallback {
         override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-          callback(cleanLabel(response.text()))
+          callback(cleanLabel(response.text()), false)
         }
 
         override fun onFailure(failure: GeminiFailure) {
-          callback(null)
+          callback(null, false)
         }
 
         override fun onCancelled() {
-          callback(null)
+          callback(null, true)
         }
       },
     )
