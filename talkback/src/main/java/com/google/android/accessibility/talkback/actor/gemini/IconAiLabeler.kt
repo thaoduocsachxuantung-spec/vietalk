@@ -8,6 +8,7 @@
 package com.google.android.accessibility.talkback.actor.gemini
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
@@ -19,6 +20,7 @@ import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSe
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -42,6 +44,25 @@ object IconAiLabeler {
   @Volatile private var geminiPerformer: GeminiRestRequestPerformer? = null
   @Volatile private var aiServicePerformer: AiServiceRequestPerformer? = null
   @Volatile private var localPerformer: LocalGemmaRequestPerformer? = null
+
+  private data class LocalLabelRequest(
+    val context: Context,
+    val prefs: SharedPreferences,
+    val request: JSONObject,
+    val orderedGeminiKeys: List<String>,
+    val geminiKey: String,
+    val geminiModel: String,
+    val useGemini: Boolean,
+    val useAiService: Boolean,
+    val callback: (String?) -> Unit,
+  )
+
+  // LocalGemmaRunner deliberately runs one inference at a time and cancels a replaced request.
+  // VirtualScreen can discover several distinct icons in one scan, so serialize those requests
+  // here rather than allowing each new icon to cancel the previous one.
+  private val localQueueLock = Any()
+  private val localQueue = ArrayDeque<LocalLabelRequest>()
+  private var localRequestInFlight = false
 
   /** Returns whether an explicitly configured provider can be used for icon labeling. */
   @JvmStatic
@@ -133,53 +154,18 @@ object IconAiLabeler {
         LocalModelManager.get(appContext).modelForTask(LocalModelTask.ICON_DESCRIPTION) != null
 
     if (useLocal) {
-      val performer =
-        localPerformer
-          ?: synchronized(this) {
-            localPerformer
-              ?: LocalGemmaRequestPerformer(
-                  appContext,
-                  AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
-                  AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
-                  LocalModelTask.ICON_DESCRIPTION,
-                ).also { localPerformer = it }
-          }
-      performer.performRequest(
-        GEMINI_URL.format(geminiModel),
-        geminiKey,
-        request,
-        object : GeminiRestResponseCallback {
-          override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-            val label = cleanLabel(response.text())
-            if (label != null) {
-              deliver(label)
-            } else {
-              // A completed local answer that cannot be used as a label is a semantic failure;
-              // try the configured cloud providers once before giving up.
-              requestApiProviders(
-                appContext,
-                prefs,
-                request,
-                orderedGeminiKeys,
-                geminiModel,
-                useGemini,
-                useAiService,
-                deliver,
-              )
-            }
-          }
-
-          override fun onFailure(failure: GeminiFailure) {
-            // LocalGemmaRequestPerformer already performs the one permitted API fallback.
-            // This callback is reached only if that API route also failed; retrying here would
-            // submit the same image a second time.
-            deliver(null)
-          }
-
-          override fun onCancelled() {
-            deliver(null)
-          }
-        },
+      enqueueLocalRequest(
+        LocalLabelRequest(
+          appContext,
+          prefs,
+          request,
+          orderedGeminiKeys,
+          geminiKey,
+          geminiModel,
+          useGemini,
+          useAiService,
+          deliver,
+        )
       )
       return
     }
@@ -194,6 +180,94 @@ object IconAiLabeler {
       useAiService,
       deliver,
     )
+  }
+
+
+  private fun enqueueLocalRequest(request: LocalLabelRequest) {
+    val shouldStart = synchronized(localQueueLock) {
+      localQueue.addLast(request)
+      if (localRequestInFlight) {
+        false
+      } else {
+        localRequestInFlight = true
+        true
+      }
+    }
+    if (shouldStart) runNextLocalRequest()
+  }
+
+  /** Runs queued local icon requests serially because the local runner owns one inference slot. */
+  private fun runNextLocalRequest() {
+    val pending = synchronized(localQueueLock) {
+      if (localQueue.isEmpty()) {
+        localRequestInFlight = false
+        null
+      } else {
+        localQueue.removeFirst()
+      }
+    } ?: return
+
+    val resolved = AtomicBoolean(false)
+    val finish: (String?) -> Unit = { label ->
+      if (resolved.compareAndSet(false, true)) {
+        try {
+          pending.callback(label)
+        } finally {
+          runNextLocalRequest()
+        }
+      }
+    }
+
+    try {
+      val performer =
+        localPerformer
+          ?: synchronized(this) {
+            localPerformer
+              ?: LocalGemmaRequestPerformer(
+                  pending.context,
+                  AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+                  AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
+                  LocalModelTask.ICON_DESCRIPTION,
+                ).also { localPerformer = it }
+          }
+      performer.performRequest(
+        GEMINI_URL.format(pending.geminiModel),
+        pending.geminiKey,
+        pending.request,
+        object : GeminiRestResponseCallback {
+          override fun onResponse(response: DataFieldUtils.GeminiResponse) {
+            val label = cleanLabel(response.text())
+            if (label != null) {
+              finish(label)
+            } else {
+              // An unusable local answer is a semantic failure; try the configured cloud providers
+              // once before advancing to the next queued icon.
+              requestApiProviders(
+                pending.context,
+                pending.prefs,
+                pending.request,
+                pending.orderedGeminiKeys,
+                pending.geminiModel,
+                pending.useGemini,
+                pending.useAiService,
+              ) { finish(it) }
+            }
+          }
+
+          override fun onFailure(failure: GeminiFailure) {
+            // LocalGemmaRequestPerformer already performs the one permitted API fallback.
+            // This callback means that route also failed; do not submit the image a second time.
+            finish(null)
+          }
+
+          override fun onCancelled() {
+            finish(null)
+          }
+        },
+      )
+    } catch (e: Exception) {
+      finish(null)
+    }
   }
 
   private fun requestApiProviders(
