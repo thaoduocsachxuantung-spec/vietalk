@@ -24,7 +24,7 @@ class OfflineTranslationSettingsFragment : TalkbackBaseFragment() {
   override fun getTitle(): CharSequence = getText(R.string.offline_translate_title)
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-    manager = OfflineTranslationManager(requireContext())
+    manager = OfflineTranslationManager()
     preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
     chinese = pairPreference(OfflineTranslationManager.Pair.CHINESE_TO_VIETNAMESE)
     english = pairPreference(OfflineTranslationManager.Pair.ENGLISH_TO_VIETNAMESE)
