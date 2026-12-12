@@ -95,11 +95,11 @@ internal class LocalGemmaRunner(
     if (closed.get()) return
     pending.get()?.let {
       it.cancelled.set(true)
-      try {
-        canceller.execute { activeLlm()?.cancel() }
-      } catch (_: RejectedExecutionException) {
-        // Shutdown may already have closed the canceller after releasing the active model.
-      }
+      // LocalModelManager exposes RemoteLocalLlm here. Its cancel() sends a request-ID-scoped
+      // Binder message and returns without waiting for inference to stop. Send it immediately:
+      // queuing this on another executor could let the old request finish and the next request
+      // start first, causing a late cancellation to stop the new request instead.
+      activeLlm()?.cancel()
     }
   }
 
