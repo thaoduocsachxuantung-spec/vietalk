@@ -29,6 +29,8 @@ import com.google.android.accessibility.talkback.actor.gemini.LocalGemmaRequestP
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.CancellationException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Sends chat + screen context + optional image/text attachments to the configured AI backend. */
 class AiAssistantClient(context: Context) {
@@ -46,9 +48,20 @@ class AiAssistantClient(context: Context) {
     historyText: String,
     onResult: (Result<AiPlanResponse>) -> Unit,
   ) {
+    val resultDelivered = AtomicBoolean(false)
+    fun deliver(result: Result<AiPlanResponse>) {
+      if (resultDelivered.compareAndSet(false, true)) {
+        onResult(result)
+      }
+    }
+
     val apiKey = GeminiApiKey.effectiveKey(prefs, BuildConfig.GEMINI_API_KEY)
     if (apiKey.isEmpty() && !performer.isKeylessInitialized) {
-      onResult(Result.failure(IllegalStateException(appContext.getString(R.string.translate_ai_not_configured))))
+      deliver(
+        Result.failure(
+          IllegalStateException(appContext.getString(R.string.translate_ai_not_configured))
+        )
+      )
       return
     }
 
@@ -99,33 +112,51 @@ class AiAssistantClient(context: Context) {
         put("contents", JSONArray().put(JSONObject().put("parts", parts)))
       }
 
-    performer.performRequest(
-      url,
-      apiKey,
-      postData,
-      object : GeminiRestResponseCallback {
-        override fun onResponse(response: GeminiResponse) {
-          val raw = response.text()?.trim().orEmpty()
-          if (raw.isEmpty()) {
-            onResult(Result.failure(IllegalStateException(appContext.getString(R.string.ai_assistant_empty_reply))))
-          } else {
-            onResult(Result.success(parsePlanResponse(raw)))
-          }
-        }
-
-        override fun onFailure(failure: GeminiFailure) {
-          val msg =
-            if (failure.kind == GeminiFailure.Kind.BUSY || failure.statusCode == 429) {
-              appContext.getString(R.string.ai_assistant_quota_exceeded)
-            } else {
-              failure.userMessage(appContext)
+    try {
+      performer.performRequest(
+        url,
+        apiKey,
+        postData,
+        object : GeminiRestResponseCallback {
+          override fun onResponse(response: GeminiResponse) {
+            try {
+              val raw = response.text()?.trim().orEmpty()
+              if (raw.isEmpty()) {
+                deliver(
+                  Result.failure(
+                    IllegalStateException(appContext.getString(R.string.ai_assistant_empty_reply))
+                  )
+                )
+              } else {
+                deliver(Result.success(parsePlanResponse(raw)))
+              }
+            } catch (error: RuntimeException) {
+              deliver(Result.failure(error))
             }
-          onResult(Result.failure(IllegalStateException(msg)))
-        }
+          }
 
-        override fun onCancelled() {}
-      },
-    )
+          override fun onFailure(failure: GeminiFailure) {
+            try {
+              val msg =
+                if (failure.kind == GeminiFailure.Kind.BUSY || failure.statusCode == 429) {
+                  appContext.getString(R.string.ai_assistant_quota_exceeded)
+                } else {
+                  failure.userMessage(appContext)
+                }
+              deliver(Result.failure(IllegalStateException(msg)))
+            } catch (error: RuntimeException) {
+              deliver(Result.failure(error))
+            }
+          }
+
+          override fun onCancelled() {
+            deliver(Result.failure(CancellationException("Yêu cầu AI đã bị hủy")))
+          }
+        },
+      )
+    } catch (error: RuntimeException) {
+      deliver(Result.failure(error))
+    }
   }
 
   private fun parsePlanResponse(raw: String): AiPlanResponse {
