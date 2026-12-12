@@ -177,10 +177,10 @@ object AiService {
         }
         part.has("inlineData") -> {
           val data = part.getJSONObject("inlineData")
-          val mimeType = data.optString("mimeType", "image/jpeg")
+          val mimeType = data.optString("mimeType", "image/jpeg").trim()
           val encoded = data.optString("data", "")
-          if (mimeType.isBlank() || encoded.isBlank()) {
-            throw JSONException("Gemini inlineData is missing mimeType or data")
+          if (mimeType.isBlank() || !mimeType.startsWith("image/", ignoreCase = true) || encoded.isBlank()) {
+            throw JSONException("Gemini inlineData must contain image mimeType and data")
           }
           val url = "data:$mimeType;base64,$encoded"
           converted.put(
@@ -197,13 +197,26 @@ object AiService {
 
   /** Whether the Gemini [request] contains image data that needs a vision-capable model. */
   fun hasImageInput(request: JSONObject): Boolean {
-    val contents = request.optJSONArray("contents") ?: return false
-    for (contentIndex in 0 until contents.length()) {
-      val parts = contents.optJSONObject(contentIndex)?.optJSONArray("parts") ?: continue
+    fun containsImage(parts: JSONArray?): Boolean {
+      if (parts == null) return false
       for (partIndex in 0 until parts.length()) {
         val part = parts.optJSONObject(partIndex) ?: continue
-        if (part.has("inlineData") || part.has("fileData")) return true
+        val inlineData = part.optJSONObject("inlineData")
+        val fileData = part.optJSONObject("fileData")
+        val inlineMimeType = inlineData?.optString("mimeType", "image/jpeg").orEmpty()
+        val fileMimeType = fileData?.optString("mimeType").orEmpty()
+        if (inlineData != null && inlineMimeType.startsWith("image/", ignoreCase = true)) return true
+        if (fileData != null && (fileMimeType.isEmpty() || fileMimeType.startsWith("image/", ignoreCase = true))) return true
       }
+      return false
+    }
+
+    if (containsImage(request.optJSONObject("systemInstruction")?.optJSONArray("parts"))) {
+      return true
+    }
+    val contents = request.optJSONArray("contents") ?: return false
+    for (contentIndex in 0 until contents.length()) {
+      if (containsImage(contents.optJSONObject(contentIndex)?.optJSONArray("parts"))) return true
     }
     return false
   }
