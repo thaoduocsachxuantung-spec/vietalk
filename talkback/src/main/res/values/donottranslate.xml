@@ -1425,7 +1425,7 @@
       <item>instead_of_letter</item>
     </string-array>
 
-    <string name="pref_phonetic_letters_mode_default" translatable="false">off</string>
+    <string name="pref_phonetic_letters_mode_default" translatable="false">after_letter_delay</string>
 
     <string-array name="pref_punctuation_entries">
       <item>@string/punctuation_all</item>
