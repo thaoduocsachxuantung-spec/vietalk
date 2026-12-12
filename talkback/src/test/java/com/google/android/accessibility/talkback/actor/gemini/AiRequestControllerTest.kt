@@ -14,6 +14,25 @@ import org.junit.Test
 
 class AiRequestControllerTest {
   @Test
+  fun providerOrderIncludesOnlyConfiguredProviders() {
+    assertTrue(
+      AiRequestController.providerOrder(
+        AiRequestController.Provider.GEMINI,
+        geminiAvailable = true,
+        openRouterAvailable = false,
+      ) == listOf(AiRequestController.Provider.GEMINI)
+    )
+    assertTrue(
+      AiRequestController.providerOrder(
+        AiRequestController.Provider.GEMINI,
+        geminiAvailable = true,
+        openRouterAvailable = true,
+      ) ==
+        listOf(AiRequestController.Provider.GEMINI, AiRequestController.Provider.OPENROUTER)
+    )
+  }
+
+  @Test
   fun taskPoliciesUseBoundedTimeoutsAndRetryCaps() {
     for (task in AiRequestController.Task.values()) {
       val policy = AiRequestController.policy(task)
