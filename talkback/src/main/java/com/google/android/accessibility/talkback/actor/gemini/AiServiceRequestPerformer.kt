@@ -89,7 +89,10 @@ internal class AiServiceRequestPerformer(context: Context) {
             true
           }
         }
-      if (shouldNotifyCancellation) operation.callback.onCancelled()
+      if (shouldNotifyCancellation) {
+        // A client callback must not prevent the remaining operations from being cancelled.
+        runCatching { operation.callback.onCancelled() }
+      }
     }
   }
 
@@ -153,35 +156,37 @@ internal class AiServiceRequestPerformer(context: Context) {
               }
             },
             { error ->
-              // Volley may deliver an error concurrently with cancellation. Do not rotate keys,
-              // mark a key as rate-limited, or schedule another attempt for a cancelled request.
-              if (!isActive(operation)) return@JsonObjectRequest
               val failure = GeminiFailure.fromVolleyError(error).fromAiService()
-              val keyRejectedOrLimited =
-                failure.kind == GeminiFailure.Kind.QUOTA ||
-                  failure.kind == GeminiFailure.Kind.API_KEY ||
-                  failure.statusCode == 402
-              val canTryAnotherKey = !key.isEmpty() && keyRejectedOrLimited && index + 1 < orderedKeys.size
-              val isQuota = failure.kind == GeminiFailure.Kind.QUOTA || failure.statusCode == 402
-              if (isQuota) ApiKeyRotator.markRateLimited(key)
-              val canRetryBusy =
-                failure.kind == GeminiFailure.Kind.BUSY &&
-                  busyAttempt < BUSY_RETRY_DELAYS_MS.size
-              if (canRetryBusy) {
-                val delayMs = BUSY_RETRY_DELAYS_MS[busyAttempt]
-                schedule(operation, delayMs) { sendWithKey(index, busyAttempt + 1) }
-              } else if (canTryAnotherKey) {
-                // Give quota/billing failures a pause; invalid credentials can switch quickly.
-                val delayMs =
-                  if (isQuota) {
-                    QUOTA_KEY_SWITCH_DELAY_MS
-                  } else {
-                    INVALID_KEY_SWITCH_DELAY_MS
-                  }
-                schedule(operation, delayMs) { sendWithKey(index + 1) }
-              } else {
-                finish(operation) { callback.onFailure(failure) }
+              var terminal = false
+              synchronized(operation) {
+                // Keep quota bookkeeping and retry scheduling atomic with cancellation.
+                if (operation.cancelled || operation.completed) return@JsonObjectRequest
+                val keyRejectedOrLimited =
+                  failure.kind == GeminiFailure.Kind.QUOTA ||
+                    failure.kind == GeminiFailure.Kind.API_KEY ||
+                    failure.statusCode == 402
+                val canTryAnotherKey =
+                  key.isNotEmpty() && keyRejectedOrLimited && index + 1 < orderedKeys.size
+                val isQuota =
+                  failure.kind == GeminiFailure.Kind.QUOTA || failure.statusCode == 402
+                if (isQuota) ApiKeyRotator.markRateLimited(key)
+                val canRetryBusy =
+                  failure.kind == GeminiFailure.Kind.BUSY &&
+                    busyAttempt < BUSY_RETRY_DELAYS_MS.size
+                if (canRetryBusy) {
+                  val delayMs = BUSY_RETRY_DELAYS_MS[busyAttempt]
+                  schedule(operation, delayMs) { sendWithKey(index, busyAttempt + 1) }
+                } else if (canTryAnotherKey) {
+                  // Give quota/billing failures a pause; invalid credentials can switch quickly.
+                  val delayMs =
+                    if (isQuota) QUOTA_KEY_SWITCH_DELAY_MS
+                    else INVALID_KEY_SWITCH_DELAY_MS
+                  schedule(operation, delayMs) { sendWithKey(index + 1) }
+                } else {
+                  terminal = true
+                }
               }
+              if (terminal) finish(operation) { callback.onFailure(failure) }
             },
           ) {
           override fun getHeaders(): MutableMap<String, String> {
