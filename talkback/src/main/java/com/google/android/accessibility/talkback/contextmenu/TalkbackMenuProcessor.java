@@ -709,7 +709,9 @@ public class TalkbackMenuProcessor {
         ORDER_SUMMARIZE_VIEW,
         service.getString(R.string.title_ai_assistant),
         node -> {
-          AiAssistantSession.captureFromService(service, pipeline, null);
+          // Normal assistant chat does not need a screen-tree capture. Keep this path independent
+          // from accessibility-node traversal so a provider's broken tree cannot block launch.
+          AiAssistantSession.prepareForAssistant(service, pipeline, null);
           AiAssistantActivity.launch(service, false);
         });
   }
