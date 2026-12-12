@@ -96,7 +96,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
         new ScreenOverviewRequester(
             () -> {
               SharedPreferences settings = SharedPreferencesUtils.getSharedPreferences(context);
-              if (!OnDeviceAiSettings.INSTANCE.isOnDevice(settings)) {
+              if (!isOnDeviceRequest()) {
                 return PromptStyle.CLOUD;
               }
               return OnDeviceAiSettings.INSTANCE.shortPrompts(settings)
@@ -125,10 +125,11 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     int requestGeneration = providerFallbackState.generation();
     // Provider choice belongs to this request. A settings change while inference is running must
     // not turn a local failure into a cloud upload (or suppress a cloud request's normal fallback).
-    final boolean onDeviceRequest = OnDeviceAiSettings.INSTANCE.isOnDevice(prefs);
+    final boolean onDeviceRequest = isOnDeviceRequest();
     performWithKeyRotation(
         requestUrl,
         postData,
+        onDeviceRequest,
         new GeminiRestResponseCallback() {
           @Override
           public void onResponse(GeminiResponse response) {
@@ -263,13 +264,21 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     action.run();
   }
 
+  private boolean isOnDeviceRequest() {
+    return requestPerformer instanceof LocalGemmaRequestPerformer
+        && ((LocalGemmaRequestPerformer) requestPerformer).willUseOnDeviceForCurrentTask();
+  }
+
   private void performWithKeyRotation(
-      String requestUrl, JSONObject postData, GeminiRestResponseCallback callback) {
+      String requestUrl,
+      JSONObject postData,
+      boolean onDeviceRequest,
+      GeminiRestResponseCallback callback) {
     // Local Gemma and the configured AI service do not use Gemini API keys. Their own performers
     // own cancellation and key rotation; retrying them with another Gemini key repeats the same
     // provider request without changing its credentials.
     if (!AiRequestController.shouldRotateGeminiKeys(
-        OnDeviceAiSettings.INSTANCE.isOnDevice(prefs), AiService.isSetUp(prefs))) {
+        onDeviceRequest, AiService.isSetUp(prefs))) {
       requestPerformer.performRequest(requestUrl, "", postData, callback);
       return;
     }
