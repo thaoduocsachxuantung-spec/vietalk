@@ -33,8 +33,11 @@ internal class OfflineTranslationManager {
   fun isPairReady(pair: Pair, callback: (Boolean) -> Unit) {
     models.getDownloadedModels(TranslateRemoteModel::class.java)
       .addOnSuccessListener { downloaded ->
-        val languages = downloaded.map { it.language }.toSet()
-        callback(pair.source in languages && TranslateLanguage.VIETNAMESE in languages)
+        // Compare the remote-model identities directly; the SDK intentionally exposes model
+        // management through these value objects rather than requiring language-name parsing.
+        val sourceModel = TranslateRemoteModel.Builder(pair.source).build()
+        val targetModel = TranslateRemoteModel.Builder(TranslateLanguage.VIETNAMESE).build()
+        callback(downloaded.contains(sourceModel) && downloaded.contains(targetModel))
       }
       .addOnFailureListener { callback(false) }
   }
