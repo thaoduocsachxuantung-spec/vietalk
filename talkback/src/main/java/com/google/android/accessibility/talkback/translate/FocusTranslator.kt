@@ -75,6 +75,20 @@ import org.json.JSONObject
  */
 class FocusTranslator private constructor(context: Context) {
 
+  // Cancellation is not a provider failure: it must finish the caller without triggering fallback
+  // to another provider or retrying a chunk that the user has already superseded.
+  private object CancelledTranslation : CharSequence {
+    override val length: Int
+      get() = 0
+
+    override fun get(index: Int): Char = throw IndexOutOfBoundsException(index)
+
+    override fun subSequence(startIndex: Int, endIndex: Int): CharSequence {
+      require(startIndex == 0 && endIndex == 0)
+      return ""
+    }
+  }
+
   private val appContext: Context = context.applicationContext
   private val prefs: SharedPreferences = SharedPreferencesUtils.getSharedPreferences(appContext)
   private val requestQueue: RequestQueue = Volley.newRequestQueue(appContext)
@@ -130,7 +144,9 @@ class FocusTranslator private constructor(context: Context) {
       val firstChunk = chunks.firstOrNull().orEmpty()
       val hasMore = chunks.size > 1
       translateSingleChunk(firstChunk, targetLang) { result, ok ->
-        if (sessionId != activeSessionId) return@translateSingleChunk
+        if (sessionId != activeSessionId || result === CancelledTranslation) {
+          return@translateSingleChunk
+        }
         pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
         if (ok && hasMore) {
           pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(R.raw.scroll_tone))
@@ -152,7 +168,9 @@ class FocusTranslator private constructor(context: Context) {
   ) {
     if (sessionId != activeSessionId || index >= chunks.size) return
     translateSingleChunk(chunks[index], targetLang) { result, ok ->
-      if (sessionId != activeSessionId) return@translateSingleChunk
+      if (sessionId != activeSessionId || result === CancelledTranslation) {
+        return@translateSingleChunk
+      }
       if (!ok && TranslateSettings.shouldRetryChunk(attempt)) {
         // Retry only this failed segment. Earlier successful segments are never sent again.
         mainHandler.postDelayed(
@@ -198,7 +216,7 @@ class FocusTranslator private constructor(context: Context) {
     val safeText = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS).firstOrNull().orEmpty()
     val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
     translateSingleChunk(safeText, targetLang) { result, _ ->
-      callback.accept(result)
+      if (result !== CancelledTranslation) callback.accept(result)
     }
   }
 
@@ -276,13 +294,18 @@ class FocusTranslator private constructor(context: Context) {
           }
         }
         TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang) { result, ok ->
-          if (ok) {
-            translationCache.put(cacheSource, targetLang, text, result.toString())
-            callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else if (localAiEnabled) {
-            callback(result, false)
-          } else {
-            mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          when {
+            result === CancelledTranslation -> callback(CancelledTranslation, false)
+            ok -> {
+              translationCache.put(cacheSource, targetLang, text, result.toString())
+              callback(withLocaleSpan(result.toString(), targetLang), true)
+            }
+            localAiEnabled -> callback(result, false)
+            else ->
+              mainHandler.postDelayed(
+                { tryProvider(index + 1) },
+                AiRequestController.PROVIDER_SWITCH_DELAY_MS,
+              )
           }
         }
         TranslateSettings.PROVIDER_OPENROUTER -> translateWithOpenRouter(text, targetLang) { result, ok ->
@@ -452,7 +475,11 @@ class FocusTranslator private constructor(context: Context) {
           }
         }
 
-        override fun onCancelled() {}
+        override fun onCancelled() {
+          // Do not report cancellation as a normal failure: that would start OpenRouter/Google
+          // fallback and could speak a stale translation after a newer request replaced this one.
+          callback(CancelledTranslation, false)
+        }
       })
     }
 
