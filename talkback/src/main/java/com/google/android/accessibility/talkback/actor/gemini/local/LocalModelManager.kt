@@ -141,7 +141,7 @@ class LocalModelManager private constructor(context: Context) {
 
   /**
    * The model that answers requests, created on first use. Call this from the worker thread, not
-   * the main thread. A model that no longer matches the settings is retired in the background.
+   * the main thread. A model that no longer matches the settings is closed before a replacement is used.
    */
   fun llm(): LocalLlm? {
     val model =
