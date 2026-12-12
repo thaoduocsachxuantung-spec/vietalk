@@ -1551,7 +1551,7 @@ Delays below 0.3 seconds will change double-tap to activate to two-finger tap to
       Source: Preference title.
       Description: This preference to control automatic image captioning. [CHAR_LIMIT=NONE]
     -->
-    <string name="title_pref_auto_image_captioning">Automatic descriptions</string>
+    <string name="title_pref_auto_image_captioning">Automatic descriptions and translation</string>
 
   <!--
   Source: Preference title.
@@ -4755,8 +4755,6 @@ Do not use any markdown in your response."</string>
   <string name="diagnostics_confirm_clear">Delete the selected diagnostic data?</string>
   <string name="diagnostics_cleared">Deleted.</string>
   <string name="diagnostics_export_failed">Could not create the diagnostic report.</string>
-  <string name="diagnostics_activity_title">Activity log and feature usage (30 days)</string>
-  <string name="diagnostics_incident_title">Incident log</string>
   <string name="diagnostics_download_title">Download report</string>
   <string name="diagnostics_send_title">Send report</string>
   <string name="diagnostics_copy">Copy</string>
