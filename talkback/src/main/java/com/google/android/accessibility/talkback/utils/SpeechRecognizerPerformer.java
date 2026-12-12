@@ -361,6 +361,15 @@ public class SpeechRecognizerPerformer {
     stopListeningDelayHandler.delay(maxRecognitionDelayMs, null);
   }
 
+  /**
+   * Releases the SpeechRecognizer instance owned by TalkBack.
+   *
+   * <p>Keep listener detachment, cancel(), and destroy() together here. Merely changing
+   * {@code isListening} or calling stopListening() on the platform recognizer does not guarantee
+   * that the recognizer service has released its microphone session. This cleanup is also used by
+   * TalkBackService when its accessibility-service lifecycle ends; it does not stop Gboard or any
+   * other application's independent recognizer.
+   */
   public void reset() {
     sessionActive = false;
     SpeechRecognizer recognizer = speechRecognizer;
