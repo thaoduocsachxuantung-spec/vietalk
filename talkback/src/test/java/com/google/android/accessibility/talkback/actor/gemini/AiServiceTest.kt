@@ -110,6 +110,33 @@ class AiServiceTest {
           .put(JSONObject().put("parts", JSONArray().put(JSONObject().put("inlineData", JSONObject())))),
       )
     assertTrue(AiService.hasImageInput(imageInLaterContent))
+    val imageInSystemInstruction =
+      JSONObject()
+        .put(
+          "systemInstruction",
+          JSONObject().put(
+            "parts",
+            JSONArray().put(
+              JSONObject().put(
+                "inlineData",
+                JSONObject().put("mimeType", "image/png").put("data", "YWJj"),
+              ),
+            ),
+          ),
+        )
+        .put(
+          "contents",
+          JSONArray().put(
+            JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "Describe it"))),
+          ),
+        )
+    assertTrue(AiService.hasImageInput(imageInSystemInstruction))
+    assertTrue(
+      AiService.canRouteRequest("https://openrouter.ai/api/v1", imageInSystemInstruction)
+    )
+    assertFalse(
+      AiService.canRouteRequest("https://api.example.com/v1", imageInSystemInstruction)
+    )
     val textOnly = JSONObject().put(
       "contents",
       JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", "hello")))),
@@ -274,6 +301,30 @@ class AiServiceTest {
       throw AssertionError("Malformed inlineData must be rejected")
     } catch (expected: org.json.JSONException) {
       assertTrue(expected.message.orEmpty().contains("inlineData"))
+    }
+
+    val audioData =
+      JSONObject().put(
+        "contents",
+        JSONArray().put(
+          JSONObject().put(
+            "parts",
+            JSONArray().put(
+              JSONObject().put(
+                "inlineData",
+                JSONObject().put("mimeType", "audio/mpeg").put("data", "YWJj"),
+              ),
+            ),
+          ),
+        ),
+      )
+    assertFalse(AiService.hasImageInput(audioData))
+    assertFalse(AiService.canRouteRequest("https://openrouter.ai/api/v1", audioData))
+    try {
+      AiService.toChatRequest(audioData, "test-model")
+      throw AssertionError("Non-image inlineData must not be mislabeled as an image")
+    } catch (expected: org.json.JSONException) {
+      assertTrue(expected.message.orEmpty().contains("image mimeType"))
     }
   }
 
