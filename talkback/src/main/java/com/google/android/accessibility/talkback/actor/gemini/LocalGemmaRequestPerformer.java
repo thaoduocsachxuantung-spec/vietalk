@@ -209,6 +209,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       } else {
         performGeminiWithRotation(url, rawKeys, finalPayload, pool.size(), callback);
       }
+    }
   }
 
   private void performAiServiceWithRotation(
