@@ -26,6 +26,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -53,9 +54,13 @@ internal class LocalGemmaRunner(
   private val worker: ExecutorService,
   private val canceller: ExecutorService,
   private val callbackExecutor: Executor,
+  private val inferenceLock: ReentrantLock = ReentrantLock(),
 ) {
   private class Job(val prompt: String, val jpeg: ByteArray?, val json: Boolean) {
     val cancelled = AtomicBoolean(false)
+    // True only while this job owns the process-wide inference slot. A queued job must never
+    // cancel a different request that is currently using the shared model service.
+    val inferenceStarted = AtomicBoolean(false)
   }
 
   private val pending = AtomicReference<Job?>(null)
@@ -104,7 +109,7 @@ internal class LocalGemmaRunner(
       // reaching a newer request that has already started with the same model instance.
       try {
         canceller.execute {
-          if (activeJob.get() === it) activeLlm()?.cancel()
+          if (activeJob.get() === it && it.inferenceStarted.get()) activeLlm()?.cancel()
         }
       } catch (_: RejectedExecutionException) {
         // The request cancellation flag is still authoritative if shutdown already closed
@@ -126,7 +131,7 @@ internal class LocalGemmaRunner(
       try {
         canceller.execute {
           try {
-            if (activeJob != null) activeLlm()?.cancel()
+            if (activeJob?.inferenceStarted?.get() == true) activeLlm()?.cancel()
           } finally {
             worker.shutdown()
             canceller.shutdown()
@@ -141,7 +146,17 @@ internal class LocalGemmaRunner(
 
   private fun execute(job: Job, callback: GeminiRestResponseCallback) {
     activeJob.set(job)
+    var ownsInferenceLock = false
     try {
+      if (job.cancelled.get()) {
+        report(job) { callback.onCancelled() }
+        return
+      }
+      // Different LocalGemmaRequestPerformer instances (image descriptions and icon labels)
+      // share LocalModelManager's single RemoteLocalLlm. Serialize the complete load/inference
+      // window so one request cannot replace or cancel another task's active model session.
+      inferenceLock.lock()
+      ownsInferenceLock = true
       if (job.cancelled.get()) {
         report(job) { callback.onCancelled() }
         return
@@ -153,12 +168,13 @@ internal class LocalGemmaRunner(
         }
         return
       }
-      // Model creation can take several seconds. A newer request may cancel this job while
-      // the model is loading, so check again before starting inference and wasting device memory.
+      // Mark ownership only after acquiring the shared slot. Cancelling a job waiting for the
+      // slot must not send MSG_CANCEL to the request that currently owns the model service.
       if (job.cancelled.get()) {
         report(job) { callback.onCancelled() }
         return
       }
+      job.inferenceStarted.set(true)
       val raw = model.generate(job.prompt, job.jpeg) { job.cancelled.get() }
       val text = if (job.json) extractJson(raw) else raw.trim()
       if (job.cancelled.get()) {
@@ -183,8 +199,10 @@ internal class LocalGemmaRunner(
       report(job) { callback.onFailure(GeminiFailure.other(e.toString())) }
     } finally {
       // Clear only this job. A newer request may already have replaced pending.
+      job.inferenceStarted.set(false)
       activeJob.compareAndSet(job, null)
       pending.compareAndSet(job, null)
+      if (ownsInferenceLock) inferenceLock.unlock()
     }
   }
 
