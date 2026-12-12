@@ -37,6 +37,7 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse
 import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationKeyPreference
+import AiRequestController
 import com.google.android.accessibility.talkback.actor.gemini.ApiKeyRotator
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
@@ -71,8 +72,8 @@ class FocusTranslator private constructor(context: Context) {
   private val requestQueue: RequestQueue = Volley.newRequestQueue(appContext)
   private val translationCache by lazy { TranslationCache(appContext) }
   private val translationPolicy =
-    com.google.android.accessibility.talkback.actor.gemini.AiRequestController.policy(
-      com.google.android.accessibility.talkback.actor.gemini.AiRequestController.Task.TRANSLATION_SEGMENT)
+    AiRequestController.policy(
+      AiRequestController.Task.TRANSLATION_SEGMENT)
   private val aiPerformer: LocalGemmaRequestPerformer by lazy {
     LocalGemmaRequestPerformer(
       appContext, translationPolicy.timeoutMs, translationPolicy.maxBusyRetries)
@@ -330,7 +331,7 @@ class FocusTranslator private constructor(context: Context) {
           }
           if (keySpecificFailure && index + 1 < orderedKeys.size) {
             val delayMs =
-              com.google.android.accessibility.talkback.actor.gemini.AiRequestController
+              AiRequestController
                 .keySwitchDelayMs(failure.kind == GeminiFailure.Kind.QUOTA)
             mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
           } else {
@@ -409,7 +410,7 @@ class FocusTranslator private constructor(context: Context) {
             )
           } else if (retryWithAnotherKey && index + 1 < orderedKeys.size) {
             val delayMs =
-              com.google.android.accessibility.talkback.actor.gemini.AiRequestController
+              AiRequestController
                 .keySwitchDelayMs(quotaLimited)
             mainHandler.postDelayed({ attempt(index + 1) }, delayMs)
           } else {
