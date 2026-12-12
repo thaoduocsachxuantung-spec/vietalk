@@ -124,7 +124,7 @@ object IconAiLabeler {
           // Give the failed Gemini attempt a short gap before switching provider.
           fallbackHandler.postDelayed(
             { requestAiService(appContext, prefs, request, callback) },
-            PROVIDER_FALLBACK_DELAY_MS,
+            AiRequestController.PROVIDER_SWITCH_DELAY_MS,
           )
         } else {
           callback(null)
@@ -184,8 +184,9 @@ object IconAiLabeler {
             }
             if (canRotate) {
               val delayMs =
-                if (failure.kind == GeminiFailure.Kind.QUOTA) QUOTA_KEY_SWITCH_DELAY_MS
-                else INVALID_KEY_SWITCH_DELAY_MS
+                AiRequestController.keySwitchDelayMs(
+                  failure.kind == GeminiFailure.Kind.QUOTA
+                )
               fallbackHandler.postDelayed({ attempt(index + 1) }, delayMs)
             } else {
               callback(null)
@@ -256,9 +257,6 @@ object IconAiLabeler {
     return imageRequest == null || AiService.canRouteRequest(address, imageRequest)
   }
 
-  private const val PROVIDER_FALLBACK_DELAY_MS = 500L
-  private const val INVALID_KEY_SWITCH_DELAY_MS = 250L
-  private const val QUOTA_KEY_SWITCH_DELAY_MS = 1_000L
 
   /** Rejects uncertain, verbose, or instruction-like answers instead of inventing a label. */
   internal fun cleanLabel(answer: String?): String? {
