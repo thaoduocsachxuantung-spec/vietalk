@@ -35,4 +35,7 @@
   <string name="ai_provider_priority_local_first">Ưu tiên AI cục bộ trước</string>
   <string name="ai_provider_priority_api_first">Ưu tiên API trước</string>
 
+  <string name="manage_models_enable">Bật mô hình</string>
+  <string name="manage_models_disable">Tắt mô hình</string>
+  <string name="manage_models_disabled">Đang tắt</string>
 </resources>
