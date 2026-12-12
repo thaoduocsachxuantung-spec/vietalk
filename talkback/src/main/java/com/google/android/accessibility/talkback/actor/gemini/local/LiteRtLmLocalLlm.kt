@@ -200,7 +200,13 @@ class LiteRtLmLocalLlm(
   }
 
   private fun unload() {
-    val loaded = engine ?: return
+    val loaded = engine
+    if (loaded == null) {
+      if (engineCloseFailed) {
+        throw LocalLlmException("The on-device model could not release its previous engine")
+      }
+      return
+    }
     // Keep the reference if native close fails. In particular, the service must not acknowledge
     // model release and let the manager delete a file while LiteRT may still be using it.
     try {
