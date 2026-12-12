@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse;
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
@@ -24,6 +25,11 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   private final SharedPreferences prefs;
   private final LocalGemmaRunner runner;
   private final AiServiceRequestPerformer aiService;
+  private final Handler mainHandler = new Handler(Looper.getMainLooper());
+  private final Object delayedRequestToken = new Object();
+  private final Object delayedRequestLock = new Object();
+  private GeminiRestResponseCallback delayedRequestCallback;
+  private boolean isShutdown;
 
   public LocalGemmaRequestPerformer(Context context) {
     this(
@@ -50,7 +56,6 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               thread.setDaemon(true);
               return thread;
             });
-    Handler mainHandler = new Handler(Looper.getMainLooper());
     this.runner =
         new LocalGemmaRunner(
             () -> LocalModelManager.Companion.get(this.context).llm(),
@@ -76,6 +81,12 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   @Override
   public void performRequest(
       String url, String apiKey, JSONObject postData, GeminiRestResponseCallback callback) {
+    synchronized (delayedRequestLock) {
+      if (isShutdown) {
+        callback.onCancelled();
+        return;
+      }
+    }
     String sysInstruction = ApiKeyRotator.getSystemInstruction(prefs);
     JSONObject finalPayload = ApiKeyRotator.injectSystemInstruction(postData, sysInstruction);
 
@@ -105,8 +116,25 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                 ? ApiKeyRotator.computeDelayMs(rawKeys, keyToUse, ApiKeyRotator.getRpmLimit(prefs))
                 : 0L;
         if (delayMs > 0L) {
-          new Handler(Looper.getMainLooper())
-              .postDelayed(() -> super.performRequest(url, keyToUse, finalPayload, callback), delayMs);
+          synchronized (delayedRequestLock) {
+            if (isShutdown) {
+              callback.onCancelled();
+              return;
+            }
+            delayedRequestCallback = callback;
+            // Keep rate-limit-delayed work cancellable; otherwise it could enqueue a request after
+            // the service has already stopped its Volley queue.
+            mainHandler.postAtTime(
+                () -> {
+                  synchronized (delayedRequestLock) {
+                    if (isShutdown || delayedRequestCallback != callback) return;
+                    delayedRequestCallback = null;
+                  }
+                  super.performRequest(url, keyToUse, finalPayload, callback);
+                },
+                delayedRequestToken,
+                SystemClock.uptimeMillis() + delayMs);
+          }
         } else {
           super.performRequest(url, keyToUse, finalPayload, callback);
         }
@@ -194,6 +222,15 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
   @Override
   public void cancelExistingRequestIfNeeded() {
+    GeminiRestResponseCallback delayedCallback;
+    synchronized (delayedRequestLock) {
+      mainHandler.removeCallbacksAndMessages(delayedRequestToken);
+      delayedCallback = delayedRequestCallback;
+      delayedRequestCallback = null;
+    }
+    if (delayedCallback != null) {
+      delayedCallback.onCancelled();
+    }
     // This performer owns three independent request paths: local Gemma, the configured AI
     // service, and the inherited Gemini Volley queue. Cancel all three on request replacement.
     runner.cancel();
@@ -203,6 +240,10 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
   @Override
   public void shutdown() {
+    synchronized (delayedRequestLock) {
+      if (isShutdown) return;
+      isShutdown = true;
+    }
     // Close each owned request path. The AI service has its own Volley queue and must be stopped
     // separately from the inherited Gemini queue.
     runner.shutdown();
