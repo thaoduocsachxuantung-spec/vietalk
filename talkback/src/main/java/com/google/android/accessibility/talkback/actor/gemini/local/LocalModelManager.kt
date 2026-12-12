@@ -120,7 +120,18 @@ class LocalModelManager private constructor(context: Context) {
    * the main thread. A model that no longer matches the settings is retired in the background.
    */
   fun llm(): LocalLlm? {
-    val model = activeModel() ?: return null
+    val model =
+      activeModel()
+        ?: run {
+          // If the user disabled every installed model, release the previously selected engine
+          // rather than leaving it resident in the isolated process.
+          synchronized(llmLock) {
+            llm?.let { retire(it) }
+            llm = null
+            llmKey = null
+          }
+          return null
+        }
     if (deletingModel == model) return null
     val gpu = OnDeviceAiSettings.useGpu(prefs)
     val file = store.file(model)
