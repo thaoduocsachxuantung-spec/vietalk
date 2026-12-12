@@ -167,7 +167,7 @@ data class LocalModel(
       sha256 = "6854cd9677a34e680070b60076793e49aeb3224de7cb4101076b261cb9bf6033",
       minTotalRamGib = 3,
       note = "Nhỏ gọn; ưu tiên thử nghiệm trên thiết bị hạn chế tài nguyên.",
-      license = "Custom licence",
+      license = "Giấy phép riêng (cần xem điều khoản)",
       experimental = true,
     ),
     LocalModel(
@@ -313,8 +313,8 @@ data class LocalModel(
       sizeBytes = 1_156_342_768L,
       sha256 = "ccba1e8bfa0bab78345f5d009fdffd20bd8c907cf39b4bc632e391b0a96f3b18",
       minTotalRamGib = 4,
-      note = "Dung lượng nhỏ hơn các bản lớn; phù hợp thử nghiệm trên điện thoại. Apple research licence.",
-      license = "Apple research licence",
+      note = "Mô hình nhỏ; giấy phép nghiên cứu riêng của Apple, cần đọc kỹ điều khoản.",
+      license = "Giấy phép nghiên cứu của Apple",
       experimental = true,
     ),
     LocalModel(
