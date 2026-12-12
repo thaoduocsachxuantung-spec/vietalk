@@ -67,6 +67,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   private final Set<KeyRotationOperation> keyRotationOperations =
       Collections.synchronizedSet(Collections.newSetFromMap(new IdentityHashMap<>()));
   private volatile AiServiceRequestPerformer aiServiceRequestPerformer;
+  // Prevent delayed provider fallback work from starting after service teardown.
+  private volatile boolean isShutdown = false;
   private final String safetyThresholdHarassment;
   private final String safetyThresholdHateSpeech;
   private final String safetyThresholdSexuallyExplicit;
@@ -116,6 +118,10 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
    */
   private void performWithProviderFallback(
       String requestUrl, JSONObject postData, GeminiRestResponseCallback callback) {
+    if (isShutdown) {
+      callback.onCancelled();
+      return;
+    }
     int requestGeneration = providerFallbackState.generation();
     performWithKeyRotation(
         requestUrl,
@@ -156,7 +162,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             Runnable finishFallback = () -> providerFallbackState.finishOne(fallbackGeneration);
             keyRetryHandler.postAtTime(
                 () -> {
-                  if (!providerFallbackState.isCurrent(fallbackGeneration)) return;
+                  if (isShutdown || !providerFallbackState.isCurrent(fallbackGeneration)) return;
                   AiServiceRequestPerformer performer = aiServiceRequestPerformer;
                   if (performer == null) {
                     synchronized (GeminiRestEndpoint.this) {
@@ -168,7 +174,8 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                     }
                   }
                   synchronized (GeminiRestEndpoint.this) {
-                    if (!providerFallbackState.markLaunched(fallbackGeneration, callback)) return;
+                    if (isShutdown
+                        || !providerFallbackState.markLaunched(fallbackGeneration, callback)) return;
                     performer.performRequest(
                       address,
                       AiService.INSTANCE.model(prefs),
@@ -509,10 +516,18 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
 
   @Override
   public void shutdown() {
-    // Stop accepting performer work first. Endpoint-level fallback/key-rotation callbacks are
-    // then cancelled and notified; the performer's cancellation hook is idempotent after close.
+    synchronized (this) {
+      if (isShutdown) return;
+      isShutdown = true;
+    }
+    // Stop accepting performer work first. Then cancel delayed key/fallback callbacks and close
+    // the separately owned OpenAI-compatible fallback queue, if it was ever created.
     requestPerformer.shutdown();
     cancelCommand();
+    AiServiceRequestPerformer performer = aiServiceRequestPerformer;
+    if (performer != null) {
+      performer.shutdown();
+    }
   }
 
   @Override
