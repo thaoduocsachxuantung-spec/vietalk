@@ -176,19 +176,30 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
                       new GeminiRestResponseCallback() {
                         @Override
                         public void onResponse(GeminiResponse response) {
-                          if (fallbackFinished.compareAndSet(false, true)) finishFallback.run();
+                          if (!fallbackFinished.compareAndSet(false, true)) return;
+                          finishFallback.run();
+                          if (!providerFallbackState.isCurrent(fallbackGeneration)) {
+                            callback.onCancelled();
+                            return;
+                          }
                           callback.onResponse(response);
                         }
 
                         @Override
                         public void onFailure(GeminiFailure fallbackFailure) {
-                          if (fallbackFinished.compareAndSet(false, true)) finishFallback.run();
+                          if (!fallbackFinished.compareAndSet(false, true)) return;
+                          finishFallback.run();
+                          if (!providerFallbackState.isCurrent(fallbackGeneration)) {
+                            callback.onCancelled();
+                            return;
+                          }
                           callback.onFailure(fallbackFailure);
                         }
 
                         @Override
                         public void onCancelled() {
-                          if (fallbackFinished.compareAndSet(false, true)) finishFallback.run();
+                          if (!fallbackFinished.compareAndSet(false, true)) return;
+                          finishFallback.run();
                           callback.onCancelled();
                         }
                       });
