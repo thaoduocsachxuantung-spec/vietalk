@@ -200,7 +200,7 @@ class FocusTranslator private constructor(context: Context) {
       )
       return
     }
-    // Do not reuse a cloud-produced result when the user has explicitly selected local AI.
+    // Keep local-model and API translation cache entries separate only when a local translation model is actually eligible.
     val cacheSource = TranslateSettings.cacheNamespace(isLocalTranslationAvailable())
     val cached = translationCache.get(cacheSource, targetLang, text)
     if (!cached.isNullOrBlank()) {
