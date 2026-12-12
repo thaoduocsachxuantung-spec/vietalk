@@ -98,14 +98,19 @@ public class GeminiRestRequestPerformer {
             error -> {
               GeminiFailure failure = GeminiFailure.fromVolleyError(error);
               long now = SystemClock.uptimeMillis();
-              if (failure.getKind() == GeminiFailure.Kind.BUSY
-                  && attempt < BUSY_RETRY_DELAYS_MS.length
-                  && now - firstAt < RETRY_WINDOW_MS) {
-                LogUtils.w(TAG, "Gemini is busy, asking again: %s", failure.getLogMessage());
-                handler.postAtTime(
-                    () -> send(url, apiKey, postData, operation, attempt + 1, firstAt),
-                    operation, now + BUSY_RETRY_DELAYS_MS[attempt]);
-                return;
+              synchronized (operation) {
+                // Cancellation may race with a Volley error callback. Do not enqueue a retry
+                // after cancellation has already removed this operation's pending callbacks.
+                if (operation.cancelled || operation.completed) return;
+                if (failure.getKind() == GeminiFailure.Kind.BUSY
+                    && attempt < BUSY_RETRY_DELAYS_MS.length
+                    && now - firstAt < RETRY_WINDOW_MS) {
+                  LogUtils.w(TAG, "Gemini is busy, asking again: %s", failure.getLogMessage());
+                  handler.postAtTime(
+                      () -> send(url, apiKey, postData, operation, attempt + 1, firstAt),
+                      operation, now + BUSY_RETRY_DELAYS_MS[attempt]);
+                  return;
+                }
               }
               finish(operation, () -> operation.callback.onFailure(failure));
             }) {
