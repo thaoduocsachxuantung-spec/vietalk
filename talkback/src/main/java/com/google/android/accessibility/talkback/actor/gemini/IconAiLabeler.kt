@@ -54,7 +54,6 @@ object IconAiLabeler {
     val geminiModel: String,
     val useGemini: Boolean,
     val useAiService: Boolean,
-    val forceLocal: Boolean,
     val callback: (String?) -> Unit,
   )
 
@@ -165,7 +164,6 @@ object IconAiLabeler {
           geminiModel,
           useGemini,
           useAiService,
-          forceLocal = false,
           callback = deliver,
         )
       )
@@ -198,7 +196,6 @@ object IconAiLabeler {
             geminiModel,
             useGemini,
             useAiService,
-            forceLocal = true,
             callback = deliver,
           )
         )
@@ -273,7 +270,7 @@ object IconAiLabeler {
                   pending.geminiModel,
                   pending.useGemini,
                   pending.useAiService,
-                ) { label, _ -> finish(label) }
+                ) { label, cancelled -> finish(if (cancelled) null else label) }
               } catch (_: Exception) {
                 finish(null)
               }
@@ -281,25 +278,28 @@ object IconAiLabeler {
           }
 
           override fun onFailure(failure: GeminiFailure) {
-            // LocalGemmaRequestPerformer already performs the one permitted API fallback.
-            // This callback means that route also failed; do not submit the image a second time.
-            finish(null)
+            // The local-only attempt failed. Try the configured API providers once, in their
+            // normal order, before advancing to the next queued icon.
+            try {
+              requestApiProviders(
+                pending.context,
+                pending.prefs,
+                pending.request,
+                pending.orderedGeminiKeys,
+                pending.geminiModel,
+                pending.useGemini,
+                pending.useAiService,
+              ) { label, cancelled -> finish(if (cancelled) null else label) }
+            } catch (_: Exception) {
+              finish(null)
+            }
           }
 
           override fun onCancelled() {
             finish(null)
           }
         }
-      if (pending.forceLocal) {
-        performer.performLocalFallback(pending.request, localCallback)
-      } else {
-        performer.performRequest(
-          GEMINI_URL.format(pending.geminiModel),
-          pending.geminiKey,
-          pending.request,
-          localCallback,
-        )
-      }
+      performer.performLocalFallback(pending.request, localCallback)
     } catch (_: Exception) {
       finish(null)
     }
