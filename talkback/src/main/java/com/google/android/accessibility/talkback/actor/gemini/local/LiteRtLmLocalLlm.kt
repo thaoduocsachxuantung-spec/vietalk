@@ -71,7 +71,7 @@ class LiteRtLmLocalLlm(
    * waits for an earlier answer or loads, is then not lost. [cancel] still stops an answer that has
    * started.
    */
-  fun generate(prompt: String, jpeg: ByteArray?, isCancelled: () -> Boolean): String =
+  override fun generate(prompt: String, jpeg: ByteArray?, isCancelled: () -> Boolean): String =
     synchronized(generateLock) {
       unloadTask?.cancel(false)
       try {
