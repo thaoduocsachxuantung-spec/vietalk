@@ -121,6 +121,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
               R.string.manage_models_installed_summary,
               Formatter.formatShortFileSize(context, model.sizeBytes),
               model.taskType,
+              model.purpose,
               if (selected) getString(R.string.manage_models_selected) else "",
             )
         }
@@ -158,6 +159,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         R.string.manage_models_model_details,
         model.purpose,
         model.taskType,
+        model.note,
         Formatter.formatShortFileSize(context, model.sizeBytes),
         model.minTotalRamGib,
         "LiteRT-LM (.litertlm)",
