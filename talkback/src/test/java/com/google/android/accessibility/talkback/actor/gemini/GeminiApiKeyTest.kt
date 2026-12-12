@@ -58,17 +58,19 @@ class GeminiApiKeyTest {
   }
 
   @Test
-  fun lineBreaksAndInvisibleCharactersAreRemoved() {
+  fun invisibleCharactersAndSpacesAreRemovedFromEachKey() {
     val prefs = FakeSharedPreferences()
-    GeminiApiKey.setUserKey(prefs, "sk-proj-ab\ncd\u200B ef\u00A0")
-    assertEquals("sk-proj-abcdef", GeminiApiKey.userKey(prefs))
+    GeminiApiKey.setUserKey(prefs, "sk-proj-ab\u200B cd\u00A0,second")
+    assertEquals("sk-proj-abcd", GeminiApiKey.userKey(prefs))
+    assertEquals("sk-proj-abcd\nsecond", GeminiApiKey.rawUserKeys(prefs))
   }
 
   @Test
-  fun aStoredKeyIsCleanedWhenRead() {
+  fun storedNewlineSeparatedKeysAreCleanedWhenRead() {
     val prefs = FakeSharedPreferences()
     prefs.edit().putString(GeminiApiKey.PREF_KEY, "ab\r\ncd").apply()
-    assertEquals("abcd", GeminiApiKey.userKey(prefs))
+    assertEquals("ab", GeminiApiKey.userKey(prefs))
+    assertEquals("ab\ncd", GeminiApiKey.rawUserKeys(prefs))
   }
 
   @Test
