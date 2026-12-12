@@ -451,14 +451,15 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       // prevents the WINDOWS_STABLE signal from reaching this manager, do not leave the selected
       // action pending forever. The normal stable-window event still wins when it arrives first.
       final DeferredAction action = deferredAction;
-      action.fallbackRunnable =
+      Runnable fallbackRunnable =
           () -> {
             if (deferredAction == action) {
               executeDeferredAction();
             }
           };
+      action.fallbackRunnable = fallbackRunnable;
       new Handler(Looper.getMainLooper())
-          .postDelayed(action.fallbackRunnable, WINDOWS_STABLE_FALLBACK_DELAY_MS);
+          .postDelayed(fallbackRunnable, WINDOWS_STABLE_FALLBACK_DELAY_MS);
     }
   }
 
