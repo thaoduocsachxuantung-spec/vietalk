@@ -43,6 +43,7 @@ import com.google.android.accessibility.talkback.actor.gemini.ApiKeyRotator
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
 import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.talkback.actor.gemini.LocalGemmaRequestPerformer
@@ -80,7 +81,7 @@ class FocusTranslator private constructor(context: Context) {
       AiRequestController.Task.TRANSLATION_SEGMENT)
   private val aiPerformer: LocalGemmaRequestPerformer by lazy {
     LocalGemmaRequestPerformer(
-      appContext, translationPolicy.timeoutMs, translationPolicy.maxBusyRetries)
+      appContext, translationPolicy.timeoutMs, translationPolicy.maxBusyRetries, LocalModelTask.TRANSLATION)
   }
   private val mainHandler = Handler(Looper.getMainLooper())
   private var activeSessionId = 0
