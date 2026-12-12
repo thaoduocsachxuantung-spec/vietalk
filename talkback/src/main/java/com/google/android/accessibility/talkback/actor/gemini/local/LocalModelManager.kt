@@ -134,14 +134,31 @@ class LocalModelManager private constructor(context: Context) {
   /** The model that is loaded now, if any, without creating one. Never blocks. */
   fun currentLlm(): LocalLlm? = llm
 
-  private fun releaseLlm(): Future<Boolean>? {
+  private fun releaseLlm(model: LocalModel): Future<Boolean> =
     synchronized(llmLock) {
-      val old = llm
-      llm = null
-      llmKey = null
-      return old?.let { retire(it) }
+      // Block new requests for this model until its file is safe to remove.
+      deletingModel = model
+      val old = if (llmKey?.first == model) llm else null
+      if (old != null) {
+        llm = null
+        llmKey = null
+      }
+      closer.submit<Boolean> {
+        // This executor also handles earlier retirements, so this barrier runs after them.
+        // Explicitly contact the service even when llm is null: an earlier asynchronous close
+        // or idle unbind may have left the model resident in the isolated service process.
+        val oldReleased = old?.close() ?: true
+        val targetReleased =
+          RemoteLocalLlm(
+              appContext,
+              model,
+              store.file(model),
+              OnDeviceAiSettings.useGpu(prefs),
+            )
+            .close()
+        oldReleased && targetReleased
+      }
     }
-  }
 
   private fun retire(old: RemoteLocalLlm): Future<Boolean> =
     closer.submit<Boolean> {
@@ -212,12 +229,10 @@ class LocalModelManager private constructor(context: Context) {
 
   fun delete(model: LocalModel) {
     worker.execute {
-      deletingModel = model
       try {
         // Never remove a model file until its service has acknowledged that the matching
-        // LiteRT-LM engine is closed. If release times out, keep the file for a safe retry.
-        val release = if (activeModel() == model) releaseLlm() else null
-        val released = release?.get(RELEASE_WAIT_SECONDS, TimeUnit.SECONDS) ?: true
+        // LiteRT-LM engine is closed. The barrier also follows any earlier asynchronous close.
+        val released = releaseLlm(model).get(RELEASE_WAIT_SECONDS, TimeUnit.SECONDS)
         if (!released) {
           setState(State.Failed(ModelFiles.Failure.STORAGE))
           return@execute
@@ -229,7 +244,7 @@ class LocalModelManager private constructor(context: Context) {
       } catch (e: Exception) {
         setState(State.Failed(ModelFiles.Failure.STORAGE))
       } finally {
-        deletingModel = null
+        synchronized(llmLock) { deletingModel = null }
       }
     }
   }
