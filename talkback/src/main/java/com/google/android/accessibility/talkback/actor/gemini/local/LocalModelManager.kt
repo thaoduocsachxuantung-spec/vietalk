@@ -151,9 +151,11 @@ class LocalModelManager private constructor(context: Context) {
           // rather than leaving it resident in the isolated process.
           synchronized(llmLock) {
             val old = llm
+            // Keep the old handle if release is not confirmed, so a later request can retry
+            // closing it instead of creating a second engine beside a possibly resident one.
+            if (old != null && !retireAndWait(old)) return null
             llm = null
             llmKey = null
-            if (old != null && !retireAndWait(old)) return null
           }
           return null
         }
@@ -166,11 +168,11 @@ class LocalModelManager private constructor(context: Context) {
       val current = llm
       if (current == null || llmKey != key) {
         if (current != null) {
+          // Keep the current handle until close is confirmed. If close times out, a later request
+          // must retry it rather than creating a second engine in the shared service.
+          if (!retireAndWait(current)) return null
           llm = null
           llmKey = null
-          // A replacement must not bind to the shared service until the previous engine has
-          // acknowledged release. Otherwise an asynchronous close can unload the new model.
-          if (!retireAndWait(current)) return null
         }
         llm = RemoteLocalLlm(appContext, model, file, gpu)
         llmKey = key
@@ -205,10 +207,11 @@ class LocalModelManager private constructor(context: Context) {
       val current = llm
       if (current == null || llmKey != key) {
         if (current != null) {
+          // Keep the current handle until close is confirmed. If close times out, a later request
+          // must retry it rather than creating a second engine in the shared service.
+          if (!retireAndWait(current)) return null
           llm = null
           llmKey = null
-          // Do not let an asynchronous close unload the replacement engine in the shared service.
-          if (!retireAndWait(current)) return null
         }
         llm = RemoteLocalLlm(appContext, model, file, gpu)
         llmKey = key
