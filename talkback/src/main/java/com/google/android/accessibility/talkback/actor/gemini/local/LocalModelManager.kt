@@ -227,8 +227,26 @@ class LocalModelManager private constructor(context: Context) {
     stopDownload.compareAndSet(null, State.Failed(ModelFiles.Failure.TIME_LIMIT))
   }
 
-  fun delete(model: LocalModel) {
+  /**
+   * Deletes an installed or partial model. The callback reports the actual result, not merely that
+   * the asynchronous operation was queued.
+   */
+  fun delete(model: LocalModel, onDone: (Boolean) -> Unit = {}) {
+    // Do not queue a deletion behind an active transfer/import: doing so could remove a file that
+    // the user still sees as being downloaded, or race the import's final atomic install.
+    if (state is State.Downloading || state == State.Importing || deletingModel != null) {
+      main.post { onDone(false) }
+      return
+    }
+    synchronized(llmLock) {
+      if (deletingModel != null) {
+        main.post { onDone(false) }
+        return
+      }
+      deletingModel = model
+    }
     worker.execute {
+      var deleted = false
       try {
         // Never remove a model file until its service has acknowledged that the matching
         // LiteRT-LM engine is closed. The barrier also follows any earlier asynchronous close.
@@ -240,11 +258,13 @@ class LocalModelManager private constructor(context: Context) {
         store.delete(model)
         // With no model left there is nothing to answer, so go back to the cloud.
         if (!isReady()) OnDeviceAiSettings.setOnDevice(prefs, false)
+        deleted = true
         setState(State.Idle)
-      } catch (e: Exception) {
+      } catch (_: Exception) {
         setState(State.Failed(ModelFiles.Failure.STORAGE))
       } finally {
         synchronized(llmLock) { deletingModel = null }
+        main.post { onDone(deleted) }
       }
     }
   }
