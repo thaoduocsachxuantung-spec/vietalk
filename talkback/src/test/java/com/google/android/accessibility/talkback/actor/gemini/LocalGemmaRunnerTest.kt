@@ -27,6 +27,7 @@ import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -144,8 +145,11 @@ class LocalGemmaRunnerTest {
     return body
   }
 
-  private fun runner(llm: LocalLlm?) =
-    LocalGemmaRunner({ llm }, { llm }, worker, sameThread, sameThread)
+  private fun runner(
+    llm: LocalLlm?,
+    executor: java.util.concurrent.ExecutorService = worker,
+    inferenceLock: ReentrantLock = ReentrantLock(),
+  ) = LocalGemmaRunner({ llm }, { llm }, executor, sameThread, sameThread, inferenceLock)
 
   @Test
   fun aMemoryFailureFailsWithItsSpokenReason() {
@@ -296,6 +300,35 @@ class LocalGemmaRunnerTest {
     recorder.await()
     assertTrue(recorder.cancelled)
     assertFalse(runner.hasPending)
+  }
+
+  @Test
+  fun separateTaskRunnersShareInferenceWithoutCancellingEachOther() {
+    val llm = FakeLlm().apply { block = true }
+    val secondWorker = Executors.newSingleThreadExecutor()
+    val sharedLock = ReentrantLock()
+    try {
+      val firstRunner = runner(llm, worker, sharedLock)
+      val secondRunner = runner(llm, secondWorker, sharedLock)
+      val first = Recorder()
+      val second = Recorder()
+
+      firstRunner.run(request("image description"), first)
+      assertTrue(llm.started.await(5, TimeUnit.SECONDS))
+      secondRunner.run(request("icon label"), second)
+
+      // Cancelling the queued icon task must not cancel the image inference that owns the slot.
+      secondRunner.cancel()
+      assertFalse(llm.cancelled)
+
+      llm.release.countDown()
+      first.await()
+      second.await()
+      assertEquals("hello", first.response!!.text())
+      assertTrue(second.cancelled)
+    } finally {
+      secondWorker.shutdownNow()
+    }
   }
 
   @Test
