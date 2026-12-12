@@ -279,7 +279,7 @@ class LocalModelManager private constructor(context: Context) {
 
   companion object {
     private const val PROGRESS_INTERVAL_MS = 500L
-    private const val RELEASE_WAIT_SECONDS = 25L
+    private const val RELEASE_WAIT_SECONDS = 45L
 
     @Volatile private var instance: LocalModelManager? = null
 
