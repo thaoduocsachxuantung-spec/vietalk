@@ -261,6 +261,10 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
   @Override
   public boolean hasPendingTransaction() {
-    return runner.getHasPending() || super.hasPendingTransaction();
+    // Include the configured AI service queue so the endpoint does not admit a second request
+    // while an OpenAI-compatible provider is still processing the first one.
+    return runner.getHasPending()
+        || aiService.hasPendingTransaction()
+        || super.hasPendingTransaction();
   }
 }
