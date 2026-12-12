@@ -260,6 +260,10 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     } else {
       String rawKeys = prefs.getString(GeminiApiKey.PREF_KEY, null);
       List<String> pool = ApiKeyRotator.parseKeys(rawKeys);
+      if (pool.isEmpty() && (apiKey == null || apiKey.isEmpty())) {
+        callback.onFailure(GeminiFailure.other("No API provider is configured"));
+        return;
+      }
       if (pool.size() <= 1) {
         String keyToUse =
             pool.size() == 1
