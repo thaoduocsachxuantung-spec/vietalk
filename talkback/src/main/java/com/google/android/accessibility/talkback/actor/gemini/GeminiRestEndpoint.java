@@ -331,6 +331,12 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     // Local Gemma and the configured AI service do not use Gemini API keys. Their own performers
     // own cancellation and key rotation; retrying them with another Gemini key repeats the same
     // provider request without changing its credentials.
+    // LocalGemmaRequestPerformer owns its own Gemini/OpenRouter key rotation. Letting this
+    // endpoint rotate keys around it would nest two retry loops and can submit duplicate requests.
+    if (requestPerformer instanceof LocalGemmaRequestPerformer) {
+      requestPerformer.performRequest(requestUrl, builtInApiKey, postData, callback);
+      return;
+    }
     if (!AiRequestController.shouldRotateGeminiKeys(
         onDeviceRequest, AiService.isSetUp(prefs))) {
       requestPerformer.performRequest(requestUrl, "", postData, callback);
