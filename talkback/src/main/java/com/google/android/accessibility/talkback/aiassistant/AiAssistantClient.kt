@@ -57,107 +57,107 @@ class AiAssistantClient(context: Context) {
 
     try {
       val apiKey = GeminiApiKey.effectiveKey(prefs, BuildConfig.GEMINI_API_KEY)
-    if (apiKey.isEmpty() && !performer.isKeylessInitialized) {
-      deliver(
-        Result.failure(
-          IllegalStateException(appContext.getString(R.string.translate_ai_not_configured))
-        )
-      )
-      return
-    }
-
-    val model = GeminiConfiguration.getGeminiModel(appContext)
-    val url = GEMINI_URL + model + GEMINI_URL_SUFFIX
-
-    val prompt = buildString {
-      appendLine("Bạn là Trợ lý AI điều khiển điện thoại tích hợp trong trình đọc màn hình VieTalk.")
-      appendLine("Hãy trả lời bằng tiếng Việt ngắn gọn, rõ ràng và thân thiện với người khiếm thị.")
-      appendLine("Nếu người dùng chỉ hỏi hoặc nhờ mô tả/phân tích, trả lời trong 'reply' và để 'steps' rỗng [].")
-      appendLine("Nếu người dùng yêu cầu thao tác trên điện thoại, hãy lập kế hoạch thành các bước trong 'steps'.")
-      appendLine("QUY TẮC NHẠY CẢM: Đánh dấu 'sensitive': true và 'needsConfirmation': true nếu bước có liên quan đến: (1) tài chính/thanh toán/chuyển khoản/mua hàng, (2) xóa dữ liệu/gỡ cài đặt/đăng xuất, (3) gửi tin nhắn/email/đăng bài/gọi điện, (4) mật khẩu/PIN/quyền hệ thống nhạy cảm, (5) thiếu thông tin hoặc mơ hồ.")
-      appendLine("Đặt 'isSimple': true CHỈ KHI có 1-2 bước rõ ràng và KHÔNG nhạy cảm.")
-      appendLine("Trả về ĐÚNG 1 JSON object theo mẫu:")
-      appendLine("""{"reply":"...","needsConfirmation":false,"confirmationReason":"","isSimple":false,"steps":[{"action":"click|long_click|set_text|scroll_forward|scroll_backward|back|home|speak","target":"nhãn nút","text":"nội dung nhập/đọc","sensitive":false}]}""")
-      appendLine()
-      if (packageName.isNotEmpty()) appendLine("Ứng dụng đang mở: $packageName")
-      if (screenContext.isNotEmpty()) {
-        appendLine("Các phần tử trên màn hình:")
-        appendLine(screenContext)
-      }
-      if (!attachedText.isNullOrBlank()) {
-        appendLine("Tài liệu đính kèm:")
-        appendLine(attachedText.take(8000))
-      }
-      if (historyText.isNotBlank()) {
-        appendLine("Lịch sử trao đổi gần đây:")
-        appendLine(historyText.takeLast(3000))
-      }
-      appendLine("Yêu cầu hiện tại của người dùng: $userMessage")
-    }
-
-    val parts = JSONArray().put(JSONObject().put("text", prompt))
-    if (!attachedImageBase64.isNullOrBlank()) {
-      parts.put(
-        JSONObject()
-          .put(
-            "inline_data",
-            JSONObject()
-              .put("mime_type", attachedImageMime ?: "image/jpeg")
-              .put("data", attachedImageBase64),
+      if (apiKey.isEmpty() && !performer.isKeylessInitialized) {
+        deliver(
+          Result.failure(
+            IllegalStateException(appContext.getString(R.string.translate_ai_not_configured))
           )
-      )
-    }
-
-    val postData =
-      JSONObject().apply {
-        put("contents", JSONArray().put(JSONObject().put("parts", parts)))
+        )
+        return
       }
-
-    try {
-      performer.performRequest(
-        url,
-        apiKey,
-        postData,
-        object : GeminiRestResponseCallback {
-          override fun onResponse(response: GeminiResponse) {
-            try {
-              val raw = response.text()?.trim().orEmpty()
-              if (raw.isEmpty()) {
-                deliver(
-                  Result.failure(
-                    IllegalStateException(appContext.getString(R.string.ai_assistant_empty_reply))
+  
+      val model = GeminiConfiguration.getGeminiModel(appContext)
+      val url = GEMINI_URL + model + GEMINI_URL_SUFFIX
+  
+      val prompt = buildString {
+        appendLine("Bạn là Trợ lý AI điều khiển điện thoại tích hợp trong trình đọc màn hình VieTalk.")
+        appendLine("Hãy trả lời bằng tiếng Việt ngắn gọn, rõ ràng và thân thiện với người khiếm thị.")
+        appendLine("Nếu người dùng chỉ hỏi hoặc nhờ mô tả/phân tích, trả lời trong 'reply' và để 'steps' rỗng [].")
+        appendLine("Nếu người dùng yêu cầu thao tác trên điện thoại, hãy lập kế hoạch thành các bước trong 'steps'.")
+        appendLine("QUY TẮC NHẠY CẢM: Đánh dấu 'sensitive': true và 'needsConfirmation': true nếu bước có liên quan đến: (1) tài chính/thanh toán/chuyển khoản/mua hàng, (2) xóa dữ liệu/gỡ cài đặt/đăng xuất, (3) gửi tin nhắn/email/đăng bài/gọi điện, (4) mật khẩu/PIN/quyền hệ thống nhạy cảm, (5) thiếu thông tin hoặc mơ hồ.")
+        appendLine("Đặt 'isSimple': true CHỈ KHI có 1-2 bước rõ ràng và KHÔNG nhạy cảm.")
+        appendLine("Trả về ĐÚNG 1 JSON object theo mẫu:")
+        appendLine("""{"reply":"...","needsConfirmation":false,"confirmationReason":"","isSimple":false,"steps":[{"action":"click|long_click|set_text|scroll_forward|scroll_backward|back|home|speak","target":"nhãn nút","text":"nội dung nhập/đọc","sensitive":false}]}""")
+        appendLine()
+        if (packageName.isNotEmpty()) appendLine("Ứng dụng đang mở: $packageName")
+        if (screenContext.isNotEmpty()) {
+          appendLine("Các phần tử trên màn hình:")
+          appendLine(screenContext)
+        }
+        if (!attachedText.isNullOrBlank()) {
+          appendLine("Tài liệu đính kèm:")
+          appendLine(attachedText.take(8000))
+        }
+        if (historyText.isNotBlank()) {
+          appendLine("Lịch sử trao đổi gần đây:")
+          appendLine(historyText.takeLast(3000))
+        }
+        appendLine("Yêu cầu hiện tại của người dùng: $userMessage")
+      }
+  
+      val parts = JSONArray().put(JSONObject().put("text", prompt))
+      if (!attachedImageBase64.isNullOrBlank()) {
+        parts.put(
+          JSONObject()
+            .put(
+              "inline_data",
+              JSONObject()
+                .put("mime_type", attachedImageMime ?: "image/jpeg")
+                .put("data", attachedImageBase64),
+            )
+        )
+      }
+  
+      val postData =
+        JSONObject().apply {
+          put("contents", JSONArray().put(JSONObject().put("parts", parts)))
+        }
+  
+      try {
+        performer.performRequest(
+          url,
+          apiKey,
+          postData,
+          object : GeminiRestResponseCallback {
+            override fun onResponse(response: GeminiResponse) {
+              try {
+                val raw = response.text()?.trim().orEmpty()
+                if (raw.isEmpty()) {
+                  deliver(
+                    Result.failure(
+                      IllegalStateException(appContext.getString(R.string.ai_assistant_empty_reply))
+                    )
                   )
-                )
-              } else {
-                deliver(Result.success(parsePlanResponse(raw)))
-              }
-            } catch (error: RuntimeException) {
-              deliver(Result.failure(error))
-            }
-          }
-
-          override fun onFailure(failure: GeminiFailure) {
-            try {
-              val msg =
-                if (failure.kind == GeminiFailure.Kind.BUSY || failure.statusCode == 429) {
-                  appContext.getString(R.string.ai_assistant_quota_exceeded)
                 } else {
-                  failure.userMessage(appContext)
+                  deliver(Result.success(parsePlanResponse(raw)))
                 }
-              deliver(Result.failure(IllegalStateException(msg)))
-            } catch (error: RuntimeException) {
-              deliver(Result.failure(error))
+              } catch (error: RuntimeException) {
+                deliver(Result.failure(error))
+              }
             }
-          }
-
-          override fun onCancelled() {
-            deliver(Result.failure(CancellationException("Yêu cầu AI đã bị hủy")))
-          }
-        },
-      )
-    } catch (error: RuntimeException) {
-      deliver(Result.failure(error))
-    }
+  
+            override fun onFailure(failure: GeminiFailure) {
+              try {
+                val msg =
+                  if (failure.kind == GeminiFailure.Kind.BUSY || failure.statusCode == 429) {
+                    appContext.getString(R.string.ai_assistant_quota_exceeded)
+                  } else {
+                    failure.userMessage(appContext)
+                  }
+                deliver(Result.failure(IllegalStateException(msg)))
+              } catch (error: RuntimeException) {
+                deliver(Result.failure(error))
+              }
+            }
+  
+            override fun onCancelled() {
+              deliver(Result.failure(CancellationException("Yêu cầu AI đã bị hủy")))
+            }
+          },
+        )
+        } catch (error: RuntimeException) {
+        deliver(Result.failure(error))
+      }
     } catch (error: RuntimeException) {
       deliver(Result.failure(error))
     }
