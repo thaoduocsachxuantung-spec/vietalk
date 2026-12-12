@@ -13,7 +13,8 @@ import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;\nimport java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.json.JSONObject;
 
 /**
@@ -118,8 +119,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     if (useOnDevice()) {
       // A local inference error is a provider failure, not the end of the request. Try the
       // configured API route once with the exact same payload. Cancellation is never a fallback.
-      AtomicBoolean localResolved =
-          new java.util.concurrent.atomic.AtomicBoolean(false);
+      AtomicBoolean localResolved = new AtomicBoolean(false);
       runner.run(
           finalPayload,
           new GeminiRestResponseCallback() {
@@ -152,8 +152,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   /** Uses the existing configured AI-service/Gemini routes, key rotation and rate limiting. */
   private void performApiRequest(
       String url, String apiKey, JSONObject finalPayload, GeminiRestResponseCallback callback) {
-    GeminiRestResponseCallback loggedCallback = loggingFailures(callback);
-if (AiService.isSetUp(prefs)) {
+    if (AiService.isSetUp(prefs)) {
       String rawKeys = prefs.getString(AiService.PREF_API_KEY, "");
       List<String> pool = ApiKeyRotator.parseKeys(rawKeys);
       int maxRetries = Math.max(1, pool.size());
