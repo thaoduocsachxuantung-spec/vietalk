@@ -142,15 +142,16 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               @Override
               public void onFailure(GeminiFailure failure) {
                 if (localResolved.compareAndSet(false, true)) {
-                  clearActiveRequest();
                   LogUtils.w(TAG, "Local inference failed; falling back to configured API: %s",
                       failure.getMessage());
                   synchronized (delayedRequestLock) {
-                    // Serialize fallback admission with cancellation/shutdown. If cancellation
-                    // wins this lock, no API request is started for the obsolete local job.
+                    // Keep this request visible to cancellation until the fallback is admitted.
+                    // If cancellation wins this lock, no API request is started for the obsolete job.
                     if (localCancelled.get() || isShutdown) {
+                      clearActiveRequest();
                       callback.onCancelled();
                     } else {
+                      clearActiveRequest();
                       performApiRequest(url, apiKey, finalPayload, callback);
                     }
                   }
