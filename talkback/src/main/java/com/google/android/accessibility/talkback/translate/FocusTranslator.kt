@@ -72,6 +72,7 @@ class FocusTranslator private constructor(context: Context) {
   private val prefs: SharedPreferences = SharedPreferencesUtils.getSharedPreferences(appContext)
   private val requestQueue: RequestQueue = Volley.newRequestQueue(appContext)
   private val translationCache by lazy { TranslationCache(appContext) }
+  private val offlineTranslation by lazy { OfflineTranslationManager(appContext) }
   private val translationPolicy =
     AiRequestController.policy(
       AiRequestController.Task.TRANSLATION_SEGMENT)
@@ -183,6 +184,24 @@ class FocusTranslator private constructor(context: Context) {
       callback(withLocaleSpan(cached, targetLang), true)
       return
     }
+
+    // Prefer an already-installed offline pair. If its source language is unsupported or the
+    // required packs are absent, retain the existing Google/Gemini/OpenRouter fallback order.
+    offlineTranslation.translateIfReady(text, targetLang) { offlineResult ->
+      if (!offlineResult.isNullOrBlank()) {
+        translationCache.put("auto", targetLang, text, offlineResult)
+        callback(withLocaleSpan(offlineResult, targetLang), true)
+      } else {
+        translateWithOnlineProviders(text, targetLang, callback)
+      }
+    }
+  }
+
+  private fun translateWithOnlineProviders(
+    text: String,
+    targetLang: String,
+    callback: (CharSequence, Boolean) -> Unit,
+  ) {
     val aiProviderOrder =
       AiRequestController.providerOrder(
         AiRequestController.Provider.GEMINI,
