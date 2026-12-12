@@ -57,9 +57,13 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     val context = requireContext()
     val installed = manager.store.installedModels()
     val downloading = manager.state as? State.Downloading
+    val failure = manager.state as? State.Failed
     val snapshot =
       installed.map { "i:${it.id}:${it.id == manager.preferredModel().id}" } +
-        listOfNotNull(downloading?.let { "d:${it.model.id}:${it.bytes}" })
+        listOfNotNull(
+          downloading?.let { "d:${it.model.id}:${it.bytes}" },
+          failure?.let { "f:${it.failure.name}" },
+        )
     if (!force && snapshot == shown) return
     shown = snapshot
 
@@ -97,6 +101,9 @@ class ManageModelsFragment : TalkbackBaseFragment() {
       )
     } else if (manager.state == State.Importing) {
       screen.addPreference(info(context, getString(R.string.pref_on_device_ai_importing)))
+    } else if (failure != null) {
+      // A failed transfer remains visible here; the catalogue can retry and resume any safe part.
+      screen.addPreference(info(context, getString(errorText(failure.failure))))
     }
 
     if (installed.isEmpty()) {
@@ -240,6 +247,17 @@ class ManageModelsFragment : TalkbackBaseFragment() {
       .setNegativeButton(R.string.on_device_ai_cancel, null)
       .show()
   }
+
+  private fun errorText(failure: ModelFiles.Failure): Int =
+    when (failure) {
+      ModelFiles.Failure.NETWORK -> R.string.on_device_ai_error_network
+      ModelFiles.Failure.HTTP -> R.string.on_device_ai_error_http
+      ModelFiles.Failure.SIZE_MISMATCH,
+      ModelFiles.Failure.HASH_MISMATCH -> R.string.on_device_ai_error_corrupt
+      ModelFiles.Failure.STORAGE -> R.string.on_device_ai_error_storage
+      ModelFiles.Failure.LOW_SPACE -> R.string.on_device_ai_error_low_space
+      ModelFiles.Failure.TIME_LIMIT -> R.string.on_device_ai_error_time_limit
+    }
 
   private fun isMetered(): Boolean =
     (requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager)
