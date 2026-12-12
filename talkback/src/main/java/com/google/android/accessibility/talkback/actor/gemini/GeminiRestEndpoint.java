@@ -133,10 +133,17 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
               return;
             }
             String address = AiService.INSTANCE.address(prefs);
-            if (!AiRequestController.shouldSwitchProvider(failure)
-                || !AiService.isSetUp(prefs)
-                || !AiService.INSTANCE.isOpenRouterAddress(address)
-                || !AiService.INSTANCE.canRouteRequest(address, postData)) {
+            boolean openRouterAvailable =
+                AiService.isSetUp(prefs)
+                    && AiService.INSTANCE.isOpenRouterAddress(address)
+                    && AiService.INSTANCE.canRouteRequest(address, postData);
+            boolean hasFallbackProvider =
+                AiRequestController.providerOrder(
+                        AiRequestController.Provider.GEMINI,
+                        /* geminiAvailable= */ true,
+                        openRouterAvailable)
+                    .contains(AiRequestController.Provider.OPENROUTER);
+            if (!AiRequestController.shouldSwitchProvider(failure) || !hasFallbackProvider) {
               callback.onFailure(failure);
               return;
             }
