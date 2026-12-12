@@ -226,7 +226,9 @@ class LocalModelManager private constructor(context: Context) {
           store.importUnknown {
             appContext.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open")
           }
-        } catch (_: IOException) {
+        } catch (_: Exception) {
+          // A document provider can revoke access or throw SecurityException after the picker
+          // returns. Keep the manager out of Importing and always deliver the failure callback.
           null
         }
       setState(if (model == null) State.Failed(ModelFiles.Failure.HASH_MISMATCH) else State.Idle)
