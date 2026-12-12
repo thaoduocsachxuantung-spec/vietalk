@@ -96,8 +96,14 @@ class LiteRtLmLocalLlm(
         throw e
       } catch (e: Throwable) {
         if (isCancelled()) throw LocalLlmCancelledException()
-        // A failed engine may be half loaded, so drop it and load afresh next time.
-        unload()
+        // A failed engine may be half loaded, so try to release it before the next request.
+        // Preserve the inference error if cleanup also fails; close() will report that separately.
+        try {
+          unload()
+        } catch (closeError: Exception) {
+          e.addSuppressed(closeError)
+          Log.e(TAG, "Could not clean up the failed engine", closeError)
+        }
         throw LocalLlmException(e.message ?: e.javaClass.simpleName, e)
       } finally {
         conversation = null
@@ -116,11 +122,15 @@ class LiteRtLmLocalLlm(
 
   /** Frees the model's memory now. */
   fun close() {
-    synchronized(generateLock) {
-      unloadTask?.cancel(false)
-      unload()
+    try {
+      synchronized(generateLock) {
+        unloadTask?.cancel(false)
+        unload()
+      }
+    } finally {
+      // Do not leave a scheduler alive even when the backend reports an engine-close failure.
+      unloader.shutdown()
     }
-    unloader.shutdown()
   }
 
   private fun loadEngine(): Engine {
@@ -166,15 +176,28 @@ class LiteRtLmLocalLlm(
   @OptIn(ExperimentalApi::class)
   private fun initializeEngine(config: EngineConfig, enableSpeculativeDecoding: Boolean?): Engine {
     ExperimentalFlags.enableSpeculativeDecoding = enableSpeculativeDecoding
-    return Engine(config).also { it.initialize() }
+    val candidate = Engine(config)
+    try {
+      candidate.initialize()
+      return candidate
+    } catch (error: Throwable) {
+      // initialize() can fail after allocating native CPU/GPU resources. Close the candidate
+      // before reporting the backend error; never silently switch GPU requests to CPU.
+      try {
+        candidate.close()
+      } catch (closeError: Throwable) {
+        error.addSuppressed(closeError)
+        Log.e(TAG, "Could not release a partially initialized engine", closeError)
+      }
+      throw error
+    }
   }
 
   private fun unload() {
-    try {
-      engine?.close()
-    } catch (e: Exception) {
-      Log.w(TAG, "Could not close the engine", e)
-    }
+    val loaded = engine ?: return
+    // Keep the reference if native close fails. In particular, the service must not acknowledge
+    // model release and let the manager delete a file while LiteRT may still be using it.
+    loaded.close()
     engine = null
   }
 
@@ -185,7 +208,11 @@ class LiteRtLmLocalLlm(
         {
           synchronized(generateLock) {
             Log.i(TAG, "Unloading the idle model")
-            unload()
+            try {
+              unload()
+            } catch (e: Exception) {
+              Log.e(TAG, "Could not unload the idle model", e)
+            }
           }
         },
         idleUnloadMs,
