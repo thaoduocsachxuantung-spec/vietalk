@@ -139,10 +139,14 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               if (localResolved.compareAndSet(false, true)) {
                 LogUtils.w(TAG, "Local inference failed; falling back to configured API: %s",
                     failure.getMessage());
-                if (localCancelled.get()) {
-                  callback.onCancelled();
-                } else {
-                  performApiRequest(url, apiKey, finalPayload, callback);
+                synchronized (delayedRequestLock) {
+                  // Serialize fallback admission with cancellation/shutdown. If cancellation
+                  // wins this lock, no API request is started for the obsolete local job.
+                  if (localCancelled.get() || isShutdown) {
+                    callback.onCancelled();
+                  } else {
+                    performApiRequest(url, apiKey, finalPayload, callback);
+                  }
                 }
               }
             }
@@ -291,9 +295,9 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   @Override
   public void cancelExistingRequestIfNeeded() {
     GeminiRestResponseCallback delayedCallback;
-    AtomicBoolean localRequest = activeLocalRequest.get();
-    if (localRequest != null) localRequest.set(true);
     synchronized (delayedRequestLock) {
+      AtomicBoolean localRequest = activeLocalRequest.get();
+      if (localRequest != null) localRequest.set(true);
       mainHandler.removeCallbacksAndMessages(delayedRequestToken);
       delayedCallback = delayedRequestCallback;
       delayedRequestCallback = null;
@@ -318,6 +322,8 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     synchronized (delayedRequestLock) {
       if (isShutdown) return;
       isShutdown = true;
+      AtomicBoolean localRequest = activeLocalRequest.get();
+      if (localRequest != null) localRequest.set(true);
     }
     // Close each owned request path. The AI service has its own Volley queue and must be stopped
     // separately from the inherited Gemini queue.
