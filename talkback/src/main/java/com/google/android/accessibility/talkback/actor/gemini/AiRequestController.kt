@@ -34,6 +34,26 @@ object AiRequestController {
     val maxBusyRetries: Int,
   )
 
+  /** Returns the configured provider order, with at most one fallback provider. */
+  @JvmStatic
+  fun providerOrder(
+    preferred: Provider,
+    geminiAvailable: Boolean,
+    openRouterAvailable: Boolean,
+  ): List<Provider> =
+    when (preferred) {
+      Provider.GEMINI ->
+        buildList {
+          if (geminiAvailable) add(Provider.GEMINI)
+          if (openRouterAvailable) add(Provider.OPENROUTER)
+        }
+      Provider.OPENROUTER ->
+        buildList {
+          if (openRouterAvailable) add(Provider.OPENROUTER)
+          if (geminiAvailable) add(Provider.GEMINI)
+        }
+    }
+
   @JvmStatic
   fun policy(task: Task): Policy =
     when (task) {
