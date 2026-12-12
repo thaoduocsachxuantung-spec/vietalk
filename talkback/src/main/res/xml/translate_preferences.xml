@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+      android:defaultValue="api_first"
+      android:dialogTitle="@string/title_translation_provider_priority"
+      android:entries="@array/ai_provider_priority_entries"
+      android:entryValues="@array/ai_provider_priority_values"
+      android:key="pref_translation_provider_priority"
+      android:summary="%s"
+      android:title="@string/title_translation_provider_priority" />
+
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="pref_offline_translation_models"
+      android:title="@string/offline_translate_title"
+      android:summary="@string/offline_translate_settings_summary"
+      android:fragment="com.google.android.accessibility.talkback.translate.OfflineTranslationSettingsFragment" />
+
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="true"
       android:key="pref_translate_google_enabled"
