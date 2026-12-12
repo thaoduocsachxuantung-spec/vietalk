@@ -255,7 +255,10 @@ class LocalModelManager private constructor(context: Context) {
           setState(State.Failed(ModelFiles.Failure.STORAGE))
           return@execute
         }
-        store.delete(model)
+        if (!store.delete(model)) {
+          setState(State.Failed(ModelFiles.Failure.STORAGE))
+          return@execute
+        }
         // With no model left there is nothing to answer, so go back to the cloud.
         if (!isReady()) OnDeviceAiSettings.setOnDevice(prefs, false)
         deleted = true
