@@ -10,14 +10,12 @@ package com.google.android.accessibility.talkback.translate
 
 import android.content.Context
 import com.google.android.accessibility.talkback.R
-import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
-import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
 
 /**
@@ -25,7 +23,6 @@ import com.google.mlkit.nl.translate.TranslatorOptions
  * Vietnamese is shared by both pairs, so deleting one pair removes only its source-language pack.
  */
 internal class OfflineTranslationManager(context: Context) {
-  private val appContext = context.applicationContext
   private val models = RemoteModelManager.getInstance()
   private val conditions = DownloadConditions.Builder().requireWifi().build()
 
@@ -76,8 +73,10 @@ internal class OfflineTranslationManager(context: Context) {
       callback(null)
       return
     }
-    LanguageIdentification.getClient().identifyLanguage(text)
+    val identifier = LanguageIdentification.getClient()
+    identifier.identifyLanguage(text)
       .addOnSuccessListener { languageTag ->
+        identifier.close()
         val pair = when {
           languageTag == "zh" || languageTag.startsWith("zh-") -> Pair.CHINESE_TO_VIETNAMESE
           languageTag == "en" -> Pair.ENGLISH_TO_VIETNAMESE
@@ -108,6 +107,9 @@ internal class OfflineTranslationManager(context: Context) {
           }
         }
       }
-      .addOnFailureListener { callback(null) }
+      .addOnFailureListener {
+        identifier.close()
+        callback(null)
+      }
   }
 }
