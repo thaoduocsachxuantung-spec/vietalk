@@ -326,17 +326,19 @@ class AiAssistantActivity : AppCompatActivity() {
   private fun sendPromptText(userText: String) {
     appendChat(getString(R.string.ai_assistant_user_prefix, userText))
     sendBtn.isEnabled = false
-    client.ask(
-      userMessage = userText,
-      screenContext = AiAssistantSession.capturedScreenSummary,
-      packageName = AiAssistantSession.capturedPackageName,
-      attachedText = attachedText,
-      attachedImageBase64 = attachedImageBase64,
-      attachedImageMime = attachedImageMime,
-      historyText = chatLines.joinToString("\n"),
-    ) { result ->
-      runOnUiThread {
-        sendBtn.isEnabled = true
+    try {
+      client.ask(
+        userMessage = userText,
+        screenContext = AiAssistantSession.capturedScreenSummary,
+        packageName = AiAssistantSession.capturedPackageName,
+        attachedText = attachedText,
+        attachedImageBase64 = attachedImageBase64,
+        attachedImageMime = attachedImageMime,
+        historyText = chatLines.joinToString("\n"),
+      ) { result ->
+        runOnUiThread {
+          if (isFinishing || isDestroyed) return@runOnUiThread
+          sendBtn.isEnabled = true
         result
           .onSuccess { plan ->
             val msg = buildString {
@@ -372,7 +374,13 @@ class AiAssistantActivity : AppCompatActivity() {
             appendChat(getString(R.string.ai_assistant_bot_prefix, errText))
             speakIfPossible(errText)
           }
+        }
       }
+    } catch (error: RuntimeException) {
+      sendBtn.isEnabled = true
+      val errorText = error.message ?: getString(R.string.translate_error)
+      appendChat(getString(R.string.ai_assistant_bot_prefix, errorText))
+      speakIfPossible(errorText)
     }
   }
 
