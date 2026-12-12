@@ -13,7 +13,4 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="pref_ai_service"
       android:title="@string/title_pref_ai_service" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-      android:key="pref_ai_system_instruction"
-      android:title="@string/title_pref_ai_system_instruction" />
 </PreferenceScreen>
