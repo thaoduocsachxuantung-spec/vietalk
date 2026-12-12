@@ -171,7 +171,9 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
   @Override
   public boolean isKeylessInitialized() {
-    return hasAvailableLocalModel() || AiService.isSetUp(prefs);
+    // This means the preferred route can start without an API key. An API-first local model is a
+    // fallback, not a reason to pretend that the primary API route is configured.
+    return useOnDevice() || AiService.isSetUp(prefs);
   }
 
   @Override
