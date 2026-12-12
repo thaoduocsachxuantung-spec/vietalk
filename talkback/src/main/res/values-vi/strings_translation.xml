@@ -19,14 +19,14 @@
   <string name="offline_translate_checking">Đang kiểm tra gói ngôn ngữ…</string>
   <string name="offline_translate_installed_summary">Đã tải. Có thể dịch ngoại tuyến khi nguồn được nhận diện là ngôn ngữ này.</string>
   <string name="offline_translate_not_installed_summary">Chưa tải. Khoảng 30 MB cho mỗi gói ngôn ngữ; cần Wi-Fi.</string>
-  <string name="offline_translate_download_message">Tải gói ngôn ngữ để dịch trực tiếp trên điện thoại. Tiếng Anh đã được tích hợp sẵn; cặp tiếng Anh chỉ cần gói tiếng Việt. Cặp tiếng Trung cần gói tiếng Trung và tiếng Việt. Mỗi gói khoảng 30 MB; gói tiếng Việt được dùng chung. Cần Wi-Fi.</string>
+  <string name="offline_translate_download_message">Tải gói ngôn ngữ để dịch trực tiếp trên điện thoại. Cả hai cặp đều cần gói ngôn ngữ nguồn và gói tiếng Việt. Mỗi gói khoảng 30 MB; gói tiếng Việt được dùng chung. Mỗi gói khoảng 30 MB; gói tiếng Việt được dùng chung. Cần Wi-Fi.</string>
   <string name="offline_translate_download">Tải gói dịch</string>
   <string name="offline_translate_downloaded">Đã tải gói dịch ngoại tuyến.</string>
   <string name="offline_translate_download_failed">Không tải được gói dịch. Kiểm tra Wi-Fi và Google Play services.</string>
   <string name="offline_translate_delete_title">Xóa gói ngôn ngữ nguồn?</string>
-  <string name="offline_translate_delete_message">Chỉ xóa gói ngôn ngữ nguồn của cặp này. Gói tiếng Việt dùng chung sẽ được giữ lại.</string>
+  <string name="offline_translate_delete_message">Xóa gói ngôn ngữ nguồn của cặp này. Gói tiếng Việt dùng chung chỉ bị xóa khi không còn cặp dịch nào cần dùng.</string>
   <string name="offline_translate_deleted">Đã xóa gói ngôn ngữ nguồn.</string>
-  <string name="offline_translate_delete_failed">Không xóa được gói ngôn ngữ. Gói tiếng Việt có thể đang được cặp tiếng Trung dùng chung nên ứng dụng giữ lại để tránh làm hỏng chức năng dịch.</string>
+  <string name="offline_translate_delete_failed">Không xóa được gói ngôn ngữ. Ứng dụng giữ lại các gói còn cần thiết cho cặp dịch khác.</string>
 
     <string name="offline_translate_result_prefix">Bản dịch tự động của Google Translate: %1$s</string>
 </resources>
