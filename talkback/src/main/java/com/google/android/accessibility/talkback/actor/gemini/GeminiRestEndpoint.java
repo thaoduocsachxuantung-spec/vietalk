@@ -126,6 +126,14 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     // Snapshot the task-specific route for this request. The local performer owns its single
     // local-to-API fallback; the endpoint must not start a second provider fallback afterward.
     final boolean onDeviceRequest = isOnDeviceRequest();
+    final boolean hasApiProvider =
+        GeminiApiKey.hasKey(prefs, builtInApiKey) || AiService.isSetUp(prefs);
+    // API-first must still work when its API is not configured: use the enabled local model as
+    // the secondary provider instead of sending an empty-key cloud request.
+    if (!onDeviceRequest && !hasApiProvider && hasLocalFallbackForRequest()) {
+      performLocalFallback(postData, callback);
+      return;
+    }
     performWithKeyRotation(
         requestUrl,
         postData,
@@ -140,6 +148,13 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
           public void onFailure(GeminiFailure failure) {
             if (!providerFallbackState.isCurrent(requestGeneration)) {
               callback.onCancelled();
+              return;
+            }
+            // API-first falls back to a compatible local model after the API route fails.
+            // This is the opposite direction from LocalGemmaRequestPerformer's local-first
+            // fallback, so it is deliberately handled here and is never retried twice.
+            if (!onDeviceRequest && hasLocalFallbackForRequest()) {
+              performLocalFallback(postData, callback);
               return;
             }
             String address = AiService.INSTANCE.address(prefs);
@@ -267,6 +282,20 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
   private boolean isOnDeviceRequest() {
     return requestPerformer instanceof LocalGemmaRequestPerformer
         && ((LocalGemmaRequestPerformer) requestPerformer).willUseOnDeviceForCurrentTask();
+  }
+
+  private boolean hasLocalFallbackForRequest() {
+    return requestPerformer instanceof LocalGemmaRequestPerformer
+        && ((LocalGemmaRequestPerformer) requestPerformer).hasLocalFallbackForCurrentTask();
+  }
+
+  private void performLocalFallback(
+      JSONObject postData, GeminiRestResponseCallback callback) {
+    if (requestPerformer instanceof LocalGemmaRequestPerformer localPerformer) {
+      localPerformer.performLocalFallback(postData, callback);
+    } else {
+      callback.onFailure(GeminiFailure.other("No local fallback is available"));
+    }
   }
 
   private void performWithKeyRotation(
@@ -524,7 +553,7 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     }
     // A verified local model must remain usable without internet. Cloud routes still require
     // connectivity; if local inference later fails, its performer handles the API fallback.
-    if (!isOnDeviceRequest() && !GeminiFunctionUtils.canReachModel(context)) {
+    if (!hasLocalFallbackForRequest() && !GeminiFunctionUtils.canReachModel(context))
       listener.onError(ErrorReason.NETWORK_ERROR);
       return false;
     }
