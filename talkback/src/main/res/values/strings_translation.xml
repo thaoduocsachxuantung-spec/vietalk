@@ -3,7 +3,7 @@
   <string name="title_translate_google">Google Translate</string>
   <string name="summary_translate_google">Primary translation service. Tries supported Google web interfaces in sequence.</string>
   <string name="title_translate_gemini">On-device AI / Google Gemini</string>
-  <string name="summary_translate_gemini">When on-device AI is enabled, uses the selected local model without cloud fallback. Otherwise uses the Gemini API key or configured AI service.</string>
+  <string name="summary_translate_gemini">When on-device AI is enabled, manual translation stays on the phone: it uses an installed ML Kit language pair first, then the selected local model, with no cloud fallback. Otherwise it uses the Gemini API key or configured AI service.</string>
   <string name="title_translate_openrouter">OpenRouter</string>
   <string name="summary_translate_openrouter">Last fallback, using OpenRouter free-model routing only.</string>
   <string name="title_translate_openrouter_key">OpenRouter API key</string>
