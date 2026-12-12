@@ -116,24 +116,33 @@ object IconAiLabeler {
       return
     }
 
-    if (useGemini) {
-      requestGemini(appContext, orderedGeminiKeys, geminiModel, request) { label ->
-        if (label != null) {
-          callback(label)
-        } else if (useAiService) {
-          // Give the failed Gemini attempt a short gap before switching provider.
-          fallbackHandler.postDelayed(
-            { requestAiService(appContext, prefs, request, callback) },
-            AiRequestController.PROVIDER_SWITCH_DELAY_MS,
-          )
-        } else {
-          callback(null)
+    val providerOrder =
+      AiRequestController.providerOrder(
+        AiRequestController.Provider.GEMINI,
+        geminiAvailable = useGemini,
+        openRouterAvailable = useAiService,
+      )
+    when (providerOrder.firstOrNull()) {
+      AiRequestController.Provider.GEMINI ->
+        requestGemini(appContext, orderedGeminiKeys, geminiModel, request) { label, canFallback ->
+          if (label != null) {
+            callback(label)
+          } else if (
+            canFallback &&
+              AiRequestController.Provider.OPENROUTER in providerOrder
+          ) {
+            // Give a recoverable Gemini failure a short gap before switching provider.
+            fallbackHandler.postDelayed(
+              { requestAiService(appContext, prefs, request, callback) },
+              AiRequestController.PROVIDER_SWITCH_DELAY_MS,
+            )
+          } else {
+            callback(null)
+          }
         }
-      }
-    } else if (useAiService) {
-      requestAiService(appContext, prefs, request, callback)
-    } else {
-      callback(null)
+      AiRequestController.Provider.OPENROUTER ->
+        requestAiService(appContext, prefs, request, callback)
+      null -> callback(null)
     }
   }
 
@@ -142,7 +151,7 @@ object IconAiLabeler {
     orderedKeys: List<String>,
     model: String,
     request: JSONObject,
-    callback: (String?) -> Unit,
+    callback: (String?, Boolean) -> Unit,
   ) {
     val performer =
       geminiPerformer
@@ -154,9 +163,9 @@ object IconAiLabeler {
             ).also { geminiPerformer = it }
         }
 
-    fun attempt(index: Int) {
+    fun attempt(index: Int, canFallback: Boolean = false) {
       if (index >= orderedKeys.size) {
-        callback(null)
+        callback(null, canFallback)
         return
       }
       val apiKey = orderedKeys[index]
@@ -171,10 +180,11 @@ object IconAiLabeler {
         request,
         object : GeminiRestResponseCallback {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-            callback(cleanLabel(response.text()))
+            callback(cleanLabel(response.text()), false)
           }
 
           override fun onFailure(failure: GeminiFailure) {
+            val shouldFallback = AiRequestController.shouldSwitchProvider(failure)
             val canRotate =
               (failure.kind == GeminiFailure.Kind.API_KEY ||
                 failure.kind == GeminiFailure.Kind.QUOTA) &&
@@ -187,14 +197,14 @@ object IconAiLabeler {
                 AiRequestController.keySwitchDelayMs(
                   failure.kind == GeminiFailure.Kind.QUOTA
                 )
-              fallbackHandler.postDelayed({ attempt(index + 1) }, delayMs)
+              fallbackHandler.postDelayed({ attempt(index + 1, shouldFallback) }, delayMs)
             } else {
-              callback(null)
+              callback(null, shouldFallback)
             }
           }
 
           override fun onCancelled() {
-            callback(null)
+            callback(null, false)
           }
         },
       )
