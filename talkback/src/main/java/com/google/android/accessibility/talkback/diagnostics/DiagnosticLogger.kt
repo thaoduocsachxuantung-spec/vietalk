@@ -9,6 +9,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import java.io.BufferedWriter
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
@@ -39,6 +40,7 @@ object DiagnosticLogger {
   private val breadcrumbs = ArrayDeque<String>()
   private const val MAX_BREADCRUMBS = 40
   private const val MAX_BREADCRUMB_BYTES = 48 * 1024
+  private const val MAX_ANR_TRACE_BYTES = 48 * 1024
   private val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
   private val writer = ThreadPoolExecutor(
     1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(256),
@@ -67,10 +69,7 @@ object DiagnosticLogger {
             ?.getHistoricalProcessExitReasons(app.packageName, 0, 5)
             ?.firstOrNull { it.timestamp >= previousSessionStartedAt }
           if (previousExit != null && isUnexpectedExit(previousExit.reason)) {
-            appendSync(
-              File(dir, "warning.log"),
-              record("WARNING", "session", "Previous process exited unexpectedly: ${exitReasonName(previousExit.reason)}")
-            )
+            persistHistoricalExit(app, dir, previousExit)
           }
         }
         marker.writeText(System.currentTimeMillis().toString())
@@ -118,6 +117,60 @@ object DiagnosticLogger {
     else -> "UNKNOWN_$reason"
   }
 
+  /**
+   * Persists evidence for the previous process exit. Android only exposes ANR traces for
+   * historical exits on API 30+; the stream is bounded and never includes app screen contents.
+   */
+  private fun persistHistoricalExit(
+    context: Context,
+    dir: File,
+    exit: ApplicationExitInfo
+  ) {
+    val incidentId = UUID.randomUUID().toString()
+    val reason = exitReasonName(exit.reason)
+    val description = safe(exit.description ?: "")
+    val detail = "Previous process exited: reason=$reason; timestamp=${exit.timestamp}; " +
+      "importance=${exit.importance}; pss=${exit.pss}; rss=${exit.rss}; description=$description"
+    val warning = record("WARNING", "process_exit", detail, incidentId)
+    appendSync(File(dir, "warning.log"), warning)
+
+    if (exit.reason == ApplicationExitInfo.REASON_ANR) {
+      val anrRecord = record("ERROR", "anr", detail, incidentId)
+      appendSync(File(dir, "error.log"), anrRecord)
+      appendIncidentTimeline(dir, incidentId, emptyList(), anrRecord)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        try {
+          val trace = exit.traceInputStream?.use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(4096)
+            var remaining = MAX_ANR_TRACE_BYTES
+            while (remaining > 0) {
+              val count = input.read(buffer, 0, minOf(buffer.size, remaining))
+              if (count <= 0) break
+              output.write(buffer, 0, count)
+              remaining -= count
+            }
+            output.toString(Charsets.UTF_8.name())
+          }.orEmpty()
+          if (trace.isNotBlank()) {
+            val traceFile = File(dir, "anr_trace.log")
+            rotateIfNeeded(traceFile)
+            appendSync(
+              traceFile,
+              "=== ANR_TRACE incident_id=$incidentId timestamp=${exit.timestamp} truncated=${trace.toByteArray(Charsets.UTF_8).size >= MAX_ANR_TRACE_BYTES} ==="
+            )
+            appendSync(traceFile, trace.take(MAX_ANR_TRACE_BYTES))
+          }
+        } catch (error: Exception) {
+          appendSync(
+            File(dir, "error.log"),
+            record("WARNING", "anr_trace", "Unable to read historical ANR trace: ${error.javaClass.simpleName}", incidentId)
+          )
+        }
+      }
+    }
+  }
+
   @JvmStatic
   fun logEvent(context: Context, feature: String, event: String) {
     val line = record("EVENT", feature, event)
@@ -137,6 +190,21 @@ object DiagnosticLogger {
       error.stackTraceToString().take(24000)
     enqueueIncident(context, "error.log", ERROR_RETENTION_DAYS,
       record("ERROR", feature, detail, UUID.randomUUID().toString()))
+  }
+
+  /** Records failures caught by background workers or coroutine boundaries. */
+  @JvmStatic
+  fun logBackgroundFailure(context: Context, feature: String, error: Throwable) {
+    logError(context, feature, error)
+  }
+
+  /**
+   * Explicit hook for coroutine owners using a SupervisorJob or a local exception handler.
+   * Unhandled root coroutine failures still reach the process uncaught-exception handler.
+   */
+  @JvmStatic
+  fun logCoroutineFailure(context: Context, feature: String, error: Throwable) {
+    logError(context, "coroutine_$feature", error)
   }
 
   /** Records feature usage without collecting text, screen content, or user input. */
@@ -178,6 +246,7 @@ object DiagnosticLogger {
     incidents.put("label", "NHAT_KY_SU_CO")
     incidents.put("errors", readReportLog(app, "error.log", 18000))
     incidents.put("crashes", readReportLog(app, "crash.log", 12000))
+    incidents.put("anr_traces", readReportLog(app, "anr_trace.log", MAX_ANR_TRACE_BYTES))
     incidents.put("timeline", readReportLog(app, "incident_timeline.log", 8000))
     incidents.put("warnings", readReportLog(app, "warning.log", 4000))
 
@@ -212,6 +281,7 @@ object DiagnosticLogger {
       "=== CẢNH BÁO ===" to readLogs(context, "warning.log"),
       "=== LỖI ===" to readLogs(context, "error.log"),
       "=== SỰ CỐ / CRASH ===" to readLogs(context, "crash.log"),
+      "=== ANR TRACE ===" to readLogs(context, "anr_trace.log"),
       "=== DIỄN TIẾN TRƯỚC SỰ CỐ ===" to readLogs(context, "incident_timeline.log")
     ).filter { it.second.isNotBlank() }
     return sections.joinToString("\n\n") { (title, content) -> "$title\n$content" }
@@ -238,14 +308,14 @@ object DiagnosticLogger {
   fun clearIncidentLogs(context: Context) {
     synchronized(lock) {
       val dir = diagnosticsDir(context.applicationContext)
-      listOf("warning.log", "error.log", "crash.log", "incident_timeline.log", "warning.previous.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log").forEach { File(dir, it).delete() }
+      listOf("warning.log", "error.log", "crash.log", "incident_timeline.log", "anr_trace.log", "warning.previous.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log", "anr_trace.previous.log").forEach { File(dir, it).delete() }
     }
   }
   @JvmStatic
   fun clearLogs(context: Context) {
     synchronized(lock) {
       val dir = diagnosticsDir(context.applicationContext)
-      listOf("activity.log", "warning.log", "error.log", "crash.log", "incident_timeline.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log").forEach {
+      listOf("activity.log", "warning.log", "error.log", "crash.log", "incident_timeline.log", "anr_trace.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log", "anr_trace.previous.log").forEach {
         File(dir, it).delete()
       }
     }
@@ -260,7 +330,7 @@ object DiagnosticLogger {
 
   @JvmStatic
   fun readLogs(context: Context, name: String): String {
-    if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log", "incident_timeline.log")) return ""
+    if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log", "incident_timeline.log", "anr_trace.log")) return ""
     return synchronized(lock) {
       val file = File(diagnosticsDir(context.applicationContext), name)
       val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
@@ -361,7 +431,7 @@ object DiagnosticLogger {
   private fun prune(context: Context) {
     val dir = diagnosticsDir(context)
     listOf("activity.log", "warning.log", "activity.previous.log", "warning.previous.log").forEach { pruneFile(File(dir, it), ACTIVITY_RETENTION_DAYS) }
-    listOf("error.log", "crash.log", "incident_timeline.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
+    listOf("error.log", "crash.log", "incident_timeline.log", "anr_trace.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log", "anr_trace.previous.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
     pruneUsage(usagePrefs(context))
   }
 
