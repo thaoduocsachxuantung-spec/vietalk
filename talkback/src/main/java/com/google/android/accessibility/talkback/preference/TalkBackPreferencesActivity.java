@@ -140,7 +140,10 @@ public class TalkBackPreferencesActivity extends PreferencesActivity
   @Override
   protected void onNewIntent(Intent intent) {
     super.onNewIntent(intent);
-    assignSearchFragment(getIntent());
+    // Keep the Activity's current Intent in sync when a menu action reuses this singleTop
+    // Activity. Subsequent fragment and search handling must use the newly delivered Intent.
+    setIntent(intent);
+    assignSearchFragment(intent);
 
     String fragmentName = intent.getStringExtra(FRAGMENT_NAME);
     PreferenceFragmentCompat fragment = getFragmentByName(fragmentName);
