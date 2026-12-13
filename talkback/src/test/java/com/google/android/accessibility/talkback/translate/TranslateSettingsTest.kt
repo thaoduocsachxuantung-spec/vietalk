@@ -50,6 +50,27 @@ class TranslateSettingsTest {
       listOf("gemini-3.5-flash-lite"),
       com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel.modelSequence("gemini-3.5-flash-lite"),
     )
+    val quotaFailure =
+      com.google.android.accessibility.talkback.actor.gemini.GeminiFailure(
+        com.google.android.accessibility.talkback.actor.gemini.GeminiFailure.Kind.QUOTA)
+    val connectionFailure =
+      com.google.android.accessibility.talkback.actor.gemini.GeminiFailure(
+        com.google.android.accessibility.talkback.actor.gemini.GeminiFailure.Kind.NO_CONNECTION)
+    assertEquals(
+      true,
+      com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel
+        .shouldTryNextModel("auto", quotaFailure),
+    )
+    assertEquals(
+      false,
+      com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel
+        .shouldTryNextModel("gemini-3.8-flash", quotaFailure),
+    )
+    assertEquals(
+      false,
+      com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel
+        .shouldTryNextModel("auto", connectionFailure),
+    )
   }
 
   @Test
