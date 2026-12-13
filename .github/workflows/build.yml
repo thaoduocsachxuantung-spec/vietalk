@@ -3,9 +3,6 @@ name: Build
 on:
   # Manual builds plus the explicitly requested recovery-branch build.
   workflow_dispatch:
-  push:
-    branches:
-      - recovery/pre-sidebar-fix-7c88f19
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
