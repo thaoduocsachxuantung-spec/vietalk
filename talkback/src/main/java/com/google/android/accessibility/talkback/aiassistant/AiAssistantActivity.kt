@@ -452,7 +452,8 @@ class AiAssistantActivity : AppCompatActivity() {
         DiagnosticLogger.logEvent(
           context, "ai_assistant", "launch_requested_describe_screen_$describeScreen")
       } catch (error: RuntimeException) {
-        DiagnosticLogger.logError(context, "ai_assistant.launch", error)
+        DiagnosticLogger.logWarning(
+          context, "ai_assistant", "launch_failed_${error.javaClass.simpleName}")
         Log.e(TAG, "Unable to launch AI assistant Activity", error)
         AiAssistantSession.pipeline()?.returnFeedback(
           EVENT_ID_UNTRACKED,
