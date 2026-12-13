@@ -18,10 +18,12 @@ package com.google.android.accessibility.talkback.aiassistant
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFocusMonitor
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import java.lang.ref.WeakReference
@@ -138,6 +140,7 @@ object AiAssistantSession {
   private const val MAX_SUMMARY_LINES = 120
   private const val MAX_SUMMARY_CHARS = 12000
   private const val MAX_NODE_LABEL_CHARS = 500
+  private const val MAX_CAPTURE_DURATION_MS = 250L
 
   private var serviceRef: WeakReference<TalkBackService>? = null
   private var pipelineRef: WeakReference<Pipeline.FeedbackReturner>? = null
@@ -184,24 +187,35 @@ object AiAssistantSession {
 
     if (!captureScreen) return
 
+    val captureStartedAt = SystemClock.elapsedRealtime()
+    DiagnosticLogger.logEvent(service, "screen_overview", "capture_started")
     var root: AccessibilityNodeInfoCompat? = null
     try {
       root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap)
       val activeRoot = root
       if (activeRoot == null) {
         capturedScreenSummary = "(Không đọc được cây giao diện màn hình)"
+        DiagnosticLogger.logWarning(service, "screen_overview", "capture_root_unavailable")
         return
       }
       capturedPackageName =
         safeNodeValue("") { activeRoot.packageName?.toString().orEmpty() }
       capturedScreenSummary = summarizeTree(activeRoot)
-    } catch (_: RuntimeException) {
+    } catch (error: RuntimeException) {
       capturedScreenSummary = "(Không thể thu thập nội dung màn hình)"
+      DiagnosticLogger.logWarning(
+        service, "screen_overview", "capture_failed_${error.javaClass.simpleName}")
     } finally {
       try {
         root?.recycle()
       } catch (_: RuntimeException) {
         // The window may have invalidated the node while it was being inspected.
+      }
+      val duration = SystemClock.elapsedRealtime() - captureStartedAt
+      DiagnosticLogger.logEvent(service, "screen_overview", "capture_finished_${duration}ms")
+      if (duration >= MAX_CAPTURE_DURATION_MS) {
+        DiagnosticLogger.logWarning(
+          service, "screen_overview", "capture_time_budget_exceeded_${duration}ms")
       }
     }
   }
@@ -220,12 +234,13 @@ object AiAssistantSession {
   private fun summarizeTree(root: AccessibilityNodeInfoCompat?): String {
     if (root == null) return "(Không đọc được cây giao diện màn hình)"
     val lines = ArrayList<String>()
+    val deadline = SystemClock.elapsedRealtime() + MAX_CAPTURE_DURATION_MS
     var visitedNodes = 0
     var truncated = false
 
     fun walk(node: AccessibilityNodeInfoCompat, depth: Int) {
       if (depth > MAX_TREE_DEPTH || visitedNodes >= MAX_TREE_NODES ||
-        lines.size >= MAX_SUMMARY_LINES
+        lines.size >= MAX_SUMMARY_LINES || SystemClock.elapsedRealtime() >= deadline
       ) {
         truncated = true
         return
@@ -260,7 +275,9 @@ object AiAssistantSession {
 
       val childCount = safeNodeValue(0) { node.childCount.coerceAtMost(MAX_TREE_NODES) }
       for (i in 0 until childCount) {
-        if (visitedNodes >= MAX_TREE_NODES || lines.size >= MAX_SUMMARY_LINES) {
+        if (visitedNodes >= MAX_TREE_NODES || lines.size >= MAX_SUMMARY_LINES ||
+          SystemClock.elapsedRealtime() >= deadline
+        ) {
           truncated = true
           break
         }
