@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="title_translate_google">Google Dịch</string>
-  <string name="summary_translate_google">Dịch vụ dịch chính. Lần lượt thử các giao diện dịch trên web của Google được hỗ trợ.</string>
-  <string name="title_translate_gemini">VieTalk AI (AI cục bộ / Gemini)</string>
-  <string name="summary_translate_gemini">Sử dụng mô hình cục bộ đã bật nếu mô hình hỗ trợ dịch và bạn chọn ưu tiên cục bộ; nếu không, ứng dụng dùng Gemini API hoặc dịch vụ AI đã cấu hình. Gói ngôn ngữ ML Kit đã tải sẽ được thử ngoại tuyến trước khi định tuyến nhà cung cấp. Thứ tự ưu tiên và các công tắc nhà cung cấp quyết định cách dự phòng.</string>
+  <string name="summary_translate_google">Dịch trực tuyến bằng Google.</string>
+  <string name="title_translate_gemini">Google Gemini API</string>
+  <string name="summary_translate_gemini">Dịch trực tuyến bằng Google Gemini API.</string>
   <string name="title_translate_openrouter">OpenRouter</string>
-  <string name="summary_translate_openrouter">Lựa chọn dự phòng cuối cùng, chỉ sử dụng bộ định tuyến mô hình miễn phí của OpenRouter.</string>
+  <string name="summary_translate_openrouter">Chỉ sử dụng mô hình miễn phí.</string>
   <string name="title_translate_openrouter_key">API key OpenRouter</string>
   <string name="summary_translate_openrouter_key">Dùng chung cho các tính năng AI của VieTalk. Mỗi dòng nhập một khóa; OpenRouter chỉ dùng mô hình miễn phí.</string>
   <string name="summary_translate_openrouter_key_missing">Chưa thiết lập. Nhập một hoặc nhiều khóa API để dùng OpenRouter.</string>
   <string name="summary_translate_openrouter_key_set">Đã lưu %1$d khóa API. Dùng chung cho các tính năng AI; chỉ dùng mô hình miễn phí.</string>
   <string name="openrouter_api_key_multi_hint">Dán một hoặc nhiều API key (mỗi dòng một khóa)</string>
 
-  <string name="offline_translate_title">Mô hình dịch ngoại tuyến</string>
-  <string name="offline_translate_settings_summary">Dịch ngoại tuyến bằng Google ML Kit. Tải riêng gói tiếng Trung – tiếng Việt hoặc tiếng Anh – tiếng Việt; bản dịch được đọc rõ là bản dịch tự động của Google Translate.</string>
+  <string name="offline_translate_title">Google ML Kit ngoại tuyến</string>
+  <string name="offline_translate_settings_summary">Tải gói ngôn ngữ để dịch không cần Internet.</string>
   <string name="offline_translate_chinese_vietnamese">Tiếng Trung → Tiếng Việt</string>
   <string name="offline_translate_english_vietnamese">Tiếng Anh → Tiếng Việt</string>
   <string name="offline_translate_checking">Đang kiểm tra gói ngôn ngữ…</string>
