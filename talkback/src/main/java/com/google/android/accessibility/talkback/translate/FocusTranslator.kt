@@ -129,7 +129,6 @@ class FocusTranslator private constructor(context: Context) {
     translateTextAndSpeak(text, pipeline)
   }
 
-  /** Translates [text] and speaks via [pipeline], handling chunking and end-of-chunk earcon. */
   /** Translates only the first short-text limit and speaks the result. */
   fun translateTextAndSpeak(text: String, pipeline: Pipeline.FeedbackReturner) {
     val sessionId = beginSession()
@@ -801,7 +800,7 @@ object TranslateSettings {
     for (indexInCodePoints in MAX_TRANSLATE_TEXT_CHARS downTo (MAX_TRANSLATE_TEXT_CHARS / 3)) {
       val index = trimmed.offsetByCodePoints(0, indexInCodePoints)
       val codePoint = trimmed.codePointBefore(index)
-      if (codePoint == '\\n'.code || codePoint == '.'.code ||
+      if (codePoint == '\n'.code || codePoint == '.'.code ||
         codePoint == '!'.code || codePoint == '?'.code) {
         splitAt = index
         break

@@ -1958,7 +1958,6 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="keyboard_alias_delete">Xóa</string>
   <string name="keyboard_alias_reset">Khôi phục mặc định (bờ, cờ)</string>
 
-  <!-- Dịch cuốn chiếu văn bản dài -->
 
   <!-- Phản hồi & Liên hệ -->
   <string name="feedback_chooser_title">Trợ giúp và phản hồi</string>
