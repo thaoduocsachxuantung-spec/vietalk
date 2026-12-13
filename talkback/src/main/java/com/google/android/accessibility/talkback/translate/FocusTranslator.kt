@@ -257,7 +257,11 @@ class FocusTranslator private constructor(context: Context) {
       return
     }
     // Keep local-model and API translation cache entries separate only when a local translation model is actually eligible.
-    val cacheSource = TranslateSettings.cacheNamespace(isLocalTranslationAvailable())
+    val cacheSource =
+      TranslateSettings.cacheNamespace(
+        isLocalTranslationAvailable() &&
+          AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY),
+      )
     val cached = translationCache.get(cacheSource, targetLang, text)
     if (!cached.isNullOrBlank()) {
       complete(withLocaleSpan(cached, targetLang), true)
@@ -460,8 +464,7 @@ class FocusTranslator private constructor(context: Context) {
     sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
-    // Local-first applies only when a verified, enabled translation model is available.
-    // Otherwise continue through configured cloud providers instead of returning a local-only error.
+    // This provider is Gemini API only. Local inference has its own provider route.
     val localAiEnabled = false
     val rawKeys = GeminiApiKey.rawUserKeys(prefs)
     val configuredKeys = ApiKeyRotator.parseKeys(rawKeys)
