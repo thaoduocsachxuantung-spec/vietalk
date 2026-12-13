@@ -30,6 +30,7 @@ import org.json.JSONObject
  */
 object IconLabelCache {
   private const val PREF_KEY = "pref_virtual_screen_icon_cache"
+  private const val PREF_ATTEMPTS_KEY = "pref_virtual_screen_icon_recognition_attempts"
   /** Keep the cache bounded to avoid unbounded SharedPreferences growth. */
   const val MAX_ENTRIES = 500
   /** Only compact labels are cached; longer OCR passages remain ordinary OCR output. */
@@ -111,6 +112,7 @@ object IconLabelCache {
    * fingerprint has changed; an unchanged crop simply refreshes its validation timestamp.
    */
   @JvmStatic
+  @Synchronized
   fun lookupEntry(
     context: Context,
     packageName: String,
@@ -184,18 +186,74 @@ object IconLabelCache {
       autoRefresh &&
         now - entry.validatedAt >= VirtualScreenSettings.getAutoRefreshIntervalMs(context)
     val fingerprintChanged = key != exactKey
-    val needsRefresh = fingerprintChanged && (entry.lastAttemptHash != targetHex || expired)
 
-    if (expired || (checkRefresh && needsRefresh)) {
-      // Record this validation attempt before AI is called so repeated screen scans cannot
-      // continuously retry a failed provider request.
-      json.put(
-        key,
-        entryJson(entry.label, now, if (fingerprintChanged) targetHex else entry.lastAttemptHash),
-      )
+    // A near-match label is stale whenever the current pixels differ, even if a previous
+    // recognition attempt for this fingerprint failed. The caller must never speak that label.
+    val needsRefresh = fingerprintChanged
+
+    if (checkRefresh && fingerprintChanged && entry.lastAttemptHash != targetHex) {
+      // Preserve near-match cooldown metadata; the separate attempt registry also covers
+      // complete cache misses caused by changed node metadata.
+      json.put(key, entryJson(entry.label, now, targetHex))
+      saveJson(context, json)
+    } else if (expired && !fingerprintChanged) {
+      // An unchanged image needs no new AI request; renew its validation timestamp.
+      json.put(key, entryJson(entry.label, now, entry.lastAttemptHash))
       saveJson(context, json)
     }
     return LookupResult(entry.label, needsRefresh)
+  }
+
+  /**
+   * Reserves one AI attempt for this exact app + node metadata + image fingerprint.
+   * Failed attempts are suppressed until the configured refresh interval elapses. When
+   * periodic refresh is disabled, the same unchanged identity is attempted only once.
+   */
+  @JvmStatic
+  @Synchronized
+  fun shouldAttemptRecognition(
+    context: Context,
+    packageName: String,
+    iconBitmap: Bitmap,
+    nodeSignature: String,
+  ): Boolean {
+    if (packageName.isEmpty() || nodeSignature.isEmpty()) return false
+    val imageHash = computeAverageHash(iconBitmap)
+    val identity = "${packageName}|${nodeSignature}|${imageHash}"
+    val attemptKey =
+      MessageDigest.getInstance("SHA-256")
+        .digest(identity.toByteArray(Charsets.UTF_8))
+        .take(16)
+        .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val raw = prefs.getString(PREF_ATTEMPTS_KEY, null)
+    val attempts =
+      if (raw.isNullOrEmpty()) JSONObject()
+      else runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+    val now = System.currentTimeMillis()
+    if (attempts.has(attemptKey)) {
+      if (!VirtualScreenSettings.isAutoRefreshRecognitionEnabled(context)) return false
+      val interval = VirtualScreenSettings.getAutoRefreshIntervalMs(context)
+      if (interval <= 0L || now - attempts.optLong(attemptKey, now) < interval) return false
+    }
+    attempts.put(attemptKey, now)
+    while (attempts.length() > MAX_ENTRIES) {
+      val keys = attempts.keys()
+      var oldestKey: String? = null
+      var oldestTime = Long.MAX_VALUE
+      while (keys.hasNext()) {
+        val candidate = keys.next()
+        val timestamp = attempts.optLong(candidate, Long.MAX_VALUE)
+        if (timestamp < oldestTime) {
+          oldestTime = timestamp
+          oldestKey = candidate
+        }
+      }
+      if (oldestKey == null) break
+      attempts.remove(oldestKey)
+    }
+    prefs.edit().putString(PREF_ATTEMPTS_KEY, attempts.toString()).apply()
+    return true
   }
 
   private data class StoredEntry(
@@ -215,6 +273,7 @@ object IconLabelCache {
       .put("lastAttemptHash", lastAttemptHash.orEmpty())
 
   @JvmStatic
+  @Synchronized
   fun put(
     context: Context,
     packageName: String,
@@ -225,9 +284,26 @@ object IconLabelCache {
     val normalized = normalizeLabel(label) ?: return
     if (packageName.isEmpty()) return
     val keyPrefix = if (nodeSignature.isEmpty()) "$packageName:" else "$packageName:$nodeSignature:"
-    val key = keyPrefix + computeAverageHash(iconBitmap)
+    val imageHash = computeAverageHash(iconBitmap)
+    val key = keyPrefix + imageHash
     val json = loadJson(context)
     json.put(key, entryJson(normalized, System.currentTimeMillis()))
+    if (nodeSignature.isNotEmpty()) {
+      val identity = "${packageName}|${nodeSignature}|${imageHash}"
+      val attemptKey =
+        MessageDigest.getInstance("SHA-256")
+          .digest(identity.toByteArray(Charsets.UTF_8))
+          .take(16)
+          .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+      val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+      val attempts =
+        prefs.getString(PREF_ATTEMPTS_KEY, null)
+          ?.takeIf { it.isNotEmpty() }
+          ?.let { runCatching { JSONObject(it) }.getOrNull() }
+          ?: JSONObject()
+      attempts.remove(attemptKey)
+      prefs.edit().putString(PREF_ATTEMPTS_KEY, attempts.toString()).apply()
+    }
     while (json.length() > MAX_ENTRIES) {
       val keys = json.keys()
       if (!keys.hasNext()) break

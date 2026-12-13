@@ -284,7 +284,7 @@ object VirtualScreenManager {
       }
 
       // Group duplicate requests only when both image and control metadata match.
-      val hash = "$nodeSignature:${IconLabelCache.computeAverageHash(cropped)}"
+      val hash = "${nodeSignature}:${IconLabelCache.computeAverageHash(cropped)}"
       val existingBounds = groupedBounds[hash]
       if (existingBounds != null) {
         existingBounds.add(Rect(bounds))
@@ -298,6 +298,27 @@ object VirtualScreenManager {
       groupedBounds[hash] = mutableListOf(Rect(bounds))
       groupedSignatures[hash] = nodeSignature
       iconImages[hash] = cropped
+    }
+
+    // Reserve after grouping so duplicate controls share one request and one cooldown.
+    val eligibleKeys =
+      iconImages.keys.filter { key ->
+        IconLabelCache.shouldAttemptRecognition(
+          service,
+          packageName,
+          iconImages[key] ?: return@filter false,
+          groupedSignatures[key].orEmpty(),
+        )
+      }
+    val iterator = iconImages.entries.iterator()
+    while (iterator.hasNext()) {
+      val entry = iterator.next()
+      if (entry.key !in eligibleKeys) {
+        if (!entry.value.isRecycled) entry.value.recycle()
+        iterator.remove()
+        groupedBounds.remove(entry.key)
+        groupedSignatures.remove(entry.key)
+      }
     }
 
     if (iconImages.isEmpty()) {
