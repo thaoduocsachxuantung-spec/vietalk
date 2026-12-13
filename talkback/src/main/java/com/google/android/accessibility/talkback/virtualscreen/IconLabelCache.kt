@@ -184,10 +184,9 @@ object IconLabelCache {
       autoRefresh &&
         now - entry.validatedAt >= VirtualScreenSettings.getAutoRefreshIntervalMs(context)
     val fingerprintChanged = key != exactKey
-    val needsRefresh =
-      checkRefresh && fingerprintChanged && (entry.lastAttemptHash != targetHex || expired)
+    val needsRefresh = fingerprintChanged && (entry.lastAttemptHash != targetHex || expired)
 
-    if (expired || needsRefresh) {
+    if (expired || (checkRefresh && needsRefresh)) {
       // Record this validation attempt before AI is called so repeated screen scans cannot
       // continuously retry a failed provider request.
       json.put(
