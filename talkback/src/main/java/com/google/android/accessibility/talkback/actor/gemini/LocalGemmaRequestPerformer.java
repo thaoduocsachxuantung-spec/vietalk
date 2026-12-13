@@ -124,11 +124,12 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         callback.onCancelled();
         return;
       }
+      JSONObject finalPayload =
+          ApiKeyRotator.injectSystemInstruction(
+              postData, ApiKeyRotator.getSystemInstruction(prefs));
+      // Admit the request while holding the same lock used by cancellation and shutdown.
+      super.performRequest(url, apiKey, finalPayload, callback);
     }
-    JSONObject finalPayload =
-        ApiKeyRotator.injectSystemInstruction(
-            postData, ApiKeyRotator.getSystemInstruction(prefs));
-    super.performRequest(url, apiKey, finalPayload, callback);
   }
 
   /**
