@@ -28,6 +28,8 @@ import com.google.android.accessibility.utils.StringBuilderUtils;
 import com.google.android.accessibility.utils.ocr.OcrController;
 import com.google.android.accessibility.utils.ocr.OcrController.OcrListener;
 import com.google.android.accessibility.utils.ocr.OcrInfo;
+import com.google.mlkit.vision.text.Text.Line;
+import com.google.mlkit.vision.text.Text.TextBlock;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,13 +84,42 @@ public class CharacterCaptionRequest extends CaptionRequest implements OcrListen
     }
 
     List<CharSequence> texts = new ArrayList<>();
+    List<Float> lineConfidences = new ArrayList<>();
     for (OcrInfo ocrResult : ocrResults) {
-      String text = OcrController.getTextFromBlocks(ocrResult.getTextBlocks(), threshold);
+      if (ocrResult == null) {
+        continue;
+      }
+
+      List<TextBlock> textBlocks = ocrResult.getTextBlocks();
+      if (textBlocks != null) {
+        // Include every detected line, including lines filtered out of the returned text below.
+        // Otherwise, low-confidence lines could disappear before the quality check sees them.
+        for (TextBlock textBlock : textBlocks) {
+          if (textBlock == null) {
+            continue;
+          }
+          for (Line line : textBlock.getLines()) {
+            lineConfidences.add(line.getConfidence());
+          }
+        }
+      }
+
+      String text = OcrController.getTextFromBlocks(textBlocks, threshold);
       if (TextUtils.isEmpty(text)) {
         continue;
       }
       texts.add(text);
     }
-    onCaptionFinish(Result.create(OCR, StringBuilderUtils.getAggregateText(texts)));
+
+    String recognizedText = StringBuilderUtils.getAggregateText(texts);
+    if (OcrController.isLowQualityResult(recognizedText, lineConfidences)) {
+      // Report unreliable OCR as a failed OCR result. ImageCaptioner can then finish this
+      // component as unavailable while any separately scheduled, consented image-description
+      // request continues through its existing path.
+      onError(ERROR_TEXT_RECOGNITION_NO_RESULT);
+      return;
+    }
+
+    onCaptionFinish(Result.create(OCR, recognizedText));
   }
 }
