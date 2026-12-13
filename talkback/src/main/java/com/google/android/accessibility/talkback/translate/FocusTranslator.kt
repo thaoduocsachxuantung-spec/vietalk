@@ -43,6 +43,7 @@ import com.google.android.accessibility.talkback.actor.gemini.AiRequestControlle
 import com.google.android.accessibility.talkback.actor.gemini.ApiKeyRotator
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
+import com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager
@@ -500,25 +501,31 @@ class FocusTranslator private constructor(context: Context) {
       return
     }
 
-    val model = GeminiConfiguration.getGeminiModel(appContext)
-    val url = GEMINI_URL + model + GEMINI_URL_SUFFIX
     val languageName = Locale.forLanguageTag(targetLang).getDisplayName(Locale.ENGLISH)
     val prompt = "Translate the following text into " + languageName + " (" + targetLang +
       "). Automatically identify its source language. Output ONLY the translation, without explanation:\n\n" + text
     val postData = JSONObject().apply {
       put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
     }
+    val modelSequence = GeminiTranslationModel.modelSequence(prefs)
 
-    fun attempt(index: Int) {
+    fun attempt(modelIndex: Int, keyIndex: Int) {
       if (!isCurrentSession(sessionId)) return
-      if (index >= requestKeys.size) {
+      if (modelIndex >= modelSequence.size) {
         callback(appContext.getString(R.string.translate_network_error), false)
         return
       }
-      val apiKey = requestKeys[index]
+      if (keyIndex >= requestKeys.size) {
+        callback(appContext.getString(R.string.translate_network_error), false)
+        return
+      }
+      val apiKey = requestKeys[keyIndex]
+      val model = modelSequence[modelIndex]
+      val url = GEMINI_URL + model + GEMINI_URL_SUFFIX
       val cooldownMs = if (apiKey.isEmpty()) 0L else ApiKeyRotator.cooldownDelayMs(apiKey)
       if (cooldownMs > 0L) {
-        mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(index) }, cooldownMs)
+        mainHandler.postDelayed(
+          { if (isCurrentSession(sessionId)) attempt(modelIndex, keyIndex) }, cooldownMs)
         return
       }
       aiPerformer.performGeminiApiRequest(url, apiKey, postData, object : GeminiRestResponseCallback {
@@ -534,17 +541,22 @@ class FocusTranslator private constructor(context: Context) {
 
         override fun onFailure(failure: GeminiFailure) {
           if (!isCurrentSession(sessionId)) return
-          LogUtils.w(TAG, "Gemini translation failed: %s", failure.logMessage)
+          LogUtils.w(TAG, "Gemini translation model %s failed: %s", model, failure.logMessage)
           val keySpecificFailure =
             failure.kind == GeminiFailure.Kind.API_KEY || failure.kind == GeminiFailure.Kind.QUOTA
           if (failure.kind == GeminiFailure.Kind.QUOTA && apiKey in configuredKeys) {
             ApiKeyRotator.markRateLimited(apiKey)
           }
-          if (!localAiEnabled && keySpecificFailure && index + 1 < requestKeys.size) {
+          if (keySpecificFailure && keyIndex + 1 < requestKeys.size) {
             val delayMs =
-              AiRequestController
-                .keySwitchDelayMs(failure.kind == GeminiFailure.Kind.QUOTA)
-            mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(index + 1) }, delayMs)
+              AiRequestController.keySwitchDelayMs(failure.kind == GeminiFailure.Kind.QUOTA)
+            mainHandler.postDelayed(
+              { if (isCurrentSession(sessionId)) attempt(modelIndex, keyIndex + 1) }, delayMs)
+          } else if (GeminiTranslationModel.shouldTryNextModel(prefs, failure) &&
+            modelIndex + 1 < modelSequence.size) {
+            mainHandler.postDelayed(
+              { if (isCurrentSession(sessionId)) attempt(modelIndex + 1, 0) },
+              AiRequestController.PROVIDER_SWITCH_DELAY_MS)
           } else {
             callback(failure.userMessage(appContext), false)
           }
@@ -552,30 +564,25 @@ class FocusTranslator private constructor(context: Context) {
 
         override fun onCancelled() {
           if (!isCurrentSession(sessionId)) return
-          // Do not report cancellation as a normal failure: that would start OpenRouter/Google
-          // fallback and could speak a stale translation after a newer request replaced this one.
+          // Cancellation must not start another model or provider.
           callback(CancelledTranslation, false)
         }
       })
     }
 
+    val firstKey = requestKeys.first()
     val initialDelayMs =
-      if (requestKeys.first().isEmpty()) {
-        0L
-      } else {
-        maxOf(
-          ApiKeyRotator.cooldownDelayMs(requestKeys.first()),
-          if (requestKeys.first() in configuredKeys) {
-            ApiKeyRotator.computeDelayMs(rawKeys, requestKeys.first(), ApiKeyRotator.getRpmLimit(prefs))
-          } else {
-            0L
-          },
-        )
-      }
+      if (firstKey.isEmpty()) 0L
+      else maxOf(
+        ApiKeyRotator.cooldownDelayMs(firstKey),
+        if (firstKey in configuredKeys) {
+          ApiKeyRotator.computeDelayMs(rawKeys, firstKey, ApiKeyRotator.getRpmLimit(prefs))
+        } else 0L,
+      )
     if (initialDelayMs > 0L) {
-      mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(0) }, initialDelayMs)
+      mainHandler.postDelayed({ if (isCurrentSession(sessionId)) attempt(0, 0) }, initialDelayMs)
     } else {
-      attempt(0)
+      attempt(0, 0)
     }
   }
 
