@@ -2,8 +2,8 @@
 <resources>
   <string name="title_translate_google">Google Translate</string>
   <string name="summary_translate_google">Primary translation service. Tries supported Google web interfaces in sequence.</string>
-  <string name="title_translate_gemini">VieTalk AI (on-device / Gemini)</string>
-  <string name="summary_translate_gemini">Uses an enabled local model when one supports translation and Local-first is selected; otherwise uses the configured Gemini API or AI service. An installed ML Kit language pair is tried offline before provider routing. Provider priority and enabled-provider switches control fallback.</string>
+  <string name="title_translate_gemini">Google Gemini API</string>
+  <string name="summary_translate_gemini">Translate online with the Google Gemini API.</string>
   <string name="title_translate_openrouter">OpenRouter</string>
   <string name="summary_translate_openrouter">Last fallback, using OpenRouter free-model routing only.</string>
   <string name="title_translate_openrouter_key">OpenRouter API key</string>
@@ -12,8 +12,8 @@
   <string name="summary_translate_openrouter_key_set">Saved %1$d API keys. Shared by VieTalk AI features; free models only.</string>
   <string name="openrouter_api_key_multi_hint">Paste one or more API keys (one per line)</string>
 
-    <string name="offline_translate_title">Mô hình dịch ngoại tuyến</string>
-    <string name="offline_translate_settings_summary">Dịch ngoại tuyến bằng Google ML Kit. Tải riêng gói tiếng Trung – tiếng Việt hoặc tiếng Anh – tiếng Việt; bản dịch được đọc rõ là bản dịch tự động của Google Translate.</string>
+    <string name="offline_translate_title">Google ML Kit ngoại tuyến</string>
+    <string name="offline_translate_settings_summary">Tải gói ngôn ngữ để dịch không cần Internet.</string>
     <string name="offline_translate_chinese_vietnamese">Tiếng Trung → Tiếng Việt</string>
     <string name="offline_translate_english_vietnamese">Tiếng Anh → Tiếng Việt</string>
     <string name="offline_translate_checking">Đang kiểm tra gói ngôn ngữ…</string>
