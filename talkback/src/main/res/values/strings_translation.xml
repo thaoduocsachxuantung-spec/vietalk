@@ -14,7 +14,7 @@
 
     <string name="offline_translate_title">Google ML Kit offline</string>
     <string name="offline_translate_settings_summary">Download language packs to translate without an internet connection.</string>
-    <string name="offline_translate_chinese_vietnamese">Tiếng Trung → Tiếng Việt</string>
+    <string name="offline_translate_chinese_vietnamese">Chinese → Vietnamese</string>
     <string name="offline_translate_english_vietnamese">English → Vietnamese</string>
     <string name="offline_translate_japanese_vietnamese">Japanese → Vietnamese</string>
     <string name="offline_translate_korean_vietnamese">Korean → Vietnamese</string>
@@ -23,12 +23,12 @@
     <string name="offline_translate_not_installed_summary">Not downloaded. Approximately 30 MB per language pack; Wi-Fi required.</string>
     <string name="offline_translate_download_message">Download the language packs to translate directly on the phone. Each pair requires its source-language pack and the Vietnamese pack. Each pack is approximately 30 MB; the Vietnamese pack is shared. Wi-Fi is required.</string>
     <string name="offline_translate_download">Tải gói dịch</string>
-    <string name="offline_translate_downloaded">Đã tải gói dịch ngoại tuyến.</string>
-    <string name="offline_translate_download_failed">Không tải được gói dịch. Kiểm tra Wi-Fi và Google Play services.</string>
-    <string name="offline_translate_delete_title">Xóa gói ngôn ngữ nguồn?</string>
-    <string name="offline_translate_delete_message">Xóa gói ngôn ngữ nguồn của cặp này. Gói tiếng Việt dùng chung chỉ bị xóa khi không còn cặp dịch nào cần dùng.</string>
-    <string name="offline_translate_deleted">Đã xóa gói ngôn ngữ nguồn.</string>
-    <string name="offline_translate_delete_failed">Không xóa được gói ngôn ngữ. Ứng dụng giữ lại các gói còn cần thiết cho cặp dịch khác.</string>
+    <string name="offline_translate_downloaded">Offline language packs downloaded.</string>
+    <string name="offline_translate_download_failed">Could not download language packs. Check Wi-Fi and Google Play services.</string>
+    <string name="offline_translate_delete_title">Delete source language pack?</string>
+    <string name="offline_translate_delete_message">Delete this source language pack. The shared Vietnamese pack is deleted only when no other configured translation pair needs it.</string>
+    <string name="offline_translate_deleted">Source language pack deleted.</string>
+    <string name="offline_translate_delete_failed">Could not delete the language pack. Packs required by other translation pairs were kept.</string>
 
     <string name="offline_translate_result_prefix">Bản dịch tự động của Google Translate: %1$s</string>
   <string name="title_image_description_provider_priority">Image description provider priority</string>
