@@ -37,6 +37,11 @@ object VirtualScreenSettings {
   private const val PREF_ALWAYS_APPS = "pref_virtual_screen_always_apps"
   private const val PREF_AUTO_LABEL = "pref_virtual_screen_auto_label"
   private const val PREF_ENHANCED_RECOGNITION = "pref_enhanced_icon_ocr_recognition"
+  private const val PREF_AUTO_REFRESH_RECOGNITION = "pref_auto_refresh_recognition"
+  private const val PREF_AUTO_REFRESH_INTERVAL_HOURS = "pref_auto_refresh_recognition_interval_hours"
+
+  const val DEFAULT_AUTO_REFRESH_INTERVAL_HOURS = 24
+  private const val MAX_AUTO_REFRESH_INTERVAL_HOURS = 8760
 
   @JvmStatic
   fun isAlwaysUseForApp(context: Context, packageName: CharSequence?): Boolean {
@@ -65,6 +70,25 @@ object VirtualScreenSettings {
       }
     prefs.edit().putStringSet(PREF_ALWAYS_APPS, next).apply()
     return enabled
+  }
+
+  /** Whether cached icon and OCR-derived labels should be revalidated automatically. */
+  @JvmStatic
+  fun isAutoRefreshRecognitionEnabled(context: Context): Boolean =
+    SharedPreferencesUtils.getSharedPreferences(context)
+      .getBoolean(PREF_AUTO_REFRESH_RECOGNITION, true)
+
+  /** Refresh interval shared by icon labels and OCR-derived cached labels. */
+  @JvmStatic
+  fun getAutoRefreshIntervalMs(context: Context): Long {
+    val hours =
+      SharedPreferencesUtils.getSharedPreferences(context)
+        .getString(PREF_AUTO_REFRESH_INTERVAL_HOURS, DEFAULT_AUTO_REFRESH_INTERVAL_HOURS.toString())
+        ?.trim()
+        ?.toIntOrNull()
+        ?.coerceIn(1, MAX_AUTO_REFRESH_INTERVAL_HOURS)
+        ?: DEFAULT_AUTO_REFRESH_INTERVAL_HOURS
+    return hours * 60L * 60L * 1000L
   }
 
   /** Whether the optional AI + icon-cache recognition layer is enabled. OCR remains independent. */
