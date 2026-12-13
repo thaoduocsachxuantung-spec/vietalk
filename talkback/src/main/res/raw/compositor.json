@@ -40,6 +40,10 @@
       "ttsOutput": {
         "join": [
           {
+            "if": "$verbosity.speakCollectionInfo && $collection.isList",
+            "then": "$collection.itemTransition"
+          },
+          {
             "if": "equals($node.unlabelledDescription, @string/value_unlabelled)",
             "then": {
               "fallback": [
@@ -53,10 +57,6 @@
                 "$event.description"
               ]
             }
-          },
-          {
-            "if": "$verbosity.speakCollectionInfo && $collection.isList",
-            "then": "$collection.itemTransition"
           },
           {
             "fallback": [
