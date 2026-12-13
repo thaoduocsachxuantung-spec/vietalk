@@ -27,8 +27,7 @@ object GeminiTranslationModel {
     modelSequence(prefs.getString(PREF_KEY, AUTO) ?: AUTO)
 
   internal fun modelSequence(selection: String): List<String> =
-    if (selection == AUTO) freeModels
-    else listOf(selection.trim()).filter { it in freeModels }.ifEmpty { freeModels.take(1) }
+    if (selection == AUTO) freeModels else listOf(selection.trim()).filter { it in freeModels }
 
   fun shouldTryNextModel(prefs: SharedPreferences, failure: GeminiFailure): Boolean =
     shouldTryNextModel(prefs.getString(PREF_KEY, AUTO) ?: AUTO, failure)
