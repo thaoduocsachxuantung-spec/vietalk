@@ -248,7 +248,9 @@ public class OcrController {
   @VisibleForTesting
   public static boolean isLowQualityResult(
       @Nullable String text, @Nullable List<Float> lineConfidences) {
-    if (TextUtils.isEmpty(text) || TextUtils.isEmpty(text.trim())) {
+    // Keep this quality check independent of Android framework methods so it can run in
+    // plain JVM unit tests without Robolectric.
+    if (text == null || text.trim().isEmpty()) {
       return true;
     }
 
