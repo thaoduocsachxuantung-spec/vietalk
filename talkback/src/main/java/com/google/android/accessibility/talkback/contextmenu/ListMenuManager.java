@@ -440,13 +440,14 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       // Focus and windows do not change when the circle menu closes, so run the action after a
       // short delay instead of waiting for them.
       final DeferredAction action = deferredAction;
-      mainHandler.postDelayed(
-              () -> {
-                if (deferredAction == action) {
-                  executeDeferredAction();
-                }
-              },
-              RadialMenuController.DEFERRED_ACTION_DELAY_MS);
+      Runnable delayedRunnable =
+          () -> {
+            if (deferredAction == action) {
+              executeDeferredAction();
+            }
+          };
+      action.fallbackRunnable = delayedRunnable;
+      mainHandler.postDelayed(delayedRunnable, RadialMenuController.DEFERRED_ACTION_DELAY_MS);
     } else if (deferredType == DeferredType.WINDOWS_STABLE
         && menuItem.getSkipWindowEvents()) {
       // Some actions suppress window events to avoid duplicate announcements. If that also
@@ -816,7 +817,7 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
     /** The deferred type of this action. */
     final DeferredType type;
 
-    // Optional timeout used only when a selected action suppresses window events.
+    // Optional delayed trigger for radial-menu dispatch or suppressed window events.
     @Nullable Runnable fallbackRunnable;
     // Runnable queued after the matching focus/window event or timeout.
     @Nullable Runnable executionRunnable;
