@@ -20,6 +20,27 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class TranslateSettingsTest {
   @Test
+  fun offlineLanguageDetectionSupportsJapaneseAndKoreanRegionalTags() {
+    assertEquals(
+      OfflineTranslationManager.Pair.JAPANESE_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("ja"),
+    )
+    assertEquals(
+      OfflineTranslationManager.Pair.JAPANESE_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("ja-JP"),
+    )
+    assertEquals(
+      OfflineTranslationManager.Pair.KOREAN_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("ko"),
+    )
+    assertEquals(
+      OfflineTranslationManager.Pair.KOREAN_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("ko-KR"),
+    )
+    assertEquals(null, OfflineTranslationManager.pairForDetectedLanguage("fr"))
+  }
+
+  @Test
   fun localFirstUsesDistinctLocalRouteBeforeEnabledCloudProviders() {
     assertEquals(
       listOf(TranslateSettings.PROVIDER_LOCAL, TranslateSettings.PROVIDER_GOOGLE, TranslateSettings.PROVIDER_GEMINI, TranslateSettings.PROVIDER_OPENROUTER),
