@@ -140,7 +140,7 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
     val support = support(model)
     enablePref.isChecked = OnDeviceAiSettings.isOnDevice(prefs) && manager.isReady()
     translationPref.isChecked = prefs.getBoolean(TranslateSettings.PREF_LOCAL_AI_ENABLED, false)
-    translationPref.isEnabled = manager.isReady()
+    translationPref.isEnabled = manager.modelForTask(LocalModelTask.TRANSLATION) != null && manager.isReady()
     // Without a model there is nothing to turn on, so the summary says to get one first.
     enablePref.isEnabled = support == Support.OK && !busy && manager.isReady()
     enablePref.setSummary(
