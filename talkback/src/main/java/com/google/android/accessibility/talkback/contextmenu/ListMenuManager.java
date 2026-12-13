@@ -59,6 +59,7 @@ import com.google.android.accessibility.talkback.Feedback;
 import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.TalkBackService;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics;
 import com.google.android.accessibility.talkback.contextmenu.ContextMenuItem.DeferredType;
 import com.google.android.accessibility.talkback.contextmenu.radial.RadialMenuController;
@@ -408,6 +409,11 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       deferredAction = null;
     }
     analytics.onGlobalContextMenuAction(menuItem.getItemId());
+    if (isTrackedMenuAction(menuItem.getItemId())) {
+      DiagnosticLogger.logEvent(
+          service, "context_menu", "selected_item_" + menuItem.getItemId()
+              + "_deferred_" + (deferredType != DeferredType.NONE));
+    }
 
     if (menuItem.needToSkipNextFocusAnnouncement() && !fromRadialMenu) {
       pipeline.returnFeedback(eventId, Feedback.focus(MUTE_NEXT_FOCUS));
@@ -647,15 +653,34 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
           deferredAction = null;
           action.executionRunnable = null;
           try {
+            if (isTrackedMenuAction(action.actionId)) {
+              DiagnosticLogger.logEvent(
+                  service, "context_menu", "deferred_action_executing_" + action.actionId);
+            }
             action.menuItem.onClickPerformed();
+            if (isTrackedMenuAction(action.actionId)) {
+              DiagnosticLogger.logEvent(
+                  service, "context_menu", "deferred_action_completed_" + action.actionId);
+            }
           } catch (RuntimeException e) {
             LogUtils.e(
                 TAG,
                 "Deferred menu action failed. itemId=" + action.actionId + ", error=" + e);
+            if (isTrackedMenuAction(action.actionId)) {
+              DiagnosticLogger.logError(service, "context_menu.action_" + action.actionId, e);
+            }
           }
         };
     action.executionRunnable = executionRunnable;
     mainHandler.post(executionRunnable);
+  }
+
+  private static boolean isTrackedMenuAction(int itemId) {
+    return itemId == R.id.talkback_settings
+        || itemId == R.id.verbosity
+        || itemId == R.id.tts_settings
+        || itemId == R.id.ai_assistant_menu
+        || itemId == R.id.summarize_view_menu;
   }
 
   /** Cancels a deferred action and every callback/listener owned by it. */
@@ -665,6 +690,10 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       return;
     }
     deferredAction = null;
+    if (isTrackedMenuAction(action.actionId)) {
+      DiagnosticLogger.logEvent(
+          service, "context_menu", "deferred_action_cancelled_" + action.actionId);
+    }
     if (action.fallbackRunnable != null) {
       mainHandler.removeCallbacks(action.fallbackRunnable);
       action.fallbackRunnable = null;
