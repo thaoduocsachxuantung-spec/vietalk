@@ -142,7 +142,7 @@ public class ContextMenuItemClickProcessor {
     } else if (itemId == R.id.verbosity) {
       Intent intent = createSettingsIntent();
       intent.putExtra(FRAGMENT_NAME, VerbosityPrefFragment.class.getName());
-      service.startActivity(intent);
+      launchSettingsActivity(intent, feature);
     } else if (itemId == R.id.audio_ducking) {
       switchValueAndEcho(
           R.string.audio_focus_state,
@@ -160,11 +160,11 @@ public class ContextMenuItemClickProcessor {
           R.bool.pref_vibration_default);
     } else if (itemId == R.id.talkback_settings) {
       final Intent settingsIntent = createSettingsIntent();
-      service.startActivity(settingsIntent);
+      launchSettingsActivity(settingsIntent, feature);
     } else if (itemId == R.id.tts_settings) {
       Intent intent = createSettingsIntent();
       intent.putExtra(FRAGMENT_NAME, TextToSpeechSettingsFragment.class.getName());
-      service.startActivity(intent);
+      launchSettingsActivity(intent, feature);
     } else if (itemId == R.id.enable_dimming) {
       pipeline.returnFeedback(eventId, Feedback.dimScreen(DIM));
     } else if (itemId == R.id.disable_dimming) {
@@ -205,11 +205,29 @@ public class ContextMenuItemClickProcessor {
     analytics.onManuallyChangeSetting(service.getString(key), TYPE_CONTEXT_MENU);
   }
 
+  /**
+   * Starts a settings screen without allowing an Activity launch failure to abort menu handling.
+   *
+   * <p>Settings use a dedicated task affinity. CLEAR_TOP brings an existing settings task back
+   * to its root screen, while SINGLE_TOP lets the existing activity receive the new Intent.
+   */
+  private void launchSettingsActivity(Intent intent, String feature) {
+    try {
+      service.startActivity(intent);
+      DiagnosticLogger.logEvent(service, "main_menu", "settings_launch_requested_" + feature);
+    } catch (RuntimeException error) {
+      DiagnosticLogger.logError(service, "main_menu.settings_launch_" + feature, error);
+    }
+  }
+
   @VisibleForTesting
   protected Intent createSettingsIntent() {
     final Intent settingsIntent = new Intent(service, TalkBackPreferencesActivity.class);
-    // Keep the current task and menu state; CLEAR_TASK can dismiss the menu without opening settings.
-    settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    // Settings have a dedicated task affinity. Reuse that task and return to its root screen.
+    settingsIntent.addFlags(
+        Intent.FLAG_ACTIVITY_NEW_TASK
+            | Intent.FLAG_ACTIVITY_CLEAR_TOP
+            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     return settingsIntent;
   }
 
