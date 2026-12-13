@@ -78,10 +78,13 @@ object DiagnosticLogger {
         previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
           try {
-            appendSync(File(dir, "crash.log"), record(
+            val incidentId = UUID.randomUUID().toString()
+            val fatalRecord = record(
               "FATAL", "uncaught", "${error.javaClass.name}: ${safe(error.message ?: "")}\n" +
-                error.stackTraceToString().take(24000)
-            ))
+                error.stackTraceToString().take(24000), incidentId
+            )
+            appendSync(File(dir, "crash.log"), fatalRecord)
+            appendIncidentTimeline(dir, incidentId, snapshotBreadcrumbs(), fatalRecord)
             marker.delete()
           } catch (_: Throwable) {
             // Never prevent Android's crash handling.
@@ -191,7 +194,8 @@ object DiagnosticLogger {
     val sections = listOf(
       "=== CẢNH BÁO ===" to readLogs(context, "warning.log"),
       "=== LỖI ===" to readLogs(context, "error.log"),
-      "=== SỰ CỐ / CRASH ===" to readLogs(context, "crash.log")
+      "=== SỰ CỐ / CRASH ===" to readLogs(context, "crash.log"),
+      "=== DIỄN TIẾN TRƯỚC SỰ CỐ ===" to readLogs(context, "incident_timeline.log")
     ).filter { it.second.isNotBlank() }
     return sections.joinToString("\n\n") { (title, content) -> "$title\n$content" }
   }
@@ -283,6 +287,60 @@ object DiagnosticLogger {
     }
   }
 
+  /**
+   * Persists an incident together with a bounded snapshot of recent activity.
+   * Copied context rows keep their original event IDs and are tagged with this incident ID.
+   */
+  private fun enqueueIncident(context: Context, fileName: String, retentionDays: Long, line: String) {
+    val dir = diagnosticsDir(context.applicationContext)
+    val incidentId = line.split('\t').getOrNull(5).orEmpty()
+    val contextRows = snapshotBreadcrumbs()
+    writer.execute {
+      synchronized(lock) {
+        val incidentFile = File(dir, fileName)
+        rotateIfNeeded(incidentFile)
+        appendSync(incidentFile, line)
+        pruneFile(incidentFile, retentionDays)
+        appendIncidentTimeline(dir, incidentId, contextRows, line)
+        pruneFile(File(dir, "incident_timeline.log"), ERROR_RETENTION_DAYS)
+      }
+    }
+  }
+
+  private fun rememberBreadcrumb(line: String) {
+    synchronized(breadcrumbLock) {
+      breadcrumbs.addLast(line)
+      while (breadcrumbs.size > MAX_BREADCRUMBS ||
+        breadcrumbs.sumOf { it.length } > MAX_BREADCRUMB_BYTES) {
+        if (breadcrumbs.isEmpty()) break
+        breadcrumbs.removeFirst()
+      }
+    }
+  }
+
+  private fun snapshotBreadcrumbs(): List<String> =
+    synchronized(breadcrumbLock) { breadcrumbs.toList() }
+
+  private fun appendIncidentTimeline(
+    dir: File,
+    incidentId: String,
+    contextRows: List<String>,
+    incidentRecord: String
+  ) {
+    val timeline = File(dir, "incident_timeline.log")
+    rotateIfNeeded(timeline)
+    contextRows.forEach { row ->
+      val columns = row.split('\t').toMutableList()
+      if (columns.size >= 11) {
+        columns[5] = incidentId
+        columns[6] = "CONTEXT"
+        columns[7] = "CONTEXT"
+        appendSync(timeline, columns.joinToString("\t"))
+      }
+    }
+    appendSync(timeline, incidentRecord)
+  }
+
   private fun prune(context: Context) {
     val dir = diagnosticsDir(context)
     listOf("activity.log", "warning.log", "activity.previous.log", "warning.previous.log").forEach { pruneFile(File(dir, it), ACTIVITY_RETENTION_DAYS) }
@@ -340,7 +398,12 @@ object DiagnosticLogger {
    * Columns: epoch_ms, timestamp, schema_version, session_id, event_id, incident_id,
    * severity, event_type, feature, thread, detail.
    */
-  private fun record(type: String, feature: String, detail: String): String {
+  private fun record(
+    type: String,
+    feature: String,
+    detail: String,
+    incidentId: String = ""
+  ): String {
     val epochMillis = System.currentTimeMillis()
     val timestamp = synchronized(formatter) { formatter.format(Date(epochMillis)) }
     val severity = when (type) {
@@ -349,11 +412,13 @@ object DiagnosticLogger {
       "WARNING" -> "WARNING"
       else -> "INFO"
     }
-    val incidentId = if (severity == "CRITICAL" || severity == "ERROR") UUID.randomUUID().toString() else ""
+    val resolvedIncidentId = incidentId.ifBlank {
+      if (severity == "CRITICAL" || severity == "ERROR") UUID.randomUUID().toString() else ""
+    }
     val eventId = UUID.randomUUID().toString()
     val threadName = safeFeature(Thread.currentThread().name)
     return listOf(
-      epochMillis.toString(), timestamp, "2", sessionId, eventId, incidentId,
+      epochMillis.toString(), timestamp, "2", sessionId, eventId, resolvedIncidentId,
       severity, type, safeFeature(feature), threadName, safe(detail).take(24000)
     ).joinToString("\t")
   }
