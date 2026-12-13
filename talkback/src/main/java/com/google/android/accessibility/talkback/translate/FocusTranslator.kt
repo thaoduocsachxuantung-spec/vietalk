@@ -38,6 +38,7 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse
 import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationKeyPreference
+import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationModel
 import com.google.android.accessibility.talkback.actor.gemini.AiProviderPreferences
 import com.google.android.accessibility.talkback.actor.gemini.AiRequestController
 import com.google.android.accessibility.talkback.actor.gemini.ApiKeyRotator
@@ -604,7 +605,7 @@ class FocusTranslator private constructor(context: Context) {
     val prompt = "Translate the following text into " + languageName + " (" + targetLang +
       "). Automatically identify its source language. Output only the translation, without explanation:\n\n" + text
     val body = JSONObject()
-      .put("model", "openrouter/free")
+      .put("model", OpenRouterTranslationModel.modelId(prefs))
       .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
 
     fun attempt(index: Int, busyAttempt: Int = 0) {
