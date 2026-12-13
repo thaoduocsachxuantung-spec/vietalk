@@ -19,6 +19,8 @@ package com.google.android.accessibility.talkback.virtualscreen
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import java.security.MessageDigest
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import org.json.JSONObject
 
@@ -59,9 +61,45 @@ object IconLabelCache {
 
   data class LookupResult(
     val label: String,
-    /** True when the interval elapsed and the current crop fingerprint differs from the saved one. */
+    /** True when the current crop differs from a near-match cached fingerprint. */
     val needsRefresh: Boolean,
   )
+
+  /**
+   * Builds a stable signature from properties that can change a control's meaning or state.
+   * Bounds position is intentionally excluded: scrolling or moving a control must not trigger
+   * another AI request when its role, state, size, and pixels remain the same.
+   */
+  @JvmStatic
+  fun computeNodeSignature(
+    node: AccessibilityNodeInfoCompat,
+    screenWidth: Int,
+    screenHeight: Int,
+  ): String {
+    val bounds = android.graphics.Rect()
+    node.getBoundsInScreen(bounds)
+    val widthRatio = if (screenWidth > 0) bounds.width().toFloat() / screenWidth else 0f
+    val heightRatio = if (screenHeight > 0) bounds.height().toFloat() / screenHeight else 0f
+    val metadata =
+      listOf(
+        node.viewIdResourceName.orEmpty(),
+        node.className?.toString().orEmpty(),
+        node.contentDescription?.toString().orEmpty(),
+        node.isEnabled,
+        node.isClickable,
+        node.isLongClickable,
+        node.isCheckable,
+        node.isChecked,
+        node.isSelected,
+        node.isScrollable,
+        node.isEditable,
+        node.isFocusable,
+        String.format(java.util.Locale.ROOT, "%.4f", widthRatio),
+        String.format(java.util.Locale.ROOT, "%.4f", heightRatio),
+      ).joinToString("|")
+    val digest = MessageDigest.getInstance("SHA-256").digest(metadata.toByteArray(Charsets.UTF_8))
+    return digest.take(8).joinToString("") { "%02x".format(it) }
+  }
 
   @JvmStatic
   fun lookup(context: Context, packageName: String, iconBitmap: Bitmap): String? =
@@ -77,10 +115,11 @@ object IconLabelCache {
     packageName: String,
     iconBitmap: Bitmap,
     checkRefresh: Boolean = true,
+    nodeSignature: String = "",
   ): LookupResult? {
     if (packageName.isEmpty()) return null
     val targetHex = computeAverageHash(iconBitmap)
-    val prefix = "$packageName:"
+    val prefix = "$packageName:$nodeSignature:"
     val json = loadJson(context)
     val now = System.currentTimeMillis()
     var migratedLegacyEntry = false
@@ -150,7 +189,7 @@ object IconLabelCache {
       json.put(key, entryJson(entry.label, now))
       saveJson(context, json)
     }
-    return LookupResult(entry.label, expired && fingerprintChanged)
+    return LookupResult(entry.label, fingerprintChanged)
   }
 
   private data class StoredEntry(val label: String, val validatedAt: Long)
@@ -159,10 +198,16 @@ object IconLabelCache {
     JSONObject().put("label", label).put("validatedAt", validatedAt)
 
   @JvmStatic
-  fun put(context: Context, packageName: String, iconBitmap: Bitmap, label: String) {
+  fun put(
+    context: Context,
+    packageName: String,
+    iconBitmap: Bitmap,
+    label: String,
+    nodeSignature: String = "",
+  ) {
     val normalized = normalizeLabel(label) ?: return
     if (packageName.isEmpty()) return
-    val key = "$packageName:${computeAverageHash(iconBitmap)}"
+    val key = "$packageName:$nodeSignature:${computeAverageHash(iconBitmap)}"
     val json = loadJson(context)
     json.put(key, entryJson(normalized, System.currentTimeMillis()))
     while (json.length() > MAX_ENTRIES) {
