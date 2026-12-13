@@ -257,16 +257,17 @@ class FocusTranslator private constructor(context: Context) {
       )
       return
     }
-    // Keep local-model and API translation cache entries separate only when a local translation model is actually eligible.
-    val cacheSource =
-      TranslateSettings.cacheNamespace(
-        isLocalTranslationAvailable() &&
-          AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY),
-      )
-    val cached = translationCache.get(cacheSource, targetLang, text)
-    if (!cached.isNullOrBlank()) {
-      complete(withLocaleSpan(cached, targetLang), true)
-      return
+    // Prefer the selected route's cache. In local-first mode, also reuse a previous cloud
+    // fallback result so a failed local inference does not cause the same online request again.
+    val localAiEnabled = isLocalTranslationAvailable()
+    val localFirst =
+      AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
+    for (source in TranslateSettings.cacheLookupOrder(localAiEnabled, localFirst)) {
+      val cached = translationCache.get(source, targetLang, text)
+      if (!cached.isNullOrBlank()) {
+        complete(withLocaleSpan(cached, targetLang), true)
+        return
+      }
     }
 
     // Prefer an already-installed offline pair. If its source language is unsupported or the
@@ -294,7 +295,6 @@ class FocusTranslator private constructor(context: Context) {
   ) {
     val localAiEnabled = isLocalTranslationAvailable()
     val localFirst = AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
-    val cacheSource = if (localAiEnabled && localFirst) "local" else "auto"
     val providers =
       TranslateSettings.providerOrder(
         localAiEnabled = localAiEnabled,
@@ -311,11 +311,17 @@ class FocusTranslator private constructor(context: Context) {
       }
       when (providers[index]) {
         TranslateSettings.PROVIDER_LOCAL -> translateWithLocalAi(text, targetLang, sessionId) { result, ok ->
-          if (ok) {
-            translationCache.put("local", targetLang, text, result.toString())
-            callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else {
-            mainHandler.postDelayed({ if (isCurrentSession(sessionId)) tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          when {
+            result === CancelledTranslation -> callback(CancelledTranslation, false)
+            ok -> {
+              translationCache.put("local", targetLang, text, result.toString())
+              callback(withLocaleSpan(result.toString(), targetLang), true)
+            }
+            else ->
+              mainHandler.postDelayed(
+                { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
+                AiRequestController.PROVIDER_SWITCH_DELAY_MS,
+              )
           }
         }
         TranslateSettings.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLang, sessionId) { result, ok ->
@@ -344,11 +350,17 @@ class FocusTranslator private constructor(context: Context) {
           }
         }
         TranslateSettings.PROVIDER_OPENROUTER -> translateWithOpenRouter(text, targetLang, sessionId) { result, ok ->
-          if (ok) {
-            translationCache.put("auto", targetLang, text, result.toString())
-            callback(withLocaleSpan(result.toString(), targetLang), true)
-          } else {
-            mainHandler.postDelayed({ tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
+          when {
+            result === CancelledTranslation -> callback(CancelledTranslation, false)
+            ok -> {
+              translationCache.put("auto", targetLang, text, result.toString())
+              callback(withLocaleSpan(result.toString(), targetLang), true)
+            }
+            else ->
+              mainHandler.postDelayed(
+                { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
+                AiRequestController.PROVIDER_SWITCH_DELAY_MS,
+              )
           }
         }
         else -> tryProvider(index + 1)
@@ -821,6 +833,16 @@ object TranslateSettings {
   /** Keep local-model results separate from translations returned by cloud providers. */
   internal fun cacheNamespace(localAiEnabled: Boolean): String =
     if (localAiEnabled) "local" else "auto"
+
+  /**
+   * In local-first mode, prefer local results but also accept a previous cloud fallback result.
+   * API-first mode deliberately does not read the local cache before trying its preferred APIs.
+   */
+  internal fun cacheLookupOrder(localAiEnabled: Boolean, localFirst: Boolean): List<String> =
+    if (localAiEnabled && localFirst) listOf("local", "auto") else listOf("auto")
+
+  /** Cancellation is terminal and must never be treated as a provider failure. */
+  internal fun shouldContinueProviderFallback(cancelled: Boolean): Boolean = !cancelled
 
   /**
    * Local AI and a configured AI service are keyless routes. A selected but unready local model
