@@ -19,6 +19,8 @@ import java.util.ArrayDeque
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import org.json.JSONObject
@@ -42,6 +44,8 @@ object DiagnosticLogger {
   private const val MAX_BREADCRUMB_BYTES = 48 * 1024
   private const val MAX_ANR_TRACE_BYTES = 48 * 1024
   private val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
+  // Counts diagnostic records rejected while the bounded writer queue is full.
+  private val droppedQueueEvents = AtomicLong(0L)
   private val writer = ThreadPoolExecutor(
     1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(256),
     { task -> Thread(task, "VieTalk-Diagnostics").apply { isDaemon = true } },
@@ -149,7 +153,7 @@ object DiagnosticLogger {
               output.write(buffer, 0, count)
               remaining -= count
             }
-            output.toString(Charsets.UTF_8.name())
+            redactSecrets(output.toString(Charsets.UTF_8.name()))
           }.orEmpty()
           if (trace.isNotBlank()) {
             val traceFile = File(dir, "anr_trace.log")
@@ -257,6 +261,9 @@ object DiagnosticLogger {
     val report = JSONObject()
     report.put("report_type", "vietalk_diagnostic_report")
     report.put("report_schema_version", 2)
+    report.put("diagnostic_writer", JSONObject()
+      .put("queue_capacity", 256)
+      .put("dropped_records_this_process", droppedQueueEvents.get()))
     report.put("created_at", synchronized(formatter) { formatter.format(Date()) })
     report.put("app", JSONObject().put("name", "VieTalk").put("version", packageInfo.versionName ?: "unknown").put("build", versionCode))
     report.put("device", JSONObject().put("manufacturer", Build.MANUFACTURER).put("model", Build.MODEL).put("android_version", Build.VERSION.RELEASE).put("android_sdk", Build.VERSION.SDK_INT).put("accessibility_service_enabled", serviceEnabled))
@@ -363,13 +370,17 @@ object DiagnosticLogger {
 
   private fun enqueue(context: Context, fileName: String, retentionDays: Long, line: String) {
     val dir = diagnosticsDir(context.applicationContext)
-    writer.execute {
-      synchronized(lock) {
-        val file = File(dir, fileName)
-        rotateIfNeeded(file)
-        appendSync(file, line)
-        pruneFile(file, retentionDays)
+    try {
+      writer.execute {
+        synchronized(lock) {
+          val file = File(dir, fileName)
+          rotateIfNeeded(file)
+          appendSync(file, line)
+          pruneFile(file, retentionDays)
+        }
       }
+    } catch (_: RejectedExecutionException) {
+      droppedQueueEvents.incrementAndGet()
     }
   }
 
@@ -381,15 +392,20 @@ object DiagnosticLogger {
     val dir = diagnosticsDir(context.applicationContext)
     val incidentId = line.split('\t').getOrNull(5).orEmpty()
     val contextRows = snapshotBreadcrumbs()
-    writer.execute {
-      synchronized(lock) {
-        val incidentFile = File(dir, fileName)
-        rotateIfNeeded(incidentFile)
-        appendSync(incidentFile, line)
-        pruneFile(incidentFile, retentionDays)
-        appendIncidentTimeline(dir, incidentId, contextRows, line)
-        pruneFile(File(dir, "incident_timeline.log"), ERROR_RETENTION_DAYS)
+    try {
+      writer.execute {
+        synchronized(lock) {
+          val incidentFile = File(dir, fileName)
+          rotateIfNeeded(incidentFile)
+          appendSync(incidentFile, line)
+          pruneFile(incidentFile, retentionDays)
+          appendIncidentTimeline(dir, incidentId, contextRows, line)
+          pruneFile(File(dir, "incident_timeline.log"), ERROR_RETENTION_DAYS)
+        }
       }
+    } catch (_: RejectedExecutionException) {
+      // Count dropped incident writes too; fatal crashes are separately written synchronously.
+      droppedQueueEvents.incrementAndGet()
     }
   }
 
@@ -512,12 +528,26 @@ object DiagnosticLogger {
   private fun safeFeature(value: String): String =
     value.replace(Regex("[^A-Za-z0-9_.-]"), "_").take(80)
 
-  private fun safe(value: String): String =
-    value.replace(Regex("(?i)(api[_-]?key|token|password|authorization)(\\s*[:=]\\s*)[^\\s,;]+")) { match ->
-      match.groupValues[1] + match.groupValues[2] + "[REDACTED]"
+  /** Redacts common credential formats while preserving line breaks in stack/ANR traces. */
+  private fun redactSecrets(value: String): String {
+    var redacted = value
+    val keyValuePattern = Regex(
+      """(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|authorization|secret)(\\s*[:=]\\s*)(["']?)([^"'\\s,;}&]+)"""
+    )
+    redacted = keyValuePattern.replace(redacted) { match ->
+      match.groupValues[1] + match.groupValues[2] + match.groupValues[3] + "[REDACTED]"
     }
-      .replace(Regex("[\\r\\n\\t]+"), " ")
-      .take(24000)
+    redacted = Regex("""(?i)Bearer\\s+[A-Za-z0-9._~+/=-]+""")
+      .replace(redacted, "Bearer [REDACTED]")
+    redacted = Regex("""\\bAIza[0-9A-Za-z_-]{20,}\\b""")
+      .replace(redacted, "[REDACTED_GOOGLE_KEY]")
+    redacted = Regex("""\\bsk-[A-Za-z0-9_-]{16,}\\b""")
+      .replace(redacted, "[REDACTED_API_KEY]")
+    return redacted
+  }
+
+  private fun safe(value: String): String =
+    redactSecrets(value).replace(Regex("[\\r\\n\\t]+"), " ").take(24000)
 
   private fun usagePrefs(context: Context) =
     context.createDeviceProtectedStorageContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
