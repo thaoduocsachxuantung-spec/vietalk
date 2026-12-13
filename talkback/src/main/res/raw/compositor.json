@@ -55,9 +55,13 @@
             }
           },
           {
+            "if": "$verbosity.speakCollectionInfo && $collection.isList",
+            "then": "$collection.itemTransition"
+          },
+          {
             "fallback": [
               {
-                "if": "$verbosity.speakCollectionInfo",
+                "if": "$verbosity.speakCollectionInfo && !$collection.isList",
                 "then": "$collection.itemTransition"
               },
               {
