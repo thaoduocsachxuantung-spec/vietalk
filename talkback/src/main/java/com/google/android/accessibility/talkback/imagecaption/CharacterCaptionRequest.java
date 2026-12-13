@@ -111,7 +111,10 @@ public class CharacterCaptionRequest extends CaptionRequest implements OcrListen
       texts.add(text);
     }
 
-    String recognizedText = StringBuilderUtils.getAggregateText(texts).toString();
+    CharSequence aggregateText = StringBuilderUtils.getAggregateText(texts);
+    // No detected text is a normal OCR outcome. The aggregate helper returns null for an empty
+    // list, so normalize it before the quality check rather than dereferencing null.
+    String recognizedText = aggregateText == null ? "" : aggregateText.toString();
     if (OcrController.isLowQualityResult(recognizedText, lineConfidences)) {
       // Report unreliable OCR as a failed OCR result. ImageCaptioner can then finish this
       // component as unavailable while any separately scheduled, consented image-description
