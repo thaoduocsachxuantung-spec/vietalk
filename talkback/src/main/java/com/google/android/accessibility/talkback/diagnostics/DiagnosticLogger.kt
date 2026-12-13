@@ -155,7 +155,10 @@ object DiagnosticLogger {
     }
   }
 
-  /** Builds one labelled JSON report for saving or placing in an email body. */
+  /**
+   * Builds one labelled JSON report. Incident evidence is inserted first and receives
+   * a protected character budget; routine activity is the first section shortened.
+   */
   @JvmStatic
   fun buildReportJson(context: Context): String {
     val app = context.applicationContext
@@ -170,23 +173,37 @@ object DiagnosticLogger {
     val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) packageInfo.longVersionCode else packageInfo.versionCode.toLong()
     val enabledServices = android.provider.Settings.Secure.getString(app.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
     val serviceEnabled = enabledServices.split(':').any { it.startsWith(app.packageName + "/") }
+
+    val incidents = JSONObject()
+    incidents.put("label", "NHAT_KY_SU_CO")
+    incidents.put("errors", readReportLog(app, "error.log", 18000))
+    incidents.put("crashes", readReportLog(app, "crash.log", 12000))
+    incidents.put("timeline", readReportLog(app, "incident_timeline.log", 8000))
+    incidents.put("warnings", readReportLog(app, "warning.log", 4000))
+
+    val activity = JSONObject()
+    activity.put("label", "NHAT_KY_HOAT_DONG")
+    activity.put("events", readReportLog(app, "activity.log", 2000))
+    activity.put("feature_usage_30_days", JSONObject(buildUsageSummary(app)))
+
     val report = JSONObject()
     report.put("report_type", "vietalk_diagnostic_report")
+    report.put("report_schema_version", 2)
     report.put("created_at", synchronized(formatter) { formatter.format(Date()) })
     report.put("app", JSONObject().put("name", "VieTalk").put("version", packageInfo.versionName ?: "unknown").put("build", versionCode))
     report.put("device", JSONObject().put("manufacturer", Build.MANUFACTURER).put("model", Build.MODEL).put("android_version", Build.VERSION.RELEASE).put("android_sdk", Build.VERSION.SDK_INT).put("accessibility_service_enabled", serviceEnabled))
-    val activity = JSONObject()
-    activity.put("label", "NHAT_KY_HOAT_DONG")
-    activity.put("events", readLogs(app, "activity.log"))
-    activity.put("feature_usage_30_days", JSONObject(buildUsageSummary(app)))
-    report.put("activity_and_usage", activity)
-    val incidents = JSONObject()
-    incidents.put("label", "NHAT_KY_SU_CO")
-    incidents.put("warnings", readLogs(app, "warning.log"))
-    incidents.put("errors", readLogs(app, "error.log"))
-    incidents.put("crashes", readLogs(app, "crash.log"))
     report.put("incidents", incidents)
+    report.put("activity_and_usage", activity)
     return report.toString(2)
+  }
+
+  /** Keeps the newest tail of each log; caller-assigned budgets protect incident evidence. */
+  private fun readReportLog(context: Context, name: String, maxChars: Int): String {
+    val content = readLogs(context, name)
+    if (content.length <= maxChars) return content
+    val marker = "[TRUNCATED: older records omitted; newest records retained]\\n"
+    val available = (maxChars - marker.length).coerceAtLeast(0)
+    return marker + content.takeLast(available)
   }
   /** Combines warning, error, and crash records for a compact in-app view. */
   @JvmStatic
