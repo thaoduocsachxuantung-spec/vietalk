@@ -24,6 +24,19 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_icon_detection_key"
       android:title="@string/title_pref_icon_detection" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="true"
+      android:key="pref_auto_refresh_recognition"
+      android:summary="@string/summary_pref_auto_refresh_recognition"
+      android:title="@string/title_pref_auto_refresh_recognition" />
+  <androidx.preference.EditTextPreference
+      android:defaultValue="24"
+      android:dependency="pref_auto_refresh_recognition"
+      android:dialogTitle="@string/dialog_title_pref_auto_refresh_recognition_interval"
+      android:inputType="number"
+      android:key="pref_auto_refresh_recognition_interval_hours"
+      android:summary="%s"
+      android:title="@string/title_pref_auto_refresh_recognition_interval" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
       android:defaultValue="api_first"
       android:dialogTitle="@string/title_icon_description_provider_priority"
