@@ -216,7 +216,10 @@ public class ContextMenuItemClickProcessor {
       service.startActivity(intent);
       DiagnosticLogger.logEvent(service, "main_menu", "settings_launch_requested_" + feature);
     } catch (RuntimeException error) {
-      DiagnosticLogger.logError(service, "main_menu.settings_launch_" + feature, error);
+      DiagnosticLogger.logWarning(
+          service,
+          "main_menu",
+          "settings_launch_failed_" + feature + "_" + error.getClass().getSimpleName());
     }
   }
 
