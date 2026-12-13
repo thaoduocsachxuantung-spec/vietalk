@@ -81,18 +81,6 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     this.aiService = new AiServiceRequestPerformer(this.context, timeoutMs, maxBusyRetries);
   }
 
-  private String providerPreferenceKey() {
-    switch (task) {
-      case ICON_DESCRIPTION:
-        return AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY;
-      case TRANSLATION:
-        return AiProviderPreferences.PREF_TRANSLATION_PRIORITY;
-      case IMAGE_DESCRIPTION:
-      default:
-        return AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY;
-    }
-  }
-
   private boolean hasAvailableLocalModel() {
     return OnDeviceAiSettings.INSTANCE.isOnDevice(prefs)
         && LocalModelManager.Companion.get(context).modelForTask(task) != null;
@@ -263,9 +251,13 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   /** Uses Gemini first, OpenRouter second, and leaves local AI as the endpoint's final fallback. */
   private void performApiRequest(
       String url, String apiKey, JSONObject finalPayload, GeminiRestResponseCallback callback) {
-    String rawGeminiKeys = prefs.getString(GeminiApiKey.PREF_KEY, null);
+    String userGeminiKeys = prefs.getString(GeminiApiKey.PREF_KEY, null);
+    // Keep the user's key pool first and include the built-in key as a final recovery option.
+    String rawGeminiKeys =
+        (userGeminiKeys == null ? "" : userGeminiKeys)
+            + (apiKey == null || apiKey.isEmpty() ? "" : "\n" + apiKey);
     List<String> geminiKeys = ApiKeyRotator.parseKeys(rawGeminiKeys);
-    boolean hasGemini = !geminiKeys.isEmpty() || (apiKey != null && !apiKey.isEmpty());
+    boolean hasGemini = !geminiKeys.isEmpty();
     boolean hasOpenRouter = AiService.isSetUp(prefs);
 
     if (!hasGemini) {
