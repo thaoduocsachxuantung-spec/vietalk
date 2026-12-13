@@ -34,7 +34,7 @@
       android:summary="%s"
       android:title="@string/title_translation_provider_priority" />
 
-<com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
       android:defaultValue="@string/pref_translate_target_language_default"
       android:dialogTitle="@string/title_pref_translate_target_language"
       android:entries="@array/pref_translate_target_language_entries"
