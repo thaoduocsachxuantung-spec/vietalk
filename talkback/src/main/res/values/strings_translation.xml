@@ -12,8 +12,8 @@
   <string name="summary_translate_openrouter_key_set">Saved %1$d API keys. Shared by VieTalk AI features; free models only.</string>
   <string name="openrouter_api_key_multi_hint">Paste one or more API keys (one per line)</string>
 
-    <string name="offline_translate_title">Google ML Kit ngoại tuyến</string>
-    <string name="offline_translate_settings_summary">Tải gói ngôn ngữ để dịch không cần Internet.</string>
+    <string name="offline_translate_title">Google ML Kit offline</string>
+    <string name="offline_translate_settings_summary">Download language packs to translate without an internet connection.</string>
     <string name="offline_translate_chinese_vietnamese">Tiếng Trung → Tiếng Việt</string>
     <string name="offline_translate_english_vietnamese">Tiếng Anh → Tiếng Việt</string>
     <string name="offline_translate_checking">Đang kiểm tra gói ngôn ngữ…</string>
