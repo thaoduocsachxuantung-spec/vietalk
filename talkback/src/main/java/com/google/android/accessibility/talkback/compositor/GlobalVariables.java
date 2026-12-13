@@ -55,6 +55,7 @@ import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
 import com.google.android.accessibility.utils.FormFactorUtils;
 import com.google.android.accessibility.utils.KeyboardUtils;
 import com.google.android.accessibility.utils.Logger;
+import com.google.android.accessibility.utils.Role;
 import com.google.android.accessibility.utils.TimedFlags;
 import com.google.android.accessibility.utils.input.WindowsDelegate;
 import com.google.android.accessibility.utils.monitor.CollectionState;
@@ -110,6 +111,7 @@ public class GlobalVariables extends TimedFlags implements ParseTree.VariableDel
   private static final int COLLECTION_ITEM_TRANSITION = 6101;
   private static final int COLLECTION_TRANSITION = 6102;
   private static final int COLLECTION_SELECTION_MODE = 6116;
+  private static final int COLLECTION_IS_LIST = 6117;
 
   private static final int WINDOWS_LAST_WINDOW_ID = 6200;
   private static final int WINDOWS_IS_SPLIT_SCREEN_MODE = 6201;
@@ -311,6 +313,7 @@ public class GlobalVariables extends TimedFlags implements ParseTree.VariableDel
     parseTree.addStringVariable("collection.itemTransition", COLLECTION_ITEM_TRANSITION);
     parseTree.addEnumVariable(
         "collection.selectionMode", COLLECTION_SELECTION_MODE, ENUM_COLLECTION_SELECTION_MODE);
+    parseTree.addBooleanVariable("collection.isList", COLLECTION_IS_LIST);
 
     parseTree.addBooleanVariable("windows.isSplitScreenMode", WINDOWS_IS_SPLIT_SCREEN_MODE);
     parseTree.addIntegerVariable("windows.lastWindowId", WINDOWS_LAST_WINDOW_ID);
@@ -1053,6 +1056,7 @@ public class GlobalVariables extends TimedFlags implements ParseTree.VariableDel
       // Verbosity
       case VERBOSITY_SPEAK_ROLES -> getSpeakRoles();
       case VERBOSITY_SPEAK_COLLECTION_INFO -> getSpeakCollectionInfo();
+      case COLLECTION_IS_LIST -> getCollectionRole() == Role.ROLE_LIST;
       case VERBOSITY_SPEAK_ELEMENT_IDS -> getSpeakElementIds();
       case VERBOSITY_SPEAK_SYSTEM_WINDOW_TITLES -> getSpeakSystemWindowTitles();
       default -> false;
