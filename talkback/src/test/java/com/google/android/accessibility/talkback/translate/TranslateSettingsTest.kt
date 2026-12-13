@@ -179,6 +179,28 @@ class TranslateSettingsTest {
   }
 
   @Test
+  fun localFirstCacheLookupPrefersLocalThenReusesCloudFallback() {
+    assertEquals(
+      listOf("local", "auto"),
+      TranslateSettings.cacheLookupOrder(localAiEnabled = true, localFirst = true),
+    )
+    assertEquals(
+      listOf("auto"),
+      TranslateSettings.cacheLookupOrder(localAiEnabled = true, localFirst = false),
+    )
+    assertEquals(
+      listOf("auto"),
+      TranslateSettings.cacheLookupOrder(localAiEnabled = false, localFirst = true),
+    )
+  }
+
+  @Test
+  fun cancelledProviderDoesNotStartTheNextFallback() {
+    assertEquals(false, TranslateSettings.shouldContinueProviderFallback(cancelled = true))
+    assertEquals(true, TranslateSettings.shouldContinueProviderFallback(cancelled = false))
+  }
+
+  @Test
   fun localAndCloudTranslationsUseSeparateCacheNamespaces() {
     assertEquals("local", TranslateSettings.cacheNamespace(localAiEnabled = true))
     assertEquals("auto", TranslateSettings.cacheNamespace(localAiEnabled = false))
