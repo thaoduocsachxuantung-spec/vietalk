@@ -324,7 +324,7 @@ class FocusTranslator private constructor(context: Context) {
         TranslateSettings.PROVIDER_GEMINI -> translateWithGemini(text, targetLang, sessionId) { result, ok ->
           when {
             ok -> {
-              translationCache.put(cacheSource, targetLang, text, result.toString())
+              translationCache.put("auto", targetLang, text, result.toString())
               callback(withLocaleSpan(result.toString(), targetLang), true)
             }
             !TranslateSettings.shouldFallbackAfterGeminiFailure(
