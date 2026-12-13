@@ -15,23 +15,22 @@ import androidx.preference.Preference
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
 
-/** Lets users install the two requested source-to-Vietnamese offline translation pairs. */
+/** Lets users manage supported source-to-Vietnamese offline language pairs. */
 class OfflineTranslationSettingsFragment : TalkbackBaseFragment() {
   private lateinit var manager: OfflineTranslationManager
-  private lateinit var chinese: Preference
-  private lateinit var english: Preference
+  private val pairPreferences = mutableMapOf<OfflineTranslationManager.Pair, Preference>()
 
   override fun getTitle(): CharSequence = getText(R.string.offline_translate_title)
 
   override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
     manager = OfflineTranslationManager()
     preferenceScreen = preferenceManager.createPreferenceScreen(requireContext())
-    chinese = pairPreference(OfflineTranslationManager.Pair.CHINESE_TO_VIETNAMESE)
-    english = pairPreference(OfflineTranslationManager.Pair.ENGLISH_TO_VIETNAMESE)
-    preferenceScreen.addPreference(chinese)
-    preferenceScreen.addPreference(english)
-    refreshPair(OfflineTranslationManager.Pair.CHINESE_TO_VIETNAMESE)
-    refreshPair(OfflineTranslationManager.Pair.ENGLISH_TO_VIETNAMESE)
+    OfflineTranslationManager.Pair.values().forEach { pair ->
+      val preference = pairPreference(pair)
+      pairPreferences[pair] = preference
+      preferenceScreen.addPreference(preference)
+      refreshPair(pair)
+    }
   }
 
   private fun pairPreference(pair: OfflineTranslationManager.Pair) =
@@ -52,7 +51,7 @@ class OfflineTranslationSettingsFragment : TalkbackBaseFragment() {
   private fun refreshPair(pair: OfflineTranslationManager.Pair) {
     manager.isPairReady(pair) { ready ->
       if (!isAdded) return@isPairReady
-      val preference = if (pair == OfflineTranslationManager.Pair.CHINESE_TO_VIETNAMESE) chinese else english
+      val preference = pairPreferences[pair] ?: return@isPairReady
       preference.summary =
         getString(if (ready) R.string.offline_translate_installed_summary else R.string.offline_translate_not_installed_summary)
     }
