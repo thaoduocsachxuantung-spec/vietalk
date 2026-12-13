@@ -863,14 +863,9 @@ object TranslateSettings {
   internal fun cacheNamespace(localAiEnabled: Boolean): String =
     if (localAiEnabled) "local" else "auto"
 
-  /**
-   * In local-first mode, prefer local results but also accept a previous cloud fallback result.
-   * API-first mode deliberately does not read the local cache before trying its preferred APIs.
-   */
-  @Suppress("UNUSED_PARAMETER")
+  /** Reuse the cache in the same order as the selected provider priority. */
   internal fun cacheLookupOrder(localAiEnabled: Boolean, localFirst: Boolean): List<String> =
-    // Never let a cached local result bypass the required cloud-provider order.
-    listOf("auto")
+    if (localAiEnabled && localFirst) listOf("local", "auto") else listOf("auto", "local")
 
   /** Cancellation is terminal and must never be treated as a provider failure. */
   internal fun shouldContinueProviderFallback(cancelled: Boolean): Boolean = !cancelled
@@ -900,29 +895,31 @@ object TranslateSettings {
   internal fun shouldRetryChunk(attempt: Int, maxRetries: Int = 1): Boolean =
     attempt < maxRetries
 
-  /** Returns distinct local and cloud routes in the selected preference order. */
-  @Suppress("UNUSED_PARAMETER")
+  /** Returns distinct local and cloud routes in the selected provider priority. */
   internal fun providerOrder(
     localAiEnabled: Boolean,
     googleEnabled: Boolean,
     geminiEnabled: Boolean,
     openRouterEnabled: Boolean,
     localFirst: Boolean = false,
-  ): List<String> =
-    buildList {
-      if (googleEnabled) add(PROVIDER_GOOGLE)
-      AiRequestController.providerOrder(
-        AiRequestController.Provider.GEMINI,
-        geminiAvailable = geminiEnabled,
-        openRouterAvailable = openRouterEnabled,
-      ).forEach { provider ->
-        when (provider) {
-          AiRequestController.Provider.GEMINI -> add(PROVIDER_GEMINI)
-          AiRequestController.Provider.OPENROUTER -> add(PROVIDER_OPENROUTER)
+  ): List<String> {
+    val cloudOrder =
+      buildList {
+        if (googleEnabled) add(PROVIDER_GOOGLE)
+        AiRequestController.providerOrder(
+          AiRequestController.Provider.GEMINI,
+          geminiAvailable = geminiEnabled,
+          openRouterAvailable = openRouterEnabled,
+        ).forEach { provider ->
+          when (provider) {
+            AiRequestController.Provider.GEMINI -> add(PROVIDER_GEMINI)
+            AiRequestController.Provider.OPENROUTER -> add(PROVIDER_OPENROUTER)
+          }
         }
       }
-      if (localAiEnabled) add(PROVIDER_LOCAL)
-    }
+    if (!localAiEnabled) return cloudOrder
+    return if (localFirst) listOf(PROVIDER_LOCAL) + cloudOrder else cloudOrder + PROVIDER_LOCAL
+  }
 
   fun targetLanguage(prefs: SharedPreferences): String =
     prefs.getString(PREF_TARGET_LANGUAGE, DEFAULT_TARGET_LANGUAGE) ?: DEFAULT_TARGET_LANGUAGE

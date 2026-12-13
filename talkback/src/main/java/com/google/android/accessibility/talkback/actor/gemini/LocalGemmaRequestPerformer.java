@@ -86,10 +86,21 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         && LocalModelManager.Companion.get(context).modelForTask(task) != null;
   }
 
+  private String providerPreferenceKey() {
+    switch (task) {
+      case ICON_DESCRIPTION:
+        return AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY;
+      case TRANSLATION:
+        return AiProviderPreferences.PREF_TRANSLATION_PRIORITY;
+      case IMAGE_DESCRIPTION:
+      default:
+        return AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY;
+    }
+  }
+
   private boolean useOnDevice() {
-    // All tasks use the same provider order: Gemini API, OpenRouter, then local AI.
-    // Local models are never promoted ahead of a configured cloud provider.
-    return false;
+    return hasAvailableLocalModel()
+        && AiProviderPreferences.INSTANCE.isLocalFirst(prefs, providerPreferenceKey());
   }
 
   /**
@@ -177,8 +188,9 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
   @Override
   public boolean isKeylessInitialized() {
-    // The endpoint can start without a Gemini key only when OpenRouter is configured.
-    return AiService.isSetUp(prefs);
+    // A ready local-first model is also a valid keyless route. Otherwise OpenRouter can start
+    // without a Gemini key; Gemini key availability is checked by the endpoint itself.
+    return useOnDevice() || AiService.isSetUp(prefs);
   }
 
   @Override
