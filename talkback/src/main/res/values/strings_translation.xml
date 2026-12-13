@@ -30,7 +30,6 @@
     <string name="offline_translate_deleted">Source language pack deleted.</string>
     <string name="offline_translate_delete_failed">Could not delete the language pack. Packs required by other translation pairs were kept.</string>
 
-    <string name="offline_translate_result_prefix">Bản dịch tự động của Google Translate: %1$s</string>
   <string name="title_image_description_provider_priority">Image description provider priority</string>
   <string name="title_icon_description_provider_priority">Icon description provider priority</string>
   <string name="title_translation_provider_priority">Translation provider priority</string>
