@@ -276,15 +276,25 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
         });
     intervalPreference.setSummaryProvider(
         preference -> {
-          String raw = preference.getText();
-          int hours = 24;
+          String raw =
+              preference
+                  .getSharedPreferences()
+                  .getString(
+                      preference.getKey(),
+                      String.valueOf(
+                          com.google.android.accessibility.talkback.virtualscreen
+                              .VirtualScreenSettings.DEFAULT_AUTO_REFRESH_INTERVAL_HOURS));
+          int hours;
           try {
             hours = Integer.parseInt(raw == null ? "" : raw.trim());
           } catch (NumberFormatException ignored) {
-            // Keep the displayed default when a legacy or invalid value is encountered.
+            hours = 72;
+          }
+          if (hours == 0) {
+            return context.getString(R.string.summary_pref_auto_refresh_recognition_disabled);
           }
           return context.getString(
-              R.string.summary_pref_auto_refresh_recognition_interval, Math.max(1, hours));
+              R.string.summary_pref_auto_refresh_recognition_interval, hours);
         });
     intervalPreference.setOnPreferenceChangeListener(
         (preference, newValue) -> {
@@ -294,7 +304,7 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
           } catch (NumberFormatException ignored) {
             hours = -1;
           }
-          if (hours < 1 || hours > 8760) {
+          if (hours < 0 || hours > 8760) {
             Toast.makeText(
                     context,
                     R.string.error_invalid_auto_refresh_recognition_interval,
