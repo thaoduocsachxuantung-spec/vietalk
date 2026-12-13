@@ -264,7 +264,9 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   private void performApiRequest(
       String url, String apiKey, JSONObject finalPayload, GeminiRestResponseCallback callback) {
     if (AiService.isSetUp(prefs)) {
-      String rawKeys = prefs.getString(AiService.PREF_API_KEY, "");
+      // OpenRouter credentials are stored in the shared translation key preference.
+      // Use AiService.rawApiKeys() so automatic descriptions and translation read the same pool.
+      String rawKeys = AiService.INSTANCE.rawApiKeys(prefs);
       List<String> pool = ApiKeyRotator.parseKeys(rawKeys);
       int maxRetries = Math.max(1, pool.size());
       performAiServiceWithRotation(

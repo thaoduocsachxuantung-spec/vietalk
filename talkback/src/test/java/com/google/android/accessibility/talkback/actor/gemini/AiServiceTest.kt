@@ -52,6 +52,8 @@ class AiServiceTest {
     assertTrue(AiService.isSetUp(prefs))
     assertEquals("openrouter/free", AiService.model(prefs))
     assertEquals(listOf("key-one", "key-two"), ApiKeyRotator.parseKeys(AiService.rawApiKeys(prefs)))
+    assertEquals("key-one\nkey-two", prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, null))
+    assertFalse(prefs.contains(AiService.PREF_API_KEY))
     assertEquals("key-one", AiService.apiKey(prefs))
   }
 
