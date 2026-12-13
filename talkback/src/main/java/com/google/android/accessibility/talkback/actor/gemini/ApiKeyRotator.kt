@@ -167,7 +167,7 @@ object ApiKeyRotator {
           val existingText = copiedPart.optString("text", "")
           copiedPart.put(
             "text",
-            if (existingText.isBlank()) instruction else "$instruction\\n\\n$existingText",
+            if (existingText.isBlank()) instruction else "$instruction\n\n$existingText",
           )
           mergedParts.put(copiedPart)
           instructionMerged = true
