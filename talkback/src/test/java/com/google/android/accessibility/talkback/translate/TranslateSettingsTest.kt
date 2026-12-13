@@ -20,14 +20,15 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class TranslateSettingsTest {
   @Test
-  fun localAiUsesOnlyTheLocalGeminiRouteEvenWhenCloudProvidersAreEnabled() {
+  fun localFirstUsesDistinctLocalRouteBeforeEnabledCloudProviders() {
     assertEquals(
-      listOf(TranslateSettings.PROVIDER_GEMINI),
+      listOf(TranslateSettings.PROVIDER_LOCAL, TranslateSettings.PROVIDER_GOOGLE, TranslateSettings.PROVIDER_GEMINI, TranslateSettings.PROVIDER_OPENROUTER),
       TranslateSettings.providerOrder(
         localAiEnabled = true,
         googleEnabled = true,
         geminiEnabled = true,
         openRouterEnabled = true,
+        localFirst = true,
       ),
     )
   }
