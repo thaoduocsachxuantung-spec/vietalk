@@ -123,8 +123,6 @@ class FocusTranslator private constructor(context: Context) {
   private fun isLocalTranslationAvailable(): Boolean =
     prefs.getBoolean(TranslateSettings.PREF_LOCAL_AI_ENABLED, false) &&
       OnDeviceAiSettings.isOnDevice(prefs) &&
-      AiProviderPreferences.isLocalFirst(
-        prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY) &&
       LocalModelManager.get(appContext).modelForTask(LocalModelTask.TRANSLATION) != null
 
   /**
@@ -290,14 +288,15 @@ class FocusTranslator private constructor(context: Context) {
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     val localAiEnabled = isLocalTranslationAvailable()
-    val cacheSource = TranslateSettings.cacheNamespace(localAiEnabled)
+    val localFirst = AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
+    val cacheSource = if (localAiEnabled && localFirst) "local" else "auto"
     val providers =
       TranslateSettings.providerOrder(
         localAiEnabled = localAiEnabled,
         googleEnabled = TranslateSettings.isGoogleEnabled(prefs),
         geminiEnabled = TranslateSettings.isGeminiEnabled(prefs),
         openRouterEnabled = TranslateSettings.isOpenRouterEnabled(prefs),
-        localFirst = AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY),
+        localFirst = localFirst,
       )
     fun tryProvider(index: Int) {
       if (!isCurrentSession(sessionId)) return
@@ -316,7 +315,7 @@ class FocusTranslator private constructor(context: Context) {
         }
         TranslateSettings.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLang, sessionId) { result, ok ->
           if (ok) {
-            translationCache.put(cacheSource, targetLang, text, result.toString())
+            translationCache.put("auto", targetLang, text, result.toString())
             callback(withLocaleSpan(result.toString(), targetLang), true)
           } else {
             mainHandler.postDelayed({ if (isCurrentSession(sessionId)) tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
@@ -330,7 +329,7 @@ class FocusTranslator private constructor(context: Context) {
             }
             !TranslateSettings.shouldFallbackAfterGeminiFailure(
               cancelled = result === CancelledTranslation,
-              localAiEnabled = localAiEnabled,
+              localAiEnabled = false,
             ) -> callback(result, false)
             else ->
               mainHandler.postDelayed(
