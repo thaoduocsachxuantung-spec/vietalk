@@ -675,7 +675,6 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
     }
   }
 
-
   public boolean isMenuShowing() {
     return (currentDialog != null && currentDialog.isShowing()) || radialMenu.isShowing();
   }
