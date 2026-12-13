@@ -196,7 +196,7 @@ object VirtualScreenManager {
         if (bounds.width() <= 4 || bounds.height() <= 4) continue
         val cropped = safeCrop(bitmap, bounds) ?: continue
         // Previously learned labels remain readable even when enhanced recognition is off.
-        val cached = IconLabelCache.lookupEntry(service, packageName, cropped)
+        val cached = IconLabelCache.lookupEntry(service, packageName, cropped, checkRefresh = false)
         // Prefer live OCR text when available and refresh the cached OCR-derived label.
         // Only add a cached label when OCR did not find text inside this control.
         val ocrLabel = findShortOcrLabel(bounds, ocrLabels)
