@@ -57,36 +57,97 @@ object IconLabelCache {
     return java.lang.Long.toHexString(hash)
   }
 
+  data class LookupResult(
+    val label: String,
+    /** True when the interval elapsed and the current crop fingerprint differs from the saved one. */
+    val needsRefresh: Boolean,
+  )
+
   @JvmStatic
-  fun lookup(context: Context, packageName: String, iconBitmap: Bitmap): String? {
+  fun lookup(context: Context, packageName: String, iconBitmap: Bitmap): String? =
+    lookupEntry(context, packageName, iconBitmap)?.label
+
+  /**
+   * Looks up an exact or near-identical crop. An expired entry is revalidated only when its
+   * fingerprint has changed; an unchanged crop simply refreshes its validation timestamp.
+   */
+  @JvmStatic
+  fun lookupEntry(context: Context, packageName: String, iconBitmap: Bitmap): LookupResult? {
     if (packageName.isEmpty()) return null
     val targetHex = computeAverageHash(iconBitmap)
     val prefix = "$packageName:"
     val json = loadJson(context)
+    val now = System.currentTimeMillis()
+    var migratedLegacyEntry = false
 
-    val exact = json.optString(prefix + targetHex, "")
-    if (isValidLabel(exact)) return exact
+    fun readEntry(key: String): StoredEntry? {
+      val raw = json.opt(key)
+      return when (raw) {
+        is JSONObject -> {
+          val label = raw.optString("label", "")
+          val validatedAt = raw.optLong("validatedAt", now)
+          if (!isValidLabel(label)) null else StoredEntry(label, validatedAt)
+        }
+        is String -> {
+          if (!isValidLabel(raw)) {
+            null
+          } else {
+            // Older cache entries had no timestamp. Give them a fresh validation window on upgrade.
+            json.put(key, entryJson(raw, now))
+            migratedLegacyEntry = true
+            StoredEntry(raw, now)
+          }
+        }
+        else -> null
+      }
+    }
 
-    val targetBits = java.lang.Long.parseUnsignedLong(targetHex, 16)
-    var bestDistance = MAX_HAMMING_DISTANCE + 1
-    var bestLabel: String? = null
-    val keys = json.keys()
-    while (keys.hasNext()) {
-      val key = keys.next()
-      if (!key.startsWith(prefix)) continue
-      val storedHex = key.substring(prefix.length)
-      val storedBits = runCatching { java.lang.Long.parseUnsignedLong(storedHex, 16) }.getOrNull() ?: continue
-      val distance = java.lang.Long.bitCount(targetBits xor storedBits)
-      if (distance < bestDistance) {
-        val label = json.optString(key, "")
-        if (isValidLabel(label)) {
+    val exactKey = prefix + targetHex
+    var matchedKey: String? = null
+    var matchedEntry = readEntry(exactKey)
+    if (matchedEntry != null) {
+      matchedKey = exactKey
+    } else {
+      val targetBits = java.lang.Long.parseUnsignedLong(targetHex, 16)
+      var bestDistance = MAX_HAMMING_DISTANCE + 1
+      val keys = json.keys()
+      while (keys.hasNext()) {
+        val key = keys.next()
+        if (!key.startsWith(prefix) || key == exactKey) continue
+        val storedHex = key.substring(prefix.length)
+        val storedBits =
+          runCatching { java.lang.Long.parseUnsignedLong(storedHex, 16) }.getOrNull() ?: continue
+        val distance = java.lang.Long.bitCount(targetBits xor storedBits)
+        if (distance < bestDistance && distance <= MAX_HAMMING_DISTANCE) {
+          val entry = readEntry(key) ?: continue
           bestDistance = distance
-          bestLabel = label
+          matchedKey = key
+          matchedEntry = entry
         }
       }
     }
-    return bestLabel
+
+    if (migratedLegacyEntry) {
+      saveJson(context, json)
+    }
+    val entry = matchedEntry ?: return null
+    val key = matchedKey ?: return null
+    val autoRefresh = VirtualScreenSettings.isAutoRefreshRecognitionEnabled(context)
+    val expired =
+      autoRefresh && now - entry.validatedAt >= VirtualScreenSettings.getAutoRefreshIntervalMs(context)
+    val fingerprintChanged = key != exactKey
+
+    if (expired && !fingerprintChanged) {
+      json.put(key, entryJson(entry.label, now))
+      saveJson(context, json)
+    }
+    return LookupResult(entry.label, expired && fingerprintChanged)
   }
+
+  private data class StoredEntry(val label: String, val validatedAt: Long)
+
+  private fun entryJson(label: String, validatedAt: Long): JSONObject =
+    JSONObject().put("label", label).put("validatedAt", validatedAt)
 
   @JvmStatic
   fun put(context: Context, packageName: String, iconBitmap: Bitmap, label: String) {
