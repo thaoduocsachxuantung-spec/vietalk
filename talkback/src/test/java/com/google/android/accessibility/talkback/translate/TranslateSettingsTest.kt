@@ -96,9 +96,9 @@ class TranslateSettingsTest {
   }
 
   @Test
-  fun localFirstUsesDistinctLocalRouteBeforeEnabledCloudProviders() {
+  fun legacyLocalFirstPreferenceCannotOverrideTheSharedProviderOrder() {
     assertEquals(
-      listOf(TranslateSettings.PROVIDER_LOCAL, TranslateSettings.PROVIDER_GOOGLE, TranslateSettings.PROVIDER_GEMINI, TranslateSettings.PROVIDER_OPENROUTER),
+      listOf(TranslateSettings.PROVIDER_GOOGLE, TranslateSettings.PROVIDER_GEMINI, TranslateSettings.PROVIDER_OPENROUTER, TranslateSettings.PROVIDER_LOCAL),
       TranslateSettings.providerOrder(
         localAiEnabled = true,
         googleEnabled = true,
@@ -183,9 +183,9 @@ class TranslateSettingsTest {
   }
 
   @Test
-  fun localFirstCacheLookupPrefersLocalThenReusesCloudFallback() {
+  fun localCacheCannotBypassCloudProviders() {
     assertEquals(
-      listOf("local"),
+      listOf("auto"),
       TranslateSettings.cacheLookupOrder(localAiEnabled = true, localFirst = true),
     )
     assertEquals(

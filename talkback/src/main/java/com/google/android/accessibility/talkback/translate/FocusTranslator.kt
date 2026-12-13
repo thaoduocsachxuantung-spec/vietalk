@@ -867,8 +867,10 @@ object TranslateSettings {
    * In local-first mode, prefer local results but also accept a previous cloud fallback result.
    * API-first mode deliberately does not read the local cache before trying its preferred APIs.
    */
+  @Suppress("UNUSED_PARAMETER")
   internal fun cacheLookupOrder(localAiEnabled: Boolean, localFirst: Boolean): List<String> =
-    if (localAiEnabled && localFirst) listOf("local") else listOf("auto")
+    // Never let a cached local result bypass the required cloud-provider order.
+    listOf("auto")
 
   /** Cancellation is terminal and must never be treated as a provider failure. */
   internal fun shouldContinueProviderFallback(cancelled: Boolean): Boolean = !cancelled
@@ -899,30 +901,28 @@ object TranslateSettings {
     attempt < maxRetries
 
   /** Returns distinct local and cloud routes in the selected preference order. */
+  @Suppress("UNUSED_PARAMETER")
   internal fun providerOrder(
     localAiEnabled: Boolean,
     googleEnabled: Boolean,
     geminiEnabled: Boolean,
     openRouterEnabled: Boolean,
     localFirst: Boolean = false,
-  ): List<String> {
-    val cloudOrder =
-      buildList {
-        if (googleEnabled) add(PROVIDER_GOOGLE)
-        AiRequestController.providerOrder(
-          AiRequestController.Provider.GEMINI,
-          geminiAvailable = geminiEnabled,
-          openRouterAvailable = openRouterEnabled,
-        ).forEach { provider ->
-          when (provider) {
-            AiRequestController.Provider.GEMINI -> add(PROVIDER_GEMINI)
-            AiRequestController.Provider.OPENROUTER -> add(PROVIDER_OPENROUTER)
-          }
+  ): List<String> =
+    buildList {
+      if (googleEnabled) add(PROVIDER_GOOGLE)
+      AiRequestController.providerOrder(
+        AiRequestController.Provider.GEMINI,
+        geminiAvailable = geminiEnabled,
+        openRouterAvailable = openRouterEnabled,
+      ).forEach { provider ->
+        when (provider) {
+          AiRequestController.Provider.GEMINI -> add(PROVIDER_GEMINI)
+          AiRequestController.Provider.OPENROUTER -> add(PROVIDER_OPENROUTER)
         }
       }
-    if (!localAiEnabled) return cloudOrder
-    return if (localFirst) listOf(PROVIDER_LOCAL) + cloudOrder else cloudOrder + PROVIDER_LOCAL
-  }
+      if (localAiEnabled) add(PROVIDER_LOCAL)
+    }
 
   fun targetLanguage(prefs: SharedPreferences): String =
     prefs.getString(PREF_TARGET_LANGUAGE, DEFAULT_TARGET_LANGUAGE) ?: DEFAULT_TARGET_LANGUAGE
