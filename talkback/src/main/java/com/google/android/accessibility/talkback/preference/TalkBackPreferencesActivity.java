@@ -29,6 +29,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import com.google.android.accessibility.talkback.HatsSurveyRequester;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.preference.base.TalkBackPreferenceFragment;
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment;
 import com.google.android.accessibility.talkback.preference.search.TalkBackSearchIndexablesProvider;
@@ -69,6 +70,7 @@ public class TalkBackPreferencesActivity extends PreferencesActivity
     fillDefaultFragmentNameIfNecessary();
     getSupportFragmentManager().addFragmentOnAttachListener(this);
     super.onCreate(savedInstanceState);
+    DiagnosticLogger.logEvent(this, "settings", "activity_created");
 
     // Check RTL.
     boolean isLocaleRTL =
@@ -144,6 +146,7 @@ public class TalkBackPreferencesActivity extends PreferencesActivity
     // Activity. Subsequent fragment and search handling must use the newly delivered Intent.
     setIntent(intent);
     assignSearchFragment(intent);
+    DiagnosticLogger.logEvent(this, "settings", "activity_reused_with_new_intent");
 
     String fragmentName = intent.getStringExtra(FRAGMENT_NAME);
     PreferenceFragmentCompat fragment = getFragmentByName(fragmentName);
