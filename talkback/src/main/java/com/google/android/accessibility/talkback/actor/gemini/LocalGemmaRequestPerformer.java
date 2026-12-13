@@ -267,14 +267,13 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       // OpenRouter credentials are stored in the shared translation key preference.
       // Use AiService.rawApiKeys() so automatic descriptions and translation read the same pool.
       String rawKeys = AiService.INSTANCE.rawApiKeys(prefs);
-      List<String> pool = ApiKeyRotator.parseKeys(rawKeys);
-      int maxRetries = Math.max(1, pool.size());
-      performAiServiceWithRotation(
+      // AiServiceRequestPerformer owns key rotation, quota cooldown and bounded busy retries.
+      // Pass the complete key pool once so invalid keys can be skipped as well as rate-limited ones.
+      aiService.performRequest(
           AiService.INSTANCE.address(prefs),
           AiService.INSTANCE.model(prefs),
           rawKeys,
           finalPayload,
-          maxRetries,
           loggingFailures(callback));
     } else {
       String rawKeys = prefs.getString(GeminiApiKey.PREF_KEY, null);
@@ -319,43 +318,6 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         performGeminiWithRotation(url, rawKeys, finalPayload, pool.size(), callback);
       }
     }
-  }
-
-  private void performAiServiceWithRotation(
-      String address,
-      String model,
-      String rawKeys,
-      JSONObject payload,
-      int attemptsRemaining,
-      GeminiRestResponseCallback callback) {
-    String keyToUse = ApiKeyRotator.pickKey(rawKeys, ApiKeyRotator.getRpmLimit(prefs));
-    aiService.performRequest(
-        address,
-        model,
-        keyToUse,
-        payload,
-        new GeminiRestResponseCallback() {
-          @Override
-          public void onResponse(GeminiResponse response) {
-            callback.onResponse(response);
-          }
-
-          @Override
-          public void onFailure(GeminiFailure failure) {
-            if (isRateLimitFailure(failure) && attemptsRemaining > 1) {
-              ApiKeyRotator.markRateLimited(keyToUse);
-              performAiServiceWithRotation(
-                  address, model, rawKeys, payload, attemptsRemaining - 1, callback);
-            } else {
-              callback.onFailure(failure);
-            }
-          }
-
-          @Override
-          public void onCancelled() {
-            callback.onCancelled();
-          }
-        });
   }
 
   private void performGeminiWithRotation(
