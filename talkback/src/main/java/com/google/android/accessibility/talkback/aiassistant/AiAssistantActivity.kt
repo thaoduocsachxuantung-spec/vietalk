@@ -83,8 +83,23 @@ class AiAssistantActivity : AppCompatActivity() {
     refreshPromptSpinner()
 
     if (intent.getBooleanExtra(EXTRA_DESCRIBE_SCREEN, false)) {
-      sendPromptText(getString(R.string.ai_assistant_describe_screen_prompt))
+      sendScreenDescriptionPrompt()
     }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    // A menu action may bring an existing assistant task to the foreground. Keep the new
+    // request flag so screen overview is not silently lost when the Activity is reused.
+    setIntent(intent)
+    if (intent.getBooleanExtra(EXTRA_DESCRIBE_SCREEN, false)) {
+      sendScreenDescriptionPrompt()
+    }
+  }
+
+  private fun sendScreenDescriptionPrompt() {
+    if (!::sendBtn.isInitialized || isFinishing || isDestroyed) return
+    sendPromptText(getString(R.string.ai_assistant_describe_screen_prompt))
   }
 
   private fun buildUi() {
@@ -417,7 +432,13 @@ class AiAssistantActivity : AppCompatActivity() {
     fun launch(context: Context, describeScreen: Boolean) {
       val intent =
         Intent(context, AiAssistantActivity::class.java).apply {
-          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          // Reuse an existing assistant task instead of stacking Activities on repeated menu use.
+          // onNewIntent() handles a new screen-description request on the reused instance.
+          addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or
+              Intent.FLAG_ACTIVITY_CLEAR_TOP or
+              Intent.FLAG_ACTIVITY_SINGLE_TOP,
+          )
           putExtra(EXTRA_DESCRIBE_SCREEN, describeScreen)
         }
       try {
