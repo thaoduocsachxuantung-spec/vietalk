@@ -196,14 +196,14 @@ object VirtualScreenManager {
         if (bounds.width() <= 4 || bounds.height() <= 4) continue
         val cropped = safeCrop(bitmap, bounds) ?: continue
         // Previously learned labels remain readable even when enhanced recognition is off.
-        val cached = IconLabelCache.lookup(service, packageName, cropped)
-        // Prefer live OCR text when available and refresh the cache with that current label.
-        // Only add a cached overlay label when OCR did not find text inside this control.
+        val cached = IconLabelCache.lookupEntry(service, packageName, cropped)
+        // Prefer live OCR text when available and refresh the cached OCR-derived label.
+        // Only add a cached label when OCR did not find text inside this control.
         val ocrLabel = findShortOcrLabel(bounds, ocrLabels)
         if (ocrLabel != null) {
           IconLabelCache.put(service, packageName, cropped, ocrLabel)
-        } else if (!cached.isNullOrBlank()) {
-          items.add(VirtualScreenItem(cached, bounds, VirtualItemSource.ICON_CACHE))
+        } else if (cached != null) {
+          items.add(VirtualScreenItem(cached.label, bounds, VirtualItemSource.ICON_CACHE))
         }
         cropped.recycle()
       }
@@ -269,7 +269,8 @@ object VirtualScreenManager {
       if (hasOcrTextInBounds(bounds, ocrLabels)) continue
 
       val cropped = safeCrop(screenshot, bounds) ?: continue
-      if (!IconLabelCache.lookup(service, packageName, cropped).isNullOrBlank()) {
+      val cached = IconLabelCache.lookupEntry(service, packageName, cropped)
+      if (cached != null && !cached.needsRefresh) {
         cropped.recycle()
         continue
       }
