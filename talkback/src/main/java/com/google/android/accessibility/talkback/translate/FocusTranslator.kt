@@ -150,6 +150,9 @@ class FocusTranslator private constructor(context: Context) {
       return
     }
 
+    // One brief start cue per user translation, never once per chunk or provider fallback.
+    pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(R.raw.tick))
+
     val chunks = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS)
     val rolling = TranslateSettings.isRollingEnabled(prefs)
     val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
@@ -252,7 +255,7 @@ class FocusTranslator private constructor(context: Context) {
     val cachedOffline = translationCache.get("mlkit", targetLang, text)
     if (!cachedOffline.isNullOrBlank()) {
       complete(
-        withLocaleSpan(appContext.getString(R.string.offline_translate_result_prefix, cachedOffline), targetLang),
+        withLocaleSpan(cachedOffline, targetLang),
         true,
       )
       return
@@ -265,7 +268,7 @@ class FocusTranslator private constructor(context: Context) {
         translationCache.put("mlkit", targetLang, text, offlineResult)
         // Spoken attribution distinguishes ML Kit's Google Translate-powered result from AI providers.
         complete(
-          withLocaleSpan(appContext.getString(R.string.offline_translate_result_prefix, offlineResult), targetLang),
+          withLocaleSpan(offlineResult, targetLang),
           true,
         )
       } else {
