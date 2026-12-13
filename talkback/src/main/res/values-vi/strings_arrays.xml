@@ -8,4 +8,14 @@
     <item>local_first</item>
     <item>api_first</item>
   </string-array>
+  <string-array name="translate_gemini_model_entries">
+    <item>@string/translate_gemini_model_auto</item>
+    <item>@string/translate_gemini_model_flash</item>
+    <item>@string/translate_gemini_model_flash_lite</item>
+  </string-array>
+  <string-array name="translate_gemini_model_values">
+    <item>auto</item>
+    <item>gemini-3.8-flash</item>
+    <item>gemini-3.5-flash-lite</item>
+  </string-array>
 </resources>
