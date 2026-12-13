@@ -18,8 +18,8 @@ import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
 
 /**
- * Manages the two requested offline translation pairs. ML Kit stores language packs individually;
- * Vietnamese is shared by both pairs, so it is removed only after neither pair needs it.
+ * Manages source-to-Vietnamese offline translation pairs. ML Kit stores language packs individually;
+ * Vietnamese is shared by every pair, so it is removed only after no configured source pack remains.
  */
 internal class OfflineTranslationManager {
   private val models = RemoteModelManager.getInstance()
@@ -28,6 +28,8 @@ internal class OfflineTranslationManager {
   enum class Pair(val source: String, val label: Int) {
     CHINESE_TO_VIETNAMESE(TranslateLanguage.CHINESE, R.string.offline_translate_chinese_vietnamese),
     ENGLISH_TO_VIETNAMESE(TranslateLanguage.ENGLISH, R.string.offline_translate_english_vietnamese),
+    JAPANESE_TO_VIETNAMESE(TranslateLanguage.JAPANESE, R.string.offline_translate_japanese_vietnamese),
+    KOREAN_TO_VIETNAMESE(TranslateLanguage.KOREAN, R.string.offline_translate_korean_vietnamese),
   }
 
   private fun model(language: String) = TranslateRemoteModel.Builder(language).build()
@@ -65,12 +67,11 @@ internal class OfflineTranslationManager {
       .addOnSuccessListener {
         models.getDownloadedModels(TranslateRemoteModel::class.java)
           .addOnSuccessListener { downloaded ->
-            val otherPair = if (pair == Pair.CHINESE_TO_VIETNAMESE) {
-              Pair.ENGLISH_TO_VIETNAMESE
-            } else {
-              Pair.CHINESE_TO_VIETNAMESE
-            }
-            if (downloaded.contains(model(otherPair.source))) {
+            val anotherSourcePackRemains =
+              Pair.values().any { candidate ->
+                candidate != pair && downloaded.contains(model(candidate.source))
+              }
+            if (anotherSourcePackRemains) {
               callback(true)
             } else {
               models.deleteDownloadedModel(model(TranslateLanguage.VIETNAMESE))
@@ -96,11 +97,7 @@ internal class OfflineTranslationManager {
     identifier.identifyLanguage(text)
       .addOnSuccessListener { languageTag ->
         identifier.close()
-        val pair = when {
-          languageTag == "zh" || languageTag.startsWith("zh-") -> Pair.CHINESE_TO_VIETNAMESE
-          languageTag == "en" || languageTag.startsWith("en-") -> Pair.ENGLISH_TO_VIETNAMESE
-          else -> null
-        }
+        val pair = pairForDetectedLanguage(languageTag)
         if (pair == null) {
           callback(null)
         } else {
@@ -129,6 +126,18 @@ internal class OfflineTranslationManager {
       .addOnFailureListener {
         identifier.close()
         callback(null)
+      }
+  }
+
+  internal companion object {
+    /** Resolve ML Kit language identifiers, including regional variants, to supported pairs. */
+    fun pairForDetectedLanguage(languageTag: String): Pair? =
+      when {
+        languageTag == "zh" || languageTag.startsWith("zh-") -> Pair.CHINESE_TO_VIETNAMESE
+        languageTag == "en" || languageTag.startsWith("en-") -> Pair.ENGLISH_TO_VIETNAMESE
+        languageTag == "ja" || languageTag.startsWith("ja-") -> Pair.JAPANESE_TO_VIETNAMESE
+        languageTag == "ko" || languageTag.startsWith("ko-") -> Pair.KOREAN_TO_VIETNAMESE
+        else -> null
       }
   }
 }
