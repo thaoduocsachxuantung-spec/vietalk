@@ -201,7 +201,7 @@ object DiagnosticLogger {
   private fun readReportLog(context: Context, name: String, maxChars: Int): String {
     val content = readLogs(context, name)
     if (content.length <= maxChars) return content
-    val marker = "[TRUNCATED: older records omitted; newest records retained]\\n"
+    val marker = "[TRUNCATED: older records omitted; newest records retained]\n"
     val available = (maxChars - marker.length).coerceAtLeast(0)
     return marker + content.takeLast(available)
   }
