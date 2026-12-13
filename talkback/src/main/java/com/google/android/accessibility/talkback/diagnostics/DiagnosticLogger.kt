@@ -69,7 +69,7 @@ object DiagnosticLogger {
             ?.getHistoricalProcessExitReasons(app.packageName, 0, 5)
             ?.firstOrNull { it.timestamp >= previousSessionStartedAt }
           if (previousExit != null && isUnexpectedExit(previousExit.reason)) {
-            persistHistoricalExit(app, dir, previousExit)
+            persistHistoricalExit(dir, previousExit)
           }
         }
         marker.writeText(System.currentTimeMillis().toString())
@@ -122,7 +122,6 @@ object DiagnosticLogger {
    * historical exits on API 30+; the stream is bounded and never includes app screen contents.
    */
   private fun persistHistoricalExit(
-    context: Context,
     dir: File,
     exit: ApplicationExitInfo
   ) {
@@ -246,7 +245,7 @@ object DiagnosticLogger {
     incidents.put("label", "NHAT_KY_SU_CO")
     incidents.put("errors", readReportLog(app, "error.log", 18000))
     incidents.put("crashes", readReportLog(app, "crash.log", 12000))
-    incidents.put("anr_traces", readReportLog(app, "anr_trace.log", MAX_ANR_TRACE_BYTES))
+    incidents.put("anr_traces", readReportLog(app, "anr_trace.log", 10000))
     incidents.put("timeline", readReportLog(app, "incident_timeline.log", 8000))
     incidents.put("warnings", readReportLog(app, "warning.log", 4000))
 
