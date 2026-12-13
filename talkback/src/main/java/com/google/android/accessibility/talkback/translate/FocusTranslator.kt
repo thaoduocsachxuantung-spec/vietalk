@@ -252,28 +252,63 @@ class FocusTranslator private constructor(context: Context) {
       if (isCurrentSession(sessionId) && delivered.compareAndSet(false, true)) callback(result, ok)
     }
 
-    val cachedOffline = translationCache.get("mlkit", targetLang, text)
-    if (!cachedOffline.isNullOrBlank()) {
-      complete(
-        withLocaleSpan(cachedOffline, targetLang),
-        true,
-      )
+    val localAiEnabled = isLocalTranslationAvailable()
+    val localFirst =
+      AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
+
+    if (localAiEnabled && localFirst) {
+      val cachedLocal = translationCache.get("local", targetLang, text)
+      if (!cachedLocal.isNullOrBlank()) {
+        complete(withLocaleSpan(cachedLocal, targetLang), true)
+        return
+      }
+      // A selected local-first preference must run the downloaded local model before ML Kit or
+      // any cloud API. ML Kit remains available as the next Google translation route if local AI
+      // cannot process the segment.
+      translateWithLocalAi(text, targetLang, sessionId) { result, ok ->
+        when {
+          result === CancelledTranslation -> complete(CancelledTranslation, false)
+          ok -> {
+            translationCache.put("local", targetLang, text, result.toString())
+            complete(withLocaleSpan(result.toString(), targetLang), true)
+          }
+          else -> translateAfterLocalFirstFailure(text, targetLang, sessionId, ::complete)
+        }
+      }
       return
     }
-    // Prefer an already-installed offline pair. If its source language is unsupported or the
-    // required packs are absent, retain the existing Google/Gemini/OpenRouter fallback order.
+
+    translateAfterLocalFirstFailure(
+      text,
+      targetLang,
+      sessionId,
+      ::complete,
+      skipLocalProvider = false,
+    )
+  }
+
+  /** Continues with Google's translation engine and then the configured cloud/local fallbacks. */
+  private fun translateAfterLocalFirstFailure(
+    text: String,
+    targetLang: String,
+    sessionId: Int,
+    callback: (CharSequence, Boolean) -> Unit,
+    skipLocalProvider: Boolean = true,
+  ) {
+    val cachedOffline = translationCache.get("mlkit", targetLang, text)
+    if (!cachedOffline.isNullOrBlank()) {
+      callback(withLocaleSpan(cachedOffline, targetLang), true)
+      return
+    }
+    // Prefer an already-installed Google ML Kit translation pair after local AI-first has failed,
+    // or before cloud providers in API-first mode.
     offlineTranslation.translateIfReady(text, targetLang) { offlineResult ->
       if (!isCurrentSession(sessionId)) return@translateIfReady
       if (!offlineResult.isNullOrBlank()) {
         translationCache.put("mlkit", targetLang, text, offlineResult)
-        // Spoken attribution distinguishes ML Kit's Google Translate-powered result from AI providers.
-        complete(
-          withLocaleSpan(offlineResult, targetLang),
-          true,
-        )
+        callback(withLocaleSpan(offlineResult, targetLang), true)
       } else {
-        // ML Kit has first priority even when a cloud translation is already cached.
-        val localAiEnabled = isLocalTranslationAvailable()
+        val localAiEnabled = isLocalTranslationAvailable() && !skipLocalProvider
         val localFirst =
           AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
         val cacheSources = TranslateSettings.cacheLookupOrder(localAiEnabled, localFirst)
@@ -283,9 +318,15 @@ class FocusTranslator private constructor(context: Context) {
           if (!cached.isNullOrBlank()) break
         }
         if (!cached.isNullOrBlank()) {
-          complete(withLocaleSpan(cached, targetLang), true)
+          callback(withLocaleSpan(cached, targetLang), true)
         } else {
-          translateWithOnlineProviders(text, targetLang, sessionId, ::complete)
+          translateWithOnlineProviders(
+            text,
+            targetLang,
+            sessionId,
+            callback,
+            skipLocalProvider = skipLocalProvider,
+          )
         }
       }
     }
@@ -296,8 +337,9 @@ class FocusTranslator private constructor(context: Context) {
     targetLang: String,
     sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
+    skipLocalProvider: Boolean = false,
   ) {
-    val localAiEnabled = isLocalTranslationAvailable()
+    val localAiEnabled = isLocalTranslationAvailable() && !skipLocalProvider
     val localFirst = AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
     val providers =
       TranslateSettings.providerOrder(
