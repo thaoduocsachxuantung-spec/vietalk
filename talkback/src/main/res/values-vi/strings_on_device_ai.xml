@@ -4,6 +4,8 @@
   <string name="summary_pref_on_device_ai">Mô tả hình ảnh, mô tả màn hình và dịch văn bản bằng mô hình ngay trên điện thoại này, không cần API key</string>
   <string name="pref_on_device_ai_enable">Sử dụng AI trên thiết bị</string>
   <string name="pref_on_device_ai_enable_summary">Hình ảnh, ảnh chụp màn hình và yêu cầu dịch thủ công được xử lý ngay trên điện thoại, không gửi nội dung lên Google hoặc OpenRouter. Có thể chậm hơn dịch vụ đám mây và tốn pin hơn.</string>
+  <string name="pref_on_device_ai_translation_enable">Cho phép AI cục bộ dịch thuật</string>
+  <string name="pref_on_device_ai_translation_enable_summary">Chỉ có tác dụng khi có mô hình hỗ trợ dịch thuật. Tùy chọn này độc lập với Google Gemini API.</string>
   <string name="pref_on_device_ai_enable_needs_model">Hãy tải xuống hoặc nhập một mô hình trước.</string>
   <string name="pref_on_device_ai_unsupported_cpu">Không khả dụng. Điện thoại này không có bộ xử lý ARM 64-bit.</string>
   <string name="pref_on_device_ai_not_enough_ram">Không khả dụng cho mô hình này. Điện thoại này không có đủ bộ nhớ.</string>
