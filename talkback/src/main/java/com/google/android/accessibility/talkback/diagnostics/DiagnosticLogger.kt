@@ -14,6 +14,7 @@ import java.io.FileOutputStream
 import java.io.OutputStreamWriter
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.ArrayDeque
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ArrayBlockingQueue
@@ -34,6 +35,10 @@ object DiagnosticLogger {
   private const val DAY_MS = 24L * 60L * 60L * 1000L
   private val lock = Any()
   private val usageLock = Any()
+  private val breadcrumbLock = Any()
+  private val breadcrumbs = ArrayDeque<String>()
+  private const val MAX_BREADCRUMBS = 40
+  private const val MAX_BREADCRUMB_BYTES = 48 * 1024
   private val formatter = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US)
   private val writer = ThreadPoolExecutor(
     1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(256),
@@ -112,21 +117,23 @@ object DiagnosticLogger {
 
   @JvmStatic
   fun logEvent(context: Context, feature: String, event: String) {
-    enqueue(context, "activity.log", ACTIVITY_RETENTION_DAYS,
-      record("EVENT", feature, event))
+    val line = record("EVENT", feature, event)
+    rememberBreadcrumb(line)
+    enqueue(context, "activity.log", ACTIVITY_RETENTION_DAYS, line)
   }
 
   @JvmStatic
   fun logWarning(context: Context, feature: String, message: String) {
-    enqueue(context, "warning.log", ACTIVITY_RETENTION_DAYS,
-      record("WARNING", feature, message))
+    enqueueIncident(context, "warning.log", ACTIVITY_RETENTION_DAYS,
+      record("WARNING", feature, message, UUID.randomUUID().toString()))
   }
 
   @JvmStatic
   fun logError(context: Context, feature: String, error: Throwable) {
     val detail = "${error.javaClass.name}: ${safe(error.message ?: "")}\n" +
       error.stackTraceToString().take(24000)
-    enqueue(context, "error.log", ERROR_RETENTION_DAYS, record("ERROR", feature, detail))
+    enqueueIncident(context, "error.log", ERROR_RETENTION_DAYS,
+      record("ERROR", feature, detail, UUID.randomUUID().toString()))
   }
 
   /** Records feature usage without collecting text, screen content, or user input. */
@@ -210,14 +217,14 @@ object DiagnosticLogger {
   fun clearIncidentLogs(context: Context) {
     synchronized(lock) {
       val dir = diagnosticsDir(context.applicationContext)
-      listOf("warning.log", "error.log", "crash.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach { File(dir, it).delete() }
+      listOf("warning.log", "error.log", "crash.log", "incident_timeline.log", "warning.previous.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log").forEach { File(dir, it).delete() }
     }
   }
   @JvmStatic
   fun clearLogs(context: Context) {
     synchronized(lock) {
       val dir = diagnosticsDir(context.applicationContext)
-      listOf("activity.log", "warning.log", "error.log", "crash.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log").forEach {
+      listOf("activity.log", "warning.log", "error.log", "crash.log", "incident_timeline.log", "activity.previous.log", "warning.previous.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log").forEach {
         File(dir, it).delete()
       }
     }
@@ -232,7 +239,7 @@ object DiagnosticLogger {
 
   @JvmStatic
   fun readLogs(context: Context, name: String): String {
-    if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log")) return ""
+    if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log", "incident_timeline.log")) return ""
     return synchronized(lock) {
       val file = File(diagnosticsDir(context.applicationContext), name)
       val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
@@ -279,7 +286,7 @@ object DiagnosticLogger {
   private fun prune(context: Context) {
     val dir = diagnosticsDir(context)
     listOf("activity.log", "warning.log", "activity.previous.log", "warning.previous.log").forEach { pruneFile(File(dir, it), ACTIVITY_RETENTION_DAYS) }
-    listOf("error.log", "crash.log", "error.previous.log", "crash.previous.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
+    listOf("error.log", "crash.log", "incident_timeline.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
     pruneUsage(usagePrefs(context))
   }
 
