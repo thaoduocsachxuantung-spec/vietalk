@@ -53,9 +53,6 @@ import com.google.android.accessibility.talkback.actor.gemini.LocalGemmaRequestP
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.SharedPreferencesUtils
-import com.google.android.accessibility.utils.output.FeedbackItem
-import com.google.android.accessibility.utils.output.SpeechController
-import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 import java.util.Locale
 import java.util.HashMap
@@ -65,19 +62,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Translates the text of the currently focused accessibility node using an installed offline
- * ML Kit language pair first, then the configured translation providers. When on-device AI is
- * enabled, a compatible local translation model is used only when the translation provider
- * preference is local-first; otherwise the configured translation providers are used.
- *
- * Supports optional rolling translation for long text; when rolling translation is disabled,
- * translates up to ~800 characters (preferring sentence boundaries) and plays a scroll tone if more
- * text remains.
+ * Translates up to 800 Unicode code points from the currently focused accessibility node.
+ * Uses an installed offline ML Kit language pair first, then the configured translation providers.
+ * A compatible local translation model is used according to the selected provider priority.
  */
 class FocusTranslator private constructor(context: Context) {
 
   // Cancellation is not a provider failure: it must finish the caller without triggering fallback
-  // to another provider or retrying a chunk that the user has already superseded.
+  // to another provider or retrying a request that the user has already superseded.
   private object CancelledTranslation : CharSequence {
     override val length: Int
       get() = 0
@@ -127,8 +119,7 @@ class FocusTranslator private constructor(context: Context) {
       LocalModelManager.get(appContext).modelForTask(LocalModelTask.TRANSLATION) != null
 
   /**
-   * Extracts text from [focusedNode], translates it respecting the rolling-translation setting,
-   * and speaks via [pipeline].
+   * Extracts text from [focusedNode], applies the short-translation limit, and speaks via [pipeline].
    */
   fun translateAndSpeak(
     focusedNode: AccessibilityNodeInfoCompat?,
@@ -139,9 +130,9 @@ class FocusTranslator private constructor(context: Context) {
   }
 
   /** Translates [text] and speaks via [pipeline], handling chunking and end-of-chunk earcon. */
+  /** Translates only the first short-text limit and speaks the result. */
   fun translateTextAndSpeak(text: String, pipeline: Pipeline.FeedbackReturner) {
     val sessionId = beginSession()
-
     if (text.isBlank()) {
       pipeline.returnFeedback(
         EVENT_ID_UNTRACKED,
@@ -149,70 +140,15 @@ class FocusTranslator private constructor(context: Context) {
       )
       return
     }
-
-    // One brief start cue per user translation, never once per chunk or provider fallback.
     pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(R.raw.tick))
-
-    val chunks = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS)
-    val rolling = TranslateSettings.isRollingEnabled(prefs)
+    val limitedText = TranslateSettings.limitTranslationText(text)
+    val hasMore = TranslateSettings.exceedsTranslationLimit(text)
     val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
-
-    if (!rolling) {
-      val firstChunk = chunks.firstOrNull().orEmpty()
-      val hasMore = chunks.size > 1
-      translateSingleChunk(firstChunk, targetLang, sessionId) { result, ok ->
-        if (sessionId != activeSessionId || result === CancelledTranslation) {
-          return@translateSingleChunk
-        }
-        pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
-        if (ok && hasMore) {
-          pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(R.raw.scroll_tone))
-        }
-      }
-      return
-    }
-
-    translateRolling(chunks, index = 0, sessionId = sessionId, targetLang = targetLang, pipeline = pipeline)
-  }
-
-  private fun translateRolling(
-    chunks: List<String>,
-    index: Int,
-    sessionId: Int,
-    targetLang: String,
-    pipeline: Pipeline.FeedbackReturner,
-    attempt: Int = 0,
-  ) {
-    if (sessionId != activeSessionId || index >= chunks.size) return
-    translateSingleChunk(chunks[index], targetLang, sessionId) { result, ok ->
-      if (sessionId != activeSessionId || result === CancelledTranslation) {
-        return@translateSingleChunk
-      }
-      if (!ok && TranslateSettings.shouldRetryChunk(attempt)) {
-        // Retry only this failed segment. Earlier successful segments are never sent again.
-        mainHandler.postDelayed(
-          {
-            if (sessionId == activeSessionId) {
-              translateRolling(chunks, index, sessionId, targetLang, pipeline, attempt + 1)
-            }
-          },
-          CHUNK_RETRY_DELAY_MS,
-        )
-        return@translateSingleChunk
-      }
-      if (index == 0) {
-        pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
-      } else {
-        val options =
-          SpeakOptions.create()
-            .setQueueMode(SpeechController.QUEUE_MODE_QUEUE)
-            .setFlags(FeedbackItem.FLAG_NO_HISTORY)
-        pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.speech(result, options))
-      }
-      // A segment that still fails after the bounded retry is reported, then processing continues
-      // with the next segment; successful segments are not repeated.
-      if (index + 1 < chunks.size) {
-        translateRolling(chunks, index + 1, sessionId, targetLang, pipeline)
+    translateRequest(limitedText, targetLang, sessionId) { result, ok ->
+      if (sessionId != activeSessionId || result === CancelledTranslation) return@translateRequest
+      pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(result))
+      if (ok && hasMore) {
+        pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(R.raw.scroll_tone))
       }
     }
   }
@@ -223,7 +159,7 @@ class FocusTranslator private constructor(context: Context) {
     translateText(text, callback)
   }
 
-  /** Translates raw [text] directly (safe-capped to 800 chars) and passes the result to [callback]. */
+  /** Translates raw [text], limited to 800 Unicode code points, and passes the result to [callback]. */
   fun translateText(text: String, callback: Consumer<CharSequence>) {
     val sessionId = beginSession()
     if (text.isBlank()) {
@@ -231,22 +167,22 @@ class FocusTranslator private constructor(context: Context) {
       return
     }
 
-    val safeText = splitIntoChunks(text, MAX_TRANSLATE_CHUNK_CHARS).firstOrNull().orEmpty()
+    val safeText = TranslateSettings.limitTranslationText(text)
     val targetLang = TranslateSettings.resolvedTargetLanguage(prefs)
-    translateSingleChunk(safeText, targetLang, sessionId) { result, _ ->
+    translateRequest(safeText, targetLang, sessionId) { result, _ ->
       if (isCurrentSession(sessionId) && result !== CancelledTranslation) callback.accept(result)
     }
   }
 
 
-  private fun translateSingleChunk(
+  private fun translateRequest(
     text: String,
     targetLang: String,
     sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
     // Several provider callbacks can race when a timed-out request answers after a fallback starts.
-    // Deliver at most one result for this segment so the rolling sequence cannot advance twice.
+    // Deliver at most one result for this translation request.
     val delivered = AtomicBoolean(false)
     fun complete(result: CharSequence, ok: Boolean) {
       if (isCurrentSession(sessionId) && delivered.compareAndSet(false, true)) callback(result, ok)
@@ -780,9 +716,6 @@ class FocusTranslator private constructor(context: Context) {
     private const val GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
     private const val GEMINI_URL_SUFFIX = ":generateContent"
     private const val MAX_TRAVERSAL_NODES = 100
-    private const val MAX_TRANSLATE_CHUNK_CHARS = 800
-    private const val CHUNK_RETRY_DELAY_MS = 700L
-
     @Volatile private var instance: FocusTranslator? = null
 
     @JvmStatic
@@ -791,50 +724,6 @@ class FocusTranslator private constructor(context: Context) {
         ?: synchronized(this) {
           instance ?: FocusTranslator(context).also { instance = it }
         }
-
-    internal fun splitIntoChunks(text: String, maxChars: Int): List<String> {
-      val trimmed = text.trim()
-      if (trimmed.isEmpty()) return emptyList()
-      if (trimmed.length <= maxChars) return listOf(trimmed)
-
-      val chunks = ArrayList<String>()
-      var start = 0
-      while (start < trimmed.length) {
-        val remaining = trimmed.length - start
-        if (remaining <= maxChars) {
-          val tail = trimmed.substring(start).trim()
-          if (tail.isNotEmpty()) chunks.add(tail)
-          break
-        }
-        val limit = start + maxChars
-        var splitAt = -1
-        for (i in limit downTo start + (maxChars / 3)) {
-          val c = trimmed[i - 1]
-          if (c == '\n' || c == '.' || c == '!' || c == '?') {
-            splitAt = i
-            break
-          }
-        }
-        if (splitAt == -1) {
-          for (i in limit downTo start + (maxChars / 2)) {
-            if (trimmed[i - 1].isWhitespace()) {
-              splitAt = i
-              break
-            }
-          }
-        }
-        if (splitAt <= start) {
-          splitAt = limit
-        }
-        val piece = trimmed.substring(start, splitAt).trim()
-        if (piece.isNotEmpty()) chunks.add(piece)
-        start = splitAt
-        while (start < trimmed.length && trimmed[start].isWhitespace()) {
-          start++
-        }
-      }
-      return chunks
-    }
 
     internal fun parseGoogleTranslateResponse(raw: String): String? =
       try {
@@ -887,7 +776,6 @@ object TranslateSettings {
   const val PREF_LOCAL_AI_ENABLED = "pref_translate_local_ai_enabled"
   const val PREF_OPENROUTER_ENABLED = "pref_translate_openrouter_enabled"
   const val PREF_TARGET_LANGUAGE = "pref_translate_target_language"
-  const val PREF_ROLLING = "pref_translate_rolling"
 
   const val PROVIDER_GOOGLE = "google"
   const val PROVIDER_LOCAL = "local"
@@ -896,6 +784,46 @@ object TranslateSettings {
 
   const val DEFAULT_TARGET_LANGUAGE = "vi"
   const val LANGUAGE_SYSTEM = "system"
+  const val MAX_TRANSLATE_TEXT_CHARS = 800
+
+  /**
+   * Retains the short-translation behavior: trim input and prefer a sentence or word boundary
+   * within the first 800 Unicode code points. The remaining text is never segmented or submitted.
+   */
+  internal fun limitTranslationText(text: String): String {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return ""
+    val count = trimmed.codePointCount(0, trimmed.length)
+    if (count <= MAX_TRANSLATE_TEXT_CHARS) return trimmed
+
+    val hardLimit = trimmed.offsetByCodePoints(0, MAX_TRANSLATE_TEXT_CHARS)
+    var splitAt = -1
+    for (indexInCodePoints in MAX_TRANSLATE_TEXT_CHARS downTo (MAX_TRANSLATE_TEXT_CHARS / 3)) {
+      val index = trimmed.offsetByCodePoints(0, indexInCodePoints)
+      val codePoint = trimmed.codePointBefore(index)
+      if (codePoint == '\\n'.code || codePoint == '.'.code ||
+        codePoint == '!'.code || codePoint == '?'.code) {
+        splitAt = index
+        break
+      }
+    }
+    if (splitAt == -1) {
+      for (indexInCodePoints in MAX_TRANSLATE_TEXT_CHARS downTo (MAX_TRANSLATE_TEXT_CHARS / 2)) {
+        val index = trimmed.offsetByCodePoints(0, indexInCodePoints)
+        if (Character.isWhitespace(trimmed.codePointBefore(index))) {
+          splitAt = index
+          break
+        }
+      }
+    }
+    if (splitAt <= 0) splitAt = hardLimit
+    return trimmed.substring(0, splitAt).trim()
+  }
+
+  internal fun exceedsTranslationLimit(text: String): Boolean {
+    val trimmed = text.trim()
+    return trimmed.codePointCount(0, trimmed.length) > MAX_TRANSLATE_TEXT_CHARS
+  }
 
   fun isGoogleEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GOOGLE_ENABLED, true)
   fun isGeminiEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_GEMINI_ENABLED, true)
@@ -937,10 +865,6 @@ object TranslateSettings {
     localAiEnabled: Boolean,
   ): Boolean = !cancelled && !localAiEnabled
 
-  /** A failed long-text segment gets one bounded retry without replaying completed segments. */
-  internal fun shouldRetryChunk(attempt: Int, maxRetries: Int = 1): Boolean =
-    attempt < maxRetries
-
   /** Returns distinct local and cloud routes in the selected provider priority. */
   internal fun providerOrder(
     localAiEnabled: Boolean,
@@ -969,8 +893,6 @@ object TranslateSettings {
 
   fun targetLanguage(prefs: SharedPreferences): String =
     prefs.getString(PREF_TARGET_LANGUAGE, DEFAULT_TARGET_LANGUAGE) ?: DEFAULT_TARGET_LANGUAGE
-
-  fun isRollingEnabled(prefs: SharedPreferences): Boolean = prefs.getBoolean(PREF_ROLLING, false)
 
   fun resolvedTargetLanguage(prefs: SharedPreferences): String {
     val lang = targetLanguage(prefs)

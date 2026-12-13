@@ -2296,8 +2296,6 @@
   <bool name="pref_keyboard_custom_pronunciation_default">true</bool>
   <string name="pref_keyboard_custom_pronunciation_list_key" translatable="false">pref_keyboard_custom_pronunciation_list</string>
   <string name="pref_keyboard_custom_pronunciation_map_key" translatable="false">pref_keyboard_custom_pronunciation_map</string>
-  <string name="pref_translate_rolling_key" translatable="false">pref_translate_rolling</string>
-  <bool name="pref_translate_rolling_default">false</bool>
   <string name="pref_speak_container_index_only_key" translatable="false">pref_speak_container_index_only</string>
   <bool name="pref_speak_container_index_only_default">false</bool>
   <string name="shortcut_value_take_screenshot" translatable="false">TAKE_SCREENSHOT</string>

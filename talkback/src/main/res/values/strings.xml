@@ -4737,9 +4737,6 @@ Do not use any markdown in your response."</string>
   <string name="keyboard_alias_delete">Delete</string>
   <string name="keyboard_alias_reset">Restore defaults (bờ, cờ)</string>
 
-  <!-- Rolling translation for long text -->
-  <string name="title_pref_translate_rolling">Rolling translation for long text</string>
-  <string name="summary_pref_translate_rolling">When on, translates and speaks long text continuously in chunks. When off, translates about 800 characters and plays a sound if more text remains.</string>
 
   <!-- Feedback & Contact -->
   <string name="feedback_chooser_title">Help and feedback</string>

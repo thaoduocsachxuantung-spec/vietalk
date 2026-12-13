@@ -261,10 +261,33 @@ class TranslateSettingsTest {
   }
 
   @Test
-  fun failedTranslationSegmentGetsOneRetryWithoutRetryingSuccessfulSegments() {
-    assertEquals(true, TranslateSettings.shouldRetryChunk(attempt = 0))
-    assertEquals(false, TranslateSettings.shouldRetryChunk(attempt = 1))
-    assertEquals(false, TranslateSettings.shouldRetryChunk(attempt = 0, maxRetries = 0))
+  fun shortTranslationTextIsPreserved() {
+    assertEquals("Short text", TranslateSettings.limitTranslationText("  Short text  "))
+    assertEquals(false, TranslateSettings.exceedsTranslationLimit("x".repeat(800)))
+  }
+
+  @Test
+  fun longTranslationTextIsLimitedToAtMost800UnicodeCodePoints() {
+    val input = "x".repeat(801)
+    val limited = TranslateSettings.limitTranslationText(input)
+    assertEquals(800, limited.codePointCount(0, limited.length))
+    assertEquals(true, TranslateSettings.exceedsTranslationLimit(input))
+  }
+
+  @Test
+  fun translationLimitDoesNotSplitSurrogatePairs() {
+    val input = "😀".repeat(801)
+    val limited = TranslateSettings.limitTranslationText(input)
+    assertEquals(800, limited.codePointCount(0, limited.length))
+    assertEquals(1600, limited.length)
+  }
+
+  @Test
+  fun translationLimitPrefersSentenceBoundaryWithinShortTextLimit() {
+    val input = "a".repeat(500) + ". " + "b".repeat(400)
+    val limited = TranslateSettings.limitTranslationText(input)
+    assertEquals("a".repeat(500) + ".", limited)
+    assertEquals(true, TranslateSettings.exceedsTranslationLimit(input))
   }
 
   @Test

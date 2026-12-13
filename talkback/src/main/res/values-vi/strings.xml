@@ -1959,8 +1959,6 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="keyboard_alias_reset">Khôi phục mặc định (bờ, cờ)</string>
 
   <!-- Dịch cuốn chiếu văn bản dài -->
-  <string name="title_pref_translate_rolling">Dịch cuốn chiếu văn bản dài</string>
-  <string name="summary_pref_translate_rolling">Khi bật, dịch và đọc nối tiếp toàn bộ văn bản dài theo từng đoạn. Khi tắt, chỉ dịch khoảng 800 ký tự đầu và phát âm báo nếu vẫn còn văn bản.</string>
 
   <!-- Phản hồi & Liên hệ -->
   <string name="feedback_chooser_title">Trợ giúp và phản hồi</string>
