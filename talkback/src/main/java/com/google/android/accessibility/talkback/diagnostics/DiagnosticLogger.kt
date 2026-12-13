@@ -15,6 +15,7 @@ import java.io.OutputStreamWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -41,6 +42,7 @@ object DiagnosticLogger {
   )
 
   @Volatile private var initialized = false
+  @Volatile private var sessionId: String = UUID.randomUUID().toString()
   @Volatile private var previousHandler: Thread.UncaughtExceptionHandler? = null
 
   @JvmStatic
@@ -50,6 +52,7 @@ object DiagnosticLogger {
       if (initialized) return
       try {
         val app = context.applicationContext
+        sessionId = UUID.randomUUID().toString()
         val dir = diagnosticsDir(app)
         dir.mkdirs()
         val marker = File(dir, "session.active")
@@ -324,9 +327,28 @@ object DiagnosticLogger {
     rotateIfNeeded(file)
   }
 
+  /**
+   * Version 2 tab-delimited event schema. The first column remains epoch milliseconds,
+   * preserving compatibility with existing retention and pruning code.
+   * Columns: epoch_ms, timestamp, schema_version, session_id, event_id, incident_id,
+   * severity, event_type, feature, thread, detail.
+   */
   private fun record(type: String, feature: String, detail: String): String {
-    val timestamp = synchronized(formatter) { formatter.format(Date()) }
-    return "${System.currentTimeMillis()}\t$timestamp\t$type\t${safeFeature(feature)}\t${safe(detail).take(24000)}"
+    val epochMillis = System.currentTimeMillis()
+    val timestamp = synchronized(formatter) { formatter.format(Date(epochMillis)) }
+    val severity = when (type) {
+      "FATAL" -> "CRITICAL"
+      "ERROR" -> "ERROR"
+      "WARNING" -> "WARNING"
+      else -> "INFO"
+    }
+    val incidentId = if (severity == "CRITICAL" || severity == "ERROR") UUID.randomUUID().toString() else ""
+    val eventId = UUID.randomUUID().toString()
+    val threadName = safeFeature(Thread.currentThread().name)
+    return listOf(
+      epochMillis.toString(), timestamp, "2", sessionId, eventId, incidentId,
+      severity, type, safeFeature(feature), threadName, safe(detail).take(24000)
+    ).joinToString("\t")
   }
 
   private fun safeFeature(value: String): String =
@@ -336,7 +358,7 @@ object DiagnosticLogger {
     value.replace(Regex("(?i)(api[_-]?key|token|password|authorization)(\\s*[:=]\\s*)[^\\s,;]+")) { match ->
       match.groupValues[1] + match.groupValues[2] + "[REDACTED]"
     }
-      .replace(Regex("[\\r\\n]+"), " ")
+      .replace(Regex("[\\r\\n\\t]+"), " ")
       .take(24000)
 
   private fun usagePrefs(context: Context) =
