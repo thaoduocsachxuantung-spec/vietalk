@@ -9,6 +9,9 @@
     <string name="pref_on_device_ai_enable">Use on-device AI</string>
     <!-- Summary of the switch when it can be turned on. [CHAR LIMIT=NONE] -->
     <string name="pref_on_device_ai_enable_summary">Images, screenshots, and manual translation requests are processed on this phone, not sent to Google or OpenRouter. It can be slower than the cloud and use more battery.</string>
+    <string name="pref_on_device_ai_translation_enable">Allow on-device AI for translation</string>
+    <string name="pref_on_device_ai_translation_enable_summary">Only applies when an installed model supports translation. This setting is separate from the Google Gemini API.</string>
+
     <!-- Summary of the switch when no model is installed yet. [CHAR LIMIT=NONE] -->
     <string name="pref_on_device_ai_enable_needs_model">Download or import a model first.</string>
     <!-- Summary of the switch when the phone has a 32-bit processor. [CHAR LIMIT=NONE] -->
