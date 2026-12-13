@@ -119,7 +119,7 @@ object IconLabelCache {
   ): LookupResult? {
     if (packageName.isEmpty()) return null
     val targetHex = computeAverageHash(iconBitmap)
-    val prefix = "$packageName:$nodeSignature:"
+    val prefix = if (nodeSignature.isEmpty()) "$packageName:" else "$packageName:$nodeSignature:"
     val json = loadJson(context)
     val now = System.currentTimeMillis()
     var migratedLegacyEntry = false
@@ -207,7 +207,8 @@ object IconLabelCache {
   ) {
     val normalized = normalizeLabel(label) ?: return
     if (packageName.isEmpty()) return
-    val key = "$packageName:$nodeSignature:${computeAverageHash(iconBitmap)}"
+    val keyPrefix = if (nodeSignature.isEmpty()) "$packageName:" else "$packageName:$nodeSignature:"
+    val key = keyPrefix + computeAverageHash(iconBitmap)
     val json = loadJson(context)
     json.put(key, entryJson(normalized, System.currentTimeMillis()))
     while (json.length() > MAX_ENTRIES) {
