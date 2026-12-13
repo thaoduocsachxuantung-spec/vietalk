@@ -28,6 +28,7 @@ import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager.State
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings.Support
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
+import com.google.android.accessibility.talkback.translate.TranslateSettings
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 
 /**
@@ -42,6 +43,7 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
   private lateinit var timeoutPref: Preference
   private lateinit var shortPromptsPref: CheckBoxPreference
   private lateinit var gpuPref: CheckBoxPreference
+  private lateinit var translationPref: CheckBoxPreference
 
 
   private val listener: () -> Unit = { if (isAdded) refresh() }
@@ -100,6 +102,11 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
         true
       }
     shortPromptsPref.setSummary(R.string.pref_on_device_ai_short_prompts_summary)
+    translationPref =
+      checkBox(context, TranslateSettings.PREF_LOCAL_AI_ENABLED, R.string.pref_on_device_ai_translation_enable) { enabled ->
+        prefs.edit().putBoolean(TranslateSettings.PREF_LOCAL_AI_ENABLED, enabled).apply()
+        true
+      }.apply { setSummary(R.string.pref_on_device_ai_translation_enable_summary) }
     gpuPref =
       checkBox(context, OnDeviceAiSettings.PREF_GPU, R.string.pref_on_device_ai_gpu) { useGpu ->
         OnDeviceAiSettings.setUseGpu(prefs, useGpu)
@@ -107,7 +114,7 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
       }
     gpuPref.setSummary(R.string.pref_on_device_ai_gpu_summary)
 
-    listOf(enablePref, managePref, importPref, timeoutPref, shortPromptsPref, gpuPref).forEach {
+    listOf(enablePref, translationPref, managePref, importPref, timeoutPref, shortPromptsPref, gpuPref).forEach {
       screen.addPreference(it)
     }
     preferenceScreen = screen
@@ -132,6 +139,8 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
 
     val support = support(model)
     enablePref.isChecked = OnDeviceAiSettings.isOnDevice(prefs) && manager.isReady()
+    translationPref.isChecked = prefs.getBoolean(TranslateSettings.PREF_LOCAL_AI_ENABLED, false)
+    translationPref.isEnabled = manager.isReady()
     // Without a model there is nothing to turn on, so the summary says to get one first.
     enablePref.isEnabled = support == Support.OK && !busy && manager.isReady()
     enablePref.setSummary(
