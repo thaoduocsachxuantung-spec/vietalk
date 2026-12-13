@@ -907,7 +907,11 @@ object TranslateSettings {
 
   /** Reuse the cache in the same order as the selected provider priority. */
   internal fun cacheLookupOrder(localAiEnabled: Boolean, localFirst: Boolean): List<String> =
-    if (localAiEnabled && localFirst) listOf("local", "auto") else listOf("auto", "local")
+    when {
+      !localAiEnabled -> listOf("auto")
+      localFirst -> listOf("local", "auto")
+      else -> listOf("auto", "local")
+    }
 
   /** Cancellation is terminal and must never be treated as a provider failure. */
   internal fun shouldContinueProviderFallback(cancelled: Boolean): Boolean = !cancelled
