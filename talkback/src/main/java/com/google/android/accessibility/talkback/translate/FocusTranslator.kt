@@ -314,25 +314,34 @@ class FocusTranslator private constructor(context: Context) {
         return
       }
       when (providers[index]) {
-        TranslateSettings.PROVIDER_LOCAL -> translateWithLocalAi(text, targetLang, sessionId) { result, ok ->
-          when {
-            !TranslateSettings.shouldContinueProviderFallback(result === CancelledTranslation) ->
-              callback(CancelledTranslation, false)
-            ok -> {
-              translationCache.put("local", targetLang, text, result.toString())
-              callback(withLocaleSpan(result.toString(), targetLang), true)
-            }
-            else -> {
-              // If local-first inference fails, reuse a prior cloud fallback before making
-              // another network request for the same text.
-              val cachedCloud = translationCache.get("auto", targetLang, text)
-              if (!cachedCloud.isNullOrBlank()) {
-                callback(withLocaleSpan(cachedCloud, targetLang), true)
-              } else {
-                mainHandler.postDelayed(
-                  { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
-                  AiRequestController.PROVIDER_SWITCH_DELAY_MS,
-                )
+        TranslateSettings.PROVIDER_LOCAL -> {
+          // API-first mode reaches the local provider only after cloud providers fail. Reuse a
+          // previous local result here without letting it bypass the preferred API providers.
+          val cachedLocal = translationCache.get("local", targetLang, text)
+          if (!cachedLocal.isNullOrBlank()) {
+            callback(withLocaleSpan(cachedLocal, targetLang), true)
+          } else {
+            translateWithLocalAi(text, targetLang, sessionId) { result, ok ->
+              when {
+                !TranslateSettings.shouldContinueProviderFallback(result === CancelledTranslation) ->
+                  callback(CancelledTranslation, false)
+                ok -> {
+                  translationCache.put("local", targetLang, text, result.toString())
+                  callback(withLocaleSpan(result.toString(), targetLang), true)
+                }
+                else -> {
+                  // If local-first inference fails, reuse a prior cloud fallback before making
+                  // another network request for the same text.
+                  val cachedCloud = translationCache.get("auto", targetLang, text)
+                  if (!cachedCloud.isNullOrBlank()) {
+                    callback(withLocaleSpan(cachedCloud, targetLang), true)
+                  } else {
+                    mainHandler.postDelayed(
+                      { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
+                      AiRequestController.PROVIDER_SWITCH_DELAY_MS,
+                    )
+                  }
+                }
               }
             }
           }
