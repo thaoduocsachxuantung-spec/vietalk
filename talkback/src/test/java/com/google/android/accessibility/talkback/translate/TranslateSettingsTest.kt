@@ -34,6 +34,25 @@ class TranslateSettingsTest {
   }
 
   @Test
+  fun apiFirstKeepsLocalAiAsLastFallback() {
+    assertEquals(
+      listOf(
+        TranslateSettings.PROVIDER_GOOGLE,
+        TranslateSettings.PROVIDER_GEMINI,
+        TranslateSettings.PROVIDER_OPENROUTER,
+        TranslateSettings.PROVIDER_LOCAL,
+      ),
+      TranslateSettings.providerOrder(
+        localAiEnabled = true,
+        googleEnabled = true,
+        geminiEnabled = true,
+        openRouterEnabled = true,
+        localFirst = false,
+      ),
+    )
+  }
+
+  @Test
   fun cloudTranslationKeepsGoogleThenGeminiThenOpenRouterOrder() {
     assertEquals(
       listOf(
