@@ -35,6 +35,15 @@
       android:title="@string/title_translate_openrouter" />
 
   <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+      android:defaultValue="auto"
+      android:dialogTitle="@string/title_translate_openrouter_model"
+      android:entries="@array/translate_openrouter_model_entries"
+      android:entryValues="@array/translate_openrouter_model_values"
+      android:key="pref_translate_openrouter_model"
+      android:summary="%s"
+      android:title="@string/title_translate_openrouter_model" />
+
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
       android:defaultValue="api_first"
       android:dialogTitle="@string/title_translation_provider_priority"
       android:entries="@array/ai_provider_priority_entries"
