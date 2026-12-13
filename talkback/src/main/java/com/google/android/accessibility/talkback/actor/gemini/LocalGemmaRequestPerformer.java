@@ -99,8 +99,9 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   }
 
   private boolean useOnDevice() {
-    return hasAvailableLocalModel()
-        && AiProviderPreferences.INSTANCE.isLocalFirst(prefs, providerPreferenceKey());
+    // All tasks use the same provider order: Gemini API, OpenRouter, then local AI.
+    // Local models are never promoted ahead of a configured cloud provider.
+    return false;
   }
 
   /**
@@ -188,9 +189,8 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
   @Override
   public boolean isKeylessInitialized() {
-    // This means the preferred route can start without an API key. An API-first local model is a
-    // fallback, not a reason to pretend that the primary API route is configured.
-    return useOnDevice() || AiService.isSetUp(prefs);
+    // The endpoint can start without a Gemini key only when OpenRouter is configured.
+    return AiService.isSetUp(prefs);
   }
 
   @Override
@@ -260,64 +260,92 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     performApiRequest(url, apiKey, finalPayload, callback);
   }
 
-  /** Uses the existing configured AI-service/Gemini routes, key rotation and rate limiting. */
+  /** Uses Gemini first, OpenRouter second, and leaves local AI as the endpoint's final fallback. */
   private void performApiRequest(
       String url, String apiKey, JSONObject finalPayload, GeminiRestResponseCallback callback) {
-    if (AiService.isSetUp(prefs)) {
-      // OpenRouter credentials are stored in the shared translation key preference.
-      // Use AiService.rawApiKeys() so automatic descriptions and translation read the same pool.
-      String rawKeys = AiService.INSTANCE.rawApiKeys(prefs);
-      // AiServiceRequestPerformer owns key rotation, quota cooldown and bounded busy retries.
-      // Pass the complete key pool once so invalid keys can be skipped as well as rate-limited ones.
-      aiService.performRequest(
-          AiService.INSTANCE.address(prefs),
-          AiService.INSTANCE.model(prefs),
-          rawKeys,
-          finalPayload,
-          loggingFailures(callback));
-    } else {
-      String rawKeys = prefs.getString(GeminiApiKey.PREF_KEY, null);
-      List<String> pool = ApiKeyRotator.parseKeys(rawKeys);
-      if (pool.isEmpty() && (apiKey == null || apiKey.isEmpty())) {
-        callback.onFailure(GeminiFailure.other("No API provider is configured"));
-        return;
-      }
-      if (pool.size() <= 1) {
-        String keyToUse =
-            pool.size() == 1
-                ? ApiKeyRotator.pickKey(rawKeys, ApiKeyRotator.getRpmLimit(prefs))
-                : apiKey;
-        long delayMs =
-            pool.size() == 1
-                ? ApiKeyRotator.computeDelayMs(rawKeys, keyToUse, ApiKeyRotator.getRpmLimit(prefs))
-                : 0L;
-        if (delayMs > 0L) {
-          synchronized (delayedRequestLock) {
-            if (isShutdown) {
-              callback.onCancelled();
-              return;
-            }
-            delayedRequestCallback = callback;
-            // Keep rate-limit-delayed work cancellable; otherwise it could enqueue a request after
-            // the service has already stopped its Volley queue.
-            mainHandler.postAtTime(
-                () -> {
-                  synchronized (delayedRequestLock) {
-                    if (isShutdown || delayedRequestCallback != callback) return;
-                    delayedRequestCallback = null;
-                  }
-                  super.performRequest(url, keyToUse, finalPayload, callback);
-                },
-                delayedRequestToken,
-                SystemClock.uptimeMillis() + delayMs);
-          }
-        } else {
-          super.performRequest(url, keyToUse, finalPayload, callback);
-        }
+    String rawGeminiKeys = prefs.getString(GeminiApiKey.PREF_KEY, null);
+    List<String> geminiKeys = ApiKeyRotator.parseKeys(rawGeminiKeys);
+    boolean hasGemini = !geminiKeys.isEmpty() || (apiKey != null && !apiKey.isEmpty());
+    boolean hasOpenRouter = AiService.isSetUp(prefs);
+
+    if (!hasGemini) {
+      if (hasOpenRouter) {
+        performOpenRouterFallback(finalPayload, callback);
       } else {
-        performGeminiWithRotation(url, rawKeys, finalPayload, pool.size(), callback);
+        callback.onFailure(GeminiFailure.other("No API provider is configured"));
       }
+      return;
     }
+
+    GeminiRestResponseCallback geminiCallback =
+        new GeminiRestResponseCallback() {
+          @Override
+          public void onResponse(GeminiResponse response) {
+            callback.onResponse(response);
+          }
+
+          @Override
+          public void onFailure(GeminiFailure failure) {
+            if (hasOpenRouter && AiRequestController.shouldSwitchProvider(failure)) {
+              LogUtils.w(TAG, "Gemini API failed; trying OpenRouter: %s", failure.getMessage());
+              performOpenRouterFallback(finalPayload, callback);
+            } else {
+              callback.onFailure(failure);
+            }
+          }
+
+          @Override
+          public void onCancelled() {
+            callback.onCancelled();
+          }
+        };
+
+    if (geminiKeys.size() > 1) {
+      performGeminiWithRotation(url, rawGeminiKeys, finalPayload, geminiKeys.size(), geminiCallback);
+      return;
+    }
+
+    String keyToUse =
+        geminiKeys.size() == 1
+            ? ApiKeyRotator.pickKey(rawGeminiKeys, ApiKeyRotator.getRpmLimit(prefs))
+            : apiKey;
+    long delayMs =
+        geminiKeys.size() == 1
+            ? ApiKeyRotator.computeDelayMs(
+                rawGeminiKeys, keyToUse, ApiKeyRotator.getRpmLimit(prefs))
+            : 0L;
+    if (delayMs > 0L) {
+      synchronized (delayedRequestLock) {
+        if (isShutdown) {
+          callback.onCancelled();
+          return;
+        }
+        delayedRequestCallback = callback;
+        mainHandler.postAtTime(
+            () -> {
+              synchronized (delayedRequestLock) {
+                if (isShutdown || delayedRequestCallback != callback) return;
+                delayedRequestCallback = null;
+              }
+              super.performRequest(url, keyToUse, finalPayload, geminiCallback);
+            },
+            delayedRequestToken,
+            SystemClock.uptimeMillis() + delayMs);
+      }
+    } else {
+      super.performRequest(url, keyToUse, finalPayload, geminiCallback);
+    }
+  }
+
+  /** Uses the configured OpenRouter-compatible service after Gemini has failed or is unavailable. */
+  private void performOpenRouterFallback(
+      JSONObject finalPayload, GeminiRestResponseCallback callback) {
+    aiService.performRequest(
+        AiService.INSTANCE.address(prefs),
+        AiService.INSTANCE.model(prefs),
+        AiService.INSTANCE.rawApiKeys(prefs),
+        finalPayload,
+        loggingFailures(callback));
   }
 
   private void performGeminiWithRotation(
@@ -339,8 +367,14 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
           @Override
           public void onFailure(GeminiFailure failure) {
-            if (isRateLimitFailure(failure) && attemptsRemaining > 1) {
-              ApiKeyRotator.markRateLimited(keyToUse);
+            boolean keySpecificFailure =
+                failure.getKind() == GeminiFailure.Kind.API_KEY
+                    || failure.getKind() == GeminiFailure.Kind.QUOTA
+                    || isRateLimitFailure(failure);
+            if (keySpecificFailure && attemptsRemaining > 1) {
+              if (failure.getKind() == GeminiFailure.Kind.QUOTA || isRateLimitFailure(failure)) {
+                ApiKeyRotator.markRateLimited(keyToUse);
+              }
               performGeminiWithRotation(
                   url, rawKeys, payload, attemptsRemaining - 1, callback);
             } else {
