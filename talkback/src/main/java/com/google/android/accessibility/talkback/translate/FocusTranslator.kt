@@ -42,7 +42,6 @@ import com.google.android.accessibility.talkback.actor.gemini.AiProviderPreferen
 import com.google.android.accessibility.talkback.actor.gemini.AiRequestController
 import com.google.android.accessibility.talkback.actor.gemini.ApiKeyRotator
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKey
-import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration
 import com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
