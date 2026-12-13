@@ -532,16 +532,16 @@ object DiagnosticLogger {
   private fun redactSecrets(value: String): String {
     var redacted = value
     val keyValuePattern = Regex(
-      """(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|authorization|secret)(\\s*[:=]\\s*)(["']?)([^"'\\s,;}&]+)"""
+      """(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|authorization|secret)(\s*[:=]\s*)(["']?)([^"'\s,;}&]+)"""
     )
     redacted = keyValuePattern.replace(redacted) { match ->
       match.groupValues[1] + match.groupValues[2] + match.groupValues[3] + "[REDACTED]"
     }
-    redacted = Regex("""(?i)Bearer\\s+[A-Za-z0-9._~+/=-]+""")
+    redacted = Regex("""(?i)Bearer\s+[A-Za-z0-9._~+/=-]+""")
       .replace(redacted, "Bearer [REDACTED]")
-    redacted = Regex("""\\bAIza[0-9A-Za-z_-]{20,}\\b""")
+    redacted = Regex("""\bAIza[0-9A-Za-z_-]{20,}\b""")
       .replace(redacted, "[REDACTED_GOOGLE_KEY]")
-    redacted = Regex("""\\bsk-[A-Za-z0-9_-]{16,}\\b""")
+    redacted = Regex("""\bsk-[A-Za-z0-9_-]{16,}\b""")
       .replace(redacted, "[REDACTED_API_KEY]")
     return redacted
   }
