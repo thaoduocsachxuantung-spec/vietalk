@@ -33,6 +33,18 @@ class AiRequestControllerTest {
   }
 
   @Test
+  fun geminiAlwaysPrecedesOpenRouterRegardlessOfLegacyPreference() {
+    assertTrue(
+      AiRequestController.providerOrder(
+        AiRequestController.Provider.OPENROUTER,
+        geminiAvailable = true,
+        openRouterAvailable = true,
+      ) ==
+        listOf(AiRequestController.Provider.GEMINI, AiRequestController.Provider.OPENROUTER)
+    )
+  }
+
+  @Test
   fun taskPoliciesUseBoundedTimeoutsAndRetryCaps() {
     for (task in AiRequestController.Task.values()) {
       val policy = AiRequestController.policy(task)

@@ -254,6 +254,13 @@ class ImageCaptionerRequestsTest {
       }
     requestField.isAccessible = true
     val request = requestField.get(callback) as ScreenshotCaptureRequest
+    // These tests cover request timing and queue ownership, not Android's focus-indicator API.
+    // Robolectric does not provide a fully initialized AccessibilityService implementation for
+    // setAccessibilityFocusAppearance(), so keep the callback from restoring that platform state.
+    ScreenshotCaptureRequest::class.java.getDeclaredField("focusHidden").apply {
+      isAccessible = true
+      setBoolean(request, false)
+    }
     ScreenshotCaptureRequest::class
       .java
       .getDeclaredMethod("onFinished", Bitmap::class.java, Boolean::class.javaPrimitiveType)
