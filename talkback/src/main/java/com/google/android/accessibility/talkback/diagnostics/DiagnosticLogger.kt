@@ -49,7 +49,7 @@ object DiagnosticLogger {
   private val writer = ThreadPoolExecutor(
     1, 1, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(256),
     { task -> Thread(task, "VieTalk-Diagnostics").apply { isDaemon = true } },
-    ThreadPoolExecutor.DiscardOldestPolicy()
+    ThreadPoolExecutor.AbortPolicy()
   )
 
   @Volatile private var initialized = false
