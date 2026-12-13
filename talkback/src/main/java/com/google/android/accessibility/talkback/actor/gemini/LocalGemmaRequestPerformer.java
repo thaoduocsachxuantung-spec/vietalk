@@ -116,6 +116,18 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     return hasAvailableLocalModel();
   }
 
+  /** Sends a request directly to Gemini, bypassing local AI and other configured AI services. */
+  public void performGeminiApiRequest(
+      String url, String apiKey, JSONObject postData, GeminiRestResponseCallback callback) {
+    synchronized (delayedRequestLock) {
+      if (isShutdown) {
+        callback.onCancelled();
+        return;
+      }
+    }
+    super.performRequest(url, apiKey, postData, callback);
+  }
+
   /**
    * Runs only the local model, for the API-first path after its API providers have failed.
    * The same system instruction and cancellation lifecycle as normal requests are preserved.
