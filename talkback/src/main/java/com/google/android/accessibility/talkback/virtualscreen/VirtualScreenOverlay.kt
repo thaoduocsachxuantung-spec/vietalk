@@ -42,7 +42,8 @@ class VirtualScreenOverlay(
 ) {
   private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
   private var rootView: View? = null
-  private val displayedItemKeys = HashSet<String>()
+  private val itemViewsByBounds = HashMap<String, Button>()
+  private val itemSourcesByBounds = HashMap<String, VirtualItemSource>()
 
   val isShowing: Boolean
     get() = rootView != null
@@ -50,7 +51,8 @@ class VirtualScreenOverlay(
   fun show(items: List<VirtualScreenItem>, maxHeightPx: Int = -1) {
     dismiss()
 
-    displayedItemKeys.clear()
+    itemViewsByBounds.clear()
+    itemSourcesByBounds.clear()
     val root =
       FrameLayout(context).apply {
         setBackgroundColor(Color.parseColor("#1A000000"))
@@ -124,8 +126,17 @@ class VirtualScreenOverlay(
 
   private fun addItemViews(root: FrameLayout, items: List<VirtualScreenItem>) {
     for (item in items) {
-      val key = "${item.source}:${item.text}:${item.bounds.flattenToString()}"
-      if (!displayedItemKeys.add(key)) continue
+      val key = item.bounds.flattenToString()
+      val existing = itemViewsByBounds[key]
+      if (existing != null) {
+        val oldSource = itemSourcesByBounds[key]
+        if (sourcePriority(item.source) >= sourcePriority(oldSource)) {
+          existing.contentDescription = item.text
+          existing.setOnClickListener { onItemClick(item) }
+          itemSourcesByBounds[key] = item.source
+        }
+        continue
+      }
       val w = item.bounds.width().coerceAtLeast(1)
       val h = item.bounds.height().coerceAtLeast(1)
       val hitView =
@@ -146,13 +157,25 @@ class VirtualScreenOverlay(
           topMargin = item.bounds.top.coerceAtLeast(0)
         }
       root.addView(hitView, lp)
+      itemViewsByBounds[key] = hitView
+      itemSourcesByBounds[key] = item.source
     }
   }
+
+  private fun sourcePriority(source: VirtualItemSource?): Int =
+    when (source) {
+      VirtualItemSource.OCR -> 4
+      VirtualItemSource.ACCESSIBILITY_NODE -> 3
+      VirtualItemSource.ICON_AI -> 2
+      VirtualItemSource.ICON_CACHE -> 1
+      null -> 0
+    }
 
   fun dismiss() {
     val view = rootView ?: return
     rootView = null
-    displayedItemKeys.clear()
+    itemViewsByBounds.clear()
+    itemSourcesByBounds.clear()
     runCatching { windowManager.removeViewImmediate(view) }
   }
 }
