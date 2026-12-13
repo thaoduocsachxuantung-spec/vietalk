@@ -369,7 +369,7 @@ Nếu độ trễ ở mức dưới 0,3 giây, thao tác nhấn đúp để kíc
   <string name="title_pref_gemini_enabled">Lệnh thoại Gemini</string>
   <string name="title_pref_category_automatic_description_summary">Nhận nội dung mô tả do AI tạo về hình ảnh khi bạn chọn \“Mô tả hình ảnh\” trong trình đơn VieTalk.\n\nBạn cũng có thể nhận được nội dung mô tả tự động khi đặt tiêu điểm vào một hình ảnh hoặc biểu tượng. Tính năng tự động mô tả hoạt động được mà không cần kết nối Internet.</string>
   <string name="title_pref_icon_detection">Tự động mô tả biểu tượng</string>
-  <string name="title_pref_auto_refresh_recognition">Tự động làm mới nhãn biểu tượng và kết quả OCR</string>
+  <string name="title_pref_auto_refresh_recognition">Tự động làm mới nhãn biểu tượng và nhãn OCR đã lưu</string>
   <string name="summary_pref_auto_refresh_recognition">Kiểm tra lại nhãn đã lưu khi dấu vân tay hình ảnh thay đổi sau khoảng thời gian đã chọn</string>
   <string name="title_pref_auto_refresh_recognition_interval">Chu kỳ làm mới (giờ)</string>
   <string name="dialog_title_pref_auto_refresh_recognition_interval">Nhập chu kỳ theo giờ (mặc định 24)</string>
