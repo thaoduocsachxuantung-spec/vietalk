@@ -25,8 +25,8 @@ import java.security.MessageDigest
 import org.json.JSONObject
 
 /**
- * Stores short, verified labels for icons, scoped to the app package and a 64-bit perceptual hash.
- * A hit reuses a previously stored label instead of repeating icon-label inference for that icon.
+ * Stores short, verified labels scoped to app package, accessibility-node metadata, and a
+ * 64-bit perceptual image hash. A hit reuses a label instead of repeating icon inference.
  */
 object IconLabelCache {
   private const val PREF_KEY = "pref_virtual_screen_icon_cache"
@@ -84,6 +84,7 @@ object IconLabelCache {
       listOf(
         node.viewIdResourceName.orEmpty(),
         node.className?.toString().orEmpty(),
+        node.text?.toString().orEmpty(),
         node.contentDescription?.toString().orEmpty(),
         node.isEnabled,
         node.isClickable,
@@ -98,7 +99,7 @@ object IconLabelCache {
         String.format(java.util.Locale.ROOT, "%.4f", heightRatio),
       ).joinToString("|")
     val digest = MessageDigest.getInstance("SHA-256").digest(metadata.toByteArray(Charsets.UTF_8))
-    return digest.take(8).joinToString("") { "%02x".format(it) }
+    return digest.take(8).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
   }
 
   @JvmStatic
