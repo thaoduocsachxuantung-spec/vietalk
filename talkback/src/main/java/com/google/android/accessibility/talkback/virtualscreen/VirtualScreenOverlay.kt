@@ -120,7 +120,7 @@ class VirtualScreenOverlay(
    */
   fun update(items: List<VirtualScreenItem>) {
     val root = rootView as? FrameLayout ?: return
-    // Add only newly recognized items. Keeping existing views preserves accessibility focus.
+    // Add new items or update a cached label in place, preserving accessibility focus.
     addItemViews(root, items)
   }
 
@@ -172,10 +172,12 @@ class VirtualScreenOverlay(
     }
 
   fun dismiss() {
-    val view = rootView ?: return
+    val view = rootView
     rootView = null
     itemViewsByBounds.clear()
     itemSourcesByBounds.clear()
-    runCatching { windowManager.removeViewImmediate(view) }
+    if (view != null) {
+      runCatching { windowManager.removeViewImmediate(view) }
+    }
   }
 }
