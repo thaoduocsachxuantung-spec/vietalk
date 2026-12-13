@@ -125,7 +125,10 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         return;
       }
     }
-    super.performRequest(url, apiKey, postData, callback);
+    JSONObject finalPayload =
+        ApiKeyRotator.injectSystemInstruction(
+            postData, ApiKeyRotator.getSystemInstruction(prefs));
+    super.performRequest(url, apiKey, finalPayload, callback);
   }
 
   /**
