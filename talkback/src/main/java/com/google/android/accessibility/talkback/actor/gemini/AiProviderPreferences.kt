@@ -39,6 +39,11 @@ object AiProviderPreferences {
       ?.takeIf { it == PRIORITY_LOCAL_FIRST || it == PRIORITY_API_FIRST }
       ?: PRIORITY_API_FIRST
 
-  fun isLocalFirst(prefs: SharedPreferences, preferenceKey: String): Boolean =
-    priority(prefs, preferenceKey) == PRIORITY_LOCAL_FIRST
+  /**
+   * Local AI is the final fallback for all tasks. Keep reading the legacy preference key so old
+   * settings remain compatible, but do not let it override the shared Gemini -> OpenRouter -> local
+   * provider order.
+   */
+  @Suppress("UNUSED_PARAMETER")
+  fun isLocalFirst(prefs: SharedPreferences, preferenceKey: String): Boolean = false
 }
