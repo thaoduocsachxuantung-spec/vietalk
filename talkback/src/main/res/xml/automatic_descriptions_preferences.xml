@@ -30,7 +30,7 @@
       android:summary="@string/summary_pref_auto_refresh_recognition"
       android:title="@string/title_pref_auto_refresh_recognition" />
   <androidx.preference.EditTextPreference
-      android:defaultValue="24"
+      android:defaultValue="72"
       android:dependency="pref_auto_refresh_recognition"
       android:dialogTitle="@string/dialog_title_pref_auto_refresh_recognition_interval"
       android:inputType="number"
