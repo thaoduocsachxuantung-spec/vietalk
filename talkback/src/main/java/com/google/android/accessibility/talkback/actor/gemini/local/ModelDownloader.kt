@@ -105,7 +105,14 @@ class ModelDownloader(
         connection.disconnect()
       }
     }
-    val failure = ModelFiles.verifyAndInstall(part, target, expectedSize, expectedSha256)
+    val failure =
+      try {
+        ModelFiles.verifyAndInstall(part, target, expectedSize, expectedSha256)
+      } catch (_: Exception) {
+        // Storage providers can fail during hashing or installation after the network transfer.
+        part.delete()
+        ModelFiles.Failure.STORAGE
+      }
     return if (failure == null) Result.Done else Result.Failed(failure)
   }
 

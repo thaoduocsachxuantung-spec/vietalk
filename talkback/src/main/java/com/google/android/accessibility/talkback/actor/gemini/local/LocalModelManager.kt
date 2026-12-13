@@ -281,34 +281,46 @@ class LocalModelManager private constructor(context: Context) {
         stopDownload.set(null)
         store.partialBytes(model).also { setState(State.Downloading(model, it)) }
       }
-    ModelDownloadService.start(appContext)
+    try {
+      ModelDownloadService.start(appContext)
+    } catch (_: Exception) {
+      // If Android refuses the foreground service, do not leave the manager stuck in Downloading.
+      setState(State.Failed(ModelFiles.Failure.STORAGE))
+      return
+    }
     worker.execute {
       var lastReportTime = SystemClock.elapsedRealtime()
       var lastReportBytes = resumedFrom
       var speed = 0L
       val result =
-        ModelDownloader()
-          .download(
-            model.url,
-            store.file(model),
-            model.sizeBytes,
-            model.sha256,
-            onProgress = { bytes ->
-              val now = SystemClock.elapsedRealtime()
-              if (now - lastReportTime >= PROGRESS_INTERVAL_MS) {
-                speed =
-                  DownloadProgress.smoothedSpeed(
-                    speed,
-                    bytes - lastReportBytes,
-                    now - lastReportTime,
-                  )
-                lastReportTime = now
-                lastReportBytes = bytes
-                setState(State.Downloading(model, bytes, speed))
-              }
-            },
-            isCancelled = { stopDownload.get() != null },
-          )
+        try {
+          ModelDownloader()
+            .download(
+              model.url,
+              store.file(model),
+              model.sizeBytes,
+              model.sha256,
+              onProgress = { bytes ->
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastReportTime >= PROGRESS_INTERVAL_MS) {
+                  speed =
+                    DownloadProgress.smoothedSpeed(
+                      speed,
+                      bytes - lastReportBytes,
+                      now - lastReportTime,
+                    )
+                  lastReportTime = now
+                  lastReportBytes = bytes
+                  setState(State.Downloading(model, bytes, speed))
+                }
+              },
+              isCancelled = { stopDownload.get() != null },
+            )
+        } catch (_: Exception) {
+          // File access, hashing, or platform errors must become a visible failure, not strand
+          // the foreground download service in its ongoing state.
+          ModelDownloader.Result.Failed(ModelFiles.Failure.STORAGE)
+        }
       setState(
         when (result) {
           ModelDownloader.Result.Done -> State.Idle
