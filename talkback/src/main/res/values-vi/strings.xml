@@ -370,11 +370,12 @@ Nếu độ trễ ở mức dưới 0,3 giây, thao tác nhấn đúp để kíc
   <string name="title_pref_category_automatic_description_summary">Nhận nội dung mô tả do AI tạo về hình ảnh khi bạn chọn \“Mô tả hình ảnh\” trong trình đơn VieTalk.\n\nBạn cũng có thể nhận được nội dung mô tả tự động khi đặt tiêu điểm vào một hình ảnh hoặc biểu tượng. Tính năng tự động mô tả hoạt động được mà không cần kết nối Internet.</string>
   <string name="title_pref_icon_detection">Tự động mô tả biểu tượng</string>
   <string name="title_pref_auto_refresh_recognition">Tự động làm mới nhãn biểu tượng và nhãn OCR đã lưu</string>
-  <string name="summary_pref_auto_refresh_recognition">Kiểm tra lại nhãn đã lưu khi dấu vân tay hình ảnh thay đổi sau khoảng thời gian đã chọn</string>
+  <string name="summary_pref_auto_refresh_recognition">Mặc định làm mới nhãn biểu tượng và OCR đã lưu sau mỗi 72 giờ. Khi phát hiện thuộc tính Accessibility quan trọng thay đổi, hệ thống sẽ nhận dạng lại ở lượt xử lý phù hợp tiếp theo.</string>
   <string name="title_pref_auto_refresh_recognition_interval">Chu kỳ làm mới (giờ)</string>
-  <string name="dialog_title_pref_auto_refresh_recognition_interval">Nhập chu kỳ theo giờ (mặc định 24)</string>
-  <string name="summary_pref_auto_refresh_recognition_interval">Mỗi <xliff:g id="hours" example="24">%1$d</xliff:g> giờ</string>
-  <string name="error_invalid_auto_refresh_recognition_interval">Vui lòng nhập giá trị từ 1 đến 8760 giờ</string>
+  <string name="dialog_title_pref_auto_refresh_recognition_interval">Nhập chu kỳ theo giờ (mặc định 72; nhập 0 để tắt tự động làm mới)</string>
+  <string name="summary_pref_auto_refresh_recognition_interval">Mỗi <xliff:g id="hours" example="72">%1$d</xliff:g> giờ</string>
+   <string name="summary_pref_auto_refresh_recognition_disabled">Đã tắt tự động làm mới</string>
+  <string name="error_invalid_auto_refresh_recognition_interval">Nhập 0 để tắt tự động làm mới hoặc giá trị từ 1 đến 8760 giờ</string>
   <string name="title_pref_image_description">Tự động mô tả hình ảnh</string>
   <string name="title_pref_text_recognition">Tự động mô tả văn bản có trong hình ảnh</string>
   <string name="dialog_title_turn_on_image_description">Bật tính năng mô tả hình ảnh trong phần Cài đặt</string>
