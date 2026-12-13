@@ -40,7 +40,7 @@ object VirtualScreenSettings {
   private const val PREF_AUTO_REFRESH_RECOGNITION = "pref_auto_refresh_recognition"
   private const val PREF_AUTO_REFRESH_INTERVAL_HOURS = "pref_auto_refresh_recognition_interval_hours"
 
-  const val DEFAULT_AUTO_REFRESH_INTERVAL_HOURS = 24
+  const val DEFAULT_AUTO_REFRESH_INTERVAL_HOURS = 72
   private const val MAX_AUTO_REFRESH_INTERVAL_HOURS = 8760
 
   @JvmStatic
@@ -72,24 +72,27 @@ object VirtualScreenSettings {
     return enabled
   }
 
-  /** Whether cached icon and OCR-derived labels should be revalidated automatically. */
+  /** Whether cached labels may be refreshed automatically. A zero-hour interval disables refresh. */
   @JvmStatic
-  fun isAutoRefreshRecognitionEnabled(context: Context): Boolean =
-    SharedPreferencesUtils.getSharedPreferences(context)
-      .getBoolean(PREF_AUTO_REFRESH_RECOGNITION, true)
-
-  /** Refresh interval shared by icon labels and OCR-derived cached labels. */
-  @JvmStatic
-  fun getAutoRefreshIntervalMs(context: Context): Long {
-    val hours =
-      SharedPreferencesUtils.getSharedPreferences(context)
-        .getString(PREF_AUTO_REFRESH_INTERVAL_HOURS, DEFAULT_AUTO_REFRESH_INTERVAL_HOURS.toString())
-        ?.trim()
-        ?.toIntOrNull()
-        ?.coerceIn(1, MAX_AUTO_REFRESH_INTERVAL_HOURS)
-        ?: DEFAULT_AUTO_REFRESH_INTERVAL_HOURS
-    return hours * 60L * 60L * 1000L
+  fun isAutoRefreshRecognitionEnabled(context: Context): Boolean {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    if (!prefs.getBoolean(PREF_AUTO_REFRESH_RECOGNITION, true)) return false
+    return getAutoRefreshIntervalHours(context) > 0L
   }
+
+  /** Refresh interval shared by icon labels and OCR-derived cached labels. Zero disables it. */
+  @JvmStatic
+  fun getAutoRefreshIntervalMs(context: Context): Long =
+    getAutoRefreshIntervalHours(context) * 60L * 60L * 1000L
+
+  @JvmStatic
+  fun getAutoRefreshIntervalHours(context: Context): Long =
+    SharedPreferencesUtils.getSharedPreferences(context)
+      .getString(PREF_AUTO_REFRESH_INTERVAL_HOURS, DEFAULT_AUTO_REFRESH_INTERVAL_HOURS.toString())
+      ?.trim()
+      ?.toLongOrNull()
+      ?.coerceIn(0L, MAX_AUTO_REFRESH_INTERVAL_HOURS.toLong())
+      ?: DEFAULT_AUTO_REFRESH_INTERVAL_HOURS.toLong()
 
   /** Whether the optional AI + icon-cache recognition layer is enabled. OCR remains independent. */
   @JvmStatic
