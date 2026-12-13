@@ -312,7 +312,8 @@ class FocusTranslator private constructor(context: Context) {
       when (providers[index]) {
         TranslateSettings.PROVIDER_LOCAL -> translateWithLocalAi(text, targetLang, sessionId) { result, ok ->
           when {
-            result === CancelledTranslation -> callback(CancelledTranslation, false)
+            !TranslateSettings.shouldContinueProviderFallback(result === CancelledTranslation) ->
+              callback(CancelledTranslation, false)
             ok -> {
               translationCache.put("local", targetLang, text, result.toString())
               callback(withLocaleSpan(result.toString(), targetLang), true)
