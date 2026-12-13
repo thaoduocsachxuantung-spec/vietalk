@@ -667,7 +667,10 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
                 TAG,
                 "Deferred menu action failed. itemId=" + action.actionId + ", error=" + e);
             if (isTrackedMenuAction(action.actionId)) {
-              DiagnosticLogger.logError(service, "context_menu.action_" + action.actionId, e);
+              DiagnosticLogger.logWarning(
+                  service,
+                  "context_menu",
+                  "action_failed_" + action.actionId + "_" + e.getClass().getSimpleName());
             }
           }
         };
