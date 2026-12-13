@@ -65,14 +65,19 @@ object IconLabelCache {
 
   @JvmStatic
   fun lookup(context: Context, packageName: String, iconBitmap: Bitmap): String? =
-    lookupEntry(context, packageName, iconBitmap)?.label
+    lookupEntry(context, packageName, iconBitmap, checkRefresh = false)?.label
 
   /**
    * Looks up an exact or near-identical crop. An expired entry is revalidated only when its
    * fingerprint has changed; an unchanged crop simply refreshes its validation timestamp.
    */
   @JvmStatic
-  fun lookupEntry(context: Context, packageName: String, iconBitmap: Bitmap): LookupResult? {
+  fun lookupEntry(
+    context: Context,
+    packageName: String,
+    iconBitmap: Bitmap,
+    checkRefresh: Boolean = true,
+  ): LookupResult? {
     if (packageName.isEmpty()) return null
     val targetHex = computeAverageHash(iconBitmap)
     val prefix = "$packageName:"
@@ -132,12 +137,16 @@ object IconLabelCache {
     }
     val entry = matchedEntry ?: return null
     val key = matchedKey ?: return null
-    val autoRefresh = VirtualScreenSettings.isAutoRefreshRecognitionEnabled(context)
+    val autoRefresh =
+      checkRefresh && VirtualScreenSettings.isAutoRefreshRecognitionEnabled(context)
     val expired =
-      autoRefresh && now - entry.validatedAt >= VirtualScreenSettings.getAutoRefreshIntervalMs(context)
+      autoRefresh &&
+        now - entry.validatedAt >= VirtualScreenSettings.getAutoRefreshIntervalMs(context)
     val fingerprintChanged = key != exactKey
 
-    if (expired && !fingerprintChanged) {
+    if (expired) {
+      // Record this validation attempt before AI is called so repeated screen scans cannot
+      // continuously retry a failed provider request.
       json.put(key, entryJson(entry.label, now))
       saveJson(context, json)
     }
