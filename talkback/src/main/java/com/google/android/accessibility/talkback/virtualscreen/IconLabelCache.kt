@@ -155,7 +155,7 @@ object IconLabelCache {
     if (packageName.isEmpty()) return
     val key = "$packageName:${computeAverageHash(iconBitmap)}"
     val json = loadJson(context)
-    json.put(key, normalized)
+    json.put(key, entryJson(normalized, System.currentTimeMillis()))
     while (json.length() > MAX_ENTRIES) {
       val keys = json.keys()
       if (!keys.hasNext()) break
@@ -176,6 +176,13 @@ object IconLabelCache {
   }
 
   private fun isValidLabel(label: String): Boolean = normalizeLabel(label) != null
+
+  private fun saveJson(context: Context, json: JSONObject) {
+    SharedPreferencesUtils.getSharedPreferences(context)
+      .edit()
+      .putString(PREF_KEY, json.toString())
+      .apply()
+  }
 
   private fun loadJson(context: Context): JSONObject {
     val raw = SharedPreferencesUtils.getSharedPreferences(context).getString(PREF_KEY, null)
