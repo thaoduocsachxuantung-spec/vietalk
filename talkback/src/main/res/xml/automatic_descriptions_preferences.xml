@@ -13,14 +13,6 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_image_description_key"
       android:title="@string/title_pref_image_description" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
-      android:defaultValue="api_first"
-      android:dialogTitle="@string/title_image_description_provider_priority"
-      android:entries="@array/ai_provider_priority_entries"
-      android:entryValues="@array/ai_provider_priority_values"
-      android:key="pref_image_description_provider_priority"
-      android:summary="%s"
-      android:title="@string/title_image_description_provider_priority" />
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_icon_detection_key"
       android:title="@string/title_pref_icon_detection" />
@@ -37,14 +29,6 @@
       android:key="pref_auto_refresh_recognition_interval_hours"
       android:summary="%s"
       android:title="@string/title_pref_auto_refresh_recognition_interval" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
-      android:defaultValue="api_first"
-      android:dialogTitle="@string/title_icon_description_provider_priority"
-      android:entries="@array/ai_provider_priority_entries"
-      android:entryValues="@array/ai_provider_priority_values"
-      android:key="pref_icon_description_provider_priority"
-      android:summary="%s"
-      android:title="@string/title_icon_description_provider_priority" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="true"
       android:key="@string/pref_enhanced_icon_ocr_recognition_key"
@@ -54,14 +38,6 @@
       android:key="@string/pref_text_recognition_key"
       android:title="@string/title_pref_text_recognition" />
 
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
-      android:defaultValue="api_first"
-      android:dialogTitle="@string/title_translation_provider_priority"
-      android:entries="@array/ai_provider_priority_entries"
-      android:entryValues="@array/ai_provider_priority_values"
-      android:key="pref_translation_provider_priority"
-      android:summary="%s"
-      android:title="@string/title_translation_provider_priority" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="true"
       android:key="pref_translate_google_enabled"
