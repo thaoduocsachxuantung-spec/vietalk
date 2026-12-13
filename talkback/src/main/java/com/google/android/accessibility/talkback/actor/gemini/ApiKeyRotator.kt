@@ -154,15 +154,43 @@ object ApiKeyRotator {
   fun injectSystemInstruction(postData: JSONObject, instruction: String): JSONObject {
     if (instruction.isBlank()) return postData
     val copy = JSONObject(postData.toString())
-    val existing =
-      copy.optJSONObject("systemInstruction")?.optJSONArray("parts")?.optJSONObject(0)?.optString("text")
-        .orEmpty()
-    val merged =
-      if (existing.isBlank()) instruction else "$instruction\n\n$existing"
-    copy.put(
-      "systemInstruction",
-      JSONObject().put("parts", JSONArray().put(JSONObject().put("text", merged))),
-    )
+    val existingSystem = copy.optJSONObject("systemInstruction")
+    val existingParts = existingSystem?.optJSONArray("parts")
+    val mergedParts = JSONArray()
+    var instructionMerged = false
+
+    if (existingParts != null) {
+      for (index in 0 until existingParts.length()) {
+        val part = existingParts.optJSONObject(index)
+        if (!instructionMerged && part?.has("text") == true) {
+          val copiedPart = JSONObject(part.toString())
+          val existingText = copiedPart.optString("text", "")
+          copiedPart.put(
+            "text",
+            if (existingText.isBlank()) instruction else "$instruction\\n\\n$existingText",
+          )
+          mergedParts.put(copiedPart)
+          instructionMerged = true
+        } else {
+          mergedParts.put(existingParts.get(index))
+        }
+      }
+    }
+
+    if (!instructionMerged) {
+      val withInstruction = JSONArray().put(JSONObject().put("text", instruction))
+      if (existingParts != null) {
+        for (index in 0 until existingParts.length()) {
+          withInstruction.put(existingParts.get(index))
+        }
+      }
+      existingSystem?.put("parts", withInstruction)
+        ?: copy.put("systemInstruction", JSONObject().put("parts", withInstruction))
+    } else {
+      existingSystem?.put("parts", mergedParts)
+        ?: copy.put("systemInstruction", JSONObject().put("parts", mergedParts))
+    }
+    if (existingSystem != null) copy.put("systemInstruction", existingSystem)
     return copy
   }
 
