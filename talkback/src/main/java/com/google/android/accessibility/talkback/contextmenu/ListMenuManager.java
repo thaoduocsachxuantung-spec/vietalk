@@ -113,6 +113,8 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
   private static final long WINDOWS_STABLE_FALLBACK_DELAY_MS = 750;
 
   private final Handler mainHandler = new Handler(Looper.getMainLooper());
+  // Lazily registered once; avoids races between queued removal and a new deferred action.
+  private boolean accessibilityFocusListenerRegistered;
   private final TalkBackService service;
   private final Pipeline.FeedbackReturner pipeline;
   private final ActorState actorState;
@@ -591,9 +593,10 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       final ContextMenuItem menuItem, final DeferredType type) {
     DeferredAction action = new DeferredAction(menuItem, type);
     // Register only for actions that explicitly wait for accessibility focus.
-    if (type == DeferredType.ACCESSIBILITY_FOCUS_RECEIVED) {
+    if (type == DeferredType.ACCESSIBILITY_FOCUS_RECEIVED
+        && !accessibilityFocusListenerRegistered) {
       service.addEventListener(ListMenuManager.this);
-      action.eventListenerRegistered = true;
+      accessibilityFocusListenerRegistered = true;
     }
     return action;
   }
@@ -635,7 +638,6 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       mainHandler.removeCallbacks(action.fallbackRunnable);
       action.fallbackRunnable = null;
     }
-    removeDeferredActionEventListener(action);
 
     Runnable executionRunnable =
         () -> {
@@ -671,15 +673,8 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       mainHandler.removeCallbacks(action.executionRunnable);
       action.executionRunnable = null;
     }
-    removeDeferredActionEventListener(action);
   }
 
-  private void removeDeferredActionEventListener(DeferredAction action) {
-    if (action.eventListenerRegistered) {
-      action.eventListenerRegistered = false;
-      service.postRemoveEventListener(this);
-    }
-  }
 
   public boolean isMenuShowing() {
     return (currentDialog != null && currentDialog.isShowing()) || radialMenu.isShowing();
@@ -822,7 +817,6 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
     // Runnable queued after the matching focus/window event or timeout.
     @Nullable Runnable executionRunnable;
     boolean executionScheduled;
-    boolean eventListenerRegistered;
 
     DeferredAction(ContextMenuItem menuItem, DeferredType type) {
       this.menuItem = menuItem;
