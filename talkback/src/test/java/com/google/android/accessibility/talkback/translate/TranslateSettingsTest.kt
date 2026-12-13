@@ -74,6 +74,24 @@ class TranslateSettingsTest {
   }
 
   @Test
+  fun openRouterTranslationModelAutoAndManualSelectionsStayOnFreeModels() {
+    val model = com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationModel
+    assertEquals("openrouter/free", model.modelId("auto"))
+    assertEquals(
+      "google/gemma-4-31b-it:free",
+      model.modelId("google/gemma-4-31b-it:free"),
+    )
+    assertEquals(
+      "openrouter/free",
+      model.modelId("openai/gpt-6.3-astra"),
+    )
+    assertEquals(
+      "openrouter/free",
+      model.modelId(""),
+    )
+  }
+
+  @Test
   fun localFirstUsesDistinctLocalRouteBeforeEnabledCloudProviders() {
     assertEquals(
       listOf(TranslateSettings.PROVIDER_LOCAL, TranslateSettings.PROVIDER_GOOGLE, TranslateSettings.PROVIDER_GEMINI, TranslateSettings.PROVIDER_OPENROUTER),
