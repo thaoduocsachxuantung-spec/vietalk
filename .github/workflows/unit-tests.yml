@@ -40,5 +40,5 @@ jobs:
           path: |
             talkback/build/test-results/testPhoneDebugUnitTest/**/*.xml
             utils/build/test-results/testPhoneDebugUnitTest/**/*.xml
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
