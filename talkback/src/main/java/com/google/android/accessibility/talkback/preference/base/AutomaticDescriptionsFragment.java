@@ -36,6 +36,7 @@ import android.content.SharedPreferences.Editor;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
 import android.os.Bundle;
 import androidx.fragment.app.FragmentActivity;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
@@ -43,6 +44,7 @@ import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.preference.Preference;
+import androidx.preference.EditTextPreference;
 import androidx.preference.Preference.OnPreferenceClickListener;
 import androidx.preference.TwoStatePreference;
 import com.google.android.accessibility.talkback.R;
@@ -151,6 +153,7 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
               UninstallDialogResources.ALL));
     }
     setupIconDetectionPreference();
+    setupRecognitionRefreshPreference();
     setupImageDescriptionPreference();
     setupTextRecognitionPreference();
     setupDetailedImageDescriptionPreference(
@@ -257,6 +260,50 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
       aiCoreEndpoint.onUnbind();
     }
     aiCoreEndpoint = endpoint;
+  }
+
+  private void setupRecognitionRefreshPreference() {
+    EditTextPreference intervalPreference =
+        findPreference("pref_auto_refresh_recognition_interval_hours");
+    if (intervalPreference == null) {
+      return;
+    }
+
+    intervalPreference.setOnBindEditTextListener(
+        editText -> {
+          editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+          editText.setSelection(editText.length());
+        });
+    intervalPreference.setSummaryProvider(
+        preference -> {
+          String raw = preference.getText();
+          int hours = 24;
+          try {
+            hours = Integer.parseInt(raw == null ? "" : raw.trim());
+          } catch (NumberFormatException ignored) {
+            // Keep the displayed default when a legacy or invalid value is encountered.
+          }
+          return context.getString(
+              R.string.summary_pref_auto_refresh_recognition_interval, Math.max(1, hours));
+        });
+    intervalPreference.setOnPreferenceChangeListener(
+        (preference, newValue) -> {
+          int hours;
+          try {
+            hours = Integer.parseInt(String.valueOf(newValue).trim());
+          } catch (NumberFormatException ignored) {
+            hours = -1;
+          }
+          if (hours < 1 || hours > 8760) {
+            Toast.makeText(
+                    context,
+                    R.string.error_invalid_auto_refresh_recognition_interval,
+                    Toast.LENGTH_SHORT)
+                .show();
+            return false;
+          }
+          return true;
+        });
   }
 
   private void setupIconDetectionPreference() {
