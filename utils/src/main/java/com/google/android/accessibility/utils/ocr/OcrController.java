@@ -240,6 +240,64 @@ public class OcrController {
   }
 
   /**
+   * Returns whether OCR text is too unreliable to use without a secondary reader.
+   *
+   * <p>ML Kit confidence is optional. When confidence values are unavailable, non-empty text is
+   * not rejected solely because there is no score. Confidence values outside [0, 1] are ignored.
+   */
+  @VisibleForTesting
+  public static boolean isLowQualityResult(
+      @Nullable String text, @Nullable List<Float> lineConfidences) {
+    if (TextUtils.isEmpty(text) || TextUtils.isEmpty(text.trim())) {
+      return true;
+    }
+
+    String normalized = text.trim();
+    if (normalized.indexOf('\uFFFD') >= 0) {
+      return true;
+    }
+
+    boolean hasLetterOrDigit = false;
+    for (int i = 0; i < normalized.length(); i++) {
+      if (Character.isLetterOrDigit(normalized.charAt(i))) {
+        hasLetterOrDigit = true;
+        break;
+      }
+    }
+    if (!hasLetterOrDigit) {
+      return true;
+    }
+
+    if (lineConfidences == null || lineConfidences.isEmpty()) {
+      return false;
+    }
+
+    float confidenceTotal = 0f;
+    int confidenceCount = 0;
+    int lowConfidenceCount = 0;
+    for (Float confidence : lineConfidences) {
+      if (confidence == null
+          || Float.isNaN(confidence)
+          || Float.isInfinite(confidence)
+          || confidence < 0f
+          || confidence > 1f) {
+        continue;
+      }
+      confidenceTotal += confidence;
+      confidenceCount++;
+      if (confidence < 0.35f) {
+        lowConfidenceCount++;
+      }
+    }
+
+    if (confidenceCount == 0) {
+      return false;
+    }
+    float averageConfidence = confidenceTotal / confidenceCount;
+    return averageConfidence < 0.50f || lowConfidenceCount * 2 > confidenceCount;
+  }
+
+  /**
    * Interprets OCR result into a list of {@link TextBlock} sorted by {@link
    * #TEXT_BLOCK_POSITION_COMPARATOR}.
    */
