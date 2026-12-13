@@ -1577,7 +1577,7 @@ Delays below 0.3 seconds will change double-tap to activate to two-finger tap to
     Description: This preference to download icon detection module and enable/disable the feature. [CHAR_LIMIT=NONE]
   -->
     <string name="title_pref_icon_detection">Automatic icon descriptions</string>
-    <string name="title_pref_auto_refresh_recognition">Automatically refresh icon labels and OCR results</string>
+    <string name="title_pref_auto_refresh_recognition">Automatically refresh saved icon labels and OCR labels</string>
     <string name="summary_pref_auto_refresh_recognition">Recheck saved labels when their image fingerprint changes after the selected interval</string>
     <string name="title_pref_auto_refresh_recognition_interval">Refresh interval (hours)</string>
     <string name="dialog_title_pref_auto_refresh_recognition_interval">Enter interval in hours (default 24)</string>
