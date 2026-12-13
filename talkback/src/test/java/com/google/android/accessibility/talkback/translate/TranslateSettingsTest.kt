@@ -50,6 +50,10 @@ class TranslateSettingsTest {
       listOf("gemini-3.5-flash-lite"),
       com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel.modelSequence("gemini-3.5-flash-lite"),
     )
+    assertEquals(
+      emptyList<String>(),
+      com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel.modelSequence("paid-or-unknown-model"),
+    )
     val quotaFailure =
       com.google.android.accessibility.talkback.actor.gemini.GeminiFailure(
         com.google.android.accessibility.talkback.actor.gemini.GeminiFailure.Kind.QUOTA)
@@ -181,7 +185,7 @@ class TranslateSettingsTest {
   @Test
   fun localFirstCacheLookupPrefersLocalThenReusesCloudFallback() {
     assertEquals(
-      listOf("local", "auto"),
+      listOf("local"),
       TranslateSettings.cacheLookupOrder(localAiEnabled = true, localFirst = true),
     )
     assertEquals(
