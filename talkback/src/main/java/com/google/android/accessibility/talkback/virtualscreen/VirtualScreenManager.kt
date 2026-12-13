@@ -253,6 +253,7 @@ object VirtualScreenManager {
         .filter { it.source == VirtualItemSource.OCR }
         .map { it.text to it.bounds }
     val groupedBounds = LinkedHashMap<String, MutableList<Rect>>()
+    val groupedSignatures = LinkedHashMap<String, String>()
     val iconImages = LinkedHashMap<String, Bitmap>()
     val nodes = ArrayList<AccessibilityNodeInfoCompat>()
     collectInteractiveNodes(rootNode, nodes)
@@ -295,6 +296,7 @@ object VirtualScreenManager {
         continue
       }
       groupedBounds[hash] = mutableListOf(Rect(bounds))
+      groupedSignatures[hash] = nodeSignature
       iconImages[hash] = cropped
     }
 
@@ -319,15 +321,9 @@ object VirtualScreenManager {
           mainHandler.post {
             val label = rawLabel?.let(IconLabelCache::normalizeLabel)
             if (label != null) {
-              val nodeSignature =
-                nodes.firstOrNull { node ->
-                  val nodeBounds = Rect()
-                  node.getBoundsInScreen(nodeBounds)
-                  groupedBounds[hash].orEmpty().any { it == nodeBounds }
-                }?.let {
-                  IconLabelCache.computeNodeSignature(it, screenshot.width, screenshot.height)
-                }.orEmpty()
-              IconLabelCache.put(service, packageName, iconImage, label, nodeSignature)
+              IconLabelCache.put(
+                service, packageName, iconImage, label, groupedSignatures[hash].orEmpty())
+
               for (bounds in groupedBounds[hash].orEmpty()) {
                 output.add(VirtualScreenItem(label, Rect(bounds), VirtualItemSource.ICON_AI))
               }
