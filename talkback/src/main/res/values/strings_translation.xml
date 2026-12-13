@@ -40,4 +40,10 @@
   <string name="manage_models_enable">Enable model</string>
   <string name="manage_models_disable">Disable model</string>
   <string name="manage_models_disabled">Disabled</string>
+
+  <string name="title_translate_gemini_model">Gemini translation model</string>
+  <string name="translate_gemini_model_auto">Automatic (free models only)</string>
+  <string name="translate_gemini_model_flash">Gemini 3.8 Flash</string>
+  <string name="translate_gemini_model_flash_lite">Gemini 3.5 Flash-Lite</string>
+
 </resources>
