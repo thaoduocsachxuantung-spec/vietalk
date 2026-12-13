@@ -1,7 +1,7 @@
 name: Build
 
 on:
-  # Manual builds plus the explicitly requested recovery-branch build.
+  # APK builds run only when explicitly started with workflow_dispatch.
   workflow_dispatch:
 
 concurrency:
