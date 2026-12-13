@@ -281,7 +281,17 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         new GeminiRestResponseCallback() {
           @Override
           public void onResponse(GeminiResponse response) {
-            callback.onResponse(response);
+            boolean incompleteAnswer =
+                response.blockReason() == null
+                    && (!"STOP".equals(response.finishReason())
+                        || response.text() == null
+                        || response.text().toString().trim().isEmpty());
+            if (hasOpenRouter && incompleteAnswer) {
+              LogUtils.w(TAG, "Gemini returned an incomplete answer; trying OpenRouter");
+              performOpenRouterFallback(finalPayload, callback);
+            } else {
+              callback.onResponse(response);
+            }
           }
 
           @Override
