@@ -16,10 +16,12 @@
   <string name="offline_translate_settings_summary">Tải gói ngôn ngữ để dịch không cần Internet.</string>
   <string name="offline_translate_chinese_vietnamese">Tiếng Trung → Tiếng Việt</string>
   <string name="offline_translate_english_vietnamese">Tiếng Anh → Tiếng Việt</string>
+  <string name="offline_translate_japanese_vietnamese">Tiếng Nhật → Tiếng Việt</string>
+  <string name="offline_translate_korean_vietnamese">Tiếng Hàn → Tiếng Việt</string>
   <string name="offline_translate_checking">Đang kiểm tra gói ngôn ngữ…</string>
   <string name="offline_translate_installed_summary">Đã tải. Có thể dịch ngoại tuyến khi nguồn được nhận diện là ngôn ngữ này.</string>
   <string name="offline_translate_not_installed_summary">Chưa tải. Khoảng 30 MB cho mỗi gói ngôn ngữ; cần Wi-Fi.</string>
-  <string name="offline_translate_download_message">Tải gói ngôn ngữ để dịch trực tiếp trên điện thoại. Cả hai cặp đều cần gói ngôn ngữ nguồn và gói tiếng Việt. Mỗi gói khoảng 30 MB; gói tiếng Việt được dùng chung. Cần Wi-Fi.</string>
+  <string name="offline_translate_download_message">Tải gói ngôn ngữ để dịch trực tiếp trên điện thoại. Mỗi cặp cần gói ngôn ngữ nguồn và gói tiếng Việt. Mỗi gói khoảng 30 MB; gói tiếng Việt được dùng chung. Cần Wi-Fi.</string>
   <string name="offline_translate_download">Tải gói dịch</string>
   <string name="offline_translate_downloaded">Đã tải gói dịch ngoại tuyến.</string>
   <string name="offline_translate_download_failed">Không tải được gói dịch. Kiểm tra Wi-Fi và Google Play services.</string>
