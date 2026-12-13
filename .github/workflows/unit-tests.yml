@@ -30,4 +30,4 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Compile TalkBack and run phone debug unit tests
-        run: ./gradlew :talkback:testPhoneDebugUnitTest --console=plain
+        run: ./gradlew :talkback:testPhoneDebugUnitTest :utils:testPhoneDebugUnitTest --console=plain
