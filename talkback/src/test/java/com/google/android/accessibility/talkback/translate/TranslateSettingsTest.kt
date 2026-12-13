@@ -41,6 +41,18 @@ class TranslateSettingsTest {
   }
 
   @Test
+  fun geminiAutoModeUsesFreeModelsInPreferredOrderAndManualModeStaysFixed() {
+    assertEquals(
+      listOf("gemini-3.8-flash", "gemini-3.5-flash-lite"),
+      com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel.modelSequence("auto"),
+    )
+    assertEquals(
+      listOf("gemini-3.5-flash-lite"),
+      com.google.android.accessibility.talkback.actor.gemini.GeminiTranslationModel.modelSequence("gemini-3.5-flash-lite"),
+    )
+  }
+
+  @Test
   fun localFirstUsesDistinctLocalRouteBeforeEnabledCloudProviders() {
     assertEquals(
       listOf(TranslateSettings.PROVIDER_LOCAL, TranslateSettings.PROVIDER_GOOGLE, TranslateSettings.PROVIDER_GEMINI, TranslateSettings.PROVIDER_OPENROUTER),
