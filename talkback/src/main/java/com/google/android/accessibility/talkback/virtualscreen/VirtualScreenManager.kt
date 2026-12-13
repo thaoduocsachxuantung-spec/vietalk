@@ -195,13 +195,17 @@ object VirtualScreenManager {
         node.getBoundsInScreen(bounds)
         if (bounds.width() <= 4 || bounds.height() <= 4) continue
         val cropped = safeCrop(bitmap, bounds) ?: continue
+        val nodeSignature = IconLabelCache.computeNodeSignature(node, bitmap.width, bitmap.height)
         // Previously learned labels remain readable even when enhanced recognition is off.
-        val cached = IconLabelCache.lookupEntry(service, packageName, cropped, checkRefresh = false)
+        val cached =
+          IconLabelCache.lookupEntry(
+            service, packageName, cropped, checkRefresh = false, nodeSignature = nodeSignature)
+
         // Prefer live OCR text when available and refresh the cached OCR-derived label.
         // Only add a cached label when OCR did not find text inside this control.
         val ocrLabel = findShortOcrLabel(bounds, ocrLabels)
         if (ocrLabel != null) {
-          IconLabelCache.put(service, packageName, cropped, ocrLabel)
+          IconLabelCache.put(service, packageName, cropped, ocrLabel, nodeSignature)
         } else if (cached != null) {
           items.add(VirtualScreenItem(cached.label, bounds, VirtualItemSource.ICON_CACHE))
         }
@@ -269,13 +273,17 @@ object VirtualScreenManager {
       if (hasOcrTextInBounds(bounds, ocrLabels)) continue
 
       val cropped = safeCrop(screenshot, bounds) ?: continue
-      val cached = IconLabelCache.lookupEntry(service, packageName, cropped)
+      val nodeSignature = IconLabelCache.computeNodeSignature(node, screenshot.width, screenshot.height)
+      val cached =
+        IconLabelCache.lookupEntry(
+          service, packageName, cropped, nodeSignature = nodeSignature)
       if (cached != null && !cached.needsRefresh) {
         cropped.recycle()
         continue
       }
 
-      val hash = IconLabelCache.computeAverageHash(cropped)
+      // Group duplicate requests only when both image and control metadata match.
+      val hash = "$nodeSignature:${IconLabelCache.computeAverageHash(cropped)}"
       val existingBounds = groupedBounds[hash]
       if (existingBounds != null) {
         existingBounds.add(Rect(bounds))
@@ -311,7 +319,15 @@ object VirtualScreenManager {
           mainHandler.post {
             val label = rawLabel?.let(IconLabelCache::normalizeLabel)
             if (label != null) {
-              IconLabelCache.put(service, packageName, iconImage, label)
+              val nodeSignature =
+                nodes.firstOrNull { node ->
+                  val nodeBounds = Rect()
+                  node.getBoundsInScreen(nodeBounds)
+                  groupedBounds[hash].orEmpty().any { it == nodeBounds }
+                }?.let {
+                  IconLabelCache.computeNodeSignature(it, screenshot.width, screenshot.height)
+                }.orEmpty()
+              IconLabelCache.put(service, packageName, iconImage, label, nodeSignature)
               for (bounds in groupedBounds[hash].orEmpty()) {
                 output.add(VirtualScreenItem(label, Rect(bounds), VirtualItemSource.ICON_AI))
               }
