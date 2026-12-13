@@ -206,7 +206,7 @@ object VirtualScreenManager {
         val ocrLabel = findShortOcrLabel(bounds, ocrLabels)
         if (ocrLabel != null) {
           IconLabelCache.put(service, packageName, cropped, ocrLabel, nodeSignature)
-        } else if (cached != null) {
+        } else if (cached != null && !cached.needsRefresh) {
           items.add(VirtualScreenItem(cached.label, bounds, VirtualItemSource.ICON_CACHE))
         }
         cropped.recycle()
