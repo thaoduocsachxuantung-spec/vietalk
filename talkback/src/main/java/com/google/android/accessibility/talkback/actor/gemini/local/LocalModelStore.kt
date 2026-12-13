@@ -21,7 +21,34 @@ import java.io.IOException
 import java.io.InputStream
 
 /** Where the model files live, and how a file gets in by import from storage. */
-class LocalModelStore(private val dir: File) {
+class LocalModelStore(
+  private val dir: File,
+  private val maxImportBytes: Long = LocalModel.entries.maxOf { it.sizeBytes },
+) {
+  private companion object {
+    // Keep a small reserve for Android and the accessibility service while importing a model.
+    const val MIN_FREE_SPACE_AFTER_IMPORT = 64L * 1024L * 1024L
+  }
+
+  private class ImportTooLargeException : IOException("Imported file exceeds the model catalogue limit")
+  private class InsufficientImportSpaceException : IOException("Not enough free storage to import model")
+
+  private fun copyBounded(input: InputStream, target: File, maxBytes: Long) {
+    target.outputStream().use { output ->
+      val buffer = ByteArray(64 * 1024)
+      var total = 0L
+      while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        if (read.toLong() > maxBytes - total) throw ImportTooLargeException()
+        if (read.toLong() > dir.usableSpace - MIN_FREE_SPACE_AFTER_IMPORT) {
+          throw InsufficientImportSpaceException()
+        }
+        output.write(buffer, 0, read)
+        total += read
+      }
+    }
+  }
 
   fun file(model: LocalModel) = File(dir, model.localFileName)
 
@@ -63,8 +90,11 @@ class LocalModelStore(private val dir: File) {
     val part = ModelFiles.partFile(target)
     try {
       dir.mkdirs()
-      part.outputStream().use { input.copyTo(it) }
+      input.use { copyBounded(it, part, model.sizeBytes) }
       return ModelFiles.verifyAndInstall(part, target, model.sizeBytes, model.sha256)
+    } catch (_: ImportTooLargeException) {
+      part.delete()
+      return ModelFiles.Failure.SIZE_MISMATCH
     } catch (_: Exception) {
       // Content providers and storage layers may throw SecurityException or other runtime errors.
       // Remove the incomplete copy so a later import cannot mistake it for a valid transfer.
@@ -81,7 +111,7 @@ class LocalModelStore(private val dir: File) {
     val part = File(dir, "import" + ModelFiles.PART_SUFFIX)
     try {
       dir.mkdirs()
-      source().use { input -> part.outputStream().use { input.copyTo(it) } }
+      source().use { input -> copyBounded(input, part, maxImportBytes) }
       val size = part.length()
       val candidates = LocalModel.entries.filter { it.sizeBytes == size }
       val sha = if (candidates.isEmpty()) null else part.inputStream().use { ModelFiles.sha256(it) }

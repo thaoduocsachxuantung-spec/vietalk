@@ -68,6 +68,15 @@ class LocalModelStoreTest {
   }
 
   @Test
+  fun importUnknownRejectsOversizedInputAndRemovesThePartialFile() {
+    val limitedStore = LocalModelStore(dir, maxImportBytes = 16L)
+    val result = limitedStore.importUnknown { ByteArray(17).inputStream() }
+
+    assertNull(result)
+    assertFalse(File(dir, "import${ModelFiles.PART_SUFFIX}").exists())
+  }
+
+  @Test
   fun importUnknownCleansPartialFileWhenProviderThrowsRuntimeException() {
     val result =
       store.importUnknown {
