@@ -11,6 +11,8 @@
 package com.google.android.accessibility.talkback.translate
 
 import org.junit.Assert.assertEquals
+import com.google.android.accessibility.talkback.actor.gemini.AiProviderPreferences
+import org.robolectric.RuntimeEnvironment
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -92,6 +94,29 @@ class TranslateSettingsTest {
     assertEquals(
       "openrouter/free",
       model.modelId(""),
+    )
+  }
+
+  @Test
+  fun providerPriorityIsStoredIndependentlyForEachTask() {
+    val prefs = RuntimeEnvironment.getApplication().getSharedPreferences("provider-priority-test", 0)
+    prefs.edit()
+      .putString(AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY, AiProviderPreferences.PRIORITY_LOCAL_FIRST)
+      .putString(AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY, AiProviderPreferences.PRIORITY_API_FIRST)
+      .putString(AiProviderPreferences.PREF_TRANSLATION_PRIORITY, AiProviderPreferences.PRIORITY_LOCAL_FIRST)
+      .commit()
+
+    assertEquals(
+      true,
+      AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY),
+    )
+    assertEquals(
+      false,
+      AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY),
+    )
+    assertEquals(
+      true,
+      AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY),
     )
   }
 
