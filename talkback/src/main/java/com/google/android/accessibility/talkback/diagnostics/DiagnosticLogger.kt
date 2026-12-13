@@ -532,7 +532,7 @@ object DiagnosticLogger {
   private fun redactSecrets(value: String): String {
     var redacted = value
     val keyValuePattern = Regex(
-      """(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|authorization|secret)(\s*[:=]\s*)(["']?)([^"'\s,;}&]+)"""
+      """(?i)(api[_-]?key|access[_-]?token|refresh[_-]?token|token|password|authorization|secret)(\s*[:=]\s*)(["']?)(Bearer\s+)?([^"'\s,;}&]+)"""
     )
     redacted = keyValuePattern.replace(redacted) { match ->
       match.groupValues[1] + match.groupValues[2] + match.groupValues[3] + "[REDACTED]"
