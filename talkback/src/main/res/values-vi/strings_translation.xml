@@ -46,4 +46,12 @@
   <string name="translate_gemini_model_flash">Gemini 3.8 Flash</string>
   <string name="translate_gemini_model_flash_lite">Gemini 3.5 Flash-Lite</string>
 
+
+  <string name="title_translate_openrouter_model">Mô hình OpenRouter dùng để dịch</string>
+  <string name="translate_openrouter_model_auto">Tự động (chỉ mô hình miễn phí)</string>
+  <string name="translate_openrouter_model_gemma_26b">Google Gemma 4 26B (miễn phí)</string>
+  <string name="translate_openrouter_model_gemma_31b">Google Gemma 4 31B (miễn phí)</string>
+  <string name="translate_openrouter_model_nemotron_lightning">NVIDIA Nemotron 3.5 Lightning (miễn phí)</string>
+  <string name="translate_openrouter_model_lfm">LiquidAI LFM3 1.7B (miễn phí)</string>
+
 </resources>
