@@ -638,9 +638,16 @@ class FocusTranslator private constructor(context: Context) {
     val languageName = Locale.forLanguageTag(targetLang).getDisplayName(Locale.ENGLISH)
     val prompt = "Translate the following text into " + languageName + " (" + targetLang +
       "). Automatically identify its source language. Output only the translation, without explanation:\n\n" + text
+    // Keep the same global instruction on the OpenRouter route as on Gemini and local AI.
+    val messages = JSONArray()
+    val systemInstruction = ApiKeyRotator.getSystemInstruction(prefs)
+    if (systemInstruction.isNotBlank()) {
+      messages.put(JSONObject().put("role", "system").put("content", systemInstruction))
+    }
+    messages.put(JSONObject().put("role", "user").put("content", prompt))
     val body = JSONObject()
       .put("model", OpenRouterTranslationModel.modelId(prefs))
-      .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+      .put("messages", messages)
 
     fun attempt(index: Int, busyAttempt: Int = 0) {
       if (!isCurrentSession(sessionId)) return

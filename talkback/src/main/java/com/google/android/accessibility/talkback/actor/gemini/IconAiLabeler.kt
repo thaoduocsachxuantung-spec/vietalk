@@ -381,10 +381,13 @@ object IconAiLabeler {
         fallbackHandler.postDelayed({ attempt(index, canFallback) }, cooldownMs)
         return
       }
+      val requestWithSystemInstruction =
+        ApiKeyRotator.injectSystemInstruction(
+          request, ApiKeyRotator.getSystemInstruction(SharedPreferencesUtils.getSharedPreferences(context)))
       performer.performRequest(
         GEMINI_URL.format(model),
         apiKey,
-        request,
+        requestWithSystemInstruction,
         object : GeminiRestResponseCallback {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
             val label = cleanLabel(response.text())
@@ -437,11 +440,14 @@ object IconAiLabeler {
               AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
             ).also { aiServicePerformer = it }
         }
+    val requestWithSystemInstruction =
+      ApiKeyRotator.injectSystemInstruction(
+        request, ApiKeyRotator.getSystemInstruction(prefs))
     performer.performRequest(
       AiService.address(prefs),
       AiService.model(prefs),
       AiService.rawApiKeys(prefs),
-      request,
+      requestWithSystemInstruction,
       object : GeminiRestResponseCallback {
         override fun onResponse(response: DataFieldUtils.GeminiResponse) {
           callback(cleanLabel(response.text()), false)
