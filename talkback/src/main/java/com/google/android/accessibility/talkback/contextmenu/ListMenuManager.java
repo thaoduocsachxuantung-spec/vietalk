@@ -112,6 +112,7 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
   // Fallback for actions that intentionally suppress window events after the menu closes.
   private static final long WINDOWS_STABLE_FALLBACK_DELAY_MS = 750;
 
+  private final Handler mainHandler = new Handler(Looper.getMainLooper());
   private final TalkBackService service;
   private final Pipeline.FeedbackReturner pipeline;
   private final ActorState actorState;
@@ -392,6 +393,8 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       pipeline.returnFeedback(eventId, Feedback.focus(RESTORE_ON_NEXT_WINDOW));
     }
 
+    // A new selection supersedes any action that was still waiting for a window/focus event.
+    cancelDeferredAction();
     DeferredType deferredType = menuItem.getDeferActionType();
     if (deferredType != DeferredType.NONE) {
       // Defer the action only if we are about to close the menu.
@@ -437,8 +440,7 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
       // Focus and windows do not change when the circle menu closes, so run the action after a
       // short delay instead of waiting for them.
       final DeferredAction action = deferredAction;
-      new Handler(Looper.getMainLooper())
-          .postDelayed(
+      mainHandler.postDelayed(
               () -> {
                 if (deferredAction == action) {
                   executeDeferredAction();
@@ -458,8 +460,7 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
             }
           };
       action.fallbackRunnable = fallbackRunnable;
-      new Handler(Looper.getMainLooper())
-          .postDelayed(fallbackRunnable, WINDOWS_STABLE_FALLBACK_DELAY_MS);
+      mainHandler.postDelayed(fallbackRunnable, WINDOWS_STABLE_FALLBACK_DELAY_MS);
     }
   }
 
@@ -587,12 +588,12 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
 
   private DeferredAction createDeferredAction(
       final ContextMenuItem menuItem, final DeferredType type) {
-    // Register focus event listener if needs to wait for the accessibility focus.
+    DeferredAction action = new DeferredAction(menuItem, type);
+    // Register only for actions that explicitly wait for accessibility focus.
     if (type == DeferredType.ACCESSIBILITY_FOCUS_RECEIVED) {
       service.addEventListener(ListMenuManager.this);
+      action.eventListenerRegistered = true;
     }
-
-    DeferredAction action = new DeferredAction(menuItem, type);
     return action;
   }
 
@@ -610,15 +611,8 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
   }
 
   private void executeDeferredActionByType(DeferredType deferType) {
-    if (deferredAction == null) {
-      return;
-    }
-
-    if (deferredAction.type == deferType) {
+    if (deferredAction != null && deferredAction.type == deferType) {
       executeDeferredAction();
-      if (deferType == DeferredType.ACCESSIBILITY_FOCUS_RECEIVED) {
-        service.postRemoveEventListener(this);
-      }
     }
   }
 
@@ -630,16 +624,60 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
   @VisibleForTesting
   void executeDeferredAction() {
     final DeferredAction action = deferredAction;
-    if (action == null) {
+    if (action == null || action.executionScheduled) {
       return;
     }
 
-    // Clear before posting so a stable-window event and the timeout fallback cannot both run it.
+    // Keep the action registered until its callback runs so dismissAll() can still cancel it.
+    action.executionScheduled = true;
+    if (action.fallbackRunnable != null) {
+      mainHandler.removeCallbacks(action.fallbackRunnable);
+      action.fallbackRunnable = null;
+    }
+    removeDeferredActionEventListener(action);
+
+    Runnable executionRunnable =
+        () -> {
+          if (deferredAction != action) {
+            return;
+          }
+          deferredAction = null;
+          action.executionRunnable = null;
+          try {
+            action.menuItem.onClickPerformed();
+          } catch (RuntimeException e) {
+            LogUtils.e(
+                TAG,
+                "Deferred menu action failed. itemId=" + action.actionId + ", error=" + e);
+          }
+        };
+    action.executionRunnable = executionRunnable;
+    mainHandler.post(executionRunnable);
+  }
+
+  /** Cancels a deferred action and every callback/listener owned by it. */
+  private void cancelDeferredAction() {
+    DeferredAction action = deferredAction;
+    if (action == null) {
+      return;
+    }
     deferredAction = null;
     if (action.fallbackRunnable != null) {
-      new Handler(Looper.getMainLooper()).removeCallbacks(action.fallbackRunnable);
+      mainHandler.removeCallbacks(action.fallbackRunnable);
+      action.fallbackRunnable = null;
     }
-    new Handler(Looper.getMainLooper()).post(() -> action.menuItem.onClickPerformed());
+    if (action.executionRunnable != null) {
+      mainHandler.removeCallbacks(action.executionRunnable);
+      action.executionRunnable = null;
+    }
+    removeDeferredActionEventListener(action);
+  }
+
+  private void removeDeferredActionEventListener(DeferredAction action) {
+    if (action.eventListenerRegistered) {
+      action.eventListenerRegistered = false;
+      service.postRemoveEventListener(this);
+    }
   }
 
   public boolean isMenuShowing() {
@@ -693,6 +731,7 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
   }
 
   private void clearMenu() {
+    cancelDeferredAction();
     if (contextMenu != null) {
       contextMenu.clear();
       contextMenu = null;
@@ -779,6 +818,10 @@ public class ListMenuManager implements WindowEventHandler, AccessibilityEventLi
 
     // Optional timeout used only when a selected action suppresses window events.
     @Nullable Runnable fallbackRunnable;
+    // Runnable queued after the matching focus/window event or timeout.
+    @Nullable Runnable executionRunnable;
+    boolean executionScheduled;
+    boolean eventListenerRegistered;
 
     DeferredAction(ContextMenuItem menuItem, DeferredType type) {
       this.menuItem = menuItem;
