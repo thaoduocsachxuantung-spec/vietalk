@@ -257,19 +257,6 @@ class FocusTranslator private constructor(context: Context) {
       )
       return
     }
-    // Prefer the selected route's cache. In local-first mode, also reuse a previous cloud
-    // fallback result so a failed local inference does not cause the same online request again.
-    val localAiEnabled = isLocalTranslationAvailable()
-    val localFirst =
-      AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
-    for (source in TranslateSettings.cacheLookupOrder(localAiEnabled, localFirst)) {
-      val cached = translationCache.get(source, targetLang, text)
-      if (!cached.isNullOrBlank()) {
-        complete(withLocaleSpan(cached, targetLang), true)
-        return
-      }
-    }
-
     // Prefer an already-installed offline pair. If its source language is unsupported or the
     // required packs are absent, retain the existing Google/Gemini/OpenRouter fallback order.
     offlineTranslation.translateIfReady(text, targetLang) { offlineResult ->
@@ -282,7 +269,21 @@ class FocusTranslator private constructor(context: Context) {
           true,
         )
       } else {
-        translateWithOnlineProviders(text, targetLang, sessionId, ::complete)
+        // ML Kit has first priority even when a cloud translation is already cached.
+        val localAiEnabled = isLocalTranslationAvailable()
+        val localFirst =
+          AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
+        val cacheSources = TranslateSettings.cacheLookupOrder(localAiEnabled, localFirst)
+        var cached: String? = null
+        for (source in cacheSources) {
+          cached = translationCache.get(source, targetLang, text)
+          if (!cached.isNullOrBlank()) break
+        }
+        if (!cached.isNullOrBlank()) {
+          complete(withLocaleSpan(cached, targetLang), true)
+        } else {
+          translateWithOnlineProviders(text, targetLang, sessionId, ::complete)
+        }
       }
     }
   }
@@ -318,11 +319,19 @@ class FocusTranslator private constructor(context: Context) {
               translationCache.put("local", targetLang, text, result.toString())
               callback(withLocaleSpan(result.toString(), targetLang), true)
             }
-            else ->
-              mainHandler.postDelayed(
-                { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
-                AiRequestController.PROVIDER_SWITCH_DELAY_MS,
-              )
+            else -> {
+              // If local-first inference fails, reuse a prior cloud fallback before making
+              // another network request for the same text.
+              val cachedCloud = translationCache.get("auto", targetLang, text)
+              if (!cachedCloud.isNullOrBlank()) {
+                callback(withLocaleSpan(cachedCloud, targetLang), true)
+              } else {
+                mainHandler.postDelayed(
+                  { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
+                  AiRequestController.PROVIDER_SWITCH_DELAY_MS,
+                )
+              }
+            }
           }
         }
         TranslateSettings.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLang, sessionId) { result, ok ->
@@ -840,7 +849,7 @@ object TranslateSettings {
    * API-first mode deliberately does not read the local cache before trying its preferred APIs.
    */
   internal fun cacheLookupOrder(localAiEnabled: Boolean, localFirst: Boolean): List<String> =
-    if (localAiEnabled && localFirst) listOf("local", "auto") else listOf("auto")
+    if (localAiEnabled && localFirst) listOf("local") else listOf("auto")
 
   /** Cancellation is terminal and must never be treated as a provider failure. */
   internal fun shouldContinueProviderFallback(cancelled: Boolean): Boolean = !cancelled
