@@ -1578,11 +1578,12 @@ Delays below 0.3 seconds will change double-tap to activate to two-finger tap to
   -->
     <string name="title_pref_icon_detection">Automatic icon descriptions</string>
     <string name="title_pref_auto_refresh_recognition">Automatically refresh saved icon labels and OCR labels</string>
-    <string name="summary_pref_auto_refresh_recognition">Recheck saved labels when their image fingerprint changes after the selected interval</string>
+    <string name="summary_pref_auto_refresh_recognition">Refresh saved icon and OCR labels every 72 hours by default. A detected change in important accessibility properties triggers re-recognition on the next eligible processing pass.</string>
     <string name="title_pref_auto_refresh_recognition_interval">Refresh interval (hours)</string>
-    <string name="dialog_title_pref_auto_refresh_recognition_interval">Enter interval in hours (default 24)</string>
-    <string name="summary_pref_auto_refresh_recognition_interval">Every <xliff:g id="hours" example="24">%1$d</xliff:g> hours</string>
-    <string name="error_invalid_auto_refresh_recognition_interval">Enter a value from 1 to 8760 hours</string>
+    <string name="dialog_title_pref_auto_refresh_recognition_interval">Enter interval in hours (default 72; enter 0 to disable automatic refresh)</string>
+    <string name="summary_pref_auto_refresh_recognition_interval">Every <xliff:g id="hours" example="72">%1$d</xliff:g> hours</string>
+    <string name="summary_pref_auto_refresh_recognition_disabled">Automatic refresh is off</string>
+    <string name="error_invalid_auto_refresh_recognition_interval">Enter 0 to disable automatic refresh, or a value from 1 to 8760 hours</string>
 
     <!--
       Source: Preference title.
