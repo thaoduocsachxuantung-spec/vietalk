@@ -20,8 +20,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
-import java.security.MessageDigest
 import com.google.android.accessibility.utils.SharedPreferencesUtils
+import java.security.MessageDigest
 import org.json.JSONObject
 
 /**
@@ -130,7 +130,8 @@ object IconLabelCache {
         is JSONObject -> {
           val label = raw.optString("label", "")
           val validatedAt = raw.optLong("validatedAt", now)
-          if (!isValidLabel(label)) null else StoredEntry(label, validatedAt)
+          val lastAttemptHash = raw.optString("lastAttemptHash", "").ifEmpty { null }
+          if (!isValidLabel(label)) null else StoredEntry(label, validatedAt, lastAttemptHash)
         }
         is String -> {
           if (!isValidLabel(raw)) {
@@ -139,7 +140,7 @@ object IconLabelCache {
             // Older cache entries had no timestamp. Give them a fresh validation window on upgrade.
             json.put(key, entryJson(raw, now))
             migratedLegacyEntry = true
-            StoredEntry(raw, now)
+            StoredEntry(raw, now, null)
           }
         }
         else -> null
@@ -182,20 +183,36 @@ object IconLabelCache {
       autoRefresh &&
         now - entry.validatedAt >= VirtualScreenSettings.getAutoRefreshIntervalMs(context)
     val fingerprintChanged = key != exactKey
+    val needsRefresh =
+      checkRefresh && fingerprintChanged && (entry.lastAttemptHash != targetHex || expired)
 
-    if (expired) {
+    if (expired || needsRefresh) {
       // Record this validation attempt before AI is called so repeated screen scans cannot
       // continuously retry a failed provider request.
-      json.put(key, entryJson(entry.label, now))
+      json.put(
+        key,
+        entryJson(entry.label, now, if (fingerprintChanged) targetHex else entry.lastAttemptHash),
+      )
       saveJson(context, json)
     }
-    return LookupResult(entry.label, fingerprintChanged)
+    return LookupResult(entry.label, needsRefresh)
   }
 
-  private data class StoredEntry(val label: String, val validatedAt: Long)
+  private data class StoredEntry(
+    val label: String,
+    val validatedAt: Long,
+    val lastAttemptHash: String?,
+  )
 
-  private fun entryJson(label: String, validatedAt: Long): JSONObject =
-    JSONObject().put("label", label).put("validatedAt", validatedAt)
+  private fun entryJson(
+    label: String,
+    validatedAt: Long,
+    lastAttemptHash: String? = null,
+  ): JSONObject =
+    JSONObject()
+      .put("label", label)
+      .put("validatedAt", validatedAt)
+      .put("lastAttemptHash", lastAttemptHash.orEmpty())
 
   @JvmStatic
   fun put(
