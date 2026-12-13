@@ -40,6 +40,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 
 /**
@@ -77,6 +78,8 @@ class AiAssistantActivity : AppCompatActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    DiagnosticLogger.logEvent(
+      this, "ai_assistant", "activity_created_describe_screen_${intent.getBooleanExtra(EXTRA_DESCRIBE_SCREEN, false)}")
     title = getString(R.string.title_ai_assistant)
     client = AiAssistantClient(this)
     buildUi()
@@ -92,7 +95,10 @@ class AiAssistantActivity : AppCompatActivity() {
     // A menu action may bring an existing assistant task to the foreground. Keep the new
     // request flag so screen overview is not silently lost when the Activity is reused.
     setIntent(intent)
-    if (intent.getBooleanExtra(EXTRA_DESCRIBE_SCREEN, false)) {
+    val describeScreen = intent.getBooleanExtra(EXTRA_DESCRIBE_SCREEN, false)
+    DiagnosticLogger.logEvent(
+      this, "ai_assistant", "activity_reused_describe_screen_$describeScreen")
+    if (describeScreen) {
       sendScreenDescriptionPrompt()
     }
   }
@@ -443,7 +449,10 @@ class AiAssistantActivity : AppCompatActivity() {
         }
       try {
         context.startActivity(intent)
+        DiagnosticLogger.logEvent(
+          context, "ai_assistant", "launch_requested_describe_screen_$describeScreen")
       } catch (error: RuntimeException) {
+        DiagnosticLogger.logError(context, "ai_assistant.launch", error)
         Log.e(TAG, "Unable to launch AI assistant Activity", error)
         AiAssistantSession.pipeline()?.returnFeedback(
           EVENT_ID_UNTRACKED,
