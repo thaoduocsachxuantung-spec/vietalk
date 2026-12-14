@@ -111,6 +111,56 @@ class OnDeviceAiSettingsTest {
   }
 
   @Test
+  fun ramOverrideAllowsAnOtherwiseTooLargeModel() {
+    val model = LocalModel.E4B
+    val ram = 4 * gib
+
+    assertEquals(
+      Support.NOT_ENOUGH_RAM,
+      OnDeviceAiSettings.support(model, ram, arm64),
+    )
+    assertEquals(
+      Support.OK,
+      OnDeviceAiSettings.support(model, ram, arm64, ignoreRamLimit = true),
+    )
+  }
+
+  @Test
+  fun ramOverrideDoesNotBypassCpuAndroidOrStorageRequirements() {
+    val model = LocalModel.E4B
+
+    assertEquals(
+      Support.UNSUPPORTED_CPU,
+      OnDeviceAiSettings.support(
+        model,
+        4 * gib,
+        listOf("armeabi-v7a"),
+        ignoreRamLimit = true,
+      ),
+    )
+    assertEquals(
+      Support.UNSUPPORTED_ANDROID,
+      OnDeviceAiSettings.support(
+        model,
+        4 * gib,
+        arm64,
+        androidApi = 25,
+        ignoreRamLimit = true,
+      ),
+    )
+    assertEquals(
+      Support.NOT_ENOUGH_STORAGE,
+      OnDeviceAiSettings.support(
+        model,
+        4 * gib,
+        arm64,
+        availableStorageBytes = 1L,
+        ignoreRamLimit = true,
+      ),
+    )
+  }
+
+  @Test
   fun aModelLoadsOnlyWhenTheFreeMemoryHoldsIt() {
     val model = 3 * gib
     assertTrue(OnDeviceAiSettings.hasFreeMemoryFor(model, 4 * gib, lowMemory = false))
