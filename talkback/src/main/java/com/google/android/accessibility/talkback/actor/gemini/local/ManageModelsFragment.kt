@@ -130,11 +130,9 @@ class ManageModelsFragment : TalkbackBaseFragment() {
   }
 
   private fun showCatalogue() {
-    // Do not offer a download button for a model that this CPU/RAM configuration cannot run.
-    val candidates =
-      manager.availableModels().filter {
-        !manager.store.isInstalled(it) && manager.support(it) == OnDeviceAiSettings.Support.OK
-      }
+    // Keep every not-yet-installed model visible. Incompatible entries remain inspectable,
+    // but their details screen deliberately has no download action.
+    val candidates = manager.availableModels().filter { !manager.store.isInstalled(it) }
     if (candidates.isEmpty()) {
       AlertDialog.Builder(requireContext())
         .setTitle(R.string.manage_models_catalogue_title)
@@ -145,7 +143,8 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     }
     val labels =
       candidates.map {
-        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${it.taskType}: ${it.purpose}"
+        val support = manager.support(it)
+        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${getString(compatibilityText(support))}"
       }.toTypedArray()
     AlertDialog.Builder(requireContext())
       .setTitle(R.string.manage_models_catalogue_title)
@@ -169,13 +168,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         "LiteRT-LM (.litertlm)",
         model.license,
         model.limitation,
-        if (support == OnDeviceAiSettings.Support.OK) {
-          getString(R.string.manage_models_device_supported)
-        } else if (support == OnDeviceAiSettings.Support.UNSUPPORTED_CPU) {
-          getString(R.string.manage_models_device_unsupported_cpu)
-        } else {
-          getString(R.string.manage_models_device_not_enough_ram)
-        },
+        getString(compatibilityText(support)),
       )
     val builder =
       AlertDialog.Builder(context)
@@ -273,6 +266,15 @@ class ManageModelsFragment : TalkbackBaseFragment() {
       .setNegativeButton(R.string.on_device_ai_cancel, null)
       .show()
   }
+
+  private fun compatibilityText(support: OnDeviceAiSettings.Support): Int =
+    when (support) {
+      OnDeviceAiSettings.Support.OK -> R.string.manage_models_compat_ok
+      OnDeviceAiSettings.Support.UNSUPPORTED_CPU -> R.string.manage_models_compat_cpu
+      OnDeviceAiSettings.Support.NOT_ENOUGH_RAM -> R.string.manage_models_compat_ram
+      OnDeviceAiSettings.Support.NOT_ENOUGH_STORAGE -> R.string.manage_models_compat_storage
+      OnDeviceAiSettings.Support.UNSUPPORTED_ANDROID -> R.string.manage_models_compat_android
+    }
 
   private fun errorText(failure: ModelFiles.Failure): Int =
     when (failure) {
