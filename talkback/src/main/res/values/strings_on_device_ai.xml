@@ -186,4 +186,6 @@
     <string name="manage_models_partial_deleted">Unfinished download deleted</string>
     <string name="manage_models_partial_delete_failed">Could not delete the unfinished download</string>
 
+    <string name="manage_models_details">Model information</string>
+
 </resources>
