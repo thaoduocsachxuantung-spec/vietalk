@@ -188,4 +188,10 @@
 
     <string name="manage_models_details">Model information</string>
 
+    <string name="pref_ai_priority_image">Image description provider priority</string>
+    <string name="pref_ai_priority_icon">Icon description provider priority</string>
+    <string name="pref_ai_priority_translation">Translation provider priority</string>
+    <string name="pref_ai_priority_local_first">Local AI first</string>
+    <string name="pref_ai_priority_api_first">Online API first</string>
+    <string name="pref_ai_priority_current">Current priority: %1$s</string>
 </resources>
