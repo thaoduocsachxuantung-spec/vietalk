@@ -211,7 +211,10 @@ class LocalGemmaRunnerTest {
   fun appliesSharedSystemInstructionToTheLocalModelPrompt() {
     val llm = FakeLlm()
     val recorder = Recorder()
-    runner(llm).run(request("Describe the image", systemInstruction = "Answer in Vietnamese."), recorder)
+    runner(llm).run(
+      request("Describe the image", systemInstruction = "Answer in Vietnamese."),
+      recorder,
+    )
     recorder.await()
     assertEquals("Answer in Vietnamese.\n\nDescribe the image", llm.prompt)
   }
