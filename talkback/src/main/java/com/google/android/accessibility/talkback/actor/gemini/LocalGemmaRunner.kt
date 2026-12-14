@@ -217,16 +217,33 @@ internal class LocalGemmaRunner(
 
   private fun parse(postData: JSONObject): Job {
     val parts = postData.getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
-    var prompt = ""
+    val promptParts = mutableListOf<String>()
     var jpeg: ByteArray? = null
     for (i in 0 until parts.length()) {
       val part = parts.getJSONObject(i)
       if (part.has("text")) {
-        prompt = part.getString("text")
+        promptParts.add(part.getString("text"))
       } else if (part.has("inlineData")) {
         jpeg = Base64.getDecoder().decode(part.getJSONObject("inlineData").getString("data"))
       }
     }
+
+    // Gemini-style requests carry the shared system instruction separately from user contents.
+    // Local inference must apply the same instruction instead of silently ignoring it.
+    val systemParts = postData.optJSONObject("systemInstruction")?.optJSONArray("parts")
+    val systemInstruction =
+      systemParts?.let { instructionParts ->
+        (0 until instructionParts.length())
+          .mapNotNull { index ->
+            instructionParts.optJSONObject(index)?.optString("text")?.takeIf { it.isNotBlank() }
+          }
+          .joinToString("\\n")
+      }.orEmpty()
+    val userPrompt = promptParts.joinToString("\\n")
+    val prompt =
+      if (systemInstruction.isBlank()) userPrompt
+      else "$systemInstruction\\n\\n$userPrompt"
+
     val json =
       postData.optJSONObject("generationConfig")?.optString("responseMimeType") ==
         "application/json"
