@@ -192,6 +192,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         getString(compatibilityText(support)),
         model.supportedTasksDescription,
         model.runtimeRequirements,
+        model.revision.take(8),
       )
     val builder =
       AlertDialog.Builder(context)
