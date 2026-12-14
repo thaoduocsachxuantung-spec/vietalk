@@ -213,7 +213,7 @@ class LocalGemmaRunnerTest {
     val recorder = Recorder()
     runner(llm).run(request("Describe the image", systemInstruction = "Answer in Vietnamese."), recorder)
     recorder.await()
-    assertEquals("Answer in Vietnamese.\\n\\nDescribe the image", llm.prompt)
+    assertEquals("Answer in Vietnamese.\n\nDescribe the image", llm.prompt)
   }
 
   @Test
