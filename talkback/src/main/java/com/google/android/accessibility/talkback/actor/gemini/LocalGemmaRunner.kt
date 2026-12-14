@@ -237,12 +237,12 @@ internal class LocalGemmaRunner(
           .mapNotNull { index ->
             instructionParts.optJSONObject(index)?.optString("text")?.takeIf { it.isNotBlank() }
           }
-          .joinToString("\\n")
+          .joinToString("\n")
       }.orEmpty()
-    val userPrompt = promptParts.joinToString("\\n")
+    val userPrompt = promptParts.joinToString("\n")
     val prompt =
       if (systemInstruction.isBlank()) userPrompt
-      else "$systemInstruction\\n\\n$userPrompt"
+      else "$systemInstruction\n\n$userPrompt"
 
     val json =
       postData.optJSONObject("generationConfig")?.optString("responseMimeType") ==
