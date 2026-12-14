@@ -29,6 +29,7 @@ import android.telephony.TelephonyManager;
 import androidx.annotation.IntDef;
 import androidx.annotation.VisibleForTesting;
 import com.google.android.accessibility.talkback.actor.TextEditActor;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.monitor.CallStateMonitor;
 import com.google.android.accessibility.talkback.monitor.InputMethodMonitor;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
@@ -83,6 +84,13 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
       new MicrophoneStateChangedListener() {
         @Override
         public void onMicrophoneActivated() {
+          DiagnosticLogger.logEvent(
+              service,
+              "voice_dictation",
+              "mic_activated imeOpen="
+                  + isImeVoiceDictationOpen()
+                  + " headphone="
+                  + isHeadphoneOn());
           if (isHeadphoneOn()) {
             return;
           }
@@ -94,7 +102,9 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
         }
 
         @Override
-        public void onMicrophoneDeactivated() {}
+        public void onMicrophoneDeactivated() {
+          DiagnosticLogger.logEvent(service, "voice_dictation", "mic_deactivated");
+        }
       };
 
   private final AudioPlaybackMonitor.AudioPlaybackStateChangedListener

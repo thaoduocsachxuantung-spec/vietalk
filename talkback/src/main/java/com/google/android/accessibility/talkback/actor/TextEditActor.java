@@ -42,6 +42,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.talkback.Feedback;
 import com.google.android.accessibility.talkback.Pipeline.FeedbackReturner;
 import com.google.android.accessibility.talkback.R;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.actor.DirectionNavigationActor.StateReader;
 import com.google.android.accessibility.talkback.compositor.CompositorUtils;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
@@ -815,6 +816,7 @@ public class TextEditActor implements VoiceDictationDelegate {
         voiceDictatedText.clear();
       }
       if (clickNodeOrBounds(closeBtn)) {
+        DiagnosticLogger.logEvent(service, "voice_dictation", "ime_close_clicked");
         return true;
       }
     }
@@ -938,7 +940,12 @@ public class TextEditActor implements VoiceDictationDelegate {
     // Pause any active low-latency track before opening IME voice capture so Android/Google speech
     // pipelines never face active accessibility audio playback at capture start.
     LowLatencyAudio.pauseAllForMicrophone();
-    return clickNodeOrBounds(node);
+    boolean clicked = clickNodeOrBounds(node);
+    DiagnosticLogger.logEvent(
+        service,
+        "voice_dictation",
+        "ime_toggle stopping=" + stopping + " clicked=" + clicked);
+    return clicked;
   }
 
   private static @Nullable AccessibilityNodeInfoCompat findVoiceDictationCloseButtonInIme(

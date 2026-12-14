@@ -415,6 +415,7 @@ public class FailoverTextToSpeech {
           if (wasOn && !lowLatencyAudio) {
             turnOffLowLatencyAudio();
           }
+          applyAudioAttributes();
         } else if (PREF_SWITCH_LANGUAGES_KEY.equals(key)
             || PREF_SWITCH_DIALECTS_KEY.equals(key)) {
           readLanguageSwitches(sharedPrefs);
@@ -2514,12 +2515,14 @@ public class FailoverTextToSpeech {
         shouldUseAccessibilityStream(context)
             ? AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY
             : AudioAttributes.USAGE_MEDIA;
-    tts.setAudioAttributes(
+    AudioAttributes.Builder builder =
         new AudioAttributes.Builder()
             .setUsage(usage)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .setFlags(AudioAttributes.FLAG_LOW_LATENCY)
-            .build());
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH);
+    if (lowLatencyAudio) {
+      builder.setFlags(AudioAttributes.FLAG_LOW_LATENCY);
+    }
+    tts.setAudioAttributes(builder.build());
   }
 
   private @Nullable String getTargetEngine() {

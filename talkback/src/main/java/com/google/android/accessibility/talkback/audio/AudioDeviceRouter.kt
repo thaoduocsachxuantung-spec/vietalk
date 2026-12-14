@@ -41,6 +41,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.preference.ListPreference
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.accessibility.utils.output.FailoverTextToSpeech
 import com.google.android.libraries.accessibility.utils.log.LogUtils
@@ -155,6 +156,11 @@ class AudioDeviceRouter @JvmOverloads constructor(
           TAG,
           "Other-app voice input ${if (active) "started" else "stopped"} " +
             "(clientAudioSources=$activeSources, currentTarget=$currentTarget)",
+        )
+        DiagnosticLogger.logEvent(
+          context,
+          "voice_dictation",
+          "recording_active=$active sources=$activeSources target=$currentTarget",
         )
 
         // When another app records (including keyboard voice typing), yield any forced output
