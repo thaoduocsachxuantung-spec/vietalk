@@ -141,6 +141,7 @@ class LocalModelManager private constructor(context: Context) {
       Build.SUPPORTED_ABIS.toList(),
       StatFs(directory.path).availableBytes,
       requiredDownloadBytes = (model.sizeBytes - store.partialBytes(model)).coerceAtLeast(0L),
+      ignoreRamLimit = OnDeviceAiSettings.ignoreMemoryLimits(prefs),
     )
   }
 
@@ -151,6 +152,7 @@ class LocalModelManager private constructor(context: Context) {
       totalRamBytes(),
       Build.SUPPORTED_ABIS.toList(),
       Long.MAX_VALUE,
+      ignoreRamLimit = OnDeviceAiSettings.ignoreMemoryLimits(prefs),
     )
 
   private fun totalRamBytes(): Long {
@@ -182,7 +184,10 @@ class LocalModelManager private constructor(context: Context) {
     if (deletingModel == model) return null
     val memory = ActivityManager.MemoryInfo()
     (appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
-    if (memory.lowMemory || memory.availMem < model.sizeBytes) {
+    if (
+      !OnDeviceAiSettings.ignoreMemoryLimits(prefs) &&
+        (memory.lowMemory || memory.availMem < model.sizeBytes)
+    ) {
       throw LocalLlmMemoryException(
         appContext.getString(R.string.on_device_ai_not_enough_memory, model.name)
       )
@@ -233,7 +238,10 @@ class LocalModelManager private constructor(context: Context) {
       // when Android reports low memory or insufficient immediately available RAM.
       val memory = ActivityManager.MemoryInfo()
       (appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
-      if (memory.lowMemory || memory.availMem < model.sizeBytes) {
+      if (
+        !OnDeviceAiSettings.ignoreMemoryLimits(prefs) &&
+          (memory.lowMemory || memory.availMem < model.sizeBytes)
+      ) {
         throw LocalLlmMemoryException(
           appContext.getString(R.string.on_device_ai_not_enough_memory, model.name)
         )
@@ -310,8 +318,9 @@ class LocalModelManager private constructor(context: Context) {
         }
         // Recheck all device requirements after the confirmation dialog; conditions may have
         // changed while the dialog was open or another app may have consumed storage.
-        if (support(model) != OnDeviceAiSettings.Support.OK) {
-          if (support(model) == OnDeviceAiSettings.Support.NOT_ENOUGH_STORAGE) {
+        val compatibility = support(model)
+        if (compatibility != OnDeviceAiSettings.Support.OK) {
+          if (compatibility == OnDeviceAiSettings.Support.NOT_ENOUGH_STORAGE) {
             setState(State.Failed(ModelFiles.Failure.LOW_SPACE))
           }
           return
