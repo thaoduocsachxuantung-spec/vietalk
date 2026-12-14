@@ -198,8 +198,8 @@ class FocusTranslator private constructor(context: Context) {
         return
       }
       // A selected local-first preference must run the downloaded local model before ML Kit or
-      // any cloud API. ML Kit remains available as the next Google translation route if local AI
-      // cannot process the segment.
+      // any cloud API. Ordinary model failures may continue to Google translation, but device or
+      // resource failures are terminal and must not silently upload this text to a cloud provider.
       translateWithLocalAi(text, targetLang, sessionId) { result, ok, failure ->
         when {
           result === CancelledTranslation -> complete(CancelledTranslation, false)
