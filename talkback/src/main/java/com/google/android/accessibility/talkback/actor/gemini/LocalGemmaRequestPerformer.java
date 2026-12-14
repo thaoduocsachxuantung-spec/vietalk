@@ -283,7 +283,8 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       if (hasOpenRouter) {
         performOpenRouterFallback(finalPayload, callback);
       } else {
-        callback.onFailure(GeminiFailure.other("No API provider is configured"));
+        performLocalFallbackOrFailure(
+            finalPayload, callback, GeminiFailure.other("No API provider is configured"));
       }
       return;
     }
@@ -300,6 +301,11 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
             if (hasOpenRouter && incompleteAnswer) {
               LogUtils.w(TAG, "Gemini returned an incomplete answer; trying OpenRouter");
               performOpenRouterFallback(finalPayload, callback);
+            } else if (incompleteAnswer) {
+              performLocalFallbackOrFailure(
+                  finalPayload,
+                  callback,
+                  GeminiFailure.other("Gemini returned an incomplete answer"));
             } else {
               callback.onResponse(response);
             }
@@ -311,7 +317,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               LogUtils.w(TAG, "Gemini API failed; trying OpenRouter: %s", failure.getMessage());
               performOpenRouterFallback(finalPayload, callback);
             } else {
-              callback.onFailure(failure);
+              performLocalFallbackOrFailure(finalPayload, callback, failure);
             }
           }
 
@@ -366,7 +372,36 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         AiService.INSTANCE.model(prefs),
         AiService.INSTANCE.rawApiKeys(prefs),
         finalPayload,
-        loggingFailures(callback));
+        new GeminiRestResponseCallback() {
+          @Override
+          public void onResponse(GeminiResponse response) {
+            callback.onResponse(response);
+          }
+
+          @Override
+          public void onFailure(GeminiFailure failure) {
+            performLocalFallbackOrFailure(finalPayload, callback, failure);
+          }
+
+          @Override
+          public void onCancelled() {
+            callback.onCancelled();
+          }
+        });
+  }
+
+  /**
+   * Completes API-first routing with local AI only after all configured API providers fail.
+   * Cancellation is terminal and is never converted into a provider fallback.
+   */
+  private void performLocalFallbackOrFailure(
+      JSONObject payload, GeminiRestResponseCallback callback, GeminiFailure apiFailure) {
+    if (!hasLocalFallbackForCurrentTask()) {
+      callback.onFailure(apiFailure);
+      return;
+    }
+    LogUtils.w(TAG, "API providers failed; trying the enabled local model for task %s", task);
+    performLocalFallback(payload, callback);
   }
 
   private void performGeminiWithRotation(
