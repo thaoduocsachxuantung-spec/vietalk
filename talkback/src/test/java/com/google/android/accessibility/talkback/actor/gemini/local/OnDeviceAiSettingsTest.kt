@@ -52,18 +52,19 @@ class OnDeviceAiSettingsTest {
   }
 
   @Test
-  fun modelsThatNeedMoreMemoryAreHidden() {
+  fun incompatibleModelsRemainVisibleInTheCatalogue() {
     val models = OnDeviceAiSettings.modelsFor(8 * gib) { false }
     assertTrue(LocalModel.E4B in models)
-    assertFalse(models.any { it.id == "gemma4-12b" })
-    assertTrue(models.all { OnDeviceAiSettings.fits(it, 8 * gib) })
+    assertTrue(models.any { it.id == "gemma4-12b" })
+    assertEquals(LocalModel.entries, models)
   }
 
   @Test
-  fun installedModelsStayListedEvenWhenTooBig() {
+  fun installedAndUninstalledModelsAreBothVisibleRegardlessOfRam() {
     val models = OnDeviceAiSettings.modelsFor(4 * gib) { it == LocalModel.E4B }
     assertTrue(LocalModel.E4B in models)
-    assertFalse(LocalModel.E2B in models)
+    assertTrue(LocalModel.E2B in models)
+    assertEquals(LocalModel.entries, models)
   }
 
   @Test
@@ -120,6 +121,26 @@ class OnDeviceAiSettingsTest {
   @Test
   fun aModelDoesNotLoadWhenAndroidIsLowOnMemory() {
     assertFalse(OnDeviceAiSettings.hasFreeMemoryFor(gib, 8 * gib, lowMemory = true))
+  }
+
+  @Test
+  fun insufficientStorageHasItsOwnCompatibilityReason() {
+    assertEquals(
+      Support.NOT_ENOUGH_STORAGE,
+      OnDeviceAiSettings.support(LocalModel.E2B, 12 * gib, arm64, LocalModel.E2B.sizeBytes),
+    )
+  }
+
+  @Test
+  fun olderAndroidHasItsOwnCompatibilityReason() {
+    assertEquals(
+      Support.UNSUPPORTED_ANDROID,
+      OnDeviceAiSettings.support(LocalModel.E2B, 12 * gib, arm64, Long.MAX_VALUE, 25),
+    )
+    assertEquals(
+      Support.OK,
+      OnDeviceAiSettings.support(LocalModel.E2B, 12 * gib, arm64, Long.MAX_VALUE, 26),
+    )
   }
 
   @Test
