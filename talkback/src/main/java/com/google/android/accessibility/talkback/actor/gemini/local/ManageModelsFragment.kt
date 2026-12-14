@@ -175,9 +175,9 @@ class ManageModelsFragment : TalkbackBaseFragment() {
   }
 
   /** Present only facts known before download; runtime speed and actual memory use are unknown yet. */
-  private fun showModelDetails(model: LocalModel) {
+  private fun showModelDetails(model: LocalModel, installed: Boolean = false) {
     val context = requireContext()
-    val support = manager.support(model)
+    val support = if (installed) manager.runtimeSupport(model) else manager.support(model)
     val message =
       getString(
         R.string.manage_models_model_details,
@@ -200,7 +200,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         .setTitle(model.name)
         .setMessage(message)
         .setNegativeButton(R.string.on_device_ai_cancel, null)
-    if (support == OnDeviceAiSettings.Support.OK) {
+    if (!installed && support == OnDeviceAiSettings.Support.OK) {
       builder.setPositiveButton(R.string.manage_models_download) { _, _ ->
         if (isMetered()) confirmMeteredDownload(model) else manager.startDownload(model)
       }
@@ -258,6 +258,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     val selected = model.id == manager.preferredModel().id
     val enabled = isModelEnabled(model)
     val actions = mutableListOf<Pair<Int, () -> Unit>>()
+    actions.add(R.string.manage_models_details to { showModelDetails(model, installed = true) })
     if (enabled) {
       actions.add(
         R.string.manage_models_disable to {
