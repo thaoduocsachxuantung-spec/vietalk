@@ -427,10 +427,11 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                 failure.getKind() == GeminiFailure.Kind.API_KEY
                     || failure.getKind() == GeminiFailure.Kind.QUOTA
                     || isRateLimitFailure(failure);
+            if (failure.getKind() == GeminiFailure.Kind.QUOTA || isRateLimitFailure(failure)) {
+              // Cool down a key even when it was the final configured key before provider fallback.
+              ApiKeyRotator.markRateLimited(keyToUse);
+            }
             if (keySpecificFailure && attemptsRemaining > 1) {
-              if (failure.getKind() == GeminiFailure.Kind.QUOTA || isRateLimitFailure(failure)) {
-                ApiKeyRotator.markRateLimited(keyToUse);
-              }
               performGeminiWithRotation(
                   url, rawKeys, payload, attemptsRemaining - 1, callback);
             } else {
