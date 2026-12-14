@@ -63,8 +63,9 @@ import org.json.JSONObject
 
 /**
  * Translates up to 800 Unicode code points from the currently focused accessibility node.
- * Uses an installed offline ML Kit language pair first, then the configured translation providers.
- * A compatible local translation model is used according to the selected provider priority.
+ * Provider order follows the user's local-first/API-first choice. Local-first tries the local model,
+ * then an installed ML Kit pair, then cloud providers. API-first tries cloud providers before local
+ * model and ML Kit fallbacks.
  */
 class FocusTranslator private constructor(context: Context) {
 
