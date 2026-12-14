@@ -419,7 +419,7 @@ class LocalModelManager private constructor(context: Context) {
           store.deletePartial(model)
         }
       }
-    setState(state)
+    if (deleted && state is State.Failed) setState(State.Idle) else setState(state)
     main.post { onDone(deleted) }
   }
 
