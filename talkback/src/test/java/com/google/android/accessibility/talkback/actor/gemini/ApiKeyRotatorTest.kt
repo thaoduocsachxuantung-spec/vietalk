@@ -67,6 +67,26 @@ class ApiKeyRotatorTest {
   }
 
   @Test
+  fun applyingTheSameSystemInstructionTwiceDoesNotDuplicateIt() {
+    val original =
+      JSONObject().put(
+        "systemInstruction",
+        JSONObject().put(
+          "parts",
+          JSONArray().put(JSONObject().put("text", "Original instruction.")),
+        ),
+      )
+
+    val first = ApiKeyRotator.injectSystemInstruction(original, "Global instruction.")
+    val second = ApiKeyRotator.injectSystemInstruction(first, "Global instruction.")
+    val text =
+      second.getJSONObject("systemInstruction")
+        .getJSONArray("parts").getJSONObject(0).getString("text")
+
+    assertEquals("Global instruction.\n\nOriginal instruction.", text)
+  }
+
+  @Test
   fun systemInstructionIsPrependedWhenExistingPartsContainNoText() {
     val imagePart = JSONObject().put("inlineData", JSONObject().put("mimeType", "image/png").put("data", "AA=="))
     val original = JSONObject()
