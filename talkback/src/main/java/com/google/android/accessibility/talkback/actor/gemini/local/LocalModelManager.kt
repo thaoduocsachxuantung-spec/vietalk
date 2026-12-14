@@ -144,7 +144,7 @@ class LocalModelManager private constructor(context: Context) {
   }
 
   /** Runtime eligibility excludes free-storage checks: installed model files already exist. */
-  private fun runtimeSupport(model: LocalModel): OnDeviceAiSettings.Support =
+  fun runtimeSupport(model: LocalModel): OnDeviceAiSettings.Support =
     OnDeviceAiSettings.support(
       model,
       totalRamBytes(),
