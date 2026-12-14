@@ -23,7 +23,12 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [26])
 class OnDeviceAiSettingsTest {
   private val gib = 1024L * 1024L * 1024L
   private val arm64 = listOf("arm64-v8a", "armeabi-v7a")
