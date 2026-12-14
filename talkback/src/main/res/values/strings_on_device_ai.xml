@@ -60,7 +60,7 @@
     <!-- Notification title while downloading. %1$d is the percent. [CHAR LIMIT=60] -->
     <string name="on_device_ai_notification_downloading">Downloading the model, %1$d%%</string>
     <!-- Notification text when the download finished. [CHAR LIMIT=60] -->
-    <string name="on_device_ai_notification_done">Model downloaded. Turn on on-device AI in settings.</string>
+    <string name="on_device_ai_notification_done">Model downloaded or updated. Open settings to manage it.</string>
     <!-- Notification text when the download failed. [CHAR LIMIT=NONE] -->
     <string name="on_device_ai_notification_failed">The download failed. Open settings to try again.</string>
     <!-- Notification text when Android paused the download after several hours in the background. The downloaded part is kept. [CHAR LIMIT=NONE] -->
