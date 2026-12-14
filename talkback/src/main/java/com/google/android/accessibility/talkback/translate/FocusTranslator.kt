@@ -303,7 +303,10 @@ class FocusTranslator private constructor(context: Context) {
           } else {
             translateWithLocalAi(text, targetLang, sessionId) { result, ok, failure ->
               when {
-                !TranslateSettings.shouldContinueProviderFallback(result === CancelledTranslation) ->
+                !TranslateSettings.shouldContinueProviderFallback(
+                  cancelled = result === CancelledTranslation,
+                  terminalLocalFailure = failure?.kind == GeminiFailure.Kind.ON_DEVICE,
+                ) ->
                   callback(CancelledTranslation, false)
                 ok -> {
                   translationCache.put("local", targetLang, text, result.toString())
@@ -843,8 +846,11 @@ object TranslateSettings {
       else -> listOf("auto", "local")
     }
 
-  /** Cancellation is terminal and must never be treated as a provider failure. */
-  internal fun shouldContinueProviderFallback(cancelled: Boolean): Boolean = !cancelled
+  /** Cancellation and local device/resource failures must not trigger another provider. */
+  internal fun shouldContinueProviderFallback(
+    cancelled: Boolean,
+    terminalLocalFailure: Boolean = false,
+  ): Boolean = !cancelled && !terminalLocalFailure
 
   /**
    * Local AI and a configured AI service are keyless routes. A selected but unready local model
