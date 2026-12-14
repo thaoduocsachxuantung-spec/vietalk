@@ -246,24 +246,46 @@ object DiagnosticLogger {
     val enabledServices = android.provider.Settings.Secure.getString(app.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
     val serviceEnabled = enabledServices.split(':').any { it.startsWith(app.packageName + "/") }
 
-    val errorsBudget = if (forEmail) 45000 else 250000
-    val crashesBudget = if (forEmail) 20000 else 100000
-    val anrBudget = if (forEmail) 20000 else 100000
-    val timelineBudget = if (forEmail) 55000 else 350000
-    val warningsBudget = if (forEmail) 25000 else 150000
-    val eventsBudget = if (forEmail) 55000 else 450000
+    val crashesText: String
+    val errorsText: String
+    val anrText: String
+    val warningsText: String
+    val timelineText: String
+    val eventsText: String
+    if (forEmail) {
+      var remaining = 240_000
+      crashesText = readReportLog(app, "crash.log", remaining.coerceAtMost(40_000))
+      remaining = (remaining - crashesText.length).coerceAtLeast(0)
+      errorsText = readReportLog(app, "error.log", remaining.coerceAtMost(70_000))
+      remaining = (remaining - errorsText.length).coerceAtLeast(0)
+      anrText = readReportLog(app, "anr_trace.log", remaining.coerceAtMost(30_000))
+      remaining = (remaining - anrText.length).coerceAtLeast(0)
+      warningsText = readReportLog(app, "warning.log", remaining.coerceAtMost(40_000))
+      remaining = (remaining - warningsText.length).coerceAtLeast(0)
+      val timelineCap = (remaining * 2 / 3).coerceAtLeast(10_000).coerceAtMost(remaining)
+      timelineText = readReportLog(app, "incident_timeline.log", timelineCap)
+      remaining = (remaining - timelineText.length).coerceAtLeast(0)
+      eventsText = readReportLog(app, "activity.log", remaining.coerceAtLeast(4_000))
+    } else {
+      crashesText = readReportLog(app, "crash.log", 100_000)
+      errorsText = readReportLog(app, "error.log", 250_000)
+      anrText = readReportLog(app, "anr_trace.log", 100_000)
+      warningsText = readReportLog(app, "warning.log", 150_000)
+      timelineText = readReportLog(app, "incident_timeline.log", 350_000)
+      eventsText = readReportLog(app, "activity.log", 450_000)
+    }
 
     val incidents = JSONObject()
     incidents.put("label", "NHAT_KY_SU_CO_UU_TIEN")
-    incidents.put("crashes", readReportLog(app, "crash.log", crashesBudget))
-    incidents.put("errors", readReportLog(app, "error.log", errorsBudget))
-    incidents.put("anr_traces", readReportLog(app, "anr_trace.log", anrBudget))
-    incidents.put("warnings", readReportLog(app, "warning.log", warningsBudget))
-    incidents.put("timeline", readReportLog(app, "incident_timeline.log", timelineBudget))
+    incidents.put("crashes", crashesText)
+    incidents.put("errors", errorsText)
+    incidents.put("anr_traces", anrText)
+    incidents.put("warnings", warningsText)
+    incidents.put("timeline", timelineText)
 
     val activity = JSONObject()
     activity.put("label", "NHAT_KY_HOAT_DONG")
-    activity.put("events", readReportLog(app, "activity.log", eventsBudget))
+    activity.put("events", eventsText)
     activity.put("feature_usage_30_days", JSONObject(buildUsageSummary(app)))
 
     val report = JSONObject()
