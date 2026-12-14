@@ -191,37 +191,47 @@ class FocusTranslator private constructor(context: Context) {
     val localFirst =
       AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
 
-    if (localAiEnabled && localFirst) {
-      val cachedLocal = translationCache.get("local", targetLang, text)
-      if (!cachedLocal.isNullOrBlank()) {
-        complete(withLocaleSpan(cachedLocal, targetLang), true)
-        return
-      }
-      // A selected local-first preference must run the downloaded local model before ML Kit or
-      // any cloud API. Ordinary model failures may continue to Google translation, but device or
-      // resource failures are terminal and must not silently upload this text to a cloud provider.
-      translateWithLocalAi(text, targetLang, sessionId) { result, ok, failure ->
-        when {
-          result === CancelledTranslation -> complete(CancelledTranslation, false)
-          ok -> {
-            translationCache.put("local", targetLang, text, result.toString())
-            complete(withLocaleSpan(result.toString(), targetLang), true)
-          }
-          // A local resource/device failure is terminal in local-first mode. Do not silently
-          // move screen text to a cloud provider when the selected local route cannot run.
-          failure?.kind == GeminiFailure.Kind.ON_DEVICE -> complete(result, false)
-          else -> translateAfterLocalFirstFailure(text, targetLang, sessionId, ::complete)
+    if (localFirst) {
+      if (localAiEnabled) {
+        val cachedLocal = translationCache.get("local", targetLang, text)
+        if (!cachedLocal.isNullOrBlank()) {
+          complete(withLocaleSpan(cachedLocal, targetLang), true)
+          return
         }
+        // Local-first means local inference first, then an installed ML Kit pair, then cloud APIs.
+        // Device/resource failures are terminal and must not silently upload screen text.
+        translateWithLocalAi(text, targetLang, sessionId) { result, ok, failure ->
+          when {
+            result === CancelledTranslation -> complete(CancelledTranslation, false)
+            ok -> {
+              translationCache.put("local", targetLang, text, result.toString())
+              complete(withLocaleSpan(result.toString(), targetLang), true)
+            }
+            failure?.kind == GeminiFailure.Kind.ON_DEVICE -> complete(result, false)
+            else -> translateAfterLocalFirstFailure(text, targetLang, sessionId, ::complete)
+          }
+        }
+      } else {
+        // If no compatible local LLM is installed, use an installed ML Kit pair before cloud APIs.
+        translateAfterLocalFirstFailure(text, targetLang, sessionId, ::complete)
       }
       return
     }
 
-    translateAfterLocalFirstFailure(
+    // API-first must not be bypassed by an already-downloaded ML Kit pack. Cloud results are
+    // reusable immediately; ML Kit/local results are considered only after configured APIs fail.
+    val cachedCloud = translationCache.get("auto", targetLang, text)
+    if (!cachedCloud.isNullOrBlank()) {
+      complete(withLocaleSpan(cachedCloud, targetLang), true)
+      return
+    }
+    translateWithOnlineProviders(
       text,
       targetLang,
       sessionId,
       ::complete,
       skipLocalProvider = false,
+      offlineFallbackAfterProviders = true,
     )
   }
 
@@ -276,7 +286,14 @@ class FocusTranslator private constructor(context: Context) {
     sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
     skipLocalProvider: Boolean = false,
+    offlineFallbackAfterProviders: Boolean = false,
   ) {
+    val completed = AtomicBoolean(false)
+    fun finish(result: CharSequence, ok: Boolean) {
+      if (isCurrentSession(sessionId) && completed.compareAndSet(false, true)) {
+        callback(result, ok)
+      }
+    }
     val localAiEnabled = isLocalTranslationAvailable() && !skipLocalProvider
     val localFirst = AiProviderPreferences.isLocalFirst(prefs, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
     val providers =
@@ -288,9 +305,26 @@ class FocusTranslator private constructor(context: Context) {
         localFirst = localFirst,
       )
     fun tryProvider(index: Int) {
-      if (!isCurrentSession(sessionId)) return
+      if (!isCurrentSession(sessionId) || completed.get()) return
       if (index >= providers.size) {
-        mainHandler.post { callback(appContext.getString(R.string.translate_network_error), false) }
+        if (!offlineFallbackAfterProviders) {
+          finish(appContext.getString(R.string.translate_network_error), false)
+          return
+        }
+        val cachedOffline = translationCache.get("mlkit", targetLang, text)
+        if (!cachedOffline.isNullOrBlank()) {
+          finish(withLocaleSpan(cachedOffline, targetLang), true)
+          return
+        }
+        offlineTranslation.translateIfReady(text, targetLang) { offlineResult ->
+          if (!isCurrentSession(sessionId) || completed.get()) return@translateIfReady
+          if (offlineResult.isNullOrBlank()) {
+            finish(appContext.getString(R.string.translate_network_error), false)
+          } else {
+            translationCache.put("mlkit", targetLang, text, offlineResult)
+            finish(withLocaleSpan(offlineResult, targetLang), true)
+          }
+        }
         return
       }
       when (providers[index]) {
@@ -299,24 +333,24 @@ class FocusTranslator private constructor(context: Context) {
           // previous local result here without letting it bypass the preferred API providers.
           val cachedLocal = translationCache.get("local", targetLang, text)
           if (!cachedLocal.isNullOrBlank()) {
-            callback(withLocaleSpan(cachedLocal, targetLang), true)
+            finish(withLocaleSpan(cachedLocal, targetLang), true)
           } else {
             translateWithLocalAi(text, targetLang, sessionId) { result, ok, failure ->
               when {
-                result === CancelledTranslation -> callback(CancelledTranslation, false)
+                result === CancelledTranslation -> finish(CancelledTranslation, false)
                 ok -> {
                   translationCache.put("local", targetLang, text, result.toString())
-                  callback(withLocaleSpan(result.toString(), targetLang), true)
+                  finish(withLocaleSpan(result.toString(), targetLang), true)
                 }
                 !TranslateSettings.shouldContinueProviderFallback(
                   cancelled = false,
                   terminalLocalFailure = failure?.kind == GeminiFailure.Kind.ON_DEVICE,
-                ) -> callback(result, false)
+                ) -> finish(result, false)
                 else -> {
                   // Reuse a prior cloud result before moving to another provider.
                   val cachedCloud = translationCache.get("auto", targetLang, text)
                   if (!cachedCloud.isNullOrBlank()) {
-                    callback(withLocaleSpan(cachedCloud, targetLang), true)
+                    finish(withLocaleSpan(cachedCloud, targetLang), true)
                   } else {
                     mainHandler.postDelayed(
                       { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
@@ -331,7 +365,7 @@ class FocusTranslator private constructor(context: Context) {
         TranslateSettings.PROVIDER_GOOGLE -> translateWithGoogle(text, targetLang, sessionId) { result, ok ->
           if (ok) {
             translationCache.put("auto", targetLang, text, result.toString())
-            callback(withLocaleSpan(result.toString(), targetLang), true)
+            finish(withLocaleSpan(result.toString(), targetLang), true)
           } else {
             mainHandler.postDelayed({ if (isCurrentSession(sessionId)) tryProvider(index + 1) }, AiRequestController.PROVIDER_SWITCH_DELAY_MS)
           }
@@ -340,12 +374,12 @@ class FocusTranslator private constructor(context: Context) {
           when {
             ok -> {
               translationCache.put("auto", targetLang, text, result.toString())
-              callback(withLocaleSpan(result.toString(), targetLang), true)
+              finish(withLocaleSpan(result.toString(), targetLang), true)
             }
             !TranslateSettings.shouldFallbackAfterGeminiFailure(
               cancelled = result === CancelledTranslation,
               localAiEnabled = false,
-            ) -> callback(result, false)
+            ) -> finish(result, false)
             else ->
               mainHandler.postDelayed(
                 { if (isCurrentSession(sessionId)) tryProvider(index + 1) },
@@ -355,10 +389,10 @@ class FocusTranslator private constructor(context: Context) {
         }
         TranslateSettings.PROVIDER_OPENROUTER -> translateWithOpenRouter(text, targetLang, sessionId) { result, ok ->
           when {
-            result === CancelledTranslation -> callback(CancelledTranslation, false)
+            result === CancelledTranslation -> finish(CancelledTranslation, false)
             ok -> {
               translationCache.put("auto", targetLang, text, result.toString())
-              callback(withLocaleSpan(result.toString(), targetLang), true)
+              finish(withLocaleSpan(result.toString(), targetLang), true)
             }
             else ->
               mainHandler.postDelayed(
