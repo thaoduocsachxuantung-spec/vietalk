@@ -7,6 +7,7 @@ package com.google.android.accessibility.talkback.preference.base;
 import android.os.Bundle;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.actor.gemini.AiServicePreference;
+import com.google.android.accessibility.talkback.actor.gemini.AiSystemInstructionPreference;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKeyPreference;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiModelPreference;
 import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationKeyPreference;
@@ -30,5 +31,6 @@ public class ApiSettingsFragment extends TalkbackBaseFragment {
     OpenRouterTranslationKeyPreference.setUp(this);
     GeminiModelPreference.setUp(this);
     AiServicePreference.setUp(this);
+    AiSystemInstructionPreference.setUp(this);
   }
 }
