@@ -60,6 +60,23 @@ class IconAiLabelerTest {
   }
 
   @Test
+  fun localDeviceFailureDoesNotFallbackToCloud() {
+    assertFalse(
+      IconAiLabeler.shouldFallbackToApiAfterLocalFailure(GeminiFailure.Kind.ON_DEVICE)
+    )
+  }
+
+  @Test
+  fun ordinaryLocalFailureMayFallbackToCloud() {
+    assertTrue(
+      IconAiLabeler.shouldFallbackToApiAfterLocalFailure(GeminiFailure.Kind.OTHER)
+    )
+    assertTrue(
+      IconAiLabeler.shouldFallbackToApiAfterLocalFailure(GeminiFailure.Kind.TIMEOUT)
+    )
+  }
+
+  @Test
   fun cleanLabelAcceptsShortVietnameseButtonNames() {
     assertEquals("Tải xuống", IconAiLabeler.cleanLabel("Tải xuống"))
     assertEquals("Lưu ảnh", IconAiLabeler.cleanLabel("\"Lưu ảnh.\""))
