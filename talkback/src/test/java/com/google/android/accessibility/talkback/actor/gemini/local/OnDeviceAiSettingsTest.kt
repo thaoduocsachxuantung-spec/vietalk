@@ -132,6 +132,14 @@ class OnDeviceAiSettingsTest {
   }
 
   @Test
+  fun resumedDownloadNeedsSpaceOnlyForTheRemainingBytes() {
+    val model = LocalModel.E2B
+    val remaining = model.sizeBytes / 4
+    assertTrue(OnDeviceAiSettings.hasStorageFor(model, remaining + remaining / 10, remaining))
+    assertFalse(OnDeviceAiSettings.hasStorageFor(model, remaining, remaining))
+  }
+
+  @Test
   fun olderAndroidHasItsOwnCompatibilityReason() {
     assertEquals(
       Support.UNSUPPORTED_ANDROID,
