@@ -24,6 +24,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
 import android.os.SystemClock
+import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import java.io.File
 import java.io.IOException
@@ -180,7 +181,11 @@ class LocalModelManager private constructor(context: Context) {
     if (deletingModel == model) return null
     val memory = ActivityManager.MemoryInfo()
     (appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
-    if (memory.lowMemory || memory.availMem < model.sizeBytes) return null
+    if (memory.lowMemory || memory.availMem < model.sizeBytes) {
+      throw LocalLlmMemoryException(
+        appContext.getString(R.string.on_device_ai_not_enough_memory, model.name)
+      )
+    }
     val gpu = OnDeviceAiSettings.useGpu(prefs)
     val file = store.file(model)
     val key = Triple(model, gpu, file.lastModified())
