@@ -163,7 +163,10 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
             // API-first falls back to a compatible local model after the API route fails.
             // This is the opposite direction from LocalGemmaRequestPerformer's local-first
             // fallback, so it is deliberately handled here and is never retried twice.
-            if (!onDeviceRequest && hasLocalFallbackForRequest()) {
+            if (shouldUseEndpointLocalFallback(
+                onDeviceRequest,
+                requestPerformer instanceof LocalGemmaRequestPerformer,
+                hasLocalFallbackForRequest())) {
               performLocalFallbackIfCurrent(requestGeneration, postData, callback);
               return;
             }
@@ -287,6 +290,14 @@ public class GeminiRestEndpoint implements GeminiEndpoint {
     keyRetryHandler.removeCallbacksAndMessages(operation.token);
     keyRotationOperations.remove(operation);
     action.run();
+  }
+
+  @VisibleForTesting
+  static boolean shouldUseEndpointLocalFallback(
+      boolean onDeviceRequest, boolean localGemmaPerformer, boolean hasLocalFallback) {
+    // LocalGemmaRequestPerformer owns both API-to-local and local-to-API routing. Calling its
+    // local fallback again here would repeat a failed inference after its own fallback completed.
+    return !onDeviceRequest && !localGemmaPerformer && hasLocalFallback;
   }
 
   private boolean isOnDeviceRequest() {
