@@ -133,7 +133,12 @@ class LocalGemmaRunnerTest {
     fun await() = assertTrue(done.await(5, TimeUnit.SECONDS))
   }
 
-  private fun request(prompt: String, image: ByteArray? = null, json: Boolean = false): JSONObject {
+  private fun request(
+    prompt: String,
+    image: ByteArray? = null,
+    json: Boolean = false,
+    systemInstruction: String? = null,
+  ): JSONObject {
     val parts = JSONArray().put(JSONObject().put("text", prompt))
     if (image != null) {
       parts.put(
@@ -151,6 +156,15 @@ class LocalGemmaRunnerTest {
         .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
         .put("generationConfig", JSONObject().put("temperature", 0.0))
     if (json) body.getJSONObject("generationConfig").put("responseMimeType", "application/json")
+    if (!systemInstruction.isNullOrBlank()) {
+      body.put(
+        "systemInstruction",
+        JSONObject().put(
+          "parts",
+          JSONArray().put(JSONObject().put("text", systemInstruction)),
+        ),
+      )
+    }
     return body
   }
 
@@ -191,6 +205,15 @@ class LocalGemmaRunnerTest {
     assertTrue(byteArrayOf(1, 2, 3).contentEquals(llm.jpeg))
     assertEquals("hello", recorder.response!!.text())
     assertEquals("STOP", recorder.response!!.finishReason())
+  }
+
+  @Test
+  fun appliesSharedSystemInstructionToTheLocalModelPrompt() {
+    val llm = FakeLlm()
+    val recorder = Recorder()
+    runner(llm).run(request("Describe the image", systemInstruction = "Answer in Vietnamese."), recorder)
+    recorder.await()
+    assertEquals("Answer in Vietnamese.\\n\\nDescribe the image", llm.prompt)
   }
 
   @Test
