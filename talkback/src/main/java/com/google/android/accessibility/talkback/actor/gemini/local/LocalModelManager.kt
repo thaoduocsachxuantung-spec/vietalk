@@ -96,7 +96,10 @@ class LocalModelManager private constructor(context: Context) {
    * of another enabled installed model; disabling never deletes a model file.
    */
   fun activeModel(): LocalModel? {
-    val installed = store.installedModels().filter { OnDeviceAiSettings.isModelEnabled(prefs, it) }
+    val installed =
+      store.installedModels()
+        .filter { OnDeviceAiSettings.isModelEnabled(prefs, it) }
+        .filter { runtimeSupport(it) == OnDeviceAiSettings.Support.OK }
     return installed.firstOrNull { it.id == preferredModel().id } ?: installed.firstOrNull()
   }
 
@@ -113,7 +116,7 @@ class LocalModelManager private constructor(context: Context) {
       .asSequence()
       .filter { OnDeviceAiSettings.isModelEnabled(prefs, it) }
       .filter { it.supports(task) }
-      .filter { support(it) == OnDeviceAiSettings.Support.OK }
+      .filter { runtimeSupport(it) == OnDeviceAiSettings.Support.OK }
       .sortedWith(compareBy<LocalModel> { it.sizeBytes }.thenBy { it.id })
       .toList()
 
@@ -128,7 +131,9 @@ class LocalModelManager private constructor(context: Context) {
   /** Re-evaluated on every screen refresh and immediately before download. */
   fun support(model: LocalModel): OnDeviceAiSettings.Support {
     val directory = store.file(model).parentFile
-    if (directory == null) return OnDeviceAiSettings.Support.NOT_ENOUGH_STORAGE
+    if (directory == null || (!directory.exists() && !directory.mkdirs())) {
+      return OnDeviceAiSettings.Support.NOT_ENOUGH_STORAGE
+    }
     return OnDeviceAiSettings.support(
       model,
       totalRamBytes(),
@@ -136,6 +141,15 @@ class LocalModelManager private constructor(context: Context) {
       StatFs(directory.path).availableBytes,
     )
   }
+
+  /** Runtime eligibility excludes free-storage checks: installed model files already exist. */
+  private fun runtimeSupport(model: LocalModel): OnDeviceAiSettings.Support =
+    OnDeviceAiSettings.support(
+      model,
+      totalRamBytes(),
+      Build.SUPPORTED_ABIS.toList(),
+      Long.MAX_VALUE,
+    )
 
   private fun totalRamBytes(): Long {
     val memory = ActivityManager.MemoryInfo()
