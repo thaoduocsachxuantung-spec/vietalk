@@ -392,7 +392,13 @@ class LocalModelManager private constructor(context: Context) {
         synchronized(llmLock) {
           if (llmKey?.first == model) llm as? RemoteLocalLlm else null
         }
-      if (old != null && !retireAndWait(old)) return false
+      if (old != null && !retireAndWait(old)) {
+        // Force the next request to retry closing this exact engine before loading the new file.
+        synchronized(llmLock) {
+          if (llm === old) llmKey = null
+        }
+        return false
+      }
       synchronized(llmLock) {
         if (old != null && llm === old) {
           llm = null
