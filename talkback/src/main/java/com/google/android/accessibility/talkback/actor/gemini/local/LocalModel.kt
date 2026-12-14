@@ -74,6 +74,26 @@ data class LocalModel(
 
   fun supports(task: LocalModelTask): Boolean = task in supportedTasks
 
+  /** Explicitly lists integrated tasks; unsupported tasks are never inferred from model names. */
+  val supportedTasksDescription: String
+    get() =
+      when {
+        supportedTasks.isEmpty() ->
+          "Chưa được tích hợp vào các tác vụ AI của VietTalk."
+        else ->
+          buildList {
+            if (supports(LocalModelTask.IMAGE_DESCRIPTION)) add("Mô tả hình ảnh")
+            if (supports(LocalModelTask.ICON_DESCRIPTION)) add("Mô tả biểu tượng và nội dung trực quan")
+            if (supports(LocalModelTask.TRANSLATION)) add("Dịch thuật")
+          }.joinToString("; ")
+      }
+
+  /** Hardware/runtime requirements shown to the user before downloading. */
+  val runtimeRequirements: String
+    get() =
+      "Android API " + minAndroidApi + " trở lên; yêu cầu " +
+        requiredAbis.joinToString(" hoặc ") + "."
+
   val minTotalRamBytes: Long
     get() = minTotalRamGib * GIB
 
