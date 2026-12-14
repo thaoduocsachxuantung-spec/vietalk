@@ -90,7 +90,7 @@ class UpdateSettingsFragment : TalkbackBaseFragment() {
       }
     screen.addPreference(intervalPref)
 
-    val notePref = Preference(ctx).apply {
+    val notePref = Preference(context).apply {
       key = "pref_update_install_note"
       title = getString(R.string.title_pref_update_install_note)
       summary = getString(R.string.summary_pref_update_install_note)
