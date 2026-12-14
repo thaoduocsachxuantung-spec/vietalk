@@ -203,11 +203,13 @@ class LocalModelStoreTest {
   }
 
   @Test
-  fun aModelWithAPartAndAFullFileIsNotListedAsUnfinished() {
+  fun anInterruptedUpdateIsListedWhileThePreviousInstalledModelRemainsAvailable() {
     val small = LocalModel.fromId("smolvlm2-500m")!!
     RandomAccessFile(store.file(small), "rw").use { it.setLength(small.sizeBytes) }
     ModelFiles.partFile(store.file(small)).writeBytes(ByteArray(10))
-    assertTrue(store.unfinishedDownloads().isEmpty())
+
+    assertTrue(store.isInstalled(small))
+    assertEquals(listOf(small to 10L), store.unfinishedDownloads())
   }
 
   @Test
