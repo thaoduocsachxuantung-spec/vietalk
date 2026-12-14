@@ -77,10 +77,10 @@ class LocalModelStore(
   /** The models that are on the phone and complete. */
   fun installedModels(): List<LocalModel> = LocalModel.entries.filter { isInstalled(it) }
 
-  /** Models with part of a download on the phone but no complete file, and the bytes so far. */
+  /** Models with a partial download or update on the phone, and the bytes downloaded so far. */
   fun unfinishedDownloads(): List<Pair<LocalModel, Long>> =
     LocalModel.entries.mapNotNull { model ->
-      partialBytes(model).takeIf { it > 0 && !isInstalled(model) }?.let { model to it }
+      partialBytes(model).takeIf { it > 0 }?.let { model to it }
     }
 
   /** All the storage that models use, including unfinished downloads. */
