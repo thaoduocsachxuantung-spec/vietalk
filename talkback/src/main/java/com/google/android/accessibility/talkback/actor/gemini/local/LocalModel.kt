@@ -52,6 +52,9 @@ data class LocalModel(
   val maxTokens: Int? = null,
   val license: String = "Apache-2.0",
   val experimental: Boolean = false,
+  /** Runtime floor and ABI requirements are catalog metadata, not inferred from the model name. */
+  val minAndroidApi: Int = 26,
+  val requiredAbis: Set<String> = setOf("arm64-v8a"),
 ) {
   val localFileName: String
     get() = localName ?: "$id.litertlm"
