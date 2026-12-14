@@ -25,6 +25,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.preference.CheckBoxPreference
 import androidx.preference.Preference
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.actor.gemini.AiProviderPreferences
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager.State
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings.Support
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
@@ -44,6 +45,9 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
   private lateinit var shortPromptsPref: CheckBoxPreference
   private lateinit var gpuPref: CheckBoxPreference
   private lateinit var translationPref: CheckBoxPreference
+  private lateinit var imagePriorityPref: Preference
+  private lateinit var iconPriorityPref: Preference
+  private lateinit var translationPriorityPref: Preference
 
 
   private val listener: () -> Unit = { if (isAdded) refresh() }
@@ -113,8 +117,11 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
         true
       }
     gpuPref.setSummary(R.string.pref_on_device_ai_gpu_summary)
+    imagePriorityPref = priorityPreference(context, AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY, R.string.pref_ai_priority_image)
+    iconPriorityPref = priorityPreference(context, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY, R.string.pref_ai_priority_icon)
+    translationPriorityPref = priorityPreference(context, AiProviderPreferences.PREF_TRANSLATION_PRIORITY, R.string.pref_ai_priority_translation)
 
-    listOf(enablePref, translationPref, managePref, importPref, timeoutPref, shortPromptsPref, gpuPref).forEach {
+    listOf(enablePref, translationPref, imagePriorityPref, iconPriorityPref, translationPriorityPref, managePref, importPref, timeoutPref, shortPromptsPref, gpuPref).forEach {
       screen.addPreference(it)
     }
     preferenceScreen = screen
@@ -141,6 +148,9 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
     enablePref.isChecked = OnDeviceAiSettings.isOnDevice(prefs) && manager.isReady()
     translationPref.isChecked = prefs.getBoolean(TranslateSettings.PREF_LOCAL_AI_ENABLED, false)
     translationPref.isEnabled = manager.modelForTask(LocalModelTask.TRANSLATION) != null && manager.isReady()
+    updatePrioritySummary(imagePriorityPref, AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY)
+    updatePrioritySummary(iconPriorityPref, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY)
+    updatePrioritySummary(translationPriorityPref, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
     // Without a model there is nothing to turn on, so the summary says to get one first.
     enablePref.isEnabled = support == Support.OK && !busy && manager.isReady()
     enablePref.setSummary(
@@ -166,6 +176,55 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
         )
       }
 
+  }
+
+  private fun priorityPreference(context: Context, key: String, title: Int): Preference =
+    Preference(context).apply {
+      isPersistent = false
+      layoutResource = R.layout.listitem_2texts
+      setTitle(title)
+      setOnPreferenceClickListener {
+        choosePriority(key)
+        true
+      }
+    }
+
+  private fun updatePrioritySummary(preference: Preference, key: String) {
+    val localFirst = AiProviderPreferences.isLocalFirst(prefs, key)
+    preference.summary =
+      getString(
+        R.string.pref_ai_priority_current,
+        getString(if (localFirst) R.string.pref_ai_priority_local_first else R.string.pref_ai_priority_api_first),
+      )
+  }
+
+  private fun choosePriority(key: String) {
+    val localFirst = AiProviderPreferences.isLocalFirst(prefs, key)
+    val choices = arrayOf(
+      getString(R.string.pref_ai_priority_local_first),
+      getString(R.string.pref_ai_priority_api_first),
+    )
+    AlertDialog.Builder(requireContext())
+      .setTitle(
+        when (key) {
+          AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY -> R.string.pref_ai_priority_image
+          AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY -> R.string.pref_ai_priority_icon
+          else -> R.string.pref_ai_priority_translation
+        }
+      )
+      .setSingleChoiceItems(choices, if (localFirst) 0 else 1) { dialog, which ->
+        prefs.edit()
+          .putString(
+            key,
+            if (which == 0) AiProviderPreferences.PRIORITY_LOCAL_FIRST
+            else AiProviderPreferences.PRIORITY_API_FIRST,
+          )
+          .apply()
+        refresh()
+        dialog.dismiss()
+      }
+      .setNegativeButton(R.string.on_device_ai_cancel, null)
+      .show()
   }
 
   private fun chooseTimeout() {
