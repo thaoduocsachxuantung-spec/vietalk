@@ -4829,4 +4829,9 @@ Do not use any markdown in your response."</string>
   <string name="pref_enhanced_icon_ocr_recognition_key" translatable="false">pref_enhanced_icon_ocr_recognition</string>
   <string name="title_pref_enhanced_icon_ocr_recognition">Enhanced icon recognition and OCR</string>
   <string name="summary_pref_enhanced_icon_ocr_recognition">Use AI icon recognition and saved icon labels. When off, AI icon recognition is disabled, but saved icon labels remain available and local OCR continues normally.</string>
+  <string name="manage_models_compat_ok">Compatible with this device</string>
+  <string name="manage_models_compat_cpu">Not available: this model requires a 64-bit ARM processor.</string>
+  <string name="manage_models_compat_ram">Not available: this device does not have enough RAM for this model.</string>
+  <string name="manage_models_compat_storage">Not available: free storage is insufficient. Make more space and try again.</string>
+  <string name="manage_models_compat_android">Not available: this model requires a newer Android version.</string>
 </resources>
