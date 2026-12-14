@@ -101,7 +101,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
               Formatter.formatShortFileSize(context, bytes),
               Formatter.formatShortFileSize(context, model.sizeBytes),
             ),
-          ) { manager.startDownload(model) }
+          ) { showUnfinishedActions(model, bytes) }
         )
       }
     }
@@ -206,6 +206,52 @@ class ManageModelsFragment : TalkbackBaseFragment() {
       }
     }
     builder.show()
+  }
+
+  private fun showUnfinishedActions(model: LocalModel, bytes: Long) {
+    val actions =
+      arrayOf(
+        getString(R.string.manage_models_resume),
+        getString(R.string.manage_models_discard_partial),
+      )
+    AlertDialog.Builder(requireContext())
+      .setTitle(model.name)
+      .setItems(actions) { _, which ->
+        when (which) {
+          0 -> if (isMetered()) confirmMeteredDownload(model) else manager.startDownload(model)
+          1 -> confirmDiscardPartial(model, bytes)
+        }
+      }
+      .setNegativeButton(R.string.on_device_ai_cancel, null)
+      .show()
+  }
+
+  private fun confirmDiscardPartial(model: LocalModel, bytes: Long) {
+    val context = requireContext()
+    AlertDialog.Builder(context)
+      .setTitle(R.string.manage_models_discard_partial_title)
+      .setMessage(
+        getString(
+          R.string.manage_models_discard_partial_message,
+          Formatter.formatShortFileSize(context, bytes),
+        )
+      )
+      .setPositiveButton(R.string.manage_models_discard_partial) { _, _ ->
+        manager.discardPartial(model) { deleted ->
+          if (!isAdded) return@discardPartial
+          Toast.makeText(
+            requireContext(),
+            getString(
+              if (deleted) R.string.manage_models_partial_deleted
+              else R.string.manage_models_partial_delete_failed
+            ),
+            Toast.LENGTH_LONG,
+          ).show()
+          refresh(force = true)
+        }
+      }
+      .setNegativeButton(R.string.on_device_ai_cancel, null)
+      .show()
   }
 
   private fun showInstalledActions(model: LocalModel) {
