@@ -232,7 +232,11 @@ class LocalModelManager private constructor(context: Context) {
       // when Android reports low memory or insufficient immediately available RAM.
       val memory = ActivityManager.MemoryInfo()
       (appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
-      if (memory.lowMemory || memory.availMem < model.sizeBytes) return@synchronized null
+      if (memory.lowMemory || memory.availMem < model.sizeBytes) {
+        throw LocalLlmMemoryException(
+          appContext.getString(R.string.on_device_ai_not_enough_memory, model.name)
+        )
+      }
 
       val gpu = OnDeviceAiSettings.useGpu(prefs)
       val file = store.file(model)
