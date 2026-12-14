@@ -95,12 +95,6 @@
       android:summary="@string/offline_translate_settings_summary"
       android:fragment="com.google.android.accessibility.talkback.translate.OfflineTranslationSettingsFragment" />
 
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="@bool/pref_translate_rolling_default"
-      android:key="@string/pref_translate_rolling_key"
-      android:summary="@string/summary_pref_translate_rolling"
-      android:title="@string/title_pref_translate_rolling" />
-
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="pref_ai_system_instruction"
       android:title="@string/title_pref_ai_system_instruction" />
