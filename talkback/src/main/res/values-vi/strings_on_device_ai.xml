@@ -47,9 +47,9 @@
   <string name="manage_models_delete">Xóa</string>
   <string name="manage_models_deleted">Đã xóa %1$s</string>
   <string name="pref_on_device_ai_import">Dùng file mô hình từ bộ nhớ lưu trữ</string>
-  <string name="pref_on_device_ai_import_summary">Chọn file Gemma 4 litertlm mà bạn đã tải xuống trước đó.</string>
+  <string name="pref_on_device_ai_import_summary">Chọn file mô hình .litertlm đã tải xuống. Chỉ chấp nhận file khớp với một mô hình có trong danh mục của ứng dụng.</string>
   <string name="on_device_ai_import_done">Đã cài đặt mô hình</string>
-  <string name="on_device_ai_import_failed">File đó không phải là file mô hình Gemma 4 được hỗ trợ.</string>
+  <string name="on_device_ai_import_failed">File đó không khớp với mô hình được hỗ trợ trong danh mục của ứng dụng.</string>
   <string name="pref_on_device_ai_timeout">Giới hạn thời gian trả lời</string>
   <string name="pref_on_device_ai_timeout_summary">%1$s. VieTalk sẽ ngừng chờ sau khoảng thời gian này. Mô tả màn hình mất nhiều thời gian hơn mô tả hình ảnh.</string>
   <string name="on_device_ai_choose_timeout">Giới hạn thời gian trả lời</string>
@@ -80,7 +80,7 @@
   <string name="manage_models_add_summary">Xem các mô hình chưa tải, công dụng, dung lượng và yêu cầu thiết bị.</string>
   <string name="manage_models_catalogue_title">Mô hình chưa tải</string>
   <string name="manage_models_catalogue_empty">Tất cả mô hình trong danh mục đều đã được cài đặt. Mô hình không tương thích vẫn được hiển thị nhưng không thể tải xuống trên thiết bị này.</string>
-  <string name="manage_models_model_details">Công dụng: %1$s&#10;Nhóm mô hình: %2$s&#10;Ghi chú: %3$s&#10;Dung lượng tải: %4$s&#10;RAM hệ thống khuyến nghị tối thiểu: %5$d GB&#10;Định dạng: %6$s&#10;Giấy phép: %7$s&#10;Giới hạn: %8$s&#10;Khả năng tương thích: %9$s&#10;Tác vụ đã tích hợp: %10$s&#10;Yêu cầu hệ thống: %11$s&#10;&#10;Tốc độ thực tế, RAM khi chạy và chất lượng tiếng Việt chỉ xác định được sau khi cài đặt và thử nghiệm trên điện thoại.</string>
+  <string name="manage_models_model_details">Công dụng: %1$s&#10;Nhóm mô hình: %2$s&#10;Ghi chú: %3$s&#10;Dung lượng tải: %4$s&#10;RAM hệ thống khuyến nghị tối thiểu: %5$d GB&#10;Định dạng: %6$s&#10;Giấy phép: %7$s&#10;Giới hạn: %8$s&#10;Khả năng tương thích: %9$s&#10;Tác vụ đã tích hợp: %10$s&#10;Yêu cầu hệ thống: %11$s&#10;Mã phiên bản danh mục: %12$s&#10;&#10;Tốc độ thực tế, RAM khi chạy và chất lượng tiếng Việt chỉ xác định được sau khi cài đặt và thử nghiệm trên điện thoại.</string>
   <string name="manage_models_device_supported">Đạt điều kiện CPU và RAM tối thiểu theo danh mục.</string>
   <string name="manage_models_device_unsupported_cpu">Không hỗ trợ CPU 64-bit ARM; không thể tải để chạy trên thiết bị này.</string>
   <string name="manage_models_device_not_enough_ram">RAM hệ thống thấp hơn mức khuyến nghị; mô hình không được đưa vào danh sách tải.</string>
