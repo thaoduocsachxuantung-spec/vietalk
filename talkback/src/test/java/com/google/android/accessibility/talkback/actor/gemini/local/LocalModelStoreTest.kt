@@ -131,7 +131,13 @@ class LocalModelStoreTest {
   @Test
   fun catalogueDoesNotClaimUnverifiedLocalTranslationSupport() {
     assertTrue(LocalModel.entries.none { it.supports(LocalModelTask.TRANSLATION) })
-    assertTrue(LocalModel.entries.none { it.supports(LocalModelTask.ICON_DESCRIPTION).not() && it.supports(LocalModelTask.IMAGE_DESCRIPTION) })
+    assertTrue(
+      LocalModel.entries.filter { it.id != "paddleocr-vl" }.all {
+        it.supports(LocalModelTask.IMAGE_DESCRIPTION) &&
+          it.supports(LocalModelTask.ICON_DESCRIPTION)
+      }
+    )
+    assertTrue(LocalModel.fromId("paddleocr-vl")!!.supportedTasks.isEmpty())
   }
 
   @Test
