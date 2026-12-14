@@ -130,9 +130,9 @@ object OnDeviceAiSettings {
   }
 
   /**
-   * Whether to let the user choose a model that needs more memory than the phone has, and load it
-   * without checking for free memory. A developer setting, to test what happens when Android stops
-   * the model.
+   * Whether to bypass RAM-based compatibility and free-memory checks. CPU ABI, Android
+   * version, and storage checks still apply. A developer setting to test what happens when Android
+   * stops the model for lack of memory.
    */
   fun ignoreMemoryLimits(prefs: SharedPreferences): Boolean =
     prefs.getBoolean(PREF_IGNORE_MEMORY_LIMITS, false)
@@ -168,6 +168,7 @@ object OnDeviceAiSettings {
     availableStorageBytes: Long = Long.MAX_VALUE,
     androidApi: Int = android.os.Build.VERSION.SDK_INT,
     requiredDownloadBytes: Long = model.sizeBytes,
+    /** Bypasses only RAM checks; CPU, Android version, and storage remain mandatory. */
     ignoreRamLimit: Boolean = false,
   ): Support =
     when {
