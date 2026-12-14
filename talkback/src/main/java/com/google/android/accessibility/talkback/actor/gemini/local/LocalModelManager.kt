@@ -178,6 +178,9 @@ class LocalModelManager private constructor(context: Context) {
           return null
         }
     if (deletingModel == model) return null
+    val memory = ActivityManager.MemoryInfo()
+    (appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
+    if (memory.lowMemory || memory.availMem < model.sizeBytes) return null
     val gpu = OnDeviceAiSettings.useGpu(prefs)
     val file = store.file(model)
     val key = Triple(model, gpu, file.lastModified())
