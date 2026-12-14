@@ -298,6 +298,15 @@ class ManageModelsFragment : TalkbackBaseFragment() {
   }
 
   private fun confirmUpdate(model: LocalModel) {
+    val support = manager.support(model)
+    if (support != OnDeviceAiSettings.Support.OK) {
+      AlertDialog.Builder(requireContext())
+        .setTitle(model.name)
+        .setMessage(compatibilityText(support))
+        .setPositiveButton(R.string.on_device_ai_cancel, null)
+        .show()
+      return
+    }
     AlertDialog.Builder(requireContext())
       .setTitle(getString(R.string.manage_models_update_title, model.name))
       .setMessage(R.string.manage_models_update_message)
