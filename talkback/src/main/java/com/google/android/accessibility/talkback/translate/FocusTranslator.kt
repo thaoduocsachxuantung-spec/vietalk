@@ -677,6 +677,16 @@ class FocusTranslator private constructor(context: Context) {
     fun attempt(index: Int, busyAttempt: Int = 0) {
       if (!isCurrentSession(sessionId)) return
       val apiKey = orderedKeys[index]
+      // Every key in the pool may already be cooling down from another AI feature. Apply the
+      // cooldown to fallback keys too, not only to the first key selected for this translation.
+      val cooldownMs = ApiKeyRotator.cooldownDelayMs(apiKey)
+      if (cooldownMs > 0L) {
+        mainHandler.postDelayed(
+          { if (isCurrentSession(sessionId)) attempt(index, busyAttempt) },
+          cooldownMs,
+        )
+        return
+      }
       val request = object : JsonObjectRequest(
         Request.Method.POST,
         "https://openrouter.ai/api/v1/chat/completions",
