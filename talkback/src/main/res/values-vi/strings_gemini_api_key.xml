@@ -34,4 +34,9 @@
   <string name="gemini_model_loading">Đang tải danh sách mô hình Gemini…</string>
   <string name="gemini_model_no_results">Không tìm thấy mô hình hỗ trợ generateContent.</string>
   <string name="gemini_model_choose">Chọn mô hình Gemini</string>
+  <string name="title_pref_ai_system_instruction">Chỉ dẫn hệ thống cho AI</string>
+  <string name="summary_pref_ai_system_instruction_empty">Chưa đặt chỉ dẫn riêng. Nhấn để thêm quy tắc chung cho AI.</string>
+  <string name="ai_system_instruction_hint">Ví dụ: Trả lời ngắn gọn, ưu tiên tiếng Việt...</string>
+  <string name="ai_system_instruction_dialog_message">Chỉ dẫn này được gửi kèm mọi yêu cầu AI, bao gồm mô tả hình ảnh, tổng quan màn hình, trợ lý AI và dịch AI.</string>
+  <string name="ai_system_instruction_clear">Xóa chỉ dẫn</string>
 </resources>
