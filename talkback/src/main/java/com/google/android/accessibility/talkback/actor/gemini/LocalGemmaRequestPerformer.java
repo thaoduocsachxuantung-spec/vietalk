@@ -133,8 +133,9 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   }
 
   /**
-   * Runs only the local model, for the API-first path after its API providers have failed.
-   * The same system instruction and cancellation lifecycle as normal requests are preserved.
+   * Runs only the local model, either as the selected local-first provider or as an API-first
+   * fallback after configured API providers fail. System instructions and cancellation semantics
+   * are preserved on both routes.
    */
   public void performLocalFallback(
       JSONObject postData, GeminiRestResponseCallback callback) {
