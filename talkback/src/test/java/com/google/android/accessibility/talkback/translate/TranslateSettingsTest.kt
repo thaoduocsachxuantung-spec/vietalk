@@ -224,9 +224,16 @@ class TranslateSettingsTest {
   }
 
   @Test
-  fun cancelledProviderDoesNotStartTheNextFallback() {
+  fun cancellationAndLocalResourceFailureDoNotStartAnotherProvider() {
     assertEquals(false, TranslateSettings.shouldContinueProviderFallback(cancelled = true))
     assertEquals(true, TranslateSettings.shouldContinueProviderFallback(cancelled = false))
+    assertEquals(
+      false,
+      TranslateSettings.shouldContinueProviderFallback(
+        cancelled = false,
+        terminalLocalFailure = true,
+      ),
+    )
   }
 
   @Test
