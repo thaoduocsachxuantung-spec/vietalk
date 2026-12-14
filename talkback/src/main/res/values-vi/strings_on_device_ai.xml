@@ -28,7 +28,7 @@
   <string name="on_device_ai_announce_done">Đã tải xuống mô hình</string>
   <string name="on_device_ai_notification_channel">Tải xuống AI trên thiết bị</string>
   <string name="on_device_ai_notification_downloading">Đang tải xuống mô hình, %1$d%%</string>
-  <string name="on_device_ai_notification_done">Đã tải xuống mô hình. Hãy bật AI trên thiết bị trong phần cài đặt.</string>
+  <string name="on_device_ai_notification_done">Đã tải xuống hoặc cập nhật mô hình. Mở phần cài đặt để quản lý.</string>
   <string name="on_device_ai_notification_failed">Tải xuống thất bại. Mở phần cài đặt để thử lại.</string>
   <string name="on_device_ai_notification_paused">Android đã tạm dừng quá trình tải xuống. Mở phần cài đặt để tiếp tục.</string>
   <string name="pref_on_device_ai_importing">Đang kiểm tra file mô hình</string>
