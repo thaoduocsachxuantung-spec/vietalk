@@ -61,8 +61,12 @@ object OnDeviceAiSettings {
     totalRamBytes >= model.minTotalRamBytes * RAM_SLACK
 
   /** Required free storage includes room for a temporary partial file and safe finalization. */
-  fun hasStorageFor(model: LocalModel, availableBytes: Long): Boolean =
-    availableBytes >= model.sizeBytes + model.sizeBytes / 10
+  fun hasStorageFor(
+    model: LocalModel,
+    availableBytes: Long,
+    requiredDownloadBytes: Long = model.sizeBytes,
+  ): Boolean =
+    availableBytes >= requiredDownloadBytes + requiredDownloadBytes / 10
 
   /** Compatibility affects download availability, not catalogue visibility. */
   fun modelsFor(
@@ -170,12 +174,13 @@ object OnDeviceAiSettings {
     supportedAbis: List<String>,
     availableStorageBytes: Long = Long.MAX_VALUE,
     androidApi: Int = android.os.Build.VERSION.SDK_INT,
+    requiredDownloadBytes: Long = model.sizeBytes,
   ): Support =
     when {
       model.requiredAbis.none { it in supportedAbis } -> Support.UNSUPPORTED_CPU
       androidApi < model.minAndroidApi -> Support.UNSUPPORTED_ANDROID
       !fits(model, totalRamBytes) -> Support.NOT_ENOUGH_RAM
-      !hasStorageFor(model, availableStorageBytes) -> Support.NOT_ENOUGH_STORAGE
+      !hasStorageFor(model, availableStorageBytes, requiredDownloadBytes) -> Support.NOT_ENOUGH_STORAGE
       else -> Support.OK
     }
 }
