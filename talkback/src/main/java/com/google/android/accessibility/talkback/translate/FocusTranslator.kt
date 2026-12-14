@@ -200,13 +200,16 @@ class FocusTranslator private constructor(context: Context) {
       // A selected local-first preference must run the downloaded local model before ML Kit or
       // any cloud API. ML Kit remains available as the next Google translation route if local AI
       // cannot process the segment.
-      translateWithLocalAi(text, targetLang, sessionId) { result, ok ->
+      translateWithLocalAi(text, targetLang, sessionId) { result, ok, failure ->
         when {
           result === CancelledTranslation -> complete(CancelledTranslation, false)
           ok -> {
             translationCache.put("local", targetLang, text, result.toString())
             complete(withLocaleSpan(result.toString(), targetLang), true)
           }
+          // A local resource/device failure is terminal in local-first mode. Do not silently
+          // move screen text to a cloud provider when the selected local route cannot run.
+          failure?.kind == GeminiFailure.Kind.ON_DEVICE -> complete(result, false)
           else -> translateAfterLocalFirstFailure(text, targetLang, sessionId, ::complete)
         }
       }
@@ -298,7 +301,7 @@ class FocusTranslator private constructor(context: Context) {
           if (!cachedLocal.isNullOrBlank()) {
             callback(withLocaleSpan(cachedLocal, targetLang), true)
           } else {
-            translateWithLocalAi(text, targetLang, sessionId) { result, ok ->
+            translateWithLocalAi(text, targetLang, sessionId) { result, ok, failure ->
               when {
                 !TranslateSettings.shouldContinueProviderFallback(result === CancelledTranslation) ->
                   callback(CancelledTranslation, false)
@@ -306,9 +309,9 @@ class FocusTranslator private constructor(context: Context) {
                   translationCache.put("local", targetLang, text, result.toString())
                   callback(withLocaleSpan(result.toString(), targetLang), true)
                 }
+                failure?.kind == GeminiFailure.Kind.ON_DEVICE -> callback(result, false)
                 else -> {
-                  // If local-first inference fails, reuse a prior cloud fallback before making
-                  // another network request for the same text.
+                  // Reuse a prior cloud result before moving to another provider.
                   val cachedCloud = translationCache.get("auto", targetLang, text)
                   if (!cachedCloud.isNullOrBlank()) {
                     callback(withLocaleSpan(cachedCloud, targetLang), true)
@@ -442,7 +445,7 @@ class FocusTranslator private constructor(context: Context) {
     text: String,
     targetLang: String,
     sessionId: Int,
-    callback: (CharSequence, Boolean) -> Unit,
+    callback: (CharSequence, Boolean, GeminiFailure?) -> Unit,
   ) {
     val languageName = Locale.forLanguageTag(targetLang).getDisplayName(Locale.ENGLISH)
     val prompt = "Translate the following text into " + languageName + " (" + targetLang +
@@ -454,18 +457,18 @@ class FocusTranslator private constructor(context: Context) {
       override fun onResponse(response: GeminiResponse) {
         if (!isCurrentSession(sessionId)) return
         val translated = response.text()?.trim()
-        if (translated.isNullOrEmpty()) callback(appContext.getString(R.string.translate_error), false)
-        else callback(translated, true)
+        if (translated.isNullOrEmpty()) callback(appContext.getString(R.string.translate_error), false, null)
+        else callback(translated, true, null)
       }
 
       override fun onFailure(failure: GeminiFailure) {
         if (!isCurrentSession(sessionId)) return
         LogUtils.w(TAG, "Local AI translation failed: %s", failure.logMessage)
-        callback(failure.userMessage(appContext), false)
+        callback(failure.userMessage(appContext), false, failure)
       }
 
       override fun onCancelled() {
-        if (isCurrentSession(sessionId)) callback(CancelledTranslation, false)
+        if (isCurrentSession(sessionId)) callback(CancelledTranslation, false, null)
       }
     })
   }
