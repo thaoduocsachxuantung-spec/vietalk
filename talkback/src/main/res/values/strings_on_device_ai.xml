@@ -179,4 +179,11 @@
     <string name="manage_models_update_title">Update %1$s?</string>
     <string name="manage_models_update_message">VieTalk will download the version currently listed in the app catalogue. The existing model stays in place until the new file has been fully downloaded and its size and SHA-256 checksum have been verified. This may require free storage for another full model file.</string>
 
+    <string name="manage_models_resume">Resume download</string>
+    <string name="manage_models_discard_partial">Delete partial download</string>
+    <string name="manage_models_discard_partial_title">Delete unfinished download?</string>
+    <string name="manage_models_discard_partial_message">This removes the %1$s downloaded part. Any complete installed model is left untouched.</string>
+    <string name="manage_models_partial_deleted">Unfinished download deleted</string>
+    <string name="manage_models_partial_delete_failed">Could not delete the unfinished download</string>
+
 </resources>
