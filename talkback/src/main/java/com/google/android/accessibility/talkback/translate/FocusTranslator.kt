@@ -235,7 +235,7 @@ class FocusTranslator private constructor(context: Context) {
     )
   }
 
-  /** Continues with Google's translation engine and then the configured cloud/local fallbacks. */
+  /** Local-first fallback: installed ML Kit pair first, followed by configured cloud providers. */
   private fun translateAfterLocalFirstFailure(
     text: String,
     targetLang: String,
@@ -248,8 +248,7 @@ class FocusTranslator private constructor(context: Context) {
       callback(withLocaleSpan(cachedOffline, targetLang), true)
       return
     }
-    // Prefer an already-installed Google ML Kit translation pair after local AI-first has failed,
-    // or before cloud providers in API-first mode.
+    // In local-first mode, use an installed Google ML Kit pair before uploading text to cloud APIs.
     offlineTranslation.translateIfReady(text, targetLang) { offlineResult ->
       if (!isCurrentSession(sessionId)) return@translateIfReady
       if (!offlineResult.isNullOrBlank()) {
