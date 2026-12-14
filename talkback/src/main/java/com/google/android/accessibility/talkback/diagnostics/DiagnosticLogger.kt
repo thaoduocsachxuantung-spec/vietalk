@@ -31,7 +31,7 @@ import org.json.JSONObject
  */
 object DiagnosticLogger {
   private const val PREFS = "vietalk_diagnostic_usage"
-  private const val MAX_LOG_BYTES = 512 * 1024L
+  private const val MAX_LOG_BYTES = 2 * 1024 * 1024L
   private const val USAGE_RETENTION_DAYS = 30L
   private const val ACTIVITY_RETENTION_DAYS = 7L
   private const val ERROR_RETENTION_DAYS = 30L
@@ -231,7 +231,8 @@ object DiagnosticLogger {
    * a protected character budget; routine activity is the first section shortened.
    */
   @JvmStatic
-  fun buildReportJson(context: Context): String {
+  @JvmOverloads
+  fun buildReportJson(context: Context, forEmail: Boolean = false): String {
     val app = context.applicationContext
     try {
       val barrier = java.util.concurrent.CountDownLatch(1)
@@ -245,17 +246,24 @@ object DiagnosticLogger {
     val enabledServices = android.provider.Settings.Secure.getString(app.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
     val serviceEnabled = enabledServices.split(':').any { it.startsWith(app.packageName + "/") }
 
+    val errorsBudget = if (forEmail) 45000 else 250000
+    val crashesBudget = if (forEmail) 20000 else 100000
+    val anrBudget = if (forEmail) 20000 else 100000
+    val timelineBudget = if (forEmail) 55000 else 350000
+    val warningsBudget = if (forEmail) 25000 else 150000
+    val eventsBudget = if (forEmail) 55000 else 450000
+
     val incidents = JSONObject()
     incidents.put("label", "NHAT_KY_SU_CO")
-    incidents.put("errors", readReportLog(app, "error.log", 18000))
-    incidents.put("crashes", readReportLog(app, "crash.log", 12000))
-    incidents.put("anr_traces", readReportLog(app, "anr_trace.log", 10000))
-    incidents.put("timeline", readReportLog(app, "incident_timeline.log", 8000))
-    incidents.put("warnings", readReportLog(app, "warning.log", 4000))
+    incidents.put("errors", readReportLog(app, "error.log", errorsBudget))
+    incidents.put("crashes", readReportLog(app, "crash.log", crashesBudget))
+    incidents.put("anr_traces", readReportLog(app, "anr_trace.log", anrBudget))
+    incidents.put("timeline", readReportLog(app, "incident_timeline.log", timelineBudget))
+    incidents.put("warnings", readReportLog(app, "warning.log", warningsBudget))
 
     val activity = JSONObject()
     activity.put("label", "NHAT_KY_HOAT_DONG")
-    activity.put("events", readReportLog(app, "activity.log", 2000))
+    activity.put("events", readReportLog(app, "activity.log", eventsBudget))
     activity.put("feature_usage_30_days", JSONObject(buildUsageSummary(app)))
 
     val report = JSONObject()
@@ -274,7 +282,7 @@ object DiagnosticLogger {
 
   /** Keeps the newest tail of each log; caller-assigned budgets protect incident evidence. */
   private fun readReportLog(context: Context, name: String, maxChars: Int): String {
-    val content = readLogs(context, name)
+    val content = readLogs(context, name, maxChars + 1)
     if (content.length <= maxChars) return content
     val marker = "[TRUNCATED: older records omitted; newest records retained]\n"
     val available = (maxChars - marker.length).coerceAtLeast(0)
@@ -335,13 +343,14 @@ object DiagnosticLogger {
   }
 
   @JvmStatic
-  fun readLogs(context: Context, name: String): String {
+  @JvmOverloads
+  fun readLogs(context: Context, name: String, maxChars: Int = 600000): String {
     if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log", "incident_timeline.log", "anr_trace.log")) return ""
     return synchronized(lock) {
       val file = File(diagnosticsDir(context.applicationContext), name)
       val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
       val text = (if (previous.isFile) previous.readText() else "") + (if (file.isFile) file.readText() else "")
-      text.takeLast(120000)
+      text.takeLast(maxChars)
     }
   }
 

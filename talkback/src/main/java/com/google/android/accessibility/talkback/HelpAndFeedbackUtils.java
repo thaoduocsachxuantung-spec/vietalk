@@ -57,7 +57,7 @@ public final class HelpAndFeedbackUtils {
       return;
     }
     try {
-      String json = DiagnosticLogger.buildReportJson(context);
+      String json = DiagnosticLogger.buildReportJson(context, /* forEmail= */ true);
       String subject = "[VieTalk " + getAppVersionLabel(context) + "] Báo cáo chẩn đoán";
       Intent emailIntent = new Intent(Intent.ACTION_SEND);
       emailIntent.setType("message/rfc822");

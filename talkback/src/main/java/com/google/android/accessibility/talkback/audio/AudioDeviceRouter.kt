@@ -144,23 +144,43 @@ class AudioDeviceRouter @JvmOverloads constructor(
         if (active == isVoiceInputActive) return
         isVoiceInputActive = active
 
-        // Record only Android audio-source constants for diagnosis. Do not log app package names,
-        // microphone content, recognized text, or other identifying recording details.
-        val activeSources =
-          configs.orEmpty()
-            .filter { isVoiceInput(listOf(it)) }
-            .map { it.clientAudioSource }
-            .distinct()
-            .sorted()
+        // Record only Android audio-source/device constants for diagnosis. Do not log app package
+        // names, microphone content, recognized text, or other identifying recording details.
+        val voiceConfigs = configs.orEmpty().filter { isVoiceInput(listOf(it)) }
+        val activeSources = voiceConfigs.map { it.clientAudioSource }.distinct().sorted()
+        val silencedStates =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            voiceConfigs.map { it.isClientSilenced }
+          } else {
+            emptyList()
+          }
+        val micTypes =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            voiceConfigs.map { it.audioDevice?.type ?: -1 }.distinct().sorted()
+          } else {
+            emptyList()
+          }
+        val audioMode = audioManager?.mode ?: -1
+        val commDevType =
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioManager?.communicationDevice?.type ?: -1
+          } else {
+            -1
+          }
+        @Suppress("DEPRECATION")
+        val btSco = audioManager?.isBluetoothScoOn == true
         Log.i(
           TAG,
           "Other-app voice input ${if (active) "started" else "stopped"} " +
-            "(clientAudioSources=$activeSources, currentTarget=$currentTarget)",
+            "(clientAudioSources=$activeSources, silenced=$silencedStates, micTypes=$micTypes, " +
+            "audioMode=$audioMode, commDev=$commDevType, btSco=$btSco, currentTarget=$currentTarget)",
         )
         DiagnosticLogger.logEvent(
           context,
           "voice_dictation",
-          "recording_active=$active sources=$activeSources target=$currentTarget",
+          "recording_active=$active sources=$activeSources silenced=$silencedStates " +
+            "micTypes=$micTypes audioMode=$audioMode commDev=$commDevType btSco=$btSco " +
+            "target=$currentTarget",
         )
 
         // When another app records (including keyboard voice typing), yield any forced output

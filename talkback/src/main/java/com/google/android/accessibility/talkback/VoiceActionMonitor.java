@@ -84,13 +84,23 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
       new MicrophoneStateChangedListener() {
         @Override
         public void onMicrophoneActivated() {
+          boolean audioFocusPref =
+              SharedPreferencesUtils.getBooleanPref(
+                  SharedPreferencesUtils.getSharedPreferences(service),
+                  service.getResources(),
+                  R.string.pref_use_audio_focus_key,
+                  R.bool.pref_use_audio_focus_default);
           DiagnosticLogger.logEvent(
               service,
               "voice_dictation",
               "mic_activated imeOpen="
                   + isImeVoiceDictationOpen()
                   + " headphone="
-                  + isHeadphoneOn());
+                  + isHeadphoneOn()
+                  + " audioFocus="
+                  + audioFocusPref
+                  + " skipInterrupt="
+                  + skipInterruption);
           if (isHeadphoneOn()) {
             return;
           }
