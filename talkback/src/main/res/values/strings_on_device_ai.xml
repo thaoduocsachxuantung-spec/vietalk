@@ -84,7 +84,7 @@
     <!-- Shown on the Manage models screen when nothing is downloaded. [CHAR LIMIT=NONE] -->
     <string name="manage_models_empty">No models are downloaded.</string>
     <!-- Title of a download that was started but not finished. %1$s is the model name. [CHAR LIMIT=60] -->
-    <string name="manage_models_unfinished">%1$s, unfinished download</string>
+    <string name="manage_models_unfinished">Resume download: %1$s</string>
     <!-- Title of the confirmation to delete a model. %1$s is the model name. [CHAR LIMIT=60] -->
     <string name="manage_models_delete_title">Delete %1$s?</string>
     <!-- Message of that confirmation. %1$s is the storage that is freed. [CHAR LIMIT=NONE] -->
@@ -160,7 +160,7 @@
     <string name="manage_models_add_summary">Xem các mô hình chưa tải, công dụng, dung lượng và yêu cầu thiết bị.</string>
     <string name="manage_models_catalogue_title">Mô hình chưa tải</string>
     <string name="manage_models_catalogue_empty">All catalogue models are already installed. Incompatible models remain visible, but cannot be downloaded on this device.</string>
-    <string name="manage_models_model_details">Purpose: %1$s&#10;Model type: %2$s&#10;Notes: %3$s&#10;Download size: %4$s&#10;Recommended minimum system RAM: %5$d GB&#10;Format: %6$s&#10;License: %7$s&#10;Limitations: %8$s&#10;Device compatibility: %9$s&#10;Integrated tasks: %10$s&#10;Runtime requirements: %11$s&#10;Catalogue revision: %12$s&#10;&#10;Actual speed, runtime memory use and Vietnamese quality can only be assessed after installation and testing on the phone.</string>
+    <string name="manage_models_model_details">Purpose: %1$s&#10;Model type: %2$s&#10;Notes: %3$s&#10;Download size: %4$s&#10;Recommended minimum system RAM: %5$d GB&#10;Format: %6$s&#10;License: %7$s&#10;Limitations: %8$s&#10;Device compatibility: %9$s&#10;Integrated tasks: %10$s&#10;Runtime requirements: %11$s&#10;Catalogue revision: %12$s&#10;Model status: %13$s&#10;&#10;Actual speed, runtime memory use and Vietnamese quality can only be assessed after installation and testing on the phone.</string>
     <string name="manage_models_device_supported">Đạt điều kiện CPU và RAM tối thiểu theo danh mục.</string>
     <string name="manage_models_device_unsupported_cpu">Không hỗ trợ CPU 64-bit ARM; không thể tải để chạy trên thiết bị này.</string>
     <string name="manage_models_device_not_enough_ram">RAM hệ thống thấp hơn mức khuyến nghị; mô hình không được đưa vào danh sách tải.</string>
@@ -173,6 +173,8 @@
     <string name="manage_models_delete_failed">Không thể xóa %1$s vì mô hình chưa được giải phóng an toàn.</string>
 
     <string name="manage_models_unfinished_header">Unfinished downloads</string>
+    <string name="manage_models_experimental_tag">Experimental model</string>
+    <string name="manage_models_tested_tag">Tested by the project team; results vary by device</string>
     <string name="manage_models_update">Update / reinstall catalogue version</string>
     <string name="manage_models_update_title">Update %1$s?</string>
     <string name="manage_models_update_message">VieTalk will download the version currently listed in the app catalogue. The existing model stays in place until the new file has been fully downloaded and its size and SHA-256 checksum have been verified. This may require free storage for another full model file.</string>
