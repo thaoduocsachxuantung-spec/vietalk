@@ -165,10 +165,16 @@ object ApiKeyRotator {
         if (!instructionMerged && part?.has("text") == true) {
           val copiedPart = JSONObject(part.toString())
           val existingText = copiedPart.optString("text", "")
-          copiedPart.put(
-            "text",
-            if (existingText.isBlank()) instruction else "$instruction\n\n$existingText",
-          )
+          // Provider fallbacks may pass an already-prepared payload through this method again.
+          // Keep the system instruction idempotent instead of prepending it repeatedly.
+          val alreadyInjected =
+            existingText == instruction || existingText.startsWith("$instruction\n\n")
+          if (!alreadyInjected) {
+            copiedPart.put(
+              "text",
+              if (existingText.isBlank()) instruction else "$instruction\n\n$existingText",
+            )
+          }
           mergedParts.put(copiedPart)
           instructionMerged = true
         } else {
