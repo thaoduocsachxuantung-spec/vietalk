@@ -409,6 +409,20 @@ class LocalModelManager private constructor(context: Context) {
     stopDownload.set(State.Idle)
   }
 
+  /** Removes a partial download without touching a complete installed model. */
+  fun discardPartial(model: LocalModel, onDone: (Boolean) -> Unit = {}) {
+    val deleted =
+      synchronized(operationLock) {
+        if (state is State.Downloading || state == State.Importing || deletingModel != null) {
+          false
+        } else {
+          store.deletePartial(model)
+        }
+      }
+    setState(state)
+    main.post { onDone(deleted) }
+  }
+
   /**
    * Stops the download because Android ended its time, unless the user already stopped it. The
    * part on the phone stays, so the next start carries on from there.
