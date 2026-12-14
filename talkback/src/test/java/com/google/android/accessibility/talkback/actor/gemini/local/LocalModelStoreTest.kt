@@ -150,6 +150,33 @@ class LocalModelStoreTest {
   }
 
   @Test
+  fun failedUpdateVerificationKeepsThePreviousInstalledModel() {
+    val target = store.file(LocalModel.E2B)
+    target.writeText("previous-model")
+    val part = ModelFiles.partFile(target)
+    part.writeText("unverified-update")
+
+    val failure = ModelFiles.verifyAndInstall(part, target, 17L, "0".repeat(64))
+
+    assertEquals(ModelFiles.Failure.HASH_MISMATCH, failure)
+    assertEquals("previous-model", target.readText())
+  }
+
+  @Test
+  fun verifiedUpdateReplacesThePreviousModelAtomically() {
+    val target = store.file(LocalModel.E2B)
+    target.writeText("previous-model")
+    val part = ModelFiles.partFile(target)
+    val updated = "verified-new-model"
+    part.writeText(updated)
+    val hash = ModelFiles.sha256(updated.byteInputStream())
+
+    assertNull(ModelFiles.verifyAndInstall(part, target, updated.toByteArray().size.toLong(), hash))
+    assertEquals(updated, target.readText())
+    assertFalse(part.exists())
+  }
+
+  @Test
   fun deleteRemovesTheFileAndItsPart() {
     val file = File(dir, LocalModel.E2B.fileName)
     file.writeBytes(byteArrayOf(1))
