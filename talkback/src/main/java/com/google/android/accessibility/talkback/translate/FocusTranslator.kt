@@ -176,11 +176,19 @@ class FocusTranslator private constructor(context: Context) {
 
 
   private fun translateRequest(
-    text: String,
+    rawText: String,
     targetLang: String,
     sessionId: Int,
     callback: (CharSequence, Boolean) -> Unit,
   ) {
+    // Enforce the short-text limit at the provider boundary as well as at public entry points.
+    // This prevents any future caller from accidentally restoring chunked/long-text translation.
+    val text = TranslateSettings.limitTranslationText(rawText)
+    if (text.isBlank()) {
+      callback(appContext.getString(R.string.translate_no_text), false)
+      return
+    }
+
     // Several provider callbacks can race when a timed-out request answers after a fallback starts.
     // Deliver at most one result for this translation request.
     val delivered = AtomicBoolean(false)
