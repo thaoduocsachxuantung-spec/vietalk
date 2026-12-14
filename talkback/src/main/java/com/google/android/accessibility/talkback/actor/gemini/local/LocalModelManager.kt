@@ -140,6 +140,7 @@ class LocalModelManager private constructor(context: Context) {
       totalRamBytes(),
       Build.SUPPORTED_ABIS.toList(),
       StatFs(directory.path).availableBytes,
+      requiredDownloadBytes = (model.sizeBytes - store.partialBytes(model)).coerceAtLeast(0L),
     )
   }
 
