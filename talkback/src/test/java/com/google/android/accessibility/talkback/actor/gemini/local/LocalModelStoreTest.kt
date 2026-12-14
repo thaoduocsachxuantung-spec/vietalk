@@ -117,6 +117,24 @@ class LocalModelStoreTest {
   }
 
   @Test
+  fun deletingAPartialDownloadLeavesTheInstalledModelUntouched() {
+    val model = LocalModel.fromId("smolvlm2-500m")!!
+    RandomAccessFile(store.file(model), "rw").use { it.setLength(model.sizeBytes) }
+    val part = ModelFiles.partFile(store.file(model))
+    part.writeBytes(byteArrayOf(1, 2, 3))
+
+    assertTrue(store.deletePartial(model))
+    assertTrue(store.isInstalled(model))
+    assertFalse(part.exists())
+  }
+
+  @Test
+  fun catalogueDoesNotClaimUnverifiedLocalTranslationSupport() {
+    assertTrue(LocalModel.entries.none { it.supports(LocalModelTask.TRANSLATION) })
+    assertTrue(LocalModel.entries.none { it.supports(LocalModelTask.ICON_DESCRIPTION).not() && it.supports(LocalModelTask.IMAGE_DESCRIPTION) })
+  }
+
+  @Test
   fun installedFallsBackToTheOtherModel() {
     RandomAccessFile(File(dir, LocalModel.E4B.fileName), "rw").use {
       it.setLength(LocalModel.E4B.sizeBytes)
