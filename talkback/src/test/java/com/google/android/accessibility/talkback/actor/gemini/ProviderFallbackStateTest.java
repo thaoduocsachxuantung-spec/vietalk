@@ -166,4 +166,36 @@ public class ProviderFallbackStateTest {
     assertEquals(0, state.pendingCount());
   }
 
+  @Test
+  public void localGemmaPerformerDoesNotReceiveDuplicateEndpointFallback() {
+    assertFalse(
+        GeminiRestEndpoint.shouldUseEndpointLocalFallback(
+            /* onDeviceRequest= */ false,
+            /* localGemmaPerformer= */ true,
+            /* hasLocalFallback= */ true));
+  }
+
+  @Test
+  public void plainApiPerformerCanStillUseEndpointLocalFallback() {
+    assertTrue(
+        GeminiRestEndpoint.shouldUseEndpointLocalFallback(
+            /* onDeviceRequest= */ false,
+            /* localGemmaPerformer= */ false,
+            /* hasLocalFallback= */ true));
+  }
+
+  @Test
+  public void localFirstAndUnavailableFallbackDoNotStartEndpointFallback() {
+    assertFalse(
+        GeminiRestEndpoint.shouldUseEndpointLocalFallback(
+            /* onDeviceRequest= */ true,
+            /* localGemmaPerformer= */ false,
+            /* hasLocalFallback= */ true));
+    assertFalse(
+        GeminiRestEndpoint.shouldUseEndpointLocalFallback(
+            /* onDeviceRequest= */ false,
+            /* localGemmaPerformer= */ false,
+            /* hasLocalFallback= */ false));
+  }
+
 }
