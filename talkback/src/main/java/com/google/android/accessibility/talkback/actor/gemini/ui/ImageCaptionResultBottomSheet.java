@@ -70,6 +70,7 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiActor.Gemini
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration;
 import com.google.android.accessibility.talkback.actor.gemini.ui.ImageQnaChatAdapter.ImageQnaMessage;
 import com.google.android.accessibility.talkback.imagecaption.Result;
+import com.google.android.accessibility.talkback.labeling.LabelDialogManager;
 import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer;
 import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer.SpeechRecognizerRequester;
 import com.google.android.accessibility.utils.FeatureSupport;
@@ -127,6 +128,28 @@ public class ImageCaptionResultBottomSheet {
       Result iconLabelResult,
       Result ocrTextResult,
       boolean isScreenDescription) {
+    return getBottomSheetDialog(
+        controller,
+        imageBytes,
+        imageDescriptionResult,
+        iconLabelResult,
+        ocrTextResult,
+        isScreenDescription,
+        /* targetLabelNode= */ null);
+  }
+
+  /**
+   * Builds the bottom sheet dialog for displaying image captioning results and optional custom
+   * labeling actions for an unlabeled interactive node.
+   */
+  public BottomSheetDialog getBottomSheetDialog(
+      QnAChatController controller,
+      byte[] imageBytes,
+      Result imageDescriptionResult,
+      Result iconLabelResult,
+      Result ocrTextResult,
+      boolean isScreenDescription,
+      @Nullable AccessibilityNodeInfoCompat targetLabelNode) {
     boolean isDimScreenEnabled =
         DimScreenActor.isDimScreenEnabled(
             context, SharedPreferencesUtils.getSharedPreferences(context));
@@ -147,6 +170,7 @@ public class ImageCaptionResultBottomSheet {
         new ImageCaptionBottomSheetPagerAdapter(
             dialog,
             dialog.getLifecycle(),
+            service,
             context,
             controller,
             viewPager,
@@ -157,7 +181,8 @@ public class ImageCaptionResultBottomSheet {
             ocrTextResult,
             imageBytesForQna,
             isScreenDescription,
-            isDimScreenEnabled);
+            isDimScreenEnabled,
+            targetLabelNode);
     viewPager.setAdapter(currentAdapter);
     viewPager.setUserInputEnabled(false);
 
@@ -258,6 +283,43 @@ public class ImageCaptionResultBottomSheet {
     currentAdapter.onImageQnaResponse(message);
   }
 
+  /** Derives a concise label from icon detection, OCR text, or image description results. */
+  static String deriveAutoLabel(
+      @Nullable Result iconLabelResult,
+      @Nullable Result ocrTextResult,
+      @Nullable Result imageDescriptionResult) {
+    Result[] candidates = new Result[] {iconLabelResult, ocrTextResult, imageDescriptionResult};
+    for (Result candidate : candidates) {
+      if (candidate == null || TextUtils.isEmpty(candidate.text())) {
+        continue;
+      }
+      String text = candidate.text().toString().replaceAll("\\s+", " ").trim();
+      if (text.isEmpty()) {
+        continue;
+      }
+      int sentenceEnd = -1;
+      for (int i = 0; i < text.length(); i++) {
+        char c = text.charAt(i);
+        if (c == '.' || c == '!' || c == '?' || c == ';') {
+          sentenceEnd = i;
+          break;
+        }
+      }
+      if (sentenceEnd > 0) {
+        text = text.substring(0, sentenceEnd).trim();
+      }
+      final int maxLen = 60;
+      if (text.length() > maxLen) {
+        int spaceIdx = text.lastIndexOf(' ', maxLen);
+        text = (spaceIdx > 10 ? text.substring(0, spaceIdx) : text.substring(0, maxLen)).trim();
+      }
+      if (!text.isEmpty()) {
+        return text;
+      }
+    }
+    return "";
+  }
+
   /**
    * Adapter for the image captioning result bottom sheet.
    *
@@ -300,11 +362,14 @@ public class ImageCaptionResultBottomSheet {
     // Skip voice input result when interrupting the voice input and switching to tying.
     boolean skipVoiceInputResult;
 
+    final TalkBackService service;
+    @Nullable final AccessibilityNodeInfoCompat targetLabelNode;
     final QnAChatController controller;
 
     ImageCaptionBottomSheetPagerAdapter(
         BottomSheetDialog mainDialog,
         Lifecycle lifecycle,
+        @NonNull TalkBackService service,
         @NonNull Context context,
         QnAChatController controller,
         @NonNull ViewPager2 viewPager,
@@ -315,8 +380,10 @@ public class ImageCaptionResultBottomSheet {
         @Nullable Result ocrTextResult,
         byte[] imageBytes,
         boolean isScreenDescription,
-        boolean isDimScreenEnabled) {
+        boolean isDimScreenEnabled,
+        @Nullable AccessibilityNodeInfoCompat targetLabelNode) {
       this.mainDialog = mainDialog;
+      this.service = service;
       this.context = context;
       this.viewPager = viewPager;
       this.controller = controller;
@@ -327,6 +394,7 @@ public class ImageCaptionResultBottomSheet {
       this.ocrTextResult = ocrTextResult;
       this.isScreenDescription = isScreenDescription;
       this.isDimScreenEnabled = isDimScreenEnabled;
+      this.targetLabelNode = targetLabelNode;
       imageBytesForQna = imageBytes;
       mainHandler = new Handler(context.getMainLooper());
       imageQnaChatAdapter =
@@ -389,6 +457,50 @@ public class ImageCaptionResultBottomSheet {
         imageCaptionResultViewHolder.setImageDescriptionResult(imageDescriptionResult);
         imageCaptionResultViewHolder.setIconDetectionResult(iconLabelResult);
         imageCaptionResultViewHolder.setOcrResult(ocrTextResult);
+
+        String targetResourceName =
+            targetLabelNode == null ? null : targetLabelNode.getViewIdResourceName();
+        if (!isScreenDescription
+            && targetLabelNode != null
+            && !TextUtils.isEmpty(targetResourceName)) {
+          imageCaptionResultViewHolder.setLabelActions(
+              v -> {
+                String autoLabel =
+                    deriveAutoLabel(iconLabelResult, ocrTextResult, imageDescriptionResult);
+                if (TextUtils.isEmpty(autoLabel)) {
+                  pipeline.returnFeedback(
+                      EVENT_ID_UNTRACKED,
+                      Feedback.speech(
+                          context.getString(R.string.caption_auto_label_empty),
+                          SpeakOptions.create()
+                              .setFlags(
+                                  FeedbackItem.FLAG_NO_HISTORY
+                                      | FeedbackItem.FLAG_FORCE_FEEDBACK_ALL)));
+                  return;
+                }
+                boolean saved =
+                    service.getLabelManager() != null
+                        && service.getLabelManager().setLabel(targetLabelNode, autoLabel);
+                if (saved) {
+                  pipeline.returnFeedback(
+                      EVENT_ID_UNTRACKED,
+                      Feedback.speech(
+                          context.getString(R.string.caption_auto_label_success, autoLabel),
+                          SpeakOptions.create()
+                              .setFlags(
+                                  FeedbackItem.FLAG_NO_HISTORY
+                                      | FeedbackItem.FLAG_FORCE_FEEDBACK_ALL)));
+                  mainDialog.dismiss();
+                }
+              },
+              v -> {
+                mainDialog.dismiss();
+                LabelDialogManager.addLabel(
+                    service, targetResourceName, /* needToRestoreFocus= */ true, pipeline);
+              });
+        } else {
+          imageCaptionResultViewHolder.setLabelActions(null, null);
+        }
 
         imageCaptionResultViewHolder.setCopyAction(
             (view, arguments) -> {
@@ -717,6 +829,9 @@ public class ImageCaptionResultBottomSheet {
     final TextView imageDescriptionResultView;
     final TextView iconDetectionResultView;
     final TextView ocrResulView;
+    final LinearLayout labelActionsContainer;
+    final MaterialButton autoLabelButton;
+    final MaterialButton manualLabelButton;
     @Nullable private AccessibilityViewCommand thumbsUpCommand;
     @Nullable private AccessibilityViewCommand thumbsDownCommand;
     final MaterialButton askGeminiButton;
@@ -729,8 +844,28 @@ public class ImageCaptionResultBottomSheet {
       imageDescriptionResultView = itemView.findViewById(R.id.image_description_result_bottomsheet);
       iconDetectionResultView = itemView.findViewById(R.id.icon_detection_result_bottomsheet);
       ocrResulView = itemView.findViewById(R.id.ocr_result_bottomsheet);
+      labelActionsContainer = itemView.findViewById(R.id.caption_label_actions_container);
+      autoLabelButton = itemView.findViewById(R.id.caption_auto_label_button);
+      manualLabelButton = itemView.findViewById(R.id.caption_manual_label_button);
       askGeminiButton = itemView.findViewById(R.id.ask_gemini);
       askGeminiTypingButton = itemView.findViewById(R.id.ask_gemini_typing);
+    }
+
+    void setLabelActions(
+        @Nullable OnClickListener autoLabelListener,
+        @Nullable OnClickListener manualLabelListener) {
+      if (labelActionsContainer == null || autoLabelButton == null || manualLabelButton == null) {
+        return;
+      }
+      if (autoLabelListener == null || manualLabelListener == null) {
+        labelActionsContainer.setVisibility(GONE);
+        autoLabelButton.setOnClickListener(null);
+        manualLabelButton.setOnClickListener(null);
+        return;
+      }
+      labelActionsContainer.setVisibility(VISIBLE);
+      autoLabelButton.setOnClickListener(autoLabelListener);
+      manualLabelButton.setOnClickListener(manualLabelListener);
     }
 
     void setIsScreenDescription(boolean isScreenDescription) {

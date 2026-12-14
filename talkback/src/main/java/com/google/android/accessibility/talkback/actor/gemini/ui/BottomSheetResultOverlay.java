@@ -19,8 +19,12 @@ package com.google.android.accessibility.talkback.actor.gemini.ui;
 import static com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils.CaptionType.IMAGE_DESCRIPTION;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.view.WindowManager.LayoutParams;
+import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.annotation.Nullable;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import com.google.android.accessibility.talkback.ActorState;
 import com.google.android.accessibility.talkback.Feedback.ScreenOverviewResult;
 import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.Pipeline.FeedbackReturner;
@@ -31,6 +35,8 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguratio
 import com.google.android.accessibility.talkback.actor.gemini.screenqa.OverviewResponse;
 import com.google.android.accessibility.talkback.imagecaption.Result;
 import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer;
+import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
+import com.google.android.accessibility.utils.labeling.Label;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import java.util.Arrays;
@@ -40,6 +46,7 @@ public class BottomSheetResultOverlay {
   private static final String TAG = "BottomSheetResultOverlay";
   private static final int SPEECH_RECOGNIZER_TIMEOUT_MS = 10000;
 
+  private final TalkBackService service;
   private final Context context;
   private final ImageCaptionResultBottomSheet imageCaptionResultBottomSheet;
   private BottomSheetDialog dialog;
@@ -47,6 +54,7 @@ public class BottomSheetResultOverlay {
   @Nullable private ScreenQAChatController screenQAChatController;
 
   public BottomSheetResultOverlay(TalkBackService service, GeminiChatMetricProcessor chatMetrics) {
+    this.service = service;
     context = service.getBaseContext();
     imageCaptionResultBottomSheet =
         new ImageCaptionResultBottomSheet(
@@ -82,6 +90,9 @@ public class BottomSheetResultOverlay {
             pipeline,
             screenDescription ? Action.SCREEN_QNA : Action.IMAGE_QNA,
             Arrays.asList(imageDescriptionResult, iconLabelResult, ocrTextResult));
+    @Nullable
+    AccessibilityNodeInfoCompat targetLabelNode =
+        screenDescription ? null : findFocusedInteractiveUnlabeledNode(service);
     dialog =
         imageCaptionResultBottomSheet.getBottomSheetDialog(
             controller,
@@ -89,10 +100,41 @@ public class BottomSheetResultOverlay {
             imageDescriptionResult,
             iconLabelResult,
             ocrTextResult,
-            screenDescription);
+            screenDescription,
+            targetLabelNode);
 
     dialog.getWindow().setType(LayoutParams.TYPE_ACCESSIBILITY_OVERLAY);
     dialog.show();
+  }
+
+  @Nullable
+  private static AccessibilityNodeInfoCompat findFocusedInteractiveUnlabeledNode(
+      TalkBackService service) {
+    AccessibilityNodeInfo rawFocus = service.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY);
+    if (rawFocus == null) {
+      return null;
+    }
+    AccessibilityNodeInfoCompat node = AccessibilityNodeInfoCompat.wrap(rawFocus);
+    ActorState actorState = service.getActorState();
+    if (actorState == null
+        || actorState.getLabelManagerState() == null
+        || !actorState.getLabelManagerState().supportsLabel(node)) {
+      return null;
+    }
+    boolean isInteractive =
+        AccessibilityNodeInfoUtils.isClickable(node)
+            || node.isCheckable()
+            || AccessibilityNodeInfoUtils.isLongClickable(node);
+    if (!isInteractive) {
+      return null;
+    }
+    if (actorState.getLabelManagerState().getLabelIdForNode(node) != Label.NO_ID) {
+      return null;
+    }
+    if (TextUtils.isEmpty(node.getViewIdResourceName())) {
+      return null;
+    }
+    return node;
   }
 
   public void requestDismissDialog() {

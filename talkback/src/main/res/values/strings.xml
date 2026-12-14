@@ -4113,6 +4113,14 @@ Do not use any markdown in your response."</string>
   <!-- The text of Actions button in Screen Overview result dialog. [CHAR_LIMIT=NONE] -->
   <string name="title_gemini_screen_overview_action_page_button_label">Actions</string>
   <!-- The label of positive button in the Gemini opt-in dialog. [CHAR_LIMIT=NONE] -->
+  <!-- Button in image description sheet to automatically label the focused unlabeled element. [CHAR_LIMIT=NONE] -->
+  <string name="caption_auto_label_button">Auto-label</string>
+  <!-- Button in image description sheet to manually enter a custom label for the focused unlabeled element. [CHAR_LIMIT=NONE] -->
+  <string name="caption_manual_label_button">Manual label</string>
+  <!-- Spoken confirmation after auto-labeling an element from image description. [CHAR_LIMIT=NONE] -->
+  <string name="caption_auto_label_success">Labeled as <xliff:g id="label" example="Settings">%1$s</xliff:g></string>
+  <!-- Spoken error when no suitable text was found to auto-label the element. [CHAR_LIMIT=NONE] -->
+  <string name="caption_auto_label_empty">No suitable label found</string>
   <string name="positive_button_gemini_opt_in_dialog">Turn on</string>
   <!-- The label of positive button in the Gemini Nano opt-in dialog. [CHAR_LIMIT=NONE] -->
   <string name="positive_button_gemini_nano_opt_in_dialog">I agree</string>

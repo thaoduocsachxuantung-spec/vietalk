@@ -84,6 +84,34 @@
           android:paddingEnd="@dimen/image_caption_bottom_sheet_padding"
           android:visibility="gone"/>
 
+      <LinearLayout
+          android:id="@+id/caption_label_actions_container"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical"
+          android:paddingTop="@dimen/image_caption_bottom_sheet_padding"
+          android:paddingStart="@dimen/image_caption_bottom_sheet_padding"
+          android:paddingEnd="@dimen/image_caption_bottom_sheet_padding"
+          android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/caption_auto_label_button"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/caption_auto_label_button"
+            android:textSize="16sp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/caption_manual_label_button"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/caption_manual_label_button"
+            android:textSize="16sp"/>
+      </LinearLayout>
+
     </LinearLayout>
   </ScrollView>
 

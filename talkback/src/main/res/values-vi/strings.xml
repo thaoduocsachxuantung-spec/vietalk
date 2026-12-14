@@ -1297,6 +1297,10 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="title_gemini_screen_overview_summary_page_button_label">Tóm tắt</string>
   <string name="title_gemini_screen_overview_action_page_button_label">Thao tác</string>
   <string name="positive_button_gemini_opt_in_dialog">Bật</string>
+  <string name="caption_auto_label_button">Tự động gắn nhãn</string>
+  <string name="caption_manual_label_button">Gắn nhãn thủ công</string>
+  <string name="caption_auto_label_success">Đã gắn nhãn: <xliff:g id="label" example="Cài đặt">%1$s</xliff:g></string>
+  <string name="caption_auto_label_empty">Không tìm thấy nội dung phù hợp để gắn nhãn</string>
   <string name="positive_button_gemini_nano_opt_in_dialog">Tôi đồng ý</string>
   <string name="negative_button_gemini_opt_in_dialog">Không, cảm ơn</string>
   <string name="positive_button_turn_on_image_descriptions_dialog">Chuyển đến phần Cài đặt</string>

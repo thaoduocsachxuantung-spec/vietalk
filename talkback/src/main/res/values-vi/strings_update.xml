@@ -11,7 +11,9 @@
   <string name="update_notification_title">Đã có bản cập nhật VieTalk</string>
   <string name="update_notification_text">Bản dựng <xliff:g id="build" example="97">%1$d</xliff:g>. Nhấn để cài đặt.</string>
   <string name="update_dialog_title">Đã có VieTalk bản dựng <xliff:g id="build" example="97">%1$d</xliff:g></string>
-  <string name="update_dialog_localized_message">Phiên bản mới (bản dựng <xliff:g id="build" example="97">%1$d</xliff:g>) đã sẵn sàng với các bản vá lỗi và cải tiến mới nhất.\n\nNhấn \"Cài đặt\" để tải xuống và cập nhật VieTalk.</string>
+  <string name="update_dialog_localized_message">Phiên bản mới (bản dựng <xliff:g id="build" example="97">%1$d</xliff:g>) đã sẵn sàng với các bản vá lỗi và cải tiến mới nhất.\n\nNhấn \"Cài đặt\" để tải xuống và cập nhật trực tiếp.\n\nLưu ý:\n• Nếu cập nhật trực tiếp tại đây, bạn không cần bật lại quyền.\n• Nếu cài đặt mới hoặc cập nhật bằng tệp APK bên ngoài, sau khi hoàn tất bạn cần bật lại quyền \"Cho phép cài đặt ứng dụng không hạn chế\" trong Cài đặt ứng dụng (ngay cả khi đã bật ở phiên bản trước).</string>
+  <string name="title_pref_update_install_note">Lưu ý khi cài đặt và cập nhật</string>
+  <string name="summary_pref_update_install_note">• Cập nhật trực tiếp tại đây: Không cần bật lại quyền.\n• Cài đặt mới hoặc cập nhật qua tệp APK bên ngoài: Sau khi hoàn tất, bạn cần bật lại quyền \"Cho phép cài đặt ứng dụng không hạn chế\" trong Cài đặt ứng dụng, ngay cả khi đã bật ở phiên bản trước.</string>
   <string name="update_dialog_install">Cài đặt</string>
   <string name="update_checking">Đang kiểm tra bản cập nhật</string>
   <string name="update_up_to_date">VieTalk đã được cập nhật lên phiên bản mới nhất</string>
