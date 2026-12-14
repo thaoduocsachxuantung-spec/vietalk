@@ -108,4 +108,10 @@
 
   <string name="manage_models_details">Thông tin mô hình</string>
 
+  <string name="pref_ai_priority_image">Ưu tiên xử lý mô tả hình ảnh</string>
+  <string name="pref_ai_priority_icon">Ưu tiên nhận dạng và mô tả biểu tượng</string>
+  <string name="pref_ai_priority_translation">Ưu tiên dịch văn bản</string>
+  <string name="pref_ai_priority_local_first">AI cục bộ trước</string>
+  <string name="pref_ai_priority_api_first">API trực tuyến trước</string>
+  <string name="pref_ai_priority_current">Đang ưu tiên: %1$s</string>
 </resources>
