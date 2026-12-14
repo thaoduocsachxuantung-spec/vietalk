@@ -222,8 +222,17 @@ object Updater {
       context.getString(R.string.update_notification_text, update.build)
     }
 
-  private fun describe(context: Context, update: UpdateInfo): String =
-    (listOf(notificationText(context, update)) + update.changes).joinToString("\n")
+  private fun describe(context: Context, update: UpdateInfo): String {
+    if (update.move || isVietnameseLocale(context)) {
+      return notificationText(context, update)
+    }
+    return (listOf(notificationText(context, update)) + update.changes).joinToString("\n")
+  }
+
+  private fun isVietnameseLocale(context: Context): Boolean {
+    val locale = context.resources.configuration.locales[0]
+    return locale.language.equals("vi", ignoreCase = true)
+  }
 
   private fun showUpdateDialog(activity: Activity, update: UpdateInfo) {
     val title: String
@@ -234,9 +243,13 @@ object Updater {
     } else {
       title = activity.getString(R.string.update_dialog_title, update.build)
       message =
-        update.changes
-          .joinToString("\n")
-          .ifEmpty { activity.getString(R.string.update_notification_text, update.build) }
+        if (isVietnameseLocale(activity)) {
+          activity.getString(R.string.update_dialog_localized_message, update.build)
+        } else {
+          update.changes
+            .joinToString("\n")
+            .ifEmpty { activity.getString(R.string.update_notification_text, update.build) }
+        }
     }
     A11yAlertDialogWrapper.materialDialogBuilder(activity)
       .setTitle(title)

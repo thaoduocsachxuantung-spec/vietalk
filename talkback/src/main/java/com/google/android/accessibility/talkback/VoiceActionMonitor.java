@@ -270,6 +270,15 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
   private void interruptTalkBackAudio(@VoiceActionSource int source) {
     LogUtils.v(
         TAG, "Interrupt TalkBack audio. voice action source=%s", voiceActionSourceToString(source));
+    DiagnosticLogger.logEvent(
+        service,
+        "voice_dictation",
+        "interrupt_audio source="
+            + voiceActionSourceToString(source)
+            + " imeOpen="
+            + isImeVoiceDictationOpen()
+            + " listening="
+            + isListeningForVoice());
     service.interruptAllFeedback(false /* stopTtsSpeechCompletely */);
   }
 

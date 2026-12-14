@@ -795,6 +795,7 @@ public class TextEditActor implements VoiceDictationDelegate {
     AccessibilityNodeInfo root = inputMethodMonitor.getRootInActiveInputWindow();
     if (root == null) {
       LogUtils.w(TAG, "Can't find voice dictation root on IME window.");
+      DiagnosticLogger.logWarning(service, "voice_dictation", "ime_window_missing");
       if (!inputMethodMonitor.supportVoiceDictationRoles()
           && voiceInputDownloadDialog.getShouldShowDialogPref()) {
         voiceInputDownloadDialog.showDialog();
@@ -830,6 +831,7 @@ public class TextEditActor implements VoiceDictationDelegate {
     }
     if (voiceDictation == null) {
       LogUtils.w(TAG, "Can't find voice dictation button on IME window.");
+      DiagnosticLogger.logWarning(service, "voice_dictation", "ime_button_not_found");
       if (!inputMethodMonitor.supportVoiceDictationRoles()
           && voiceInputDownloadDialog.getShouldShowDialogPref()) {
         voiceInputDownloadDialog.showDialog();

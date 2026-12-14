@@ -270,6 +270,11 @@ class AudioDeviceRouter @JvmOverloads constructor(
   fun applyRouting() {
     val am = audioManager ?: return
     if (stepsAside) {
+      DiagnosticLogger.logEvent(
+        context,
+        "voice_dictation",
+        "router_step_aside target=$currentTarget commSet=$communicationDeviceSetByUs",
+      )
       stopKeepAlive()
       clearDeviceRouting(am)
       return

@@ -9,6 +9,7 @@ import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.Gem
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager;
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.List;
@@ -208,6 +209,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         return;
       }
       if (useOnDevice()) {
+        DiagnosticLogger.logEvent(context, "local_ai", "request_started task=" + task);
         // Admit the request and publish its cancellation token atomically with respect to
         // cancelExistingRequestIfNeeded()/shutdown(). Starting the runner inside this lock
         // prevents cancellation from slipping between token publication and runner admission.
@@ -223,6 +225,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               public void onResponse(GeminiResponse response) {
                 if (localResolved.compareAndSet(false, true)) {
                   clearActiveRequest();
+                  DiagnosticLogger.logEvent(context, "local_ai", "request_succeeded task=" + task);
                   loggingFailures(callback).onResponse(response);
                 }
               }
@@ -230,6 +233,15 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               @Override
               public void onFailure(GeminiFailure failure) {
                 if (localResolved.compareAndSet(false, true)) {
+                  DiagnosticLogger.logWarning(
+                      context,
+                      "local_ai",
+                      "request_failed task="
+                          + task
+                          + " kind="
+                          + failure.getKind()
+                          + " status="
+                          + failure.getStatusCode());
                   // A device/resource failure is terminal for a local-first request. Do not
                   // silently upload the user's image or screen content to a cloud provider.
                   if (failure.getKind() == GeminiFailure.Kind.ON_DEVICE) {
@@ -239,6 +251,8 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                   }
                   LogUtils.w(TAG, "Local inference failed; falling back to configured API: %s",
                       failure.getMessage());
+                  DiagnosticLogger.logEvent(
+                      context, "local_ai", "fallback_to_api task=" + task);
                   synchronized (delayedRequestLock) {
                     // Keep this request visible to cancellation until the fallback is admitted.
                     // If cancellation wins this lock, no API request is started for the obsolete job.
@@ -282,8 +296,10 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
     if (!hasGemini) {
       if (hasOpenRouter) {
+        DiagnosticLogger.logEvent(context, "ai_api", "openrouter_direct task=" + task);
         performOpenRouterFallback(finalPayload, callback);
       } else {
+        DiagnosticLogger.logWarning(context, "ai_api", "no_provider_configured task=" + task);
         performLocalFallbackOrFailure(
             finalPayload, callback, GeminiFailure.other("No API provider is configured"));
       }
@@ -314,8 +330,18 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
           @Override
           public void onFailure(GeminiFailure failure) {
+            DiagnosticLogger.logWarning(
+                context,
+                "ai_api",
+                "gemini_failed task="
+                    + task
+                    + " kind="
+                    + failure.getKind()
+                    + " status="
+                    + failure.getStatusCode());
             if (hasOpenRouter && AiRequestController.shouldSwitchProvider(failure)) {
               LogUtils.w(TAG, "Gemini API failed; trying OpenRouter: %s", failure.getMessage());
+              DiagnosticLogger.logEvent(context, "ai_api", "fallback_to_openrouter task=" + task);
               performOpenRouterFallback(finalPayload, callback);
             } else {
               performLocalFallbackOrFailure(finalPayload, callback, failure);
@@ -398,10 +424,20 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   private void performLocalFallbackOrFailure(
       JSONObject payload, GeminiRestResponseCallback callback, GeminiFailure apiFailure) {
     if (!hasLocalFallbackForCurrentTask()) {
+      DiagnosticLogger.logWarning(
+          context,
+          "ai_api",
+          "all_providers_failed task="
+              + task
+              + " kind="
+              + apiFailure.getKind()
+              + " status="
+              + apiFailure.getStatusCode());
       callback.onFailure(apiFailure);
       return;
     }
     LogUtils.w(TAG, "API providers failed; trying the enabled local model for task %s", task);
+    DiagnosticLogger.logEvent(context, "ai_api", "fallback_to_local task=" + task);
     performLocalFallback(payload, callback);
   }
 
@@ -433,6 +469,15 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               ApiKeyRotator.markRateLimited(keyToUse);
             }
             if (keySpecificFailure && attemptsRemaining > 1) {
+              DiagnosticLogger.logEvent(
+                  context,
+                  "ai_api",
+                  "key_rotated kind="
+                      + failure.getKind()
+                      + " status="
+                      + failure.getStatusCode()
+                      + " remaining="
+                      + (attemptsRemaining - 1));
               performGeminiWithRotation(
                   url, rawKeys, payload, attemptsRemaining - 1, callback);
             } else {

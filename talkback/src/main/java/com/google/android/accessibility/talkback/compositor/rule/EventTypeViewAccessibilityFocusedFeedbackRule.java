@@ -298,11 +298,13 @@ public final class EventTypeViewAccessibilityFocusedFeedbackRule {
     CharSequence collectionItemTransition =
         speakCollectionInfo ? globalVariables.getCollectionItemTransitionDescription(node) : "";
 
-    // In a table, the row and column can be spoken before the cell's contents.
+    // In a table (with headers before) or a list, speak item position before the item's contents.
     boolean transitionBeforeContent =
         !TextUtils.isEmpty(collectionItemTransition)
-            && globalVariables.getCollectionRole() == Role.ROLE_GRID
-            && GlobalVariables.TABLE_HEADERS_BEFORE.equals(globalVariables.getTableColumnHeaders());
+            && (globalVariables.getCollectionRole() == Role.ROLE_LIST
+                || (globalVariables.getCollectionRole() == Role.ROLE_GRID
+                    && GlobalVariables.TABLE_HEADERS_BEFORE.equals(
+                        globalVariables.getTableColumnHeaders())));
 
     if (transitionBeforeContent) {
       outputJoinList.add(collectionItemTransition);
