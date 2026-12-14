@@ -85,8 +85,8 @@ internal class OfflineTranslationManager {
   }
 
   /**
-   * Uses offline translation only when the detected source is one of the two configured pairs and
-   * both packs are already present. Otherwise the caller can continue its existing provider chain.
+   * Uses offline translation only when the detected source matches a supported pair and both
+   * language packs are already present. Otherwise the caller can continue its provider chain.
    */
   fun translateIfReady(text: String, targetLanguage: String, callback: (String?) -> Unit) {
     if (!(targetLanguage == "vi" || targetLanguage.startsWith("vi-")) || text.isBlank()) {
