@@ -99,4 +99,11 @@
   <string name="manage_models_update_title">Cập nhật %1$s?</string>
   <string name="manage_models_update_message">VieTalk sẽ tải phiên bản hiện được khai báo trong danh mục của ứng dụng. Mô hình đang có vẫn được giữ nguyên cho đến khi file mới tải xong và vượt qua kiểm tra dung lượng cùng mã SHA-256. Cần có dung lượng trống đủ cho thêm một file mô hình hoàn chỉnh.</string>
 
+  <string name="manage_models_resume">Tiếp tục tải xuống</string>
+  <string name="manage_models_discard_partial">Xóa phần tải chưa hoàn tất</string>
+  <string name="manage_models_discard_partial_title">Xóa lượt tải chưa hoàn tất?</string>
+  <string name="manage_models_discard_partial_message">Thao tác này xóa %1$s dữ liệu đã tải dở. Mô hình đã cài đặt hoàn chỉnh sẽ được giữ nguyên.</string>
+  <string name="manage_models_partial_deleted">Đã xóa dữ liệu tải dở</string>
+  <string name="manage_models_partial_delete_failed">Không thể xóa dữ liệu tải dở</string>
+
 </resources>
