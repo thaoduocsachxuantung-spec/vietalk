@@ -4707,6 +4707,8 @@ Do not use any markdown in your response."</string>
   <string name="startup_open_tts_settings">TTS Settings</string>
   <string name="startup_shortcut_hint">To toggle quickly, tap "Enable &amp; set shortcuts", turn on VieTalk, and select Volume keys, Accessibility button, or both.</string>
   <string name="startup_disable_battery_opt">Disable battery optimization</string>
+  <string name="startup_xiaomi_popup_hint">On Xiaomi/Redmi/POCO phones: grant "Display pop-up windows while running in the background" in Other permissions so VieTalk Settings and AI Assistant can open from the main menu.</string>
+  <string name="startup_open_xiaomi_other_perms">Open Xiaomi background permissions</string>
   <string name="startup_setup_done">Done</string>
 
   <!-- Drag and drop menu order -->

@@ -29,6 +29,7 @@ import com.google.android.accessibility.talkback.contextmenu.ContextMenuItem.Def
 import com.google.android.accessibility.talkback.contextmenu.ListSubMenu
 import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFocusMonitor
 import com.google.android.accessibility.talkback.preference.TalkBackPreferencesActivity
+import com.google.android.accessibility.talkback.utils.BackgroundActivityLauncher
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper
 import com.google.android.accessibility.utils.preference.PreferencesActivity
@@ -107,6 +108,6 @@ object MacroMenuHelper {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         putExtra(PreferencesActivity.FRAGMENT_NAME, MacroFragment::class.java.name)
       }
-    runCatching { service.startActivity(intent) }
+    runCatching { BackgroundActivityLauncher.startActivity(service, intent) }
   }
 }

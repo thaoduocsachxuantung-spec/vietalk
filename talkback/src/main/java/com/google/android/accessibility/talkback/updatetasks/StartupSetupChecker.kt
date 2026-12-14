@@ -44,6 +44,7 @@ import android.widget.TextView
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.utils.BackgroundActivityLauncher
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper
@@ -325,6 +326,24 @@ object StartupSetupChecker {
         textSize = 14f
       }
     )
+
+    if (BackgroundActivityLauncher.isXiaomiDevice()) {
+      container.addView(
+        TextView(context).apply {
+          text = context.getString(R.string.startup_xiaomi_popup_hint)
+          setPadding(0, pad / 2, 0, pad / 4)
+          textSize = 14f
+        }
+      )
+      container.addView(
+        Button(context).apply {
+          text = context.getString(R.string.startup_open_xiaomi_other_perms)
+          setOnClickListener {
+            BackgroundActivityLauncher.openXiaomiOtherPermissions(context, newTask = asOverlay)
+          }
+        }
+      )
+    }
 
     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true

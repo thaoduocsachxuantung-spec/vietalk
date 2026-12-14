@@ -1928,6 +1928,8 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="startup_open_tts_settings">Cài đặt TTS</string>
   <string name="startup_shortcut_hint">Để bật/tắt nhanh ứng dụng, nhấn \"Kích hoạt &amp; cài phím tắt\", bật VieTalk và tích chọn 1 trong 2 hoặc cả 2: Giữ 2 phím âm lượng và Nút Hỗ trợ tiếp cận.</string>
   <string name="startup_disable_battery_opt">Tắt tối ưu hóa pin</string>
+  <string name="startup_xiaomi_popup_hint">Trên máy Xiaomi/Redmi/POCO: hãy bật quyền "Hiển thị cửa sổ bật lên khi chạy trong nền" trong mục Quyền khác để mở được Cài đặt VieTalk và Trợ lý AI từ menu chính.</string>
+  <string name="startup_open_xiaomi_other_perms">Mở quyền chạy nền (Xiaomi)</string>
   <string name="startup_setup_done">Hoàn tất</string>
 
   <!-- Kéo thả sắp xếp menu -->

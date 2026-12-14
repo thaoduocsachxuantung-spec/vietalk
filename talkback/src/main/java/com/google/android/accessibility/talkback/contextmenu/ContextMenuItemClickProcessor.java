@@ -44,6 +44,7 @@ import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.TalkBackService;
+import com.google.android.accessibility.talkback.utils.BackgroundActivityLauncher;
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics;
 import com.google.android.accessibility.talkback.menurules.CustomActionMenu;
 import com.google.android.accessibility.talkback.preference.base.TextToSpeechSettingsFragment;
@@ -213,7 +214,7 @@ public class ContextMenuItemClickProcessor {
    */
   private void launchSettingsActivity(Intent intent, String feature) {
     try {
-      service.startActivity(intent);
+      BackgroundActivityLauncher.startActivity(service, intent);
       DiagnosticLogger.logEvent(service, "main_menu", "settings_launch_requested_" + feature);
     } catch (RuntimeException error) {
       DiagnosticLogger.logWarning(

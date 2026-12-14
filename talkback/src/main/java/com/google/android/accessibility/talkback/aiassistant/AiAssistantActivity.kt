@@ -41,6 +41,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
+import com.google.android.accessibility.talkback.utils.BackgroundActivityLauncher
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 
 /**
@@ -448,7 +449,7 @@ class AiAssistantActivity : AppCompatActivity() {
           putExtra(EXTRA_DESCRIBE_SCREEN, describeScreen)
         }
       try {
-        context.startActivity(intent)
+        BackgroundActivityLauncher.startActivity(context, intent)
         DiagnosticLogger.logEvent(
           context, "ai_assistant", "launch_requested_describe_screen_$describeScreen")
       } catch (error: RuntimeException) {
