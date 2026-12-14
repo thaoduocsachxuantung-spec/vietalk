@@ -280,11 +280,13 @@ object IconAiLabeler {
           }
 
           override fun onFailure(failure: GeminiFailure) {
-            if (pending.apiAlreadyTried) {
+            if (pending.apiAlreadyTried || !shouldFallbackToApiAfterLocalFailure(failure.kind)) {
+              // A local resource/device failure is terminal in local-first mode. Do not upload
+              // the icon screenshot to a cloud provider when the phone reports that local
+              // inference could not safely run (for example, insufficient memory).
               finish(null)
             } else {
-              // Local-first inference failed. Try the configured API providers once, in their
-              // normal order, before advancing to the next queued icon.
+              // Ordinary local inference failures may try the configured API providers once.
               try {
                 requestApiProviders(
                   pending.context,
@@ -482,6 +484,10 @@ object IconAiLabeler {
     return imageRequest == null || AiService.canRouteRequest(address, imageRequest)
   }
 
+
+  /** Device/resource failures must not turn a local-first image request into a cloud upload. */
+  internal fun shouldFallbackToApiAfterLocalFailure(kind: GeminiFailure.Kind): Boolean =
+    kind != GeminiFailure.Kind.ON_DEVICE
 
   /** Rejects uncertain, verbose, or instruction-like answers instead of inventing a label. */
   internal fun cleanLabel(answer: String?): String? {
