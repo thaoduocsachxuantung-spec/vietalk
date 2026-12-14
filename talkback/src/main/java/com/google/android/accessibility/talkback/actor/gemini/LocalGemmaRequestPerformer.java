@@ -229,6 +229,13 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               @Override
               public void onFailure(GeminiFailure failure) {
                 if (localResolved.compareAndSet(false, true)) {
+                  // A device/resource failure is terminal for a local-first request. Do not
+                  // silently upload the user's image or screen content to a cloud provider.
+                  if (failure.getKind() == GeminiFailure.Kind.ON_DEVICE) {
+                    clearActiveRequest();
+                    callback.onFailure(failure);
+                    return;
+                  }
                   LogUtils.w(TAG, "Local inference failed; falling back to configured API: %s",
                       failure.getMessage());
                   synchronized (delayedRequestLock) {
