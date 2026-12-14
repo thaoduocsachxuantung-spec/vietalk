@@ -168,11 +168,12 @@ object OnDeviceAiSettings {
     availableStorageBytes: Long = Long.MAX_VALUE,
     androidApi: Int = android.os.Build.VERSION.SDK_INT,
     requiredDownloadBytes: Long = model.sizeBytes,
+    ignoreRamLimit: Boolean = false,
   ): Support =
     when {
       model.requiredAbis.none { it in supportedAbis } -> Support.UNSUPPORTED_CPU
       androidApi < model.minAndroidApi -> Support.UNSUPPORTED_ANDROID
-      !fits(model, totalRamBytes) -> Support.NOT_ENOUGH_RAM
+      !ignoreRamLimit && !fits(model, totalRamBytes) -> Support.NOT_ENOUGH_RAM
       !hasStorageFor(model, availableStorageBytes, requiredDownloadBytes) -> Support.NOT_ENOUGH_STORAGE
       else -> Support.OK
     }
