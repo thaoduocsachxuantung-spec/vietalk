@@ -60,6 +60,16 @@ object OnDeviceAiSettings {
   fun fits(model: LocalModel, totalRamBytes: Long): Boolean =
     totalRamBytes >= model.minTotalRamBytes * RAM_SLACK
 
+  /** Required free storage includes room for a temporary partial file and safe finalization. */
+  fun hasStorageFor(model: LocalModel, availableBytes: Long): Boolean =
+    availableBytes >= model.sizeBytes + model.sizeBytes / 10
+
+  /** Compatibility affects download availability, not catalogue visibility. */
+  fun modelsFor(
+    @Suppress("UNUSED_PARAMETER") totalRamBytes: Long,
+    @Suppress("UNUSED_PARAMETER") isInstalled: (LocalModel) -> Boolean,
+  ): List<LocalModel> = LocalModel.entries
+
   /**
    * Whether a model file of [modelBytes] can load now, with [availableBytes] of memory free, as
    * Android counts it. A model that loads into less memory than its own size pushes the phone so low
@@ -150,12 +160,22 @@ object OnDeviceAiSettings {
     /** The model library only ships for 64-bit ARM. */
     UNSUPPORTED_CPU,
     NOT_ENOUGH_RAM,
+    NOT_ENOUGH_STORAGE,
+    UNSUPPORTED_ANDROID,
   }
 
-  fun support(model: LocalModel, totalRamBytes: Long, supportedAbis: List<String>): Support =
+  fun support(
+    model: LocalModel,
+    totalRamBytes: Long,
+    supportedAbis: List<String>,
+    availableStorageBytes: Long = Long.MAX_VALUE,
+    androidApi: Int = android.os.Build.VERSION.SDK_INT,
+  ): Support =
     when {
       "arm64-v8a" !in supportedAbis -> Support.UNSUPPORTED_CPU
+      androidApi < model.minAndroidApi -> Support.UNSUPPORTED_ANDROID
       !fits(model, totalRamBytes) -> Support.NOT_ENOUGH_RAM
+      !hasStorageFor(model, availableStorageBytes) -> Support.NOT_ENOUGH_STORAGE
       else -> Support.OK
     }
 }
