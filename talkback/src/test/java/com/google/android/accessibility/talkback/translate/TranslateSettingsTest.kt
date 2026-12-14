@@ -261,6 +261,23 @@ class TranslateSettingsTest {
   }
 
   @Test
+  fun translationCacheSeparatesProviderAndTargetLanguage() {
+    val context = RuntimeEnvironment.getApplication()
+    val preferences = context.getSharedPreferences("vietalk_translation_cache", 0)
+    preferences.edit().clear().commit()
+    val cache = TranslationCache(context)
+
+    cache.put("auto", "vi", "Hello", "Xin chào")
+
+    assertEquals("Xin chào", cache.get("auto", "vi", "Hello"))
+    assertEquals(null, cache.get("local", "vi", "Hello"))
+    assertEquals(null, cache.get("auto", "zh", "Hello"))
+    assertEquals(null, cache.get("auto", "vi", "Goodbye"))
+
+    preferences.edit().clear().commit()
+  }
+
+  @Test
   fun localAndCloudTranslationsUseSeparateCacheNamespaces() {
     assertEquals("local", TranslateSettings.cacheNamespace(localAiEnabled = true))
     assertEquals("auto", TranslateSettings.cacheNamespace(localAiEnabled = false))
