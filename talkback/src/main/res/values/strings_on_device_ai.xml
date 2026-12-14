@@ -97,11 +97,11 @@
     <!-- Entry that imports a model file from storage. [CHAR LIMIT=60] -->
     <string name="pref_on_device_ai_import">Use a model file from storage</string>
     <!-- Summary of the import entry. [CHAR LIMIT=NONE] -->
-    <string name="pref_on_device_ai_import_summary">Pick a Gemma 4 litertlm file that you already downloaded.</string>
+    <string name="pref_on_device_ai_import_summary">Pick a .litertlm model file that you already downloaded. Only files matching a model in the app catalogue are accepted.</string>
     <!-- Confirmation that a model file was installed. [CHAR LIMIT=60] -->
     <string name="on_device_ai_import_done">Model installed</string>
     <!-- Message when the picked file is not a known model. [CHAR LIMIT=NONE] -->
-    <string name="on_device_ai_import_failed">That file is not a supported Gemma 4 model file.</string>
+    <string name="on_device_ai_import_failed">That file does not match a supported model in the app catalogue.</string>
 
     <!-- Entry that sets how long to wait for an answer. [CHAR LIMIT=40] -->
     <string name="pref_on_device_ai_timeout">Time limit for answers</string>
@@ -160,7 +160,7 @@
     <string name="manage_models_add_summary">Xem các mô hình chưa tải, công dụng, dung lượng và yêu cầu thiết bị.</string>
     <string name="manage_models_catalogue_title">Mô hình chưa tải</string>
     <string name="manage_models_catalogue_empty">All catalogue models are already installed. Incompatible models remain visible, but cannot be downloaded on this device.</string>
-    <string name="manage_models_model_details">Purpose: %1$s&#10;Model type: %2$s&#10;Notes: %3$s&#10;Download size: %4$s&#10;Recommended minimum system RAM: %5$d GB&#10;Format: %6$s&#10;License: %7$s&#10;Limitations: %8$s&#10;Device compatibility: %9$s&#10;Integrated tasks: %10$s&#10;Runtime requirements: %11$s&#10;&#10;Actual speed, runtime memory use and Vietnamese quality can only be assessed after installation and testing on the phone.</string>
+    <string name="manage_models_model_details">Purpose: %1$s&#10;Model type: %2$s&#10;Notes: %3$s&#10;Download size: %4$s&#10;Recommended minimum system RAM: %5$d GB&#10;Format: %6$s&#10;License: %7$s&#10;Limitations: %8$s&#10;Device compatibility: %9$s&#10;Integrated tasks: %10$s&#10;Runtime requirements: %11$s&#10;Catalogue revision: %12$s&#10;&#10;Actual speed, runtime memory use and Vietnamese quality can only be assessed after installation and testing on the phone.</string>
     <string name="manage_models_device_supported">Đạt điều kiện CPU và RAM tối thiểu theo danh mục.</string>
     <string name="manage_models_device_unsupported_cpu">Không hỗ trợ CPU 64-bit ARM; không thể tải để chạy trên thiết bị này.</string>
     <string name="manage_models_device_not_enough_ram">RAM hệ thống thấp hơn mức khuyến nghị; mô hình không được đưa vào danh sách tải.</string>
