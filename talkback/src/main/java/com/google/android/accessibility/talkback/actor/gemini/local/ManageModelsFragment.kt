@@ -165,7 +165,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     val labels =
       candidates.map {
         val support = manager.support(it)
-        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${getString(compatibilityText(support))}"
+        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${if (it.experimental) getString(R.string.manage_models_experimental_tag) else ""} ${getString(compatibilityText(support))}"
       }.toTypedArray()
     AlertDialog.Builder(requireContext())
       .setTitle(R.string.manage_models_catalogue_title)
@@ -193,6 +193,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         model.supportedTasksDescription,
         model.runtimeRequirements,
         model.revision.take(8),
+        getString(if (model.experimental) R.string.manage_models_experimental_tag else R.string.manage_models_tested_tag),
       )
     val builder =
       AlertDialog.Builder(context)
