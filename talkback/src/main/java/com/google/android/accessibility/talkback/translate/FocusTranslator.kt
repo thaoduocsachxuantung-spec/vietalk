@@ -343,7 +343,8 @@ class FocusTranslator private constructor(context: Context) {
                 }
                 !TranslateSettings.shouldContinueProviderFallback(
                   cancelled = false,
-                  terminalLocalFailure = failure?.kind == GeminiFailure.Kind.ON_DEVICE,
+                  terminalLocalFailure =
+                    localFirst && failure?.kind == GeminiFailure.Kind.ON_DEVICE,
                 ) -> finish(result, false)
                 else -> {
                   // Reuse a prior cloud result before moving to another provider.
