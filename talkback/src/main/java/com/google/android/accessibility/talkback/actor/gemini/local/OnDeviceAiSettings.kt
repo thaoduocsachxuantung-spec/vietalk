@@ -83,13 +83,6 @@ object OnDeviceAiSettings {
     !lowMemory && availableBytes >= modelBytes
 
   /**
-   * The models to offer on a phone with [totalRamBytes] of RAM: the ones that fit, and any that
-   * are already on the phone, so that they can still be chosen or deleted.
-   */
-  fun modelsFor(totalRamBytes: Long, isInstalled: (LocalModel) -> Boolean): List<LocalModel> =
-    LocalModel.entries.filter { fits(it, totalRamBytes) || isInstalled(it) }
-
-  /**
    * The model to use when the user has not chosen one. It should load with the memory a phone
    * usually has free, not just fit in its RAM: on a Pixel 9a, with 8 GB, Gemma 4 E2B took about 3
    * GB while it answered when only about 1.6 GB was free, so Android swapped, and it took over a
