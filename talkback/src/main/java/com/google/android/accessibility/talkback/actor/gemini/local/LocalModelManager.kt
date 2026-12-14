@@ -365,13 +365,43 @@ class LocalModelManager private constructor(context: Context) {
           // the foreground download service in its ongoing state.
           ModelDownloader.Result.Failed(ModelFiles.Failure.STORAGE)
         }
+      val finalResult =
+        if (result == ModelDownloader.Result.Done && !retireLoadedModelAfterDownload(model)) {
+          ModelDownloader.Result.Failed(ModelFiles.Failure.STORAGE)
+        } else {
+          result
+        }
       setState(
-        when (result) {
+        when (finalResult) {
           ModelDownloader.Result.Done -> State.Idle
           ModelDownloader.Result.Cancelled -> stopDownload.get() ?: State.Idle
-          is ModelDownloader.Result.Failed -> State.Failed(result.failure)
+          is ModelDownloader.Result.Failed -> State.Failed(finalResult.failure)
         }
       )
+    }
+  }
+
+  /**
+   * An update replaces the model file atomically. Once it is installed, wait for any inference
+   * already in progress and release the old engine before the next request can reuse it.
+   */
+  private fun retireLoadedModelAfterDownload(model: LocalModel): Boolean {
+    inferenceLock.lock()
+    try {
+      val old =
+        synchronized(llmLock) {
+          if (llmKey?.first == model) llm as? RemoteLocalLlm else null
+        }
+      if (old != null && !retireAndWait(old)) return false
+      synchronized(llmLock) {
+        if (old != null && llm === old) {
+          llm = null
+          llmKey = null
+        }
+      }
+      return true
+    } finally {
+      inferenceLock.unlock()
     }
   }
 
