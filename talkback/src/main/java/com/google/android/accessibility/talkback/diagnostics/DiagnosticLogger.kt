@@ -254,12 +254,12 @@ object DiagnosticLogger {
     val eventsBudget = if (forEmail) 55000 else 450000
 
     val incidents = JSONObject()
-    incidents.put("label", "NHAT_KY_SU_CO")
-    incidents.put("errors", readReportLog(app, "error.log", errorsBudget))
+    incidents.put("label", "NHAT_KY_SU_CO_UU_TIEN")
     incidents.put("crashes", readReportLog(app, "crash.log", crashesBudget))
+    incidents.put("errors", readReportLog(app, "error.log", errorsBudget))
     incidents.put("anr_traces", readReportLog(app, "anr_trace.log", anrBudget))
-    incidents.put("timeline", readReportLog(app, "incident_timeline.log", timelineBudget))
     incidents.put("warnings", readReportLog(app, "warning.log", warningsBudget))
+    incidents.put("timeline", readReportLog(app, "incident_timeline.log", timelineBudget))
 
     val activity = JSONObject()
     activity.put("label", "NHAT_KY_HOAT_DONG")
@@ -269,24 +269,36 @@ object DiagnosticLogger {
     val report = JSONObject()
     report.put("report_type", "vietalk_diagnostic_report")
     report.put("report_schema_version", 2)
-    report.put("diagnostic_writer", JSONObject()
-      .put("queue_capacity", 256)
-      .put("dropped_records_this_process", droppedQueueEvents.get()))
     report.put("created_at", synchronized(formatter) { formatter.format(Date()) })
     report.put("app", JSONObject().put("name", "VieTalk").put("version", packageInfo.versionName ?: "unknown").put("build", versionCode))
     report.put("device", JSONObject().put("manufacturer", Build.MANUFACTURER).put("model", Build.MODEL).put("android_version", Build.VERSION.RELEASE).put("android_sdk", Build.VERSION.SDK_INT).put("accessibility_service_enabled", serviceEnabled))
     report.put("incidents", incidents)
     report.put("activity_and_usage", activity)
+    report.put("diagnostic_writer", JSONObject()
+      .put("queue_capacity", 256)
+      .put("dropped_records_this_process", droppedQueueEvents.get()))
     return report.toString(2)
   }
 
-  /** Keeps the newest tail of each log; caller-assigned budgets protect incident evidence. */
+  /**
+   * Keeps the newest tail of each log and pins newest entries first for line-oriented logs so AI
+   * and human readers see critical recent failures at the top.
+   */
   private fun readReportLog(context: Context, name: String, maxChars: Int): String {
     val content = readLogs(context, name, maxChars + 1)
-    if (content.length <= maxChars) return content
-    val marker = "[TRUNCATED: older records omitted; newest records retained]\n"
-    val available = (maxChars - marker.length).coerceAtLeast(0)
-    return marker + content.takeLast(available)
+    val truncated = content.length > maxChars
+    val marker = "[PINNED NEWEST FIRST - older records omitted]\n"
+    val body = if (truncated) {
+      content.takeLast((maxChars - marker.length).coerceAtLeast(0))
+    } else {
+      content
+    }
+    val ordered = if (name in setOf("error.log", "warning.log", "incident_timeline.log", "activity.log")) {
+      body.lines().filter { it.isNotEmpty() }.asReversed().joinToString("\n")
+    } else {
+      body
+    }
+    return if (truncated) marker + ordered else ordered
   }
   /** Combines warning, error, and crash records for a compact in-app view. */
   @JvmStatic

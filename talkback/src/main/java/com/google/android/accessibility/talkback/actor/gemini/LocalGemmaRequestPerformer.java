@@ -2,6 +2,9 @@ package com.google.android.accessibility.talkback.actor.gemini;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -290,7 +293,10 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     String rawGeminiKeys =
         (userGeminiKeys == null ? "" : userGeminiKeys)
             + (apiKey == null || apiKey.isEmpty() ? "" : "\n" + apiKey);
-    List<String> geminiKeys = ApiKeyRotator.parseKeys(rawGeminiKeys);
+    final long requestStartMs = SystemClock.elapsedRealtime();
+    final int payloadBytes = finalPayload.toString().length();
+    final String geminiModel = extractModelFromUrl(url);
+    final List<String> geminiKeys = ApiKeyRotator.parseKeys(rawGeminiKeys);
     boolean hasGemini = !geminiKeys.isEmpty();
     boolean hasOpenRouter = AiService.isSetUp(prefs);
 
@@ -305,6 +311,16 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       }
       return;
     }
+
+    final String keyToUse =
+        geminiKeys.size() == 1
+            ? ApiKeyRotator.pickKey(rawGeminiKeys, ApiKeyRotator.getRpmLimit(prefs))
+            : apiKey;
+    final long delayMs =
+        geminiKeys.size() == 1
+            ? ApiKeyRotator.computeDelayMs(
+                rawGeminiKeys, keyToUse, ApiKeyRotator.getRpmLimit(prefs))
+            : 0L;
 
     GeminiRestResponseCallback geminiCallback =
         new GeminiRestResponseCallback() {
@@ -330,15 +346,17 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
           @Override
           public void onFailure(GeminiFailure failure) {
+            long elapsedMs = SystemClock.elapsedRealtime() - requestStartMs;
             DiagnosticLogger.logWarning(
                 context,
                 "ai_api",
-                "gemini_failed task="
-                    + task
-                    + " kind="
-                    + failure.getKind()
-                    + " status="
-                    + failure.getStatusCode());
+                buildFailureLog(
+                    "gemini_failed",
+                    geminiModel,
+                    failure,
+                    elapsedMs,
+                    delayMs,
+                    payloadBytes));
             if (hasOpenRouter && AiRequestController.shouldSwitchProvider(failure)) {
               LogUtils.w(TAG, "Gemini API failed; trying OpenRouter: %s", failure.getMessage());
               DiagnosticLogger.logEvent(context, "ai_api", "fallback_to_openrouter task=" + task);
@@ -358,16 +376,6 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       performGeminiWithRotation(url, rawGeminiKeys, finalPayload, geminiKeys.size(), geminiCallback);
       return;
     }
-
-    String keyToUse =
-        geminiKeys.size() == 1
-            ? ApiKeyRotator.pickKey(rawGeminiKeys, ApiKeyRotator.getRpmLimit(prefs))
-            : apiKey;
-    long delayMs =
-        geminiKeys.size() == 1
-            ? ApiKeyRotator.computeDelayMs(
-                rawGeminiKeys, keyToUse, ApiKeyRotator.getRpmLimit(prefs))
-            : 0L;
     if (delayMs > 0L) {
       synchronized (delayedRequestLock) {
         if (isShutdown) {
@@ -394,9 +402,12 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   /** Uses the configured OpenRouter-compatible service after Gemini has failed or is unavailable. */
   private void performOpenRouterFallback(
       JSONObject finalPayload, GeminiRestResponseCallback callback) {
+    final long startMs = SystemClock.elapsedRealtime();
+    final int payloadBytes = finalPayload.toString().length();
+    final String model = AiService.INSTANCE.model(prefs);
     aiService.performRequest(
         AiService.INSTANCE.address(prefs),
-        AiService.INSTANCE.model(prefs),
+        model,
         AiService.INSTANCE.rawApiKeys(prefs),
         finalPayload,
         new GeminiRestResponseCallback() {
@@ -407,6 +418,11 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
           @Override
           public void onFailure(GeminiFailure failure) {
+            long elapsedMs = SystemClock.elapsedRealtime() - startMs;
+            DiagnosticLogger.logWarning(
+                context,
+                "ai_api",
+                buildFailureLog("openrouter_failed", model, failure, elapsedMs, 0L, payloadBytes));
             performLocalFallbackOrFailure(finalPayload, callback, failure);
           }
 
@@ -415,6 +431,86 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
             callback.onCancelled();
           }
         });
+  }
+
+  private String buildFailureLog(
+      String event,
+      String model,
+      GeminiFailure failure,
+      long elapsedMs,
+      long delayMs,
+      int payloadBytes) {
+    String msg = sanitizeFailureMessage(failure.getMessage());
+    return event
+        + " task="
+        + task
+        + " model="
+        + model
+        + " kind="
+        + failure.getKind()
+        + " status="
+        + failure.getStatusCode()
+        + " elapsedMs="
+        + elapsedMs
+        + " delayMs="
+        + delayMs
+        + " payloadBytes="
+        + payloadBytes
+        + " net="
+        + describeNetwork()
+        + (msg.isEmpty() ? "" : " msg=" + msg);
+  }
+
+  private static String extractModelFromUrl(String url) {
+    if (url == null || url.isEmpty()) {
+      return "unknown";
+    }
+    int q = url.indexOf('?');
+    String path = q >= 0 ? url.substring(0, q) : url;
+    int slash = path.lastIndexOf('/');
+    String tail = slash >= 0 ? path.substring(slash + 1) : path;
+    int colon = tail.indexOf(':');
+    return colon > 0 ? tail.substring(0, colon) : tail;
+  }
+
+  private static String sanitizeFailureMessage(String raw) {
+    if (raw == null || raw.isEmpty()) {
+      return "";
+    }
+    String cleaned = raw.replaceAll("key=[^&\\s]+", "key=***").replaceAll("\\s+", " ").trim();
+    return cleaned.length() > 120 ? cleaned.substring(0, 120) : cleaned;
+  }
+
+  private String describeNetwork() {
+    try {
+      ConnectivityManager cm =
+          (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+      if (cm == null) {
+        return "UNKNOWN";
+      }
+      Network active = cm.getActiveNetwork();
+      if (active == null) {
+        return "NONE";
+      }
+      NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+      if (caps == null) {
+        return "NONE";
+      }
+      String transport;
+      if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+        transport = "WIFI";
+      } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
+        transport = "CELLULAR";
+      } else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+        transport = "VPN";
+      } else {
+        transport = "OTHER";
+      }
+      boolean validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+      return transport + (validated ? "_OK" : "_UNVALIDATED");
+    } catch (Exception e) {
+      return "ERR";
+    }
   }
 
   /**
