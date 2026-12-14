@@ -22,6 +22,30 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class TranslateSettingsTest {
   @Test
+  fun offlineLanguageDetectionSupportsEnglishAndChineseRegionalTags() {
+    assertEquals(
+      OfflineTranslationManager.Pair.ENGLISH_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("en"),
+    )
+    assertEquals(
+      OfflineTranslationManager.Pair.ENGLISH_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("en-US"),
+    )
+    assertEquals(
+      OfflineTranslationManager.Pair.CHINESE_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("zh"),
+    )
+    assertEquals(
+      OfflineTranslationManager.Pair.CHINESE_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("zh-Hans"),
+    )
+    assertEquals(
+      OfflineTranslationManager.Pair.CHINESE_TO_VIETNAMESE,
+      OfflineTranslationManager.pairForDetectedLanguage("zh-Hant-TW"),
+    )
+  }
+
+  @Test
   fun offlineLanguageDetectionSupportsJapaneseAndKoreanRegionalTags() {
     assertEquals(
       OfflineTranslationManager.Pair.JAPANESE_TO_VIETNAMESE,
