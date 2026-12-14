@@ -172,7 +172,7 @@ object OnDeviceAiSettings {
     androidApi: Int = android.os.Build.VERSION.SDK_INT,
   ): Support =
     when {
-      "arm64-v8a" !in supportedAbis -> Support.UNSUPPORTED_CPU
+      model.requiredAbis.none { it in supportedAbis } -> Support.UNSUPPORTED_CPU
       androidApi < model.minAndroidApi -> Support.UNSUPPORTED_ANDROID
       !fits(model, totalRamBytes) -> Support.NOT_ENOUGH_RAM
       !hasStorageFor(model, availableStorageBytes) -> Support.NOT_ENOUGH_STORAGE
