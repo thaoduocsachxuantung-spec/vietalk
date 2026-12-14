@@ -121,17 +121,21 @@ class LocalModelManager private constructor(context: Context) {
   fun modelForTask(task: LocalModelTask): LocalModel? = modelsForTask(task).firstOrNull()
 
   /** The models to offer on this phone, or all of them when memory limits are ignored. */
-  fun availableModels(): List<LocalModel> =
-    if (OnDeviceAiSettings.ignoreMemoryLimits(prefs)) {
-      LocalModel.entries
-    } else {
-      OnDeviceAiSettings.modelsFor(totalRamBytes()) { store.isInstalled(it) }
-    }
+  fun availableModels(): List<LocalModel> = LocalModel.entries
 
   fun isReady(): Boolean = activeModel() != null
 
-  fun support(model: LocalModel): OnDeviceAiSettings.Support =
-    OnDeviceAiSettings.support(model, totalRamBytes(), Build.SUPPORTED_ABIS.toList())
+  /** Re-evaluated on every screen refresh and immediately before download. */
+  fun support(model: LocalModel): OnDeviceAiSettings.Support {
+    val directory = store.file(model).parentFile
+    if (directory == null) return OnDeviceAiSettings.Support.NOT_ENOUGH_STORAGE
+    return OnDeviceAiSettings.support(
+      model,
+      totalRamBytes(),
+      Build.SUPPORTED_ABIS.toList(),
+      StatFs(directory.path).availableBytes,
+    )
+  }
 
   private fun totalRamBytes(): Long {
     val memory = ActivityManager.MemoryInfo()
@@ -202,6 +206,12 @@ class LocalModelManager private constructor(context: Context) {
       }
       if (deletingModel != null) return@synchronized null
 
+      // A model may have become unsafe to load since it was selected. Do not start inference
+      // when Android reports low memory or insufficient immediately available RAM.
+      val memory = ActivityManager.MemoryInfo()
+      (appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
+      if (memory.lowMemory || memory.availMem < model.sizeBytes) return@synchronized null
+
       val gpu = OnDeviceAiSettings.useGpu(prefs)
       val file = store.file(model)
       val key = Triple(model, gpu, file.lastModified())
@@ -269,6 +279,14 @@ class LocalModelManager private constructor(context: Context) {
     val resumedFrom =
       synchronized(operationLock) {
         if (state is State.Downloading || state == State.Importing || deletingModel != null) {
+          return
+        }
+        // Recheck all device requirements after the confirmation dialog; conditions may have
+        // changed while the dialog was open or another app may have consumed storage.
+        if (support(model) != OnDeviceAiSettings.Support.OK) {
+          if (support(model) == OnDeviceAiSettings.Support.NOT_ENOUGH_STORAGE) {
+            setState(State.Failed(ModelFiles.Failure.LOW_SPACE))
+          }
           return
         }
         val needed = model.sizeBytes - store.partialBytes(model)
