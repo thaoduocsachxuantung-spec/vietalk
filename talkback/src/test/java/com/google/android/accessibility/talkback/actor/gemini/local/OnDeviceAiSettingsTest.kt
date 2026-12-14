@@ -29,6 +29,22 @@ class OnDeviceAiSettingsTest {
   private val arm64 = listOf("arm64-v8a", "armeabi-v7a")
 
   @Test
+  fun everyCatalogModelHasCompleteUniqueCompatibilityMetadata() {
+    val models = LocalModel.entries
+
+    assertEquals(models.size, models.map { it.id }.toSet().size)
+    assertEquals(models.size, models.map { it.localFileName }.toSet().size)
+    models.forEach { model ->
+      assertTrue(model.sizeBytes > 0)
+      assertTrue(model.minTotalRamGib > 0)
+      assertTrue(model.minAndroidApi >= 26)
+      assertTrue(model.requiredAbis.isNotEmpty())
+      assertTrue(model.requiredAbis.none { it.isBlank() })
+      assertTrue(model.sha256.matches(Regex("[0-9a-fA-F]{64}")))
+    }
+  }
+
+  @Test
   fun cloudIsTheDefaultProvider() {
     assertFalse(OnDeviceAiSettings.isOnDevice(FakeSharedPreferences()))
   }
