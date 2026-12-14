@@ -2043,4 +2043,9 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="title_pref_api_settings">API của bạn</string>
   <string name="title_pref_enhanced_icon_ocr_recognition">Nhận dạng biểu tượng và OCR nâng cao</string>
   <string name="summary_pref_enhanced_icon_ocr_recognition">Bật để dùng AI nhận dạng biểu tượng. Khi tắt, AI ngừng hoạt động nhưng VietTalk vẫn đọc nhãn đã lưu, tiếp tục OCR cục bộ và giữ nguyên các thiết lập nhận dạng hiện có.</string>
+  <string name="manage_models_compat_ok">Thiết bị tương thích</string>
+  <string name="manage_models_compat_cpu">Không thể tải: mô hình yêu cầu bộ xử lý ARM 64-bit.</string>
+  <string name="manage_models_compat_ram">Không thể tải: thiết bị không đủ RAM cho mô hình này.</string>
+  <string name="manage_models_compat_storage">Không thể tải: dung lượng lưu trữ trống không đủ. Hãy giải phóng bộ nhớ rồi thử lại.</string>
+  <string name="manage_models_compat_android">Không thể tải: mô hình yêu cầu phiên bản Android mới hơn.</string>
 </resources>
