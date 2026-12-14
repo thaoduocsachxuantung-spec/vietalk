@@ -212,27 +212,33 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     val enabled = isModelEnabled(model)
     val actions = mutableListOf<Pair<Int, () -> Unit>>()
     if (enabled) {
-      actions += R.string.manage_models_disable to {
-        setModelEnabled(model, false)
-        refresh(force = true)
-      }
+      actions.add(
+        R.string.manage_models_disable to {
+          setModelEnabled(model, false)
+          refresh(force = true)
+        }
+      )
     } else {
-      actions += R.string.manage_models_enable to {
-        setModelEnabled(model, true)
-        refresh(force = true)
-      }
+      actions.add(
+        R.string.manage_models_enable to {
+          setModelEnabled(model, true)
+          refresh(force = true)
+        }
+      )
     }
     if (enabled && !selected) {
-      actions += R.string.manage_models_use to {
-        OnDeviceAiSettings.setPreferredModel(
-          SharedPreferencesUtils.getSharedPreferences(requireContext()),
-          model,
-        )
-        refresh(force = true)
-      }
+      actions.add(
+        R.string.manage_models_use to {
+          OnDeviceAiSettings.setPreferredModel(
+            SharedPreferencesUtils.getSharedPreferences(requireContext()),
+            model,
+          )
+          refresh(force = true)
+        }
+      )
     }
-    actions += R.string.manage_models_update to { confirmUpdate(model) }
-    actions += R.string.manage_models_delete to { confirmDelete(model) }
+    actions.add(R.string.manage_models_update to { confirmUpdate(model) })
+    actions.add(R.string.manage_models_delete to { confirmDelete(model) })
 
     AlertDialog.Builder(requireContext())
       .setTitle(model.name)
