@@ -303,16 +303,15 @@ class FocusTranslator private constructor(context: Context) {
           } else {
             translateWithLocalAi(text, targetLang, sessionId) { result, ok, failure ->
               when {
-                !TranslateSettings.shouldContinueProviderFallback(
-                  cancelled = result === CancelledTranslation,
-                  terminalLocalFailure = failure?.kind == GeminiFailure.Kind.ON_DEVICE,
-                ) ->
-                  callback(CancelledTranslation, false)
+                result === CancelledTranslation -> callback(CancelledTranslation, false)
                 ok -> {
                   translationCache.put("local", targetLang, text, result.toString())
                   callback(withLocaleSpan(result.toString(), targetLang), true)
                 }
-                failure?.kind == GeminiFailure.Kind.ON_DEVICE -> callback(result, false)
+                !TranslateSettings.shouldContinueProviderFallback(
+                  cancelled = false,
+                  terminalLocalFailure = failure?.kind == GeminiFailure.Kind.ON_DEVICE,
+                ) -> callback(result, false)
                 else -> {
                   // Reuse a prior cloud result before moving to another provider.
                   val cachedCloud = translationCache.get("auto", targetLang, text)
