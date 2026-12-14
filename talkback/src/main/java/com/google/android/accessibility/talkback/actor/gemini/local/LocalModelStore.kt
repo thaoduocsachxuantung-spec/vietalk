@@ -68,6 +68,12 @@ class LocalModelStore(
     return !target.exists() && !part.exists()
   }
 
+  /** Deletes only an unfinished download, leaving any installed model untouched. */
+  fun deletePartial(model: LocalModel): Boolean {
+    val part = ModelFiles.partFile(file(model))
+    return !part.exists() || part.delete()
+  }
+
   /** The models that are on the phone and complete. */
   fun installedModels(): List<LocalModel> = LocalModel.entries.filter { isInstalled(it) }
 
