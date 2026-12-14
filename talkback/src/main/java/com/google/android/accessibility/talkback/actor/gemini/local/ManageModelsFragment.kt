@@ -58,8 +58,11 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     val installed = manager.store.installedModels()
     val downloading = manager.state as? State.Downloading
     val failure = manager.state as? State.Failed
+    val unfinished =
+      manager.store.unfinishedDownloads().filter { downloading?.model != it.first }
     val snapshot =
       installed.map { "i:${it.id}:${it.id == manager.preferredModel().id}:${isModelEnabled(it)}" } +
+        unfinished.map { "p:${it.first.id}:${it.second}" } +
         listOfNotNull(
           downloading?.let { "d:${it.model.id}:${it.bytes}" },
           failure?.let { "f:${it.failure.name}" },
@@ -85,6 +88,23 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         showCatalogue()
       }.apply { isEnabled = downloading == null && manager.state != State.Importing }
     )
+
+    if (unfinished.isNotEmpty() && downloading == null && manager.state != State.Importing) {
+      screen.addPreference(info(context, getString(R.string.manage_models_unfinished_header)))
+      unfinished.forEach { (model, bytes) ->
+        screen.addPreference(
+          action(
+            context,
+            getString(R.string.manage_models_unfinished, model.name),
+            getString(
+              R.string.on_device_ai_progress_sizes,
+              Formatter.formatShortFileSize(context, bytes),
+              Formatter.formatShortFileSize(context, model.sizeBytes),
+            ),
+          ) { manager.startDownload(model) }
+        )
+      }
+    }
 
     if (downloading != null) {
       val percent = DownloadProgress.percent(downloading.bytes, downloading.model.sizeBytes)
@@ -122,6 +142,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
               Formatter.formatShortFileSize(context, model.sizeBytes),
               model.taskType,
               model.purpose,
+              model.supportedTasksDescription,
               if (!isModelEnabled(model)) getString(R.string.manage_models_disabled) else if (selected) getString(R.string.manage_models_selected) else "",
             )
         }
@@ -169,6 +190,8 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         model.license,
         model.limitation,
         getString(compatibilityText(support)),
+        model.supportedTasksDescription,
+        model.runtimeRequirements,
       )
     val builder =
       AlertDialog.Builder(context)
@@ -184,35 +207,47 @@ class ManageModelsFragment : TalkbackBaseFragment() {
   }
 
   private fun showInstalledActions(model: LocalModel) {
-    val context = requireContext()
     val selected = model.id == manager.preferredModel().id
     val enabled = isModelEnabled(model)
-    val actions = buildList {
-      add(getString(if (enabled) R.string.manage_models_disable else R.string.manage_models_enable))
-      if (enabled && !selected) add(getString(R.string.manage_models_use))
-      add(getString(R.string.manage_models_delete))
+    val actions = mutableListOf<Pair<Int, () -> Unit>>()
+    if (enabled) {
+      actions += R.string.manage_models_disable to {
+        setModelEnabled(model, false)
+        refresh(force = true)
+      }
+    } else {
+      actions += R.string.manage_models_enable to {
+        setModelEnabled(model, true)
+        refresh(force = true)
+      }
     }
-    AlertDialog.Builder(context)
+    if (enabled && !selected) {
+      actions += R.string.manage_models_use to {
+        OnDeviceAiSettings.setPreferredModel(
+          SharedPreferencesUtils.getSharedPreferences(requireContext()),
+          model,
+        )
+        refresh(force = true)
+      }
+    }
+    actions += R.string.manage_models_update to { confirmUpdate(model) }
+    actions += R.string.manage_models_delete to { confirmDelete(model) }
+
+    AlertDialog.Builder(requireContext())
       .setTitle(model.name)
-      .setItems(actions.toTypedArray()) { _, which ->
-        when (actions[which]) {
-          getString(R.string.manage_models_enable) -> {
-            setModelEnabled(model, true)
-            refresh(force = true)
-          }
-          getString(R.string.manage_models_disable) -> {
-            setModelEnabled(model, false)
-            refresh(force = true)
-          }
-          getString(R.string.manage_models_use) -> {
-            OnDeviceAiSettings.setPreferredModel(
-              SharedPreferencesUtils.getSharedPreferences(context),
-              model,
-            )
-            refresh(force = true)
-          }
-          getString(R.string.manage_models_delete) -> confirmDelete(model)
-        }
+      .setItems(actions.map { getString(it.first) }.toTypedArray()) { _, which ->
+        actions[which].second()
+      }
+      .setNegativeButton(R.string.on_device_ai_cancel, null)
+      .show()
+  }
+
+  private fun confirmUpdate(model: LocalModel) {
+    AlertDialog.Builder(requireContext())
+      .setTitle(getString(R.string.manage_models_update_title, model.name))
+      .setMessage(R.string.manage_models_update_message)
+      .setPositiveButton(R.string.manage_models_update) { _, _ ->
+        if (isMetered()) confirmMeteredDownload(model) else manager.startDownload(model)
       }
       .setNegativeButton(R.string.on_device_ai_cancel, null)
       .show()
