@@ -806,6 +806,10 @@ public class TextEditActor implements VoiceDictationDelegate {
     // regardless of whether AudioRecordingConfiguration reported active capture.
     AccessibilityNodeInfoCompat closeBtn = findVoiceDictationCloseButtonInIme(rootCompat);
     if (closeBtn != null) {
+      if (service instanceof com.google.android.accessibility.talkback.TalkBackService) {
+        ((com.google.android.accessibility.talkback.TalkBackService) service)
+            .setVoiceInputAudioYield(false);
+      }
       if (voiceActionDelegate != null) {
         String addedTexts = voiceDictatedText.getText();
         voiceDictatedText.stop();
@@ -815,10 +819,6 @@ public class TextEditActor implements VoiceDictationDelegate {
         voiceDictatedText.clear();
       }
       if (clickNodeOrBounds(closeBtn)) {
-        if (service instanceof com.google.android.accessibility.talkback.TalkBackService) {
-          ((com.google.android.accessibility.talkback.TalkBackService) service)
-              .setVoiceInputAudioYield(false);
-        }
         return true;
       }
     }
@@ -918,6 +918,10 @@ public class TextEditActor implements VoiceDictationDelegate {
     if (voiceActionDelegate != null) {
       if (voiceActionDelegate.isVoiceRecognitionActive()) {
         stopping = true;
+        if (service instanceof com.google.android.accessibility.talkback.TalkBackService) {
+          ((com.google.android.accessibility.talkback.TalkBackService) service)
+              .setVoiceInputAudioYield(false);
+        }
         String addedTexts = voiceDictatedText.getText();
         voiceDictatedText.stop();
         if (!TextUtils.isEmpty(addedTexts)) {
@@ -929,10 +933,6 @@ public class TextEditActor implements VoiceDictationDelegate {
       voiceDictatedText.clear();
     }
     if (stopping) {
-      if (service instanceof com.google.android.accessibility.talkback.TalkBackService) {
-        ((com.google.android.accessibility.talkback.TalkBackService) service)
-            .setVoiceInputAudioYield(false);
-      }
       AccessibilityNodeInfo root = inputMethodMonitor.getRootInActiveInputWindow();
       AccessibilityNodeInfoCompat closeBtn =
           root != null
