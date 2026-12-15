@@ -1179,7 +1179,6 @@ public class TalkBackService extends AccessibilityServiceCompat
           if (inputMethodMonitor != null
               && com.google.android.accessibility.talkback.actor.TextEditActor
                   .isVoiceDictationOpenInIme(inputMethodMonitor.getRootInActiveInputWindow())) {
-            DiagnosticLogger.armVoiceDictationTrace();
             setVoiceInputAudioYield(true);
           } else {
             maybeRestoreAccessibilityStreamFromVoiceYield();
@@ -1190,23 +1189,6 @@ public class TalkBackService extends AccessibilityServiceCompat
                 || rawEventType == AccessibilityEvent.TYPE_VIEW_FOCUSED
                 || rawEventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START)) {
           maybeRestoreAccessibilityStreamFromVoiceYield();
-        }
-        if (DiagnosticLogger.isVoiceDictationTraceActive()
-            && (rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                || rawEventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
-                || rawEventType == AccessibilityEvent.TYPE_ANNOUNCEMENT
-                || rawEventType == AccessibilityEvent.TYPE_VIEW_CLICKED
-                || rawEventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED)) {
-          DiagnosticLogger.logVoiceDictationTrace(
-              this,
-              "a11y_event type="
-                  + AccessibilityEvent.eventTypeToString(rawEventType)
-                  + " pkg="
-                  + event.getPackageName()
-                  + " cls="
-                  + event.getClassName()
-                  + " win="
-                  + event.getWindowId());
         }
         if (rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
           VirtualScreenManager.onWindowPackageChanged(
@@ -3102,7 +3084,6 @@ public class TalkBackService extends AccessibilityServiceCompat
 
     BrailleIme.initialize(this, talkBackForBrailleIme, talkBackForBrailleCommon, brailleDisplay);
     speechController.getFailoverTts().addListener(ttsLogger);
-    speechController.addObserver(voiceDictationSpeechObserver);
     analytics.onTalkBackServiceStarted();
     if (FeatureFlagReader.logEventBasedLatency(getBaseContext())) {
       eventLatencyLogger = new EventLatencyLogger(primesController, getApplicationContext(), prefs);
@@ -3606,7 +3587,6 @@ public class TalkBackService extends AccessibilityServiceCompat
     }
     if (speechController != null) {
       speechController.getFailoverTts().removeListener(ttsLogger);
-      speechController.removeObserver(voiceDictationSpeechObserver);
     }
     com.google.android.accessibility.utils.output.FailoverTextToSpeech
         .setYieldAccessibilityStreamForVoiceInput(false);
@@ -3655,33 +3635,7 @@ public class TalkBackService extends AccessibilityServiceCompat
           com.google.android.accessibility.utils.output.FailoverTextToSpeech
               .shouldUseAccessibilityStreamForPlayback(this));
     }
-    DiagnosticLogger.logVoiceDictationTrace(
-        this,
-        "a11y_stream_yield="
-            + yield
-            + " playbackA11y="
-            + com.google.android.accessibility.utils.output.FailoverTextToSpeech
-                .shouldUseAccessibilityStreamForPlayback(this));
   }
-
-  private final SpeechController.Observer voiceDictationSpeechObserver =
-      new SpeechController.Observer() {
-        @Override
-        public void onSpeechStarting() {
-          DiagnosticLogger.logVoiceDictationTrace(TalkBackService.this, "tts_state state=starting");
-        }
-
-        @Override
-        public void onSpeechCompleted() {
-          DiagnosticLogger.logVoiceDictationTrace(
-              TalkBackService.this, "tts_state state=completed");
-        }
-
-        @Override
-        public void onSpeechPaused() {
-          DiagnosticLogger.logVoiceDictationTrace(TalkBackService.this, "tts_state state=paused");
-        }
-      };
 
   /** Called on any thread when a two-finger drag is passed to the app. */
   public void onDragStarted() {

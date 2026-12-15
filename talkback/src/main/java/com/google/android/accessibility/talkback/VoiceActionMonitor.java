@@ -29,7 +29,6 @@ import android.telephony.TelephonyManager;
 import androidx.annotation.IntDef;
 import androidx.annotation.VisibleForTesting;
 import com.google.android.accessibility.talkback.actor.TextEditActor;
-import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.monitor.CallStateMonitor;
 import com.google.android.accessibility.talkback.monitor.InputMethodMonitor;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
@@ -84,24 +83,6 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
       new MicrophoneStateChangedListener() {
         @Override
         public void onMicrophoneActivated() {
-          DiagnosticLogger.armVoiceDictationTrace();
-          boolean audioFocusPref =
-              SharedPreferencesUtils.getBooleanPref(
-                  SharedPreferencesUtils.getSharedPreferences(service),
-                  service.getResources(),
-                  R.string.pref_use_audio_focus_key,
-                  R.bool.pref_use_audio_focus_default);
-          DiagnosticLogger.logEvent(
-              service,
-              "voice_dictation",
-              "mic_activated imeOpen="
-                  + isImeVoiceDictationOpen()
-                  + " headphone="
-                  + isHeadphoneOn()
-                  + " audioFocus="
-                  + audioFocusPref
-                  + " skipInterrupt="
-                  + skipInterruption);
           if (isListeningForVoice() || isImeVoiceDictationOpen()) {
             service.setVoiceInputAudioYield(true);
             if (!isHeadphoneOn()) {
@@ -112,8 +93,6 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
 
         @Override
         public void onMicrophoneDeactivated() {
-          DiagnosticLogger.armVoiceDictationTrace();
-          DiagnosticLogger.logEvent(service, "voice_dictation", "mic_deactivated");
           if (!isImeVoiceDictationOpen()) {
             service.setVoiceInputAudioYield(false);
           }
@@ -283,15 +262,6 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
   private void interruptTalkBackAudio(@VoiceActionSource int source) {
     LogUtils.v(
         TAG, "Interrupt TalkBack audio. voice action source=%s", voiceActionSourceToString(source));
-    DiagnosticLogger.logEvent(
-        service,
-        "voice_dictation",
-        "interrupt_audio source="
-            + voiceActionSourceToString(source)
-            + " imeOpen="
-            + isImeVoiceDictationOpen()
-            + " listening="
-            + isListeningForVoice());
     service.interruptAllFeedback(false /* stopTtsSpeechCompletely */);
   }
 

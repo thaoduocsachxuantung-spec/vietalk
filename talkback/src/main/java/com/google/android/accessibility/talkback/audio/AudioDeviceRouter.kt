@@ -41,7 +41,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.preference.ListPreference
 import com.google.android.accessibility.talkback.R
-import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.accessibility.utils.output.FailoverTextToSpeech
 import com.google.android.libraries.accessibility.utils.log.LogUtils
@@ -129,14 +128,6 @@ class AudioDeviceRouter @JvmOverloads constructor(
           configs?.count {
             it.audioAttributes.usage != AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY
           } ?: 0
-        if (DiagnosticLogger.isVoiceDictationTraceActive()) {
-          val usages = configs?.map { it.audioAttributes.usage } ?: emptyList()
-          DiagnosticLogger.logEvent(
-            context,
-            "voice_dictation",
-            "playback_changed count=$count total=${configs?.size ?: 0} usages=$usages",
-          )
-        }
         if (count == otherPlaybackCount) return
         otherPlaybackCount = count
         Log.i(TAG, "Other playback changed (count=$count), re-asserting routing")
@@ -151,7 +142,6 @@ class AudioDeviceRouter @JvmOverloads constructor(
         val active = isVoiceInput(configs)
         if (active == isVoiceInputActive) return
         isVoiceInputActive = active
-        DiagnosticLogger.armVoiceDictationTrace()
 
         // Record only Android audio-source/device constants for diagnosis. Do not log app package
         // names, microphone content, recognized text, or other identifying recording details.
@@ -202,13 +192,6 @@ class AudioDeviceRouter @JvmOverloads constructor(
             "(clientAudioSources=$activeSources, silenced=$silencedStates, micTypes=$micTypes, " +
             "sessions=$sessionIds, rates=$sampleRates, playbacks=$activePlaybacks, " +
             "audioMode=$audioMode, commDev=$commDevType, btSco=$btSco, currentTarget=$currentTarget)",
-        )
-        DiagnosticLogger.logEvent(
-          context,
-          "voice_dictation",
-          "recording_active=$active sources=$activeSources silenced=$silencedStates " +
-            "micTypes=$micTypes sessions=$sessionIds rates=$sampleRates playbacks=$activePlaybacks " +
-            "audioMode=$audioMode commDev=$commDevType btSco=$btSco target=$currentTarget",
         )
 
         // When another app records (including keyboard voice typing), yield any forced output
@@ -318,11 +301,6 @@ class AudioDeviceRouter @JvmOverloads constructor(
   fun applyRouting() {
     val am = audioManager ?: return
     if (stepsAside) {
-      DiagnosticLogger.logEvent(
-        context,
-        "voice_dictation",
-        "router_step_aside target=$currentTarget commSet=$communicationDeviceSetByUs",
-      )
       stopKeepAlive()
       clearDeviceRouting(am)
       return

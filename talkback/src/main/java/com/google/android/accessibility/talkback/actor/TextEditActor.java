@@ -42,7 +42,6 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.talkback.Feedback;
 import com.google.android.accessibility.talkback.Pipeline.FeedbackReturner;
 import com.google.android.accessibility.talkback.R;
-import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.actor.DirectionNavigationActor.StateReader;
 import com.google.android.accessibility.talkback.compositor.CompositorUtils;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
@@ -795,7 +794,6 @@ public class TextEditActor implements VoiceDictationDelegate {
     AccessibilityNodeInfo root = inputMethodMonitor.getRootInActiveInputWindow();
     if (root == null) {
       LogUtils.w(TAG, "Can't find voice dictation root on IME window.");
-      DiagnosticLogger.logWarning(service, "voice_dictation", "ime_window_missing");
       if (!inputMethodMonitor.supportVoiceDictationRoles()
           && voiceInputDownloadDialog.getShouldShowDialogPref()) {
         voiceInputDownloadDialog.showDialog();
@@ -817,12 +815,10 @@ public class TextEditActor implements VoiceDictationDelegate {
         voiceDictatedText.clear();
       }
       if (clickNodeOrBounds(closeBtn)) {
-        DiagnosticLogger.armVoiceDictationTrace();
         if (service instanceof com.google.android.accessibility.talkback.TalkBackService) {
           ((com.google.android.accessibility.talkback.TalkBackService) service)
               .setVoiceInputAudioYield(false);
         }
-        DiagnosticLogger.logEvent(service, "voice_dictation", "ime_close_clicked");
         return true;
       }
     }
@@ -836,7 +832,6 @@ public class TextEditActor implements VoiceDictationDelegate {
     }
     if (voiceDictation == null) {
       LogUtils.w(TAG, "Can't find voice dictation button on IME window.");
-      DiagnosticLogger.logWarning(service, "voice_dictation", "ime_button_not_found");
       if (!inputMethodMonitor.supportVoiceDictationRoles()
           && voiceInputDownloadDialog.getShouldShowDialogPref()) {
         voiceInputDownloadDialog.showDialog();
@@ -951,7 +946,6 @@ public class TextEditActor implements VoiceDictationDelegate {
     // Pause any active low-latency track and temporarily yield the accessibility audio stream
     // before opening IME voice capture so Gboard/Google Speech Services capture cleanly.
     LowLatencyAudio.pauseAllForMicrophone();
-    DiagnosticLogger.armVoiceDictationTrace();
     if (service instanceof com.google.android.accessibility.talkback.TalkBackService) {
       ((com.google.android.accessibility.talkback.TalkBackService) service)
           .setVoiceInputAudioYield(true);
@@ -961,10 +955,6 @@ public class TextEditActor implements VoiceDictationDelegate {
       ((com.google.android.accessibility.talkback.TalkBackService) service)
           .setVoiceInputAudioYield(false);
     }
-    DiagnosticLogger.logEvent(
-        service,
-        "voice_dictation",
-        "ime_toggle stopping=" + stopping + " clicked=" + clicked);
     return clicked;
   }
 

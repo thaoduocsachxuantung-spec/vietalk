@@ -55,26 +55,6 @@ object DiagnosticLogger {
   @Volatile private var initialized = false
   @Volatile private var sessionId: String = UUID.randomUUID().toString()
   @Volatile private var previousHandler: Thread.UncaughtExceptionHandler? = null
-  @Volatile private var voiceDictationTraceUntilElapsedMs: Long = 0L
-
-  @JvmStatic
-  @JvmOverloads
-  fun armVoiceDictationTrace(durationMs: Long = 3000L) {
-    val until = android.os.SystemClock.elapsedRealtime() + durationMs
-    if (until > voiceDictationTraceUntilElapsedMs) {
-      voiceDictationTraceUntilElapsedMs = until
-    }
-  }
-
-  @JvmStatic
-  fun isVoiceDictationTraceActive(): Boolean =
-    android.os.SystemClock.elapsedRealtime() <= voiceDictationTraceUntilElapsedMs
-
-  @JvmStatic
-  fun logVoiceDictationTrace(context: Context?, detail: String) {
-    if (context == null || !isVoiceDictationTraceActive()) return
-    logEvent(context, "voice_dictation", detail)
-  }
 
   @JvmStatic
   fun initialize(context: Context) {

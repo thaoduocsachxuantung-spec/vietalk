@@ -93,7 +93,6 @@ import com.google.android.accessibility.talkback.actor.NodeActionPerformer;
 import com.google.android.accessibility.talkback.actor.NumberAdjustor;
 import com.google.android.accessibility.talkback.actor.PassThroughModeActor;
 import com.google.android.accessibility.talkback.actor.SpeechRateAndPitchActor;
-import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.actor.SystemActionPerformer;
 import com.google.android.accessibility.talkback.actor.TalkBackUIActor;
 import com.google.android.accessibility.talkback.actor.TextEditActor;
@@ -318,25 +317,6 @@ class Actors {
   /** Executes feedback and modifies actorState. Returns success flag. */
   public boolean act(@Nullable EventId eventId, Feedback.Part part) {
     LogUtils.d(LOG_TAG, "act() eventId=%s part=%s", eventId, part);
-    if (DiagnosticLogger.isVoiceDictationTraceActive()
-        && (part.sound() != null
-            || part.speech() != null
-            || part.interruptAllFeedback()
-            || part.nodeAction() != null
-            || part.focus() != null)) {
-      DiagnosticLogger.logVoiceDictationTrace(
-          context,
-          "actors_feedback speech="
-              + (part.speech() != null ? part.speech().action() : "null")
-              + " sound="
-              + (part.sound() != null ? part.sound().resourceId() : "null")
-              + " interrupt="
-              + part.interruptAllFeedback()
-              + " nodeAction="
-              + (part.nodeAction() != null ? part.nodeAction().actionId() : "null")
-              + " focus="
-              + (part.focus() != null ? part.focus().action() : "null"));
-    }
 
     boolean success = true;
 
@@ -1040,8 +1020,6 @@ class Actors {
   }
 
   public void interruptAllFeedback(boolean stopTtsSpeechCompletely) {
-    DiagnosticLogger.logVoiceDictationTrace(
-        context, "actors_interrupt stopTts=" + stopTtsSpeechCompletely);
     speaker.interrupt(stopTtsSpeechCompletely);
     soundAndVibration.interrupt();
   }

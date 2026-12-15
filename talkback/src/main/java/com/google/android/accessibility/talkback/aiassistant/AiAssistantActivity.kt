@@ -25,15 +25,13 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import android.util.Base64
 import android.util.Log
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -55,13 +53,11 @@ class AiAssistantActivity : AppCompatActivity() {
   private lateinit var client: AiAssistantClient
   private lateinit var historyView: TextView
   private lateinit var historyScroll: ScrollView
-  private lateinit var attachmentStatus: TextView
-  private lateinit var clearAttachBtn: Button
-  private lateinit var promptSpinner: Spinner
+  private lateinit var attachBtn: Button
   private lateinit var inputBox: EditText
   private lateinit var sendBtn: Button
   private lateinit var executeBtn: Button
-  private lateinit var autoSimpleCheck: CheckBox
+  private var autoSimpleEnabled: Boolean = true
 
   private val chatLines = ArrayList<String>()
   private var savedPrompts: List<AiSavedPrompt> = emptyList()
@@ -117,79 +113,24 @@ class AiAssistantActivity : AppCompatActivity() {
         setPadding(pad, pad, pad, pad)
       }
 
-    // Saved prompts row: dropdown + Add / Edit / Delete
-    val promptLabel =
-      TextView(this).apply { text = getString(R.string.ai_assistant_saved_prompts_label) }
-    promptSpinner = Spinner(this)
-    val promptActionsRow =
+    // Compact top bar: Saved prompts + Attachment
+    val topBar =
       LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         addView(
           Button(this@AiAssistantActivity).apply {
-            text = getString(R.string.ai_prompt_use)
-            setOnClickListener {
-              val pos = promptSpinner.selectedItemPosition
-              if (pos in savedPrompts.indices) {
-                inputBox.setText(savedPrompts[pos].prompt)
-              }
-            }
+            text = getString(R.string.ai_assistant_saved_prompts_label)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { showSavedPromptsDialog() }
           }
         )
-        addView(
-          Button(this@AiAssistantActivity).apply {
-            text = getString(R.string.ai_prompt_add)
-            setOnClickListener { showPromptEditorDialog(null) }
-          }
-        )
-        addView(
-          Button(this@AiAssistantActivity).apply {
-            text = getString(R.string.ai_prompt_edit)
-            setOnClickListener {
-              val pos = promptSpinner.selectedItemPosition
-              if (pos in savedPrompts.indices) {
-                showPromptEditorDialog(savedPrompts[pos])
-              }
-            }
-          }
-        )
-        addView(
-          Button(this@AiAssistantActivity).apply {
-            text = getString(R.string.ai_prompt_delete)
-            setOnClickListener {
-              val pos = promptSpinner.selectedItemPosition
-              if (pos in savedPrompts.indices) {
-                AiPromptStore.delete(this@AiAssistantActivity, savedPrompts[pos].id)
-                refreshPromptSpinner()
-              }
-            }
-          }
-        )
-      }
-
-    // Attachment row
-    val attachRow =
-      LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        addView(
+        attachBtn =
           Button(this@AiAssistantActivity).apply {
             text = getString(R.string.ai_assistant_attach_file)
-            setOnClickListener {
-              pickFile.launch(arrayOf("image/*", "text/*", "application/json"))
-            }
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { onAttachClicked() }
           }
-        )
-        clearAttachBtn =
-          Button(this@AiAssistantActivity).apply {
-            text = getString(R.string.ai_assistant_clear_attachment)
-            visibility = View.GONE
-            setOnClickListener { clearAttachment() }
-          }
-        addView(clearAttachBtn)
-      }
-    attachmentStatus =
-      TextView(this).apply {
-        visibility = View.GONE
-        setPadding(0, 4, 0, 8)
+        addView(attachBtn)
       }
 
     // Chat history
@@ -203,12 +144,6 @@ class AiAssistantActivity : AppCompatActivity() {
       ScrollView(this).apply {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         addView(historyView)
-      }
-
-    autoSimpleCheck =
-      CheckBox(this).apply {
-        text = getString(R.string.ai_assistant_auto_simple)
-        isChecked = true
       }
 
     inputBox =
@@ -232,10 +167,12 @@ class AiAssistantActivity : AppCompatActivity() {
               }
             }
           }
+        val hasPendingSteps = AiAssistantSession.pendingSteps.isNotEmpty()
         executeBtn =
           Button(this@AiAssistantActivity).apply {
             text = getString(R.string.ai_assistant_execute)
-            isEnabled = AiAssistantSession.pendingSteps.isNotEmpty()
+            isEnabled = hasPendingSteps
+            visibility = if (hasPendingSteps) View.VISIBLE else View.GONE
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             setOnClickListener { executePendingSteps() }
           }
@@ -243,28 +180,110 @@ class AiAssistantActivity : AppCompatActivity() {
         addView(executeBtn)
       }
 
-    root.addView(promptLabel)
-    root.addView(promptSpinner)
-    root.addView(promptActionsRow)
-    root.addView(attachRow)
-    root.addView(attachmentStatus)
+    root.addView(topBar)
     root.addView(historyScroll)
-    root.addView(autoSimpleCheck)
     root.addView(inputBox)
     root.addView(buttonRow)
     setContentView(root)
   }
 
+  override fun onCreateOptionsMenu(menu: Menu): Boolean {
+    menu
+      .add(Menu.NONE, MENU_AUTO_SIMPLE, Menu.NONE, R.string.ai_assistant_auto_simple)
+      .setCheckable(true)
+      .isChecked = autoSimpleEnabled
+    return true
+  }
+
+  override fun onOptionsItemSelected(item: MenuItem): Boolean {
+    if (item.itemId == MENU_AUTO_SIMPLE) {
+      autoSimpleEnabled = !autoSimpleEnabled
+      item.isChecked = autoSimpleEnabled
+      return true
+    }
+    return super.onOptionsItemSelected(item)
+  }
+
   private fun refreshPromptSpinner() {
     savedPrompts = AiPromptStore.getAll(this)
-    val titles = savedPrompts.map { it.title }
-    promptSpinner.adapter =
-      ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, titles)
-    promptSpinner.onItemSelectedListener =
-      object : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {}
-        override fun onNothingSelected(parent: AdapterView<*>?) {}
+  }
+
+  private fun showSavedPromptsDialog() {
+    refreshPromptSpinner()
+    val titles = savedPrompts.map { it.title }.toTypedArray()
+    val builder =
+      AlertDialog.Builder(this)
+        .setTitle(R.string.ai_assistant_saved_prompts_label)
+        .setPositiveButton(R.string.ai_prompt_add) { _, _ -> showPromptEditorDialog(null) }
+        .setNegativeButton(android.R.string.cancel, null)
+    if (titles.isNotEmpty()) {
+      builder.setItems(titles) { _, which ->
+        val selected = savedPrompts[which]
+        inputBox.setText(selected.prompt)
+        inputBox.setSelection(inputBox.text.length)
       }
+      builder.setNeutralButton(R.string.ai_prompt_edit) { _, _ -> showManagePromptsDialog() }
+    }
+    builder.show()
+  }
+
+  private fun showManagePromptsDialog() {
+    refreshPromptSpinner()
+    if (savedPrompts.isEmpty()) return
+    val titles = savedPrompts.map { it.title }.toTypedArray()
+    AlertDialog.Builder(this)
+      .setTitle(R.string.ai_prompt_edit)
+      .setItems(titles) { _, which ->
+        val selected = savedPrompts[which]
+        AlertDialog.Builder(this)
+          .setTitle(selected.title)
+          .setItems(
+            arrayOf(
+              getString(R.string.ai_prompt_use),
+              getString(R.string.ai_prompt_edit),
+              getString(R.string.ai_prompt_delete),
+            )
+          ) { _, action ->
+            when (action) {
+              0 -> {
+                inputBox.setText(selected.prompt)
+                inputBox.setSelection(inputBox.text.length)
+              }
+              1 -> showPromptEditorDialog(selected)
+              2 -> {
+                AiPromptStore.delete(this, selected.id)
+                refreshPromptSpinner()
+              }
+            }
+          }
+          .setNegativeButton(android.R.string.cancel, null)
+          .show()
+      }
+      .setNegativeButton(android.R.string.cancel, null)
+      .show()
+  }
+
+  private fun onAttachClicked() {
+    if (attachedDisplayName == null) {
+      pickFile.launch(arrayOf("image/*", "text/*", "application/json"))
+      return
+    }
+    AlertDialog.Builder(this)
+      .setTitle(getString(R.string.ai_assistant_attached_name, attachedDisplayName))
+      .setItems(
+        arrayOf(
+          getString(R.string.ai_assistant_attach_file),
+          getString(R.string.ai_assistant_clear_attachment),
+        )
+      ) { _, which ->
+        if (which == 0) {
+          pickFile.launch(arrayOf("image/*", "text/*", "application/json"))
+        } else {
+          clearAttachment()
+        }
+      }
+      .setNegativeButton(android.R.string.cancel, null)
+      .show()
   }
 
   private fun showPromptEditorDialog(existing: AiSavedPrompt?) {
@@ -321,9 +340,7 @@ class AiAssistantActivity : AppCompatActivity() {
     } else {
       attachedText = bytes.decodeToString()
     }
-    attachmentStatus.text = getString(R.string.ai_assistant_attached_name, name)
-    attachmentStatus.visibility = View.VISIBLE
-    clearAttachBtn.visibility = View.VISIBLE
+    attachBtn.text = getString(R.string.ai_assistant_attached_name, name)
   }
 
   private fun clearAttachment() {
@@ -331,8 +348,7 @@ class AiAssistantActivity : AppCompatActivity() {
     attachedImageBase64 = null
     attachedImageMime = null
     attachedDisplayName = null
-    attachmentStatus.visibility = View.GONE
-    clearAttachBtn.visibility = View.GONE
+    attachBtn.text = getString(R.string.ai_assistant_attach_file)
   }
 
   private fun queryDisplayName(uri: Uri): String? {
@@ -382,10 +398,12 @@ class AiAssistantActivity : AppCompatActivity() {
               speakIfPossible(plan.reply)
 
               AiAssistantSession.pendingSteps = plan.steps
-              executeBtn.isEnabled = plan.steps.isNotEmpty()
+              val hasSteps = plan.steps.isNotEmpty()
+              executeBtn.isEnabled = hasSteps
+              executeBtn.visibility = if (hasSteps) View.VISIBLE else View.GONE
 
               if (
-                autoSimpleCheck.isChecked &&
+                autoSimpleEnabled &&
                   plan.isSimple &&
                   !plan.needsConfirmation &&
                   plan.steps.isNotEmpty() &&
@@ -417,6 +435,7 @@ class AiAssistantActivity : AppCompatActivity() {
     val focusMonitor = AiAssistantSession.focusMonitor()
     AiAssistantSession.pendingSteps = emptyList()
     executeBtn.isEnabled = false
+    executeBtn.visibility = View.GONE
     finish()
     Handler(Looper.getMainLooper()).postDelayed(
       { AiAssistantExecutor.execute(service, pipeline, focusMonitor, steps) },
@@ -467,5 +486,6 @@ class AiAssistantActivity : AppCompatActivity() {
     }
 
     private const val TAG = "AiAssistantActivity"
+    private const val MENU_AUTO_SIMPLE = 1001
   }
 }
