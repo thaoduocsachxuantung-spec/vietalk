@@ -165,7 +165,8 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     val labels =
       candidates.map {
         val support = manager.support(it)
-        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${if (it.experimental) getString(R.string.manage_models_experimental_tag) else ""} ${getString(compatibilityText(support))}"
+        val tag = if (it.experimental) "${getString(R.string.manage_models_experimental_tag)} " else ""
+        "${it.name} — ${Formatter.formatShortFileSize(requireContext(), it.sizeBytes)}. ${it.taskType}: ${it.purpose} $tag${getString(compatibilityText(support))}"
       }.toTypedArray()
     AlertDialog.Builder(requireContext())
       .setTitle(R.string.manage_models_catalogue_title)
