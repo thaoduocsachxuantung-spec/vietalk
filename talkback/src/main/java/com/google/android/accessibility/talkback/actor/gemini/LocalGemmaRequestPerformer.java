@@ -293,12 +293,15 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     String rawGeminiKeys =
         (userGeminiKeys == null ? "" : userGeminiKeys)
             + (apiKey == null || apiKey.isEmpty() ? "" : "\n" + apiKey);
-    final long requestStartMs = SystemClock.elapsedRealtime();
     final int payloadBytes = finalPayload.toString().length();
-    final String geminiModel = extractModelFromUrl(url);
+    final String requestedModel = extractModelFromUrl(url);
     final List<String> geminiKeys = ApiKeyRotator.parseKeys(rawGeminiKeys);
     boolean hasGemini = !geminiKeys.isEmpty();
     boolean hasOpenRouter = AiService.isSetUp(prefs);
+
+    if (hasOpenRouter && AiService.INSTANCE.isOpenRouterAddress(AiService.INSTANCE.address(prefs))) {
+      AutoModelSelector.refreshOpenRouterIfNeeded(context, prefs);
+    }
 
     if (!hasGemini) {
       if (hasOpenRouter) {
@@ -312,10 +315,45 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       return;
     }
 
+    AutoModelSelector.refreshGeminiIfNeeded(context, prefs, geminiKeys.get(0));
+    List<String> modelCandidates =
+        AutoModelSelector.geminiModelsForTask(prefs, task, requestedModel);
+    if (modelCandidates.isEmpty()) {
+      modelCandidates = java.util.Collections.singletonList(requestedModel);
+    }
+    performGeminiModelAt(
+        url,
+        rawGeminiKeys,
+        geminiKeys,
+        finalPayload,
+        modelCandidates,
+        0,
+        hasOpenRouter,
+        payloadBytes,
+        callback);
+  }
+
+  private void performGeminiModelAt(
+      String baseUrl,
+      String rawGeminiKeys,
+      List<String> geminiKeys,
+      JSONObject finalPayload,
+      List<String> modelCandidates,
+      int modelIndex,
+      boolean hasOpenRouter,
+      int payloadBytes,
+      GeminiRestResponseCallback callback) {
+    if (isShutdown) {
+      callback.onCancelled();
+      return;
+    }
+    final String geminiModel = modelCandidates.get(modelIndex);
+    final String url = replaceModelInUrl(baseUrl, geminiModel);
+    final long requestStartMs = SystemClock.elapsedRealtime();
     final String keyToUse =
         geminiKeys.size() == 1
             ? ApiKeyRotator.pickKey(rawGeminiKeys, ApiKeyRotator.getRpmLimit(prefs))
-            : apiKey;
+            : geminiKeys.get(0);
     final long delayMs =
         geminiKeys.size() == 1
             ? ApiKeyRotator.computeDelayMs(
@@ -331,7 +369,25 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                     && (!"STOP".equals(response.finishReason())
                         || response.text() == null
                         || response.text().toString().trim().isEmpty());
-            if (hasOpenRouter && incompleteAnswer) {
+            if (incompleteAnswer && modelIndex + 1 < modelCandidates.size()) {
+              DiagnosticLogger.logEvent(
+                  context,
+                  "ai_api",
+                  "gemini_incomplete_rotate from="
+                      + geminiModel
+                      + " to="
+                      + modelCandidates.get(modelIndex + 1));
+              performGeminiModelAt(
+                  baseUrl,
+                  rawGeminiKeys,
+                  geminiKeys,
+                  finalPayload,
+                  modelCandidates,
+                  modelIndex + 1,
+                  hasOpenRouter,
+                  payloadBytes,
+                  callback);
+            } else if (hasOpenRouter && incompleteAnswer) {
               LogUtils.w(TAG, "Gemini returned an incomplete answer; trying OpenRouter");
               performOpenRouterFallback(finalPayload, callback);
             } else if (incompleteAnswer) {
@@ -347,6 +403,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
           @Override
           public void onFailure(GeminiFailure failure) {
             long elapsedMs = SystemClock.elapsedRealtime() - requestStartMs;
+            AutoModelSelector.markFailed("gemini", geminiModel, failure);
             DiagnosticLogger.logWarning(
                 context,
                 "ai_api",
@@ -357,6 +414,30 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                     elapsedMs,
                     delayMs,
                     payloadBytes));
+            if (AutoModelSelector.shouldTryNextModel(failure)
+                && modelIndex + 1 < modelCandidates.size()) {
+              String nextModel = modelCandidates.get(modelIndex + 1);
+              DiagnosticLogger.logEvent(
+                  context,
+                  "ai_api",
+                  "gemini_model_rotated from="
+                      + geminiModel
+                      + " to="
+                      + nextModel
+                      + " kind="
+                      + failure.getKind());
+              performGeminiModelAt(
+                  baseUrl,
+                  rawGeminiKeys,
+                  geminiKeys,
+                  finalPayload,
+                  modelCandidates,
+                  modelIndex + 1,
+                  hasOpenRouter,
+                  payloadBytes,
+                  callback);
+              return;
+            }
             if (hasOpenRouter && AiRequestController.shouldSwitchProvider(failure)) {
               LogUtils.w(TAG, "Gemini API failed; trying OpenRouter: %s", failure.getMessage());
               DiagnosticLogger.logEvent(context, "ai_api", "fallback_to_openrouter task=" + task);
@@ -402,11 +483,34 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   /** Uses the configured OpenRouter-compatible service after Gemini has failed or is unavailable. */
   private void performOpenRouterFallback(
       JSONObject finalPayload, GeminiRestResponseCallback callback) {
-    final long startMs = SystemClock.elapsedRealtime();
+    final String address = AiService.INSTANCE.address(prefs);
     final int payloadBytes = finalPayload.toString().length();
-    final String model = AiService.INSTANCE.model(prefs);
+    final List<String> models;
+    if (AiService.INSTANCE.isOpenRouterAddress(address)) {
+      models =
+          AutoModelSelector.openRouterModelsForTask(
+              prefs, task, payloadHasImage(finalPayload));
+    } else {
+      models = java.util.Collections.singletonList(AiService.INSTANCE.model(prefs));
+    }
+    performOpenRouterModelAt(address, models, 0, finalPayload, payloadBytes, callback);
+  }
+
+  private void performOpenRouterModelAt(
+      String address,
+      List<String> models,
+      int modelIndex,
+      JSONObject finalPayload,
+      int payloadBytes,
+      GeminiRestResponseCallback callback) {
+    if (isShutdown) {
+      callback.onCancelled();
+      return;
+    }
+    final long startMs = SystemClock.elapsedRealtime();
+    final String model = models.get(modelIndex);
     aiService.performRequest(
-        AiService.INSTANCE.address(prefs),
+        address,
         model,
         AiService.INSTANCE.rawApiKeys(prefs),
         finalPayload,
@@ -419,10 +523,25 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
           @Override
           public void onFailure(GeminiFailure failure) {
             long elapsedMs = SystemClock.elapsedRealtime() - startMs;
+            AutoModelSelector.markFailed("openrouter", model, failure);
             DiagnosticLogger.logWarning(
                 context,
                 "ai_api",
                 buildFailureLog("openrouter_failed", model, failure, elapsedMs, 0L, payloadBytes));
+            if (AutoModelSelector.shouldTryNextModel(failure) && modelIndex + 1 < models.size()) {
+              DiagnosticLogger.logEvent(
+                  context,
+                  "ai_api",
+                  "openrouter_model_rotated from="
+                      + model
+                      + " to="
+                      + models.get(modelIndex + 1)
+                      + " kind="
+                      + failure.getKind());
+              performOpenRouterModelAt(
+                  address, models, modelIndex + 1, finalPayload, payloadBytes, callback);
+              return;
+            }
             performLocalFallbackOrFailure(finalPayload, callback, failure);
           }
 
@@ -431,6 +550,21 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
             callback.onCancelled();
           }
         });
+  }
+
+  private static String replaceModelInUrl(String url, String model) {
+    if (url == null || url.isEmpty() || model == null || model.isEmpty()) {
+      return url;
+    }
+    String existing = extractModelFromUrl(url);
+    if ("unknown".equals(existing) || existing.equals(model)) {
+      return url;
+    }
+    return url.replace("models/" + existing, "models/" + model);
+  }
+
+  private static boolean payloadHasImage(JSONObject payload) {
+    return payload != null && payload.toString().contains("inline_data");
   }
 
   private String buildFailureLog(

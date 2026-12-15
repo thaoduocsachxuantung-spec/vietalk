@@ -9,6 +9,7 @@
 package com.google.android.accessibility.talkback.actor.gemini
 
 import android.content.SharedPreferences
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
 
 /**
  * Translation-only Gemini model selection. This is deliberately separate from [GeminiModel],
@@ -24,13 +25,13 @@ object GeminiTranslationModel {
   private val freeModels = listOf("gemini-3.8-flash", "gemini-3.5-flash-lite")
 
   fun modelSequence(prefs: SharedPreferences): List<String> =
-    modelSequence(prefs.getString(PREF_KEY, AUTO) ?: AUTO)
+    AutoModelSelector.geminiModelsForTask(prefs, LocalModelTask.TRANSLATION, null)
 
   internal fun modelSequence(selection: String): List<String> =
     if (selection == AUTO) freeModels else listOf(selection.trim()).filter { it in freeModels }
 
   fun shouldTryNextModel(prefs: SharedPreferences, failure: GeminiFailure): Boolean =
-    shouldTryNextModel(prefs.getString(PREF_KEY, AUTO) ?: AUTO, failure)
+    AutoModelSelector.shouldTryNextModel(failure)
 
   internal fun shouldTryNextModel(selection: String, failure: GeminiFailure): Boolean =
     selection == AUTO &&

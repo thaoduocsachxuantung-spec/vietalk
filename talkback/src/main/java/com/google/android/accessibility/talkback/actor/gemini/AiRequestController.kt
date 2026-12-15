@@ -48,9 +48,9 @@ object AiRequestController {
   @JvmStatic
   fun policy(task: Task): Policy =
     when (task) {
-      Task.ICON_RECOGNITION -> Policy(timeoutMs = 15_000, maxBusyRetries = 1)
-      Task.SCREEN_QA -> Policy(timeoutMs = 30_000, maxBusyRetries = 2)
-      Task.TRANSLATION_SEGMENT -> Policy(timeoutMs = 30_000, maxBusyRetries = 1)
+      Task.ICON_RECOGNITION -> Policy(timeoutMs = 10_000, maxBusyRetries = 1)
+      Task.SCREEN_QA -> Policy(timeoutMs = 15_000, maxBusyRetries = 1)
+      Task.TRANSLATION_SEGMENT -> Policy(timeoutMs = 10_000, maxBusyRetries = 1)
     }
 
   /** Gemini errors that justify trying the configured OpenRouter fallback. */
@@ -62,8 +62,8 @@ object AiRequestController {
       GeminiFailure.Kind.BUSY,
       GeminiFailure.Kind.NO_CONNECTION,
       GeminiFailure.Kind.TIMEOUT -> true
-      GeminiFailure.Kind.ON_DEVICE,
-      GeminiFailure.Kind.OTHER -> false
+      GeminiFailure.Kind.ON_DEVICE -> false
+      GeminiFailure.Kind.OTHER -> failure.statusCode == 404
     }
 
   /**
