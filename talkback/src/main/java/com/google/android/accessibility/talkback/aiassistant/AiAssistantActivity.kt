@@ -349,14 +349,8 @@ class AiAssistantActivity : AppCompatActivity() {
     appendChat(getString(R.string.ai_assistant_user_prefix, userText))
     sendBtn.isEnabled = false
     com.google.android.accessibility.talkback.TalkBackService.getInstance()
-      ?.getPipeline()
-      ?.getFeedbackReturner()
-      ?.let { feedback ->
-        feedback.returnFeedback(
-          EVENT_ID_UNTRACKED,
-          Feedback.sound(R.raw.loading, /* ignoreVolumeAdjustment= */ false),
-        )
-      }
+      ?.getFeedbackController()
+      ?.playAuditory(R.raw.loading, EVENT_ID_UNTRACKED)
     try {
       client.ask(
         userMessage = userText,
