@@ -40,7 +40,19 @@ object AiService {
   private const val FINISH_LENGTH = "length"
   const val FINISH_EMPTY = "EMPTY"
 
-  fun address(prefs: SharedPreferences): String = prefs.getString(PREF_ADDRESS, null)?.trim() ?: ""
+  private const val OPENROUTER_DEFAULT_ADDRESS = "https://openrouter.ai/api/v1"
+
+  private fun hasSharedOpenRouterKey(prefs: SharedPreferences): Boolean {
+    if (!prefs.getBoolean("pref_translate_openrouter_enabled", true)) return false
+    val raw = prefs.getString(OpenRouterTranslationKeyPreference.PREF_KEY, null)
+    return ApiKeyRotator.parseKeys(raw).isNotEmpty()
+  }
+
+  fun address(prefs: SharedPreferences): String {
+    val explicit = prefs.getString(PREF_ADDRESS, null)?.trim() ?: ""
+    if (explicit.isNotEmpty()) return explicit
+    return if (hasSharedOpenRouterKey(prefs)) OPENROUTER_DEFAULT_ADDRESS else ""
+  }
 
   /** OpenRouter is deliberately pinned to its free-model router. */
   fun model(prefs: SharedPreferences): String =

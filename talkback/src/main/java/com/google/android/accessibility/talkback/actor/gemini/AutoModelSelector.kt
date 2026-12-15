@@ -41,12 +41,12 @@ object AutoModelSelector {
 
   private const val COOLDOWN_QUOTA_MS = 5L * 60L * 1000L
   private const val COOLDOWN_TIMEOUT_OR_BUSY_MS = 2L * 60L * 1000L
-  private const val COOLDOWN_NOT_FOUND_MS = 30L * 60L * 1000L
+  private const val COOLDOWN_NOT_FOUND_MS = 24L * 60L * 60L * 1000L
 
   private val builtinHeavyGeminiModels =
-    listOf("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-3.8-flash")
+    listOf("gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite")
   private val builtinLightGeminiModels =
-    listOf("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-3.5-flash-lite")
+    listOf("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash")
 
   private val builtinOpenRouterVisionModels =
     listOf(
@@ -189,7 +189,7 @@ object AutoModelSelector {
         }
       }.distinct()
     val ranked = rankGeminiModels(pool, preferLite = task != LocalModelTask.IMAGE_DESCRIPTION)
-    return orderByCooldown("gemini", ranked).take(4)
+    return orderByCooldown("gemini", ranked).take(8)
   }
 
   /** Returns the ranked list of OpenRouter free models to try for [task]. */
@@ -214,7 +214,7 @@ object AutoModelSelector {
         addAll(builtin)
         add(OpenRouterTranslationModel.AUTO_MODEL_ID)
       }.distinct()
-    return orderByCooldown("openrouter", merged).take(4)
+    return orderByCooldown("openrouter", merged).take(6)
   }
 
   /** Records a transient failure cooldown for [model] under [provider]. */
@@ -251,8 +251,16 @@ object AutoModelSelector {
       models
         .map { it.removePrefix("models/").trim() }
         .filter { name ->
-          name.startsWith("gemini-", ignoreCase = true) &&
-            excludedGeminiKeywords.none { bad -> name.contains(bad, ignoreCase = true) }
+          val lower = name.lowercase()
+          val isGemini = lower.startsWith("gemini-")
+          val isGemma = preferLite && lower.startsWith("gemma-")
+          val legacyGemini =
+            lower.startsWith("gemini-1.0") ||
+              lower.startsWith("gemini-1.5") ||
+              lower.startsWith("gemini-2.0")
+          (isGemini || isGemma) &&
+            !legacyGemini &&
+            excludedGeminiKeywords.none { bad -> lower.contains(bad) }
         }
         .distinct()
     return eligible.sortedWith(

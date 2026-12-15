@@ -27,6 +27,7 @@ class AutoModelSelectorTest {
         "gemini-2.0-flash",
         "gemini-2.5-flash-lite",
         "gemini-2.5-flash",
+        "gemini-3.5-flash",
         "gemini-2.5-pro",
         "text-embedding-004",
         "gemini-2.5-flash-tts",
@@ -34,13 +35,13 @@ class AutoModelSelectorTest {
 
     val heavy = AutoModelSelector.rankGeminiModels(pool, preferLite = false)
     assertEquals(
-      listOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"),
+      listOf("gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"),
       heavy,
     )
 
     val light = AutoModelSelector.rankGeminiModels(pool, preferLite = true)
     assertEquals(
-      listOf("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-pro"),
+      listOf("gemini-2.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.5-pro"),
       light,
     )
   }

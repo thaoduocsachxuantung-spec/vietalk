@@ -77,9 +77,41 @@ internal object GeminiModelCatalog {
         val name = model.optString("name").removePrefix("models/").trim()
         if (name.isEmpty()) continue
         val methods = model.optJSONArray("supportedGenerationMethods") ?: continue
-        if (supportsGenerateContent(methods)) add(name)
+        if (!supportsGenerateContent(methods)) continue
+        val desc = model.optString("description").lowercase()
+        val display = model.optString("displayName").lowercase()
+        if (isDeprecatedOrSpecialized(name.lowercase(), desc, display)) continue
+        add(name)
       }
     }.distinct().sorted()
+  }
+
+  private fun isDeprecatedOrSpecialized(name: String, desc: String, display: String): Boolean {
+    val badName =
+      listOf(
+        "embedding",
+        "aqa",
+        "tts",
+        "imagen",
+        "veo",
+        "lyria",
+        "robotics",
+        "computer-use",
+        "deep-research",
+        "native-audio",
+        "live",
+        "bisheng",
+        "learnlm",
+        "gemini-1.0",
+        "gemini-1.5",
+        "gemini-2.0",
+      )
+    if (badName.any { name.contains(it) }) return true
+    if (desc.contains("deprecated") || desc.contains("discontinued")) return true
+    if (display.contains("embedding") || display.contains("imagen") || display.contains("veo")) {
+      return true
+    }
+    return false
   }
 
   private fun supportsGenerateContent(methods: JSONArray): Boolean =

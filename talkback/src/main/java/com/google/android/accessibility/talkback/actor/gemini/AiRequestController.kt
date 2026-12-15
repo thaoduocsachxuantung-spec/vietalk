@@ -49,7 +49,7 @@ object AiRequestController {
   fun policy(task: Task): Policy =
     when (task) {
       Task.ICON_RECOGNITION -> Policy(timeoutMs = 10_000, maxBusyRetries = 1)
-      Task.SCREEN_QA -> Policy(timeoutMs = 15_000, maxBusyRetries = 1)
+      Task.SCREEN_QA -> Policy(timeoutMs = 12_000, maxBusyRetries = 1)
       Task.TRANSLATION_SEGMENT -> Policy(timeoutMs = 10_000, maxBusyRetries = 1)
     }
 
