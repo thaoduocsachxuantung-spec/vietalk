@@ -54,9 +54,9 @@ class AiRequestControllerTest {
   }
 
   @Test
-  fun translationSegmentsUseThirtySecondTimeoutAndOneBusyRetry() {
+  fun translationSegmentsUseTenSecondTimeoutAndOneBusyRetry() {
     val policy = AiRequestController.policy(AiRequestController.Task.TRANSLATION_SEGMENT)
-    assertTrue(policy.timeoutMs == 30_000)
+    assertTrue(policy.timeoutMs == 10_000)
     assertTrue(policy.maxBusyRetries == 1)
   }
 
