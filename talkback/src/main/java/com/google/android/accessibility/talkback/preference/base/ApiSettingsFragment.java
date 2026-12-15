@@ -9,7 +9,6 @@ import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.actor.gemini.AiServicePreference;
 import com.google.android.accessibility.talkback.actor.gemini.AiSystemInstructionPreference;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiApiKeyPreference;
-import com.google.android.accessibility.talkback.actor.gemini.GeminiModelPreference;
 import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationKeyPreference;
 
 /** Central settings page for user-provided AI API credentials and related options. */
@@ -29,7 +28,6 @@ public class ApiSettingsFragment extends TalkbackBaseFragment {
     super.onCreatePreferences(savedInstanceState, rootKey);
     GeminiApiKeyPreference.setUp(this);
     OpenRouterTranslationKeyPreference.setUp(this);
-    GeminiModelPreference.setUp(this);
     AiServicePreference.setUp(this);
     AiSystemInstructionPreference.setUp(this);
   }

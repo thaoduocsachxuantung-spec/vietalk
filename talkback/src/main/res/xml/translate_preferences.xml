@@ -19,29 +19,11 @@
       android:summary="@string/summary_translate_gemini"
       android:title="@string/title_translate_gemini" />
 
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
-      android:defaultValue="auto"
-      android:dialogTitle="@string/title_translate_gemini_model"
-      android:entries="@array/translate_gemini_model_entries"
-      android:entryValues="@array/translate_gemini_model_values"
-      android:key="pref_translate_gemini_model"
-      android:summary="%s"
-      android:title="@string/title_translate_gemini_model" />
-
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="true"
       android:key="pref_translate_openrouter_enabled"
       android:summary="@string/summary_translate_openrouter"
       android:title="@string/title_translate_openrouter" />
-
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
-      android:defaultValue="auto"
-      android:dialogTitle="@string/title_translate_openrouter_model"
-      android:entries="@array/translate_openrouter_model_entries"
-      android:entryValues="@array/translate_openrouter_model_values"
-      android:key="pref_translate_openrouter_model"
-      android:summary="%s"
-      android:title="@string/title_translate_openrouter_model" />
 
   <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
       android:defaultValue="api_first"

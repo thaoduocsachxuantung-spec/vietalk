@@ -9,6 +9,7 @@
 package com.google.android.accessibility.talkback.actor.gemini
 
 import android.content.SharedPreferences
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
 
 /**
  * Translation-only OpenRouter model selection. Other VieTalk AI features keep using their
@@ -30,7 +31,9 @@ object OpenRouterTranslationModel {
   )
 
   fun modelId(prefs: SharedPreferences): String =
-    modelId(prefs.getString(PREF_KEY, AUTO) ?: AUTO)
+    AutoModelSelector.openRouterModelsForTask(prefs, LocalModelTask.TRANSLATION, false)
+      .firstOrNull()
+      ?: AUTO_MODEL_ID
 
   internal fun modelId(selection: String): String =
     selection.trim().takeIf { it in freeTextModels } ?: AUTO_MODEL_ID
