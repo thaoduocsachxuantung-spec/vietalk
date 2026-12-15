@@ -199,6 +199,7 @@
   <string name="value_radio_button">Radio button</string>
   <!-- Spoken description of a button. -->
   <string name="value_button">Button</string>
+  <string name="value_clickable_item">Clickable item</string>
   <string name="value_hint_short_long_press">Long press</string>
   <string name="value_hint_short_scroll">Scrollable</string>
   <!-- Spoken description of a seek bar (slider). [CHAR LIMIT=NONE] -->

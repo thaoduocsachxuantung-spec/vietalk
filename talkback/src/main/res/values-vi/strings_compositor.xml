@@ -44,6 +44,7 @@
   <string name="value_checkbox">Hộp kiểm</string>
   <string name="value_radio_button">Nút radio</string>
   <string name="value_button">Nút</string>
+  <string name="value_clickable_item">Mục bấm</string>
   <string name="value_hint_short_long_press">Nhấn giữ</string>
   <string name="value_hint_short_scroll">Cuộn được</string>
   <string name="value_seek_bar">Thanh trượt</string>

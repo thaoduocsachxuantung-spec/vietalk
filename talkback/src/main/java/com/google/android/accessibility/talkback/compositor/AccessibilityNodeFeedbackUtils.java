@@ -343,7 +343,7 @@ public class AccessibilityNodeFeedbackUtils {
           return "";
         }
         if (AccessibilityNodeInfoUtils.isClickable(node)) {
-          roleName = context.getString(R.string.value_button);
+          roleName = context.getString(R.string.value_clickable_item);
         } else if (AccessibilityNodeInfoUtils.isLongClickable(node)) {
           roleName = context.getString(R.string.value_hint_short_long_press);
         } else if (AccessibilityNodeInfoUtils.supportsAction(
