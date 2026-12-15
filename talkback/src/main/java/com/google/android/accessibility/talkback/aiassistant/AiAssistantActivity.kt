@@ -356,10 +356,6 @@ class AiAssistantActivity : AppCompatActivity() {
           EVENT_ID_UNTRACKED,
           Feedback.sound(R.raw.loading, /* ignoreVolumeAdjustment= */ false),
         )
-        feedback.returnFeedback(
-          EVENT_ID_UNTRACKED,
-          Feedback.speech("Đang xử lý, vui lòng chờ"),
-        )
       }
     try {
       client.ask(

@@ -131,8 +131,22 @@ public class ProcessorPhoneticLetters implements AccessibilityEventListener {
 
   @Override
   public void onAccessibilityEvent(AccessibilityEvent event, EventId eventId) {
-    // Original phonetic letters feature removed per VoicebackVN customization.
-    return;
+    if (shouldCancelPhoneticLetter(event)) {
+      // The pending phonetic letter should be interrupted when receiving event
+      // TYPE_GESTURE_DETECTION_START. Since the system wouldn't sent this event when using TalkBack
+      // gesture detection, TalkBackService needs to notify it manually.
+      cancelPhoneticLetter(eventId);
+    }
+
+    // In place of the letter, the compositor says what getPhoneticInPlaceOfLetter returns.
+    if (!globalVariables.getSpeakPhoneticLettersEnabled()
+        || globalVariables.getPhoneticLetterTakesPlaceOfLetter()) {
+      return;
+    }
+
+    if (AccessibilityEventUtils.isCharacterTraversalEvent(event)) {
+      processTraversalEvent(event, eventId);
+    }
   }
 
   /**

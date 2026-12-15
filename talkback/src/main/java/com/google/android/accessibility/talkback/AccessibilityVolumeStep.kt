@@ -51,11 +51,24 @@ object AccessibilityVolumeStep {
     if (max <= min || (decrease && current <= min) || (!decrease && current >= max)) {
       return false
     }
+    val target = if (decrease) current - 1 else current + 1
+    try {
+      audioManager.setStreamVolume(stream, target, flags)
+      if (audioManager.getStreamVolume(stream) != current) {
+        return true
+      }
+    } catch (e: SecurityException) {
+      LogUtils.w(TAG, "setStreamVolume rejected, falling back to adjustStreamVolume: %s", e)
+    }
     return try {
-      audioManager.setStreamVolume(stream, if (decrease) current - 1 else current + 1, flags)
+      audioManager.adjustStreamVolume(
+        stream,
+        if (decrease) AudioManager.ADJUST_LOWER else AudioManager.ADJUST_RAISE,
+        flags,
+      )
       true
     } catch (e: SecurityException) {
-      LogUtils.e(TAG, "Couldn't set the accessibility volume: %s", e)
+      LogUtils.e(TAG, "Couldn't adjust the accessibility volume: %s", e)
       false
     }
   }
