@@ -1173,6 +1173,30 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (pipeline != null) {
       try {
         int rawEventType = event.getEventType();
+        if ((rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || rawEventType == AccessibilityEvent.TYPE_ANNOUNCEMENT)
+            && inputMethodMonitor != null
+            && com.google.android.accessibility.talkback.actor.TextEditActor
+                .isVoiceDictationOpenInIme(inputMethodMonitor.getRootInActiveInputWindow())) {
+          DiagnosticLogger.armVoiceDictationTrace();
+        }
+        if (DiagnosticLogger.isVoiceDictationTraceActive()
+            && (rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || rawEventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                || rawEventType == AccessibilityEvent.TYPE_ANNOUNCEMENT
+                || rawEventType == AccessibilityEvent.TYPE_VIEW_CLICKED
+                || rawEventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED)) {
+          DiagnosticLogger.logVoiceDictationTrace(
+              this,
+              "a11y_event type="
+                  + AccessibilityEvent.eventTypeToString(rawEventType)
+                  + " pkg="
+                  + event.getPackageName()
+                  + " cls="
+                  + event.getClassName()
+                  + " win="
+                  + event.getWindowId());
+        }
         if (rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
           VirtualScreenManager.onWindowPackageChanged(
               this, pipeline.getFeedbackReturner(), event.getPackageName());
@@ -3061,6 +3085,7 @@ public class TalkBackService extends AccessibilityServiceCompat
 
     BrailleIme.initialize(this, talkBackForBrailleIme, talkBackForBrailleCommon, brailleDisplay);
     speechController.getFailoverTts().addListener(ttsLogger);
+    speechController.addObserver(voiceDictationSpeechObserver);
     analytics.onTalkBackServiceStarted();
     if (FeatureFlagReader.logEventBasedLatency(getBaseContext())) {
       eventLatencyLogger = new EventLatencyLogger(primesController, getApplicationContext(), prefs);
@@ -3564,12 +3589,32 @@ public class TalkBackService extends AccessibilityServiceCompat
     }
     if (speechController != null) {
       speechController.getFailoverTts().removeListener(ttsLogger);
+      speechController.removeObserver(voiceDictationSpeechObserver);
     }
     if (analytics != null) {
       analytics.onTalkBackServiceStopped();
     }
     BrailleIme.shutdown();
   }
+
+  private final SpeechController.Observer voiceDictationSpeechObserver =
+      new SpeechController.Observer() {
+        @Override
+        public void onSpeechStarting() {
+          DiagnosticLogger.logVoiceDictationTrace(TalkBackService.this, "tts_state state=starting");
+        }
+
+        @Override
+        public void onSpeechCompleted() {
+          DiagnosticLogger.logVoiceDictationTrace(
+              TalkBackService.this, "tts_state state=completed");
+        }
+
+        @Override
+        public void onSpeechPaused() {
+          DiagnosticLogger.logVoiceDictationTrace(TalkBackService.this, "tts_state state=paused");
+        }
+      };
 
   /** Called on any thread when a two-finger drag is passed to the app. */
   public void onDragStarted() {

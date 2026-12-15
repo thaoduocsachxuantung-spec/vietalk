@@ -84,6 +84,7 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
       new MicrophoneStateChangedListener() {
         @Override
         public void onMicrophoneActivated() {
+          DiagnosticLogger.armVoiceDictationTrace();
           boolean audioFocusPref =
               SharedPreferencesUtils.getBooleanPref(
                   SharedPreferencesUtils.getSharedPreferences(service),
@@ -113,6 +114,7 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
 
         @Override
         public void onMicrophoneDeactivated() {
+          DiagnosticLogger.armVoiceDictationTrace();
           DiagnosticLogger.logEvent(service, "voice_dictation", "mic_deactivated");
         }
       };

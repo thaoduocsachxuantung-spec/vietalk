@@ -817,6 +817,7 @@ public class TextEditActor implements VoiceDictationDelegate {
         voiceDictatedText.clear();
       }
       if (clickNodeOrBounds(closeBtn)) {
+        DiagnosticLogger.armVoiceDictationTrace();
         DiagnosticLogger.logEvent(service, "voice_dictation", "ime_close_clicked");
         return true;
       }
@@ -942,6 +943,7 @@ public class TextEditActor implements VoiceDictationDelegate {
     // Pause any active low-latency track before opening IME voice capture so Android/Google speech
     // pipelines never face active accessibility audio playback at capture start.
     LowLatencyAudio.pauseAllForMicrophone();
+    DiagnosticLogger.armVoiceDictationTrace();
     boolean clicked = clickNodeOrBounds(node);
     DiagnosticLogger.logEvent(
         service,
