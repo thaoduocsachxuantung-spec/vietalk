@@ -8,10 +8,6 @@
       android:title="@string/title_translate_openrouter_key"
       android:summary="@string/summary_translate_openrouter_key_missing" />
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
-      android:key="pref_ai_system_instruction"
-      android:title="@string/title_pref_ai_system_instruction"
-      android:summary="@string/summary_pref_ai_system_instruction_empty" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="pref_ai_service"
       android:title="@string/title_pref_ai_service" />
 </PreferenceScreen>

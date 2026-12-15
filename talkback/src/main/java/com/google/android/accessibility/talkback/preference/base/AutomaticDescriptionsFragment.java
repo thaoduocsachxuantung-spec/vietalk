@@ -327,27 +327,27 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
       return;
     }
 
-    if (moduleStateManager == null) {
-      LogUtils.e(TAG, "ModuleDownloadPrompterProvider hasn't been initialized");
-      removePreference(iconDetectionPreference);
-      return;
-    }
-
-    moduleStateManager.setIconStateListener(
-        new AutomaticDescriptionDownloadStateListener(
-            ImmutableMap.of(iconDetectionPreference, FeatureSwitchDialogResources.ICON_DETECTION),
-            DownloadStateListenerResources.ICON_DETECTION,
-            ImageCaptionPreferenceKeys.ICON_DETECTION,
-            DownloadDialogResources.ICON_DETECTION.moduleSizeInMb,
-            ImageCaptionLogKeys.ICON_DETECTION),
-        new AutomaticDescriptionUninstallStateListener(
-            ImmutableList.of(iconDetectionPreference),
-            ImageCaptionPreferenceKeys.ICON_DETECTION,
-            ImageCaptionLogKeys.IMAGE_DESCRIPTION,
-            UninstallDialogResources.ICON_DETECTION));
-
-    setupPreferenceForDynamicFeature(
-        ICON_LABEL, iconDetectionPreference, FeatureSwitchDialogResources.ICON_DETECTION);
+    iconDetectionPreference.setSummary(
+        getSummaryFromFeatureSwitchDialog(
+            context, prefs, FeatureSwitchDialogResources.ICON_DETECTION));
+    iconDetectionPreference.setOnPreferenceClickListener(
+        pref -> {
+          new FeatureSwitchDialog(
+              context,
+              FeatureSwitchDialogResources.ICON_DETECTION,
+              /* isDeletable= */ false) {
+            @Override
+            public void handleDialogClick(int buttonClicked) {
+              super.handleDialogClick(buttonClicked);
+              if (buttonClicked == DialogInterface.BUTTON_POSITIVE) {
+                iconDetectionPreference.setSummary(
+                    getSummaryFromFeatureSwitchDialog(
+                        context, prefs, FeatureSwitchDialogResources.ICON_DETECTION));
+              }
+            }
+          }.showDialog();
+          return true;
+        });
   }
 
   private void setupImageDescriptionPreference() {

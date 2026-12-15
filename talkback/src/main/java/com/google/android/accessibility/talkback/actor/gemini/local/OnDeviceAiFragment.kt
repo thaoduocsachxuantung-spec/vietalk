@@ -44,10 +44,6 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
   private lateinit var timeoutPref: Preference
   private lateinit var shortPromptsPref: CheckBoxPreference
   private lateinit var gpuPref: CheckBoxPreference
-  private lateinit var translationPref: CheckBoxPreference
-  private lateinit var imagePriorityPref: Preference
-  private lateinit var iconPriorityPref: Preference
-  private lateinit var translationPriorityPref: Preference
 
 
   private val listener: () -> Unit = { if (isAdded) refresh() }
@@ -106,22 +102,14 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
         true
       }
     shortPromptsPref.setSummary(R.string.pref_on_device_ai_short_prompts_summary)
-    translationPref =
-      checkBox(context, TranslateSettings.PREF_LOCAL_AI_ENABLED, R.string.pref_on_device_ai_translation_enable) { enabled ->
-        prefs.edit().putBoolean(TranslateSettings.PREF_LOCAL_AI_ENABLED, enabled).apply()
-        true
-      }.apply { setSummary(R.string.pref_on_device_ai_translation_enable_summary) }
     gpuPref =
       checkBox(context, OnDeviceAiSettings.PREF_GPU, R.string.pref_on_device_ai_gpu) { useGpu ->
         OnDeviceAiSettings.setUseGpu(prefs, useGpu)
         true
       }
     gpuPref.setSummary(R.string.pref_on_device_ai_gpu_summary)
-    imagePriorityPref = priorityPreference(context, AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY, R.string.pref_ai_priority_image)
-    iconPriorityPref = priorityPreference(context, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY, R.string.pref_ai_priority_icon)
-    translationPriorityPref = priorityPreference(context, AiProviderPreferences.PREF_TRANSLATION_PRIORITY, R.string.pref_ai_priority_translation)
 
-    listOf(enablePref, translationPref, imagePriorityPref, iconPriorityPref, translationPriorityPref, managePref, importPref, timeoutPref, shortPromptsPref, gpuPref).forEach {
+    listOf(enablePref, managePref, importPref, timeoutPref, shortPromptsPref, gpuPref).forEach {
       screen.addPreference(it)
     }
     preferenceScreen = screen
@@ -146,11 +134,6 @@ class OnDeviceAiFragment : TalkbackBaseFragment() {
 
     val support = support(model)
     enablePref.isChecked = OnDeviceAiSettings.isOnDevice(prefs) && manager.isReady()
-    translationPref.isChecked = prefs.getBoolean(TranslateSettings.PREF_LOCAL_AI_ENABLED, false)
-    translationPref.isEnabled = manager.modelForTask(LocalModelTask.TRANSLATION) != null && manager.isReady()
-    updatePrioritySummary(imagePriorityPref, AiProviderPreferences.PREF_IMAGE_DESCRIPTION_PRIORITY)
-    updatePrioritySummary(iconPriorityPref, AiProviderPreferences.PREF_ICON_DESCRIPTION_PRIORITY)
-    updatePrioritySummary(translationPriorityPref, AiProviderPreferences.PREF_TRANSLATION_PRIORITY)
     // Without a model there is nothing to turn on, so the summary says to get one first.
     enablePref.isEnabled = support == Support.OK && !busy && manager.isReady()
     enablePref.setSummary(

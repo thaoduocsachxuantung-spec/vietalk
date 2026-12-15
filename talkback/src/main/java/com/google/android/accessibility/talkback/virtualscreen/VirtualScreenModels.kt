@@ -94,11 +94,9 @@ object VirtualScreenSettings {
       ?.coerceIn(0L, MAX_AUTO_REFRESH_INTERVAL_HOURS.toLong())
       ?: DEFAULT_AUTO_REFRESH_INTERVAL_HOURS.toLong()
 
-  /** Whether the optional AI + icon-cache recognition layer is enabled. OCR remains independent. */
+  /** Whether the optional AI + icon-cache recognition layer is enabled. Always enabled by default. */
   @JvmStatic
-  fun isEnhancedRecognitionEnabled(context: Context): Boolean =
-    SharedPreferencesUtils.getSharedPreferences(context)
-      .getBoolean(PREF_ENHANCED_RECOGNITION, true)
+  fun isEnhancedRecognitionEnabled(context: Context): Boolean = true
 
   @JvmStatic
   fun isAutoLabelEnabled(context: Context): Boolean =

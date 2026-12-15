@@ -45,11 +45,6 @@
       android:key="pref_icon_description_provider_priority"
       android:summary="%s"
       android:title="@string/title_icon_description_provider_priority" />
-  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
-      android:defaultValue="true"
-      android:key="@string/pref_enhanced_icon_ocr_recognition_key"
-      android:summary="@string/summary_pref_enhanced_icon_ocr_recognition"
-      android:title="@string/title_pref_enhanced_icon_ocr_recognition" />
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_text_recognition_key"
       android:title="@string/title_pref_text_recognition" />
