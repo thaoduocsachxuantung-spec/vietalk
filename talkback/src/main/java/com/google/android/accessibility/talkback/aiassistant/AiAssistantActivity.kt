@@ -348,6 +348,19 @@ class AiAssistantActivity : AppCompatActivity() {
   private fun sendPromptText(userText: String) {
     appendChat(getString(R.string.ai_assistant_user_prefix, userText))
     sendBtn.isEnabled = false
+    com.google.android.accessibility.talkback.TalkBackService.getInstance()
+      ?.getPipeline()
+      ?.getFeedbackReturner()
+      ?.let { feedback ->
+        feedback.returnFeedback(
+          EVENT_ID_UNTRACKED,
+          Feedback.sound(R.raw.loading, /* ignoreVolumeAdjustment= */ false),
+        )
+        feedback.returnFeedback(
+          EVENT_ID_UNTRACKED,
+          Feedback.speech("Đang xử lý, vui lòng chờ"),
+        )
+      }
     try {
       client.ask(
         userMessage = userText,
