@@ -428,7 +428,12 @@ object Updater {
                   val nm = context.getSystemService(NotificationManager::class.java)
                   if (nm == null || !nm.areNotificationsEnabled()) {
                     mainHandler.post {
-                      toast(context, "${context.getString(R.string.update_downloading)}: $percent%")
+                      Toast.makeText(
+                          context,
+                          "${context.getString(R.string.update_downloading)}: $percent%",
+                          Toast.LENGTH_SHORT,
+                        )
+                        .show()
                     }
                   }
                 }
