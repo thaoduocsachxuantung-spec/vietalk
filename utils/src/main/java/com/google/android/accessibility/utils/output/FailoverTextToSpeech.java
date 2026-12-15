@@ -581,6 +581,33 @@ public class FailoverTextToSpeech {
     return (label == null) ? enginePackage : label.toString();
   }
 
+  private static volatile boolean yieldAccessibilityStreamForVoiceInput = false;
+
+  /** Returns whether accessibility-stream playback is temporarily yielded for voice input. */
+  public static boolean isYieldingAccessibilityStreamForVoiceInput() {
+    return yieldAccessibilityStreamForVoiceInput;
+  }
+
+  /**
+   * Temporarily yields {@link AudioAttributes#USAGE_ASSISTANCE_ACCESSIBILITY} to {@link
+   * AudioAttributes#USAGE_MEDIA} while voice dictation is active. Returns {@code true} if changed.
+   */
+  public static boolean setYieldAccessibilityStreamForVoiceInput(boolean yield) {
+    if (yieldAccessibilityStreamForVoiceInput == yield) {
+      return false;
+    }
+    yieldAccessibilityStreamForVoiceInput = yield;
+    return true;
+  }
+
+  /** Returns whether TTS/feedback playback should currently use the accessibility stream. */
+  public static boolean shouldUseAccessibilityStreamForPlayback(Context context) {
+    if (yieldAccessibilityStreamForVoiceInput) {
+      return false;
+    }
+    return shouldUseAccessibilityStream(context);
+  }
+
   public static boolean shouldUseAccessibilityStream(Context context) {
     SharedPreferences prefs = SharedPreferencesUtils.getSharedPreferences(context);
     // Only accessibility audio follows a device that Backtalk routes to. While it routes nowhere,
@@ -1620,7 +1647,7 @@ public class FailoverTextToSpeech {
   private AudioAttributes speechAttributes() {
     return new AudioAttributes.Builder()
         .setUsage(
-            shouldUseAccessibilityStream(context)
+            shouldUseAccessibilityStreamForPlayback(context)
                 ? AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY
                 : AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
@@ -2507,12 +2534,16 @@ public class FailoverTextToSpeech {
     }
   }
 
+  public void refreshAudioAttributes() {
+    applyAudioAttributes();
+  }
+
   private void applyAudioAttributes() {
     if (tts == null) {
       return;
     }
     int usage =
-        shouldUseAccessibilityStream(context)
+        shouldUseAccessibilityStreamForPlayback(context)
             ? AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY
             : AudioAttributes.USAGE_MEDIA;
     AudioAttributes.Builder builder =

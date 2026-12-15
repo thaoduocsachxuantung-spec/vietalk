@@ -818,6 +818,7 @@ public class TextEditActor implements VoiceDictationDelegate {
       }
       if (clickNodeOrBounds(closeBtn)) {
         DiagnosticLogger.armVoiceDictationTrace();
+        service.setVoiceInputAudioYield(false);
         DiagnosticLogger.logEvent(service, "voice_dictation", "ime_close_clicked");
         return true;
       }
@@ -930,6 +931,7 @@ public class TextEditActor implements VoiceDictationDelegate {
       voiceDictatedText.clear();
     }
     if (stopping) {
+      service.setVoiceInputAudioYield(false);
       AccessibilityNodeInfo root = inputMethodMonitor.getRootInActiveInputWindow();
       AccessibilityNodeInfoCompat closeBtn =
           root != null
@@ -940,10 +942,11 @@ public class TextEditActor implements VoiceDictationDelegate {
       }
       return clickNodeOrBounds(node);
     }
-    // Pause any active low-latency track before opening IME voice capture so Android/Google speech
-    // pipelines never face active accessibility audio playback at capture start.
+    // Pause any active low-latency track and temporarily yield the accessibility audio stream
+    // before opening IME voice capture so Gboard/Google Speech Services capture cleanly.
     LowLatencyAudio.pauseAllForMicrophone();
     DiagnosticLogger.armVoiceDictationTrace();
+    service.setVoiceInputAudioYield(true);
     boolean clicked = clickNodeOrBounds(node);
     DiagnosticLogger.logEvent(
         service,

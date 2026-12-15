@@ -102,13 +102,11 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
                   + audioFocusPref
                   + " skipInterrupt="
                   + skipInterruption);
-          if (isHeadphoneOn()) {
-            return;
-          }
-          // A recording usually starts because the user pressed record, so what Backtalk says about
-          // that is left to finish. For voice recognition or IME dictation, stop audio at once.
           if (isListeningForVoice() || isImeVoiceDictationOpen()) {
-            interruptTalkBackAudio(MEDIA_RECORDER);
+            service.setVoiceInputAudioYield(true);
+            if (!isHeadphoneOn()) {
+              interruptTalkBackAudio(MEDIA_RECORDER);
+            }
           }
         }
 
@@ -116,6 +114,9 @@ public class VoiceActionMonitor implements VoiceActionDelegate {
         public void onMicrophoneDeactivated() {
           DiagnosticLogger.armVoiceDictationTrace();
           DiagnosticLogger.logEvent(service, "voice_dictation", "mic_deactivated");
+          if (!isImeVoiceDictationOpen()) {
+            service.setVoiceInputAudioYield(false);
+          }
         }
       };
 

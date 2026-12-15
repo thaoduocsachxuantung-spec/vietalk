@@ -1173,12 +1173,19 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (pipeline != null) {
       try {
         int rawEventType = event.getEventType();
-        if ((rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
-                || rawEventType == AccessibilityEvent.TYPE_ANNOUNCEMENT)
-            && inputMethodMonitor != null
-            && com.google.android.accessibility.talkback.actor.TextEditActor
-                .isVoiceDictationOpenInIme(inputMethodMonitor.getRootInActiveInputWindow())) {
-          DiagnosticLogger.armVoiceDictationTrace();
+        if (rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+            || rawEventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED
+            || rawEventType == AccessibilityEvent.TYPE_ANNOUNCEMENT) {
+          if (inputMethodMonitor != null
+              && com.google.android.accessibility.talkback.actor.TextEditActor
+                  .isVoiceDictationOpenInIme(inputMethodMonitor.getRootInActiveInputWindow())) {
+            DiagnosticLogger.armVoiceDictationTrace();
+            setVoiceInputAudioYield(true);
+          } else if (com.google.android.accessibility.utils.output.FailoverTextToSpeech
+                  .isYieldingAccessibilityStreamForVoiceInput()
+              && (voiceActionMonitor == null || !voiceActionMonitor.isMicrophoneActive())) {
+            setVoiceInputAudioYield(false);
+          }
         }
         if (DiagnosticLogger.isVoiceDictationTraceActive()
             && (rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
@@ -3591,10 +3598,41 @@ public class TalkBackService extends AccessibilityServiceCompat
       speechController.getFailoverTts().removeListener(ttsLogger);
       speechController.removeObserver(voiceDictationSpeechObserver);
     }
+    com.google.android.accessibility.utils.output.FailoverTextToSpeech
+        .setYieldAccessibilityStreamForVoiceInput(false);
     if (analytics != null) {
       analytics.onTalkBackServiceStopped();
     }
     BrailleIme.shutdown();
+  }
+
+  /**
+   * Temporarily yields {@code USAGE_ASSISTANCE_ACCESSIBILITY} to {@code USAGE_MEDIA} during voice
+   * dictation so Gboard/Google Speech Services do not abort microphone capture on Xiaomi/Android 14.
+   */
+  public void setVoiceInputAudioYield(boolean yield) {
+    if (!com.google.android.accessibility.utils.output.FailoverTextToSpeech
+        .setYieldAccessibilityStreamForVoiceInput(yield)) {
+      return;
+    }
+    if (yield) {
+      com.google.android.accessibility.utils.output.LowLatencyAudio.shutdownAll();
+    }
+    if (speechController != null && speechController.getFailoverTts() != null) {
+      speechController.getFailoverTts().refreshAudioAttributes();
+    }
+    if (feedbackController != null) {
+      feedbackController.setUseAccessibilityStream(
+          com.google.android.accessibility.utils.output.FailoverTextToSpeech
+              .shouldUseAccessibilityStreamForPlayback(this));
+    }
+    DiagnosticLogger.logVoiceDictationTrace(
+        this,
+        "a11y_stream_yield="
+            + yield
+            + " playbackA11y="
+            + com.google.android.accessibility.utils.output.FailoverTextToSpeech
+                .shouldUseAccessibilityStreamForPlayback(this));
   }
 
   private final SpeechController.Observer voiceDictationSpeechObserver =
@@ -3988,7 +4026,7 @@ public class TalkBackService extends AccessibilityServiceCompat
     feedbackController.setAuditoryEnabled(auditoryEnabled);
     // Before the theme's sounds are loaded below, so that they load with the new volume.
     feedbackController.setUseAccessibilityStream(
-        FailoverTextToSpeech.shouldUseAccessibilityStream(this));
+        FailoverTextToSpeech.shouldUseAccessibilityStreamForPlayback(this));
     feedbackController.setLowLatencyAudio(
         prefs.getBoolean(
             FailoverTextToSpeech.PREF_LOW_LATENCY_AUDIO_KEY,
