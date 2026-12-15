@@ -121,13 +121,15 @@ public class EventTypeHoverEnterFeedbackRule {
       CharSequence nodeTreeDescription =
           treeNodesDescription.aggregateNodeTreeDescription(node, event);
       if (!TextUtils.isEmpty(nodeTreeDescription)) {
-        outputJoinList.add(nodeTreeDescription);
+        outputJoinList.add(
+            KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, node, nodeTreeDescription));
       } else {
         Locale preferredLocale = globalVariables.getPreferredLocaleByNode(node);
         CharSequence eventDescription =
             AccessibilityEventFeedbackUtils.getEventContentDescriptionOrEventAggregateText(
                 event, preferredLocale);
-        outputJoinList.add(eventDescription);
+        outputJoinList.add(
+            KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, node, eventDescription));
       }
       Optional<CharSequence> phoneticExample =
           processorPhoneticLetters.getPhoneticLetterForKeyboardFocusEvent(event);

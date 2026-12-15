@@ -320,7 +320,8 @@ public final class EventTypeViewAccessibilityFocusedFeedbackRule {
       logString.append(String.format("\n    phoneticInPlaceOfKey={%s}", phoneticInPlaceOfKey));
     } else {
       if (!TextUtils.isEmpty(contentDescription)) {
-        outputJoinList.add(contentDescription);
+        outputJoinList.add(
+            KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, node, contentDescription));
       }
       Optional<CharSequence> phoneticExample =
           processorPhoneticLetters.getPhoneticLetterForKeyboardFocusEvent(event);
