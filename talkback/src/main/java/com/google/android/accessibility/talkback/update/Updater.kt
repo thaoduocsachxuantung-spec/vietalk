@@ -67,6 +67,7 @@ import java.util.concurrent.TimeUnit
 object Updater {
   private const val TAG = "Updater"
   private const val NOTIFICATION_ID = 0x0BAC7A1C
+  private const val DOWNLOAD_NOTIFICATION_ID = 0x0BAC7A1D
   internal const val PREF_LAST_CHECK_TIME = "update_last_check_time"
   internal const val PREF_LAST_NOTIFIED_BUILD = "update_last_notified_build"
   internal const val DEFAULT_CHECK_INTERVAL_DAYS = 7
@@ -326,6 +327,7 @@ object Updater {
       return
     }
     installing = true
+    showDownloadProgress(appContext, -1)
     val wifi = if (FormFactorUtils.isAndroidWear()) downloadNetwork(appContext) else null
     if (wifi == null) {
       downloadAndInstall(appContext, downloadUrl, network = null)
@@ -355,16 +357,19 @@ object Updater {
             }
           }
         downloaded = true
+        cancelDownloadProgress(context)
         try {
           installApk(context, apk)
         } finally {
           apk.delete()
         }
       } catch (e: WrongPackageException) {
+        cancelDownloadProgress(context)
         LogUtils.e(TAG, "Refused the update: %s", e.message)
         DiagnosticLogger.logError(context, "updater.package_validation", e)
         mainHandler.post { toast(context, R.string.update_wrong_package, Toast.LENGTH_LONG) }
       } catch (e: Exception) {
+        cancelDownloadProgress(context)
         LogUtils.e(TAG, "Cannot install the update: %s", e)
         DiagnosticLogger.logError(context, "updater.download_install", e)
         val message =
@@ -390,11 +395,71 @@ object Updater {
       if (code != HttpURLConnection.HTTP_OK) {
         throw IOException("Download returned HTTP $code")
       }
-      connection.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+      val totalBytes =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+          connection.contentLengthLong
+        } else {
+          connection.contentLength.toLong()
+        }
+      connection.inputStream.use { input ->
+        file.outputStream().use { output ->
+          val buffer = ByteArray(16 * 1024)
+          var copied = 0L
+          var lastNotifiedPercent = -1
+          var lastNotifiedMs = 0L
+          var lastMilestoneToast = 0
+          while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            output.write(buffer, 0, read)
+            copied += read
+            if (totalBytes > 0L) {
+              val percent = ((copied * 100L) / totalBytes).toInt().coerceIn(0, 100)
+              val now = android.os.SystemClock.elapsedRealtime()
+              if (percent != lastNotifiedPercent &&
+                (percent - lastNotifiedPercent >= 5 || now - lastNotifiedMs >= 1000L || percent == 100)
+              ) {
+                lastNotifiedPercent = percent
+                lastNotifiedMs = now
+                showDownloadProgress(context, percent)
+                val milestone = (percent / 25) * 25
+                if (milestone in 25..75 && milestone > lastMilestoneToast) {
+                  lastMilestoneToast = milestone
+                  val nm = context.getSystemService(NotificationManager::class.java)
+                  if (nm == null || !nm.areNotificationsEnabled()) {
+                    mainHandler.post {
+                      toast(context, "${context.getString(R.string.update_downloading)}: $percent%")
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     } finally {
       connection.disconnect()
     }
     return file
+  }
+
+  private fun showDownloadProgress(context: Context, percent: Int) {
+    val nm = context.getSystemService(NotificationManager::class.java) ?: return
+    val title = context.getString(R.string.update_downloading)
+    val content = if (percent >= 0) "$title: $percent%" else title
+    val notification =
+      NotificationUtils.createDefaultNotificationBuilder(context)
+        .setContentTitle(title)
+        .setContentText(content)
+        .setProgress(100, percent.coerceAtLeast(0), percent < 0)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .build()
+    nm.notify(DOWNLOAD_NOTIFICATION_ID, notification)
+  }
+
+  private fun cancelDownloadProgress(context: Context) {
+    context.getSystemService(NotificationManager::class.java)?.cancel(DOWNLOAD_NOTIFICATION_ID)
   }
 
   private class WrongPackageException(message: String) : Exception(message)
