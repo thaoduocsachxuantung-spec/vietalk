@@ -767,8 +767,14 @@ public class GestureController {
     } else if (action.startsWith("MACRO:")) {
       String macroId = action.substring("MACRO:".length());
       Macro macro = MacroStore.getById(service, macroId);
+      CharSequence activePkg =
+          service.getRootInActiveWindow() != null
+              ? service.getRootInActiveWindow().getPackageName()
+              : null;
       if (macro != null) {
-        MacroRunner.run(service, pipeline, accessibilityFocusMonitor, macro);
+        if (macro.matchesPackage(activePkg)) {
+          MacroRunner.run(service, pipeline, accessibilityFocusMonitor, macro);
+        }
       } else {
         pipeline.returnFeedback(
             EVENT_ID_UNTRACKED,
@@ -862,6 +868,17 @@ public class GestureController {
     }
 
     String action = gestureShortcutMapping.getActionKeyFromGestureId(gestureId);
+    if (action.startsWith("MACRO:")) {
+      String macroId = action.substring("MACRO:".length());
+      Macro macro = MacroStore.getById(service, macroId);
+      CharSequence activePkg =
+          service.getRootInActiveWindow() != null
+              ? service.getRootInActiveWindow().getPackageName()
+              : null;
+      if (macro != null && !macro.matchesPackage(activePkg)) {
+        action = gestureShortcutMapping.getFallbackActionKeyFromGestureId(gestureId);
+      }
+    }
     // Override the action if the current granularity is row/column.
     if (actorState.getDirectionNavigation().getCurrentGranularity()
         == CursorGranularity.ROW_COLUMN) {

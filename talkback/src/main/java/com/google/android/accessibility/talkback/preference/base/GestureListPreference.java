@@ -119,10 +119,30 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     return items.toArray(new ActionItem[items.size()]);
   }
 
+  private static final String PREF_GESTURE_FALLBACK_PREFIX = "pref_gesture_fallback_";
+
   /** The setter of the preference value. */
   public void setValue(String value) {
     SharedPreferences sharedPreferences = SharedPreferencesUtils.getSharedPreferences(getContext());
-    sharedPreferences.edit().putString(getKey(), value).apply();
+    SharedPreferences.Editor editor = sharedPreferences.edit();
+    String fallbackKey = PREF_GESTURE_FALLBACK_PREFIX + getKey();
+    if (isAppScopedMacroAction(getContext(), value)) {
+      String current = getCurrentValue();
+      if (!isAppScopedMacroAction(getContext(), current) && current != null) {
+        editor.putString(fallbackKey, current);
+      }
+    } else {
+      editor.remove(fallbackKey);
+    }
+    editor.putString(getKey(), value).apply();
+  }
+
+  private static boolean isAppScopedMacroAction(Context context, String action) {
+    if (action == null || !action.startsWith("MACRO:")) {
+      return false;
+    }
+    Macro macro = MacroStore.getById(context, action.substring("MACRO:".length()));
+    return macro != null && !macro.getAppPackages().isEmpty();
   }
 
   /** The setter of the summary for disabled case. */

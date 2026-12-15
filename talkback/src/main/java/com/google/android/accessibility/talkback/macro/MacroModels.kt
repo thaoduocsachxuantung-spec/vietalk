@@ -180,6 +180,8 @@ object MacroStore {
   private const val PREF_MACROS_JSON = "pref_macros_json"
   private const val PREF_MACROS_SEEDED = "pref_macros_seeded"
   private const val PREF_TIKTOK_SPEED_V2_MIGRATED = "pref_macro_tiktok_speed_v2_migrated"
+  private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
+  const val ID_TIKTOK_PLAY_PAUSE = "default_tiktok_play_pause"
 
   @JvmStatic
   fun getAll(context: Context): List<Macro> {
@@ -238,6 +240,7 @@ object MacroStore {
         .edit()
         .putBoolean(PREF_MACROS_SEEDED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, true)
+        .putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true)
         .putString(PREF_MACROS_JSON, arr.toString())
         .apply()
       return
@@ -245,6 +248,36 @@ object MacroStore {
     if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, false)) {
       migrateDefaultTikTokSpeedMacro(context, prefs)
     }
+    if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {
+      seedTikTokPlayPauseMacro(context, prefs)
+    }
+  }
+
+  private fun seedTikTokPlayPauseMacro(context: Context, prefs: SharedPreferences) {
+    val raw = prefs.getString(PREF_MACROS_JSON, null)
+    if (raw != null) {
+      runCatching {
+        val arr = JSONArray(raw)
+        var exists = false
+        for (i in 0 until arr.length()) {
+          if (arr.optJSONObject(i)?.optString("id") == ID_TIKTOK_PLAY_PAUSE) {
+            exists = true
+            break
+          }
+        }
+        val editor = prefs.edit().putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true)
+        if (!exists) {
+          val macro = createDefaultMacros(context).firstOrNull { it.id == ID_TIKTOK_PLAY_PAUSE }
+          if (macro != null) {
+            arr.put(macro.toJson())
+            editor.putString(PREF_MACROS_JSON, arr.toString())
+          }
+        }
+        editor.apply()
+        return
+      }
+    }
+    prefs.edit().putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true).apply()
   }
 
   private fun migrateDefaultTikTokSpeedMacro(context: Context, prefs: SharedPreferences) {
@@ -340,6 +373,22 @@ object MacroStore {
             ),
             MacroStep(
               type = MacroStepType.SWIPE_RIGHT_TO_SWITCH,
+              delayAfterMs = 200L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+          ),
+      ),
+      Macro(
+        id = ID_TIKTOK_PLAY_PAUSE,
+        name = context.getString(R.string.macro_default_tiktok_play_pause_name),
+        appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
+        steps =
+          listOf(
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels =
+                "Phát | Chơi | Phát video | Tiếp | Tiếp tục | Xem tiếp | Bắt đầu | Play | Play video | Resume | Continue | Tạm dừng | Tạm dừng video | Dừng | Dừng phát | Pause | Pause video | Stop | Video",
               delayAfterMs = 200L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,

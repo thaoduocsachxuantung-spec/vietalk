@@ -87,6 +87,10 @@ import com.google.android.accessibility.talkback.Feedback.TalkBackUI.Item;
 import com.google.android.accessibility.talkback.Interpretation;
 import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.R;
+import com.google.android.accessibility.talkback.TalkBackService;
+import com.google.android.accessibility.talkback.macro.Macro;
+import com.google.android.accessibility.talkback.macro.MacroRunner;
+import com.google.android.accessibility.talkback.macro.MacroStore;
 import com.google.android.accessibility.talkback.UserInterface.UserInputEventListener;
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics;
 import com.google.android.accessibility.talkback.audio.AudioDeviceRouter;
@@ -2137,6 +2141,19 @@ public class SelectorController implements UserInputEventListener {
       return;
     }
     analytics.onSelectorActionEvent(MEDIA_CONTROLS);
+    if (currentMediaActionId == MediaAction.MEDIA_PLAY_PAUSE
+        && context instanceof TalkBackService service) {
+      Macro tikTokPlayPause = MacroStore.getById(context, MacroStore.ID_TIKTOK_PLAY_PAUSE);
+      CharSequence activePkg =
+          service.getRootInActiveWindow() != null
+              ? service.getRootInActiveWindow().getPackageName()
+              : null;
+      if (tikTokPlayPause != null && tikTokPlayPause.matchesPackage(activePkg)) {
+        MacroRunner.run(service, pipeline, null, tikTokPlayPause);
+        showQuickMenuActionOverlay(eventId, context.getString(currentMediaActionId.getTitleResId()));
+        return;
+      }
+    }
     MediaControls.dispatch(context, currentMediaActionId);
     showQuickMenuActionOverlay(eventId, context.getString(currentMediaActionId.getTitleResId()));
   }

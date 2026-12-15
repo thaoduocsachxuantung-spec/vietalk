@@ -1823,6 +1823,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="macro_manage_menu_item">Quản lý Macro</string>
   <string name="macro_default_send_message_name">Gửi tin nhắn</string>
   <string name="macro_default_tiktok_speed_name">Tốc độ TikTok 1.5x</string>
+  <string name="macro_default_tiktok_play_pause_name">Phát / Tạm dừng TikTok</string>
   <string name="title_pref_macro_group_in_menu">Gom các Macro thành một mục</string>
   <string name="summary_pref_macro_group_in_menu">Khi bật, menu chính chỉ hiện 1 mục Macro để mở danh sách. Khi tắt, tất cả Macro phù hợp sẽ hiện trực tiếp ngay trên menu chính.</string>
 

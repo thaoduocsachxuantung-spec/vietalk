@@ -777,7 +777,9 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
   private final SharedPreferences prefs;
   private int previousScreenLayout = 0;
   private final List<HashMap<String, GestureCollector>> actionToGesture = new ArrayList<>();
+  private static final String PREF_GESTURE_FALLBACK_PREFIX = "pref_gesture_fallback_";
   private final List<HashMap<Integer, String>> gestureIdToActionKey = new ArrayList<>();
+  private final List<HashMap<Integer, String>> gestureIdToFallbackActionKey = new ArrayList<>();
   private HashMap<Integer, String> fingerprintGestureIdToActionKey = new HashMap<>();
 
   /** Reloads preferences whenever their values change. */
@@ -935,6 +937,18 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
     return getActionKeyFromGestureId(currentGestureSet, gestureId);
   }
 
+  public String getFallbackActionKeyFromGestureId(int gestureId) {
+    int index = currentGestureSet;
+    if (index < 0 || index >= gestureIdToFallbackActionKey.size()) {
+      index = 0;
+    }
+    if (gestureIdToFallbackActionKey.isEmpty()) {
+      return actionUnassigned;
+    }
+    String fallback = gestureIdToFallbackActionKey.get(index).get(gestureId);
+    return fallback == null ? actionUnassigned : fallback;
+  }
+
   private String getActionKeyFromGestureId(int index, int gestureId) {
     if (index < 0 || index >= NUMBER_OF_GESTURE_SET) {
       // Uses index 0 as a fallback.
@@ -1075,6 +1089,7 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
     HashMap<Integer, String> newFingerPrintGestureIdToActionKey = new HashMap<>();
     for (int index = 0; index < NUMBER_OF_GESTURE_SET; index++) {
       HashMap<Integer, String> gestureIdToActionKeyMap = new HashMap<>();
+      HashMap<Integer, String> gestureIdToFallbackMap = new HashMap<>();
       HashMap<String, GestureCollector> actionToGestureMap = new HashMap<>();
       // Load TalkBack gestures.
       for (TalkBackGesture gesture : TalkBackGesture.values()) {
@@ -1137,6 +1152,10 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
                   context.getString(gesture.keyId), context.getString(gesture.defaultActionId)));
         } else {
           gestureIdToActionKeyMap.put(gesture.gestureId, action);
+          String fallback = prefs.getString(PREF_GESTURE_FALLBACK_PREFIX + keyId, null);
+          if (fallback != null) {
+            gestureIdToFallbackMap.put(gesture.gestureId, fallback);
+          }
         }
       }
 
@@ -1148,9 +1167,11 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
 
       if (isFirstRun) {
         gestureIdToActionKey.add(gestureIdToActionKeyMap);
+        gestureIdToFallbackActionKey.add(gestureIdToFallbackMap);
         actionToGesture.add(actionToGestureMap);
       } else {
         gestureIdToActionKey.set(index, gestureIdToActionKeyMap);
+        gestureIdToFallbackActionKey.set(index, gestureIdToFallbackMap);
         actionToGesture.set(index, actionToGestureMap);
       }
     }
