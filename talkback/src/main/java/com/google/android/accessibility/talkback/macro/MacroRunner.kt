@@ -217,8 +217,15 @@ object MacroRunner {
 
   private fun dispatchLongPressCenter(service: TalkBackService, onDone: (Boolean) -> Unit) {
     val metrics = service.resources.displayMetrics
-    val cx = metrics.widthPixels / 2f
-    val cy = metrics.heightPixels / 2f
+    dispatchLongPressAt(service, metrics.widthPixels / 2f, metrics.heightPixels / 2f, onDone)
+  }
+
+  private fun dispatchLongPressAt(
+    service: TalkBackService,
+    cx: Float,
+    cy: Float,
+    onDone: (Boolean) -> Unit,
+  ) {
     val path = Path().apply { moveTo(cx, cy) }
     val stroke = GestureDescription.StrokeDescription(path, 0L, 700L)
     val gesture = GestureDescription.Builder().addStroke(stroke).build()
@@ -306,13 +313,24 @@ object MacroRunner {
     fun attempt(scrollsDone: Int) {
       if (runId != activeRunId) return
 
-      val match = if (labels.isNotEmpty()) findNodeByLabels(service, labels) else null
-      if (match != null && performActionClimbing(match, action, actionArgs)) {
-        onDone(true)
-        return
+      val match =
+        if (labels.isNotEmpty()) findNodeByLabels(service, labels, step.exactMatchOnly) else null
+      if (match != null) {
+        if (performActionClimbing(match, action, actionArgs)) {
+          onDone(true)
+          return
+        }
+        if (action == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK) {
+          val bounds = android.graphics.Rect()
+          match.getBoundsInScreen(bounds)
+          if (!bounds.isEmpty) {
+            dispatchLongPressAt(service, bounds.exactCenterX(), bounds.exactCenterY(), onDone)
+            return
+          }
+        }
       }
 
-      if (fallbackToFocused) {
+      if (fallbackToFocused && !step.exactMatchOnly) {
         val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
         if (focused != null && performActionClimbing(focused, action, actionArgs)) {
           onDone(true)
@@ -342,6 +360,7 @@ object MacroRunner {
   private fun findNodeByLabels(
     service: TalkBackService,
     labels: List<String>,
+    exactMatchOnly: Boolean = false,
   ): AccessibilityNodeInfoCompat? {
     val roots = collectRoots(service)
     if (roots.isEmpty()) return null
@@ -360,13 +379,15 @@ object MacroRunner {
         }
       if (exact != null) return exact
 
-      // Partial/contains match fallback
-      val partial =
-        allNodes.firstOrNull { node ->
-          matchesText(node.text, label, exact = false) ||
-            matchesText(node.contentDescription, label, exact = false)
-        }
-      if (partial != null) return partial
+      if (!exactMatchOnly) {
+        // Partial/contains match fallback
+        val partial =
+          allNodes.firstOrNull { node ->
+            matchesText(node.text, label, exact = false) ||
+              matchesText(node.contentDescription, label, exact = false)
+          }
+        if (partial != null) return partial
+      }
     }
     return null
   }

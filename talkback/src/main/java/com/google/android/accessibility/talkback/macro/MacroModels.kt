@@ -81,6 +81,7 @@ data class MacroStep(
   val targetLabels: String = "",
   val inputText: String = "",
   val autoScroll: Boolean = false,
+  val exactMatchOnly: Boolean = false,
   val delayAfterMs: Long = DEFAULT_DELAY_MS,
   val onSuccess: MacroSuccessAction = MacroSuccessAction.NEXT,
   val onFailure: MacroFailureAction = MacroFailureAction.STOP_UNAVAILABLE,
@@ -91,6 +92,7 @@ data class MacroStep(
       put("targetLabels", targetLabels)
       put("inputText", inputText)
       put("autoScroll", autoScroll)
+      put("exactMatchOnly", exactMatchOnly)
       put("delayAfterMs", delayAfterMs)
       put("onSuccess", onSuccess.name)
       put("onFailure", onFailure.name)
@@ -114,6 +116,7 @@ data class MacroStep(
         targetLabels = obj.optString("targetLabels", ""),
         inputText = obj.optString("inputText", ""),
         autoScroll = obj.optBoolean("autoScroll", false),
+        exactMatchOnly = obj.optBoolean("exactMatchOnly", false),
         delayAfterMs = obj.optLong("delayAfterMs", DEFAULT_DELAY_MS).coerceAtLeast(0L),
         onSuccess = onSuccess,
         onFailure = onFailure,
@@ -176,6 +179,7 @@ data class Macro(
 object MacroStore {
   private const val PREF_MACROS_JSON = "pref_macros_json"
   private const val PREF_MACROS_SEEDED = "pref_macros_seeded"
+  private const val PREF_TIKTOK_SPEED_V2_MIGRATED = "pref_macro_tiktok_speed_v2_migrated"
 
   @JvmStatic
   fun getAll(context: Context): List<Macro> {
@@ -227,10 +231,51 @@ object MacroStore {
   }
 
   private fun ensureSeeded(context: Context, prefs: SharedPreferences) {
-    if (prefs.getBoolean(PREF_MACROS_SEEDED, false)) return
-    val defaults = createDefaultMacros(context)
-    val arr = JSONArray().apply { defaults.forEach { put(it.toJson()) } }
-    prefs.edit().putBoolean(PREF_MACROS_SEEDED, true).putString(PREF_MACROS_JSON, arr.toString()).apply()
+    if (!prefs.getBoolean(PREF_MACROS_SEEDED, false)) {
+      val defaults = createDefaultMacros(context)
+      val arr = JSONArray().apply { defaults.forEach { put(it.toJson()) } }
+      prefs
+        .edit()
+        .putBoolean(PREF_MACROS_SEEDED, true)
+        .putBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, true)
+        .putString(PREF_MACROS_JSON, arr.toString())
+        .apply()
+      return
+    }
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, false)) {
+      migrateDefaultTikTokSpeedMacro(context, prefs)
+    }
+  }
+
+  private fun migrateDefaultTikTokSpeedMacro(context: Context, prefs: SharedPreferences) {
+    val raw = prefs.getString(PREF_MACROS_JSON, null)
+    if (raw != null) {
+      runCatching {
+        val arr = JSONArray(raw)
+        var changed = false
+        val newTikTok = createDefaultMacros(context).firstOrNull { it.id == "default_tiktok_speed" }
+        if (newTikTok != null) {
+          for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            if (obj.optString("id") == "default_tiktok_speed") {
+              val existing = Macro.fromJson(obj)
+              if (existing.steps.firstOrNull()?.type == MacroStepType.LONG_PRESS_SCREEN_CENTER) {
+                arr.put(i, existing.copy(steps = newTikTok.steps).toJson())
+                changed = true
+              }
+              break
+            }
+          }
+        }
+        val editor = prefs.edit().putBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, true)
+        if (changed) {
+          editor.putString(PREF_MACROS_JSON, arr.toString())
+        }
+        editor.apply()
+        return
+      }
+    }
+    prefs.edit().putBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, true).apply()
   }
 
   private fun createDefaultMacros(context: Context): List<Macro> =
@@ -257,8 +302,10 @@ object MacroStore {
         steps =
           listOf(
             MacroStep(
-              type = MacroStepType.LONG_PRESS_SCREEN_CENTER,
-              delayAfterMs = 2000L,
+              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+              targetLabels = "Video",
+              exactMatchOnly = true,
+              delayAfterMs = 3000L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
