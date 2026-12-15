@@ -957,6 +957,10 @@ public class TextEditActor implements VoiceDictationDelegate {
           .setVoiceInputAudioYield(true);
     }
     boolean clicked = clickNodeOrBounds(node);
+    if (!clicked && service instanceof com.google.android.accessibility.talkback.TalkBackService) {
+      ((com.google.android.accessibility.talkback.TalkBackService) service)
+          .setVoiceInputAudioYield(false);
+    }
     DiagnosticLogger.logEvent(
         service,
         "voice_dictation",
