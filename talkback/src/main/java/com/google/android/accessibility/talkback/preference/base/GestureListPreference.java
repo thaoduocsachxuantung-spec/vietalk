@@ -73,6 +73,8 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
 
   static final String PREF_GESTURE_FALLBACK_PREFIX = "pref_gesture_fallback_";
   static final String VALUE_DETACH_MACRO = "__DETACH_MACRO__";
+  static final String VALUE_OPEN_APP_PICKER = "__OPEN_APP_PICKER__";
+  static final String OPEN_APP_PREFIX = "OPEN_APP:";
 
   // Every item in the page, contains titles and actions.
   private ImmutableList<ActionItem> items;
@@ -244,6 +246,9 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
   }
 
   private String resolveActionText(@Nullable String value) {
+    if (value != null && value.startsWith(OPEN_APP_PREFIX)) {
+      return GestureShortcutMapping.getActionString(getContext(), value);
+    }
     Optional<ActionItem> item =
         items.stream().filter((s) -> TextUtils.equals(s.value, value)).findFirst();
     if (item.isPresent()) {
@@ -535,6 +540,14 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
             resources.getString(R.string.shortcut_decrease_volume),
             resources.getString(R.string.shortcut_value_decrease_volume),
             TYPE_ACTION_ITEM));
+
+    if (!FormFactorUtils.isAndroidWear()) {
+      builder.add(
+          new ActionItem(
+              resources.getString(R.string.shortcut_open_app),
+              VALUE_OPEN_APP_PICKER,
+              TYPE_ACTION_ITEM));
+    }
 
     if (TalkbackFeatureSupport.supportSpeechRecognize()) {
       builder.add(

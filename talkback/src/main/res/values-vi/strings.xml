@@ -482,8 +482,8 @@ Nếu độ trễ ở mức dưới 0,3 giây, thao tác nhấn đúp để kíc
   <string name="shortcut_media_control">Phát hoặc tạm dừng nhạc/video</string>
   <string name="shortcut_voice_input">Bắt đầu hoặc kết thúc phương thức nhập bằng giọng nói</string>
   <string name="shortcut_media_control_or_voice_input">Phát/tạm dừng nội dung nghe nhìn, bắt đầu hoặc kết thúc phương thức nhập bằng giọng nói</string>
-  <string name="shortcut_increase_volume">Tăng âm lượng</string>
-  <string name="shortcut_decrease_volume">Giảm âm lượng</string>
+  <string name="shortcut_increase_volume">Tăng âm lượng hỗ trợ tiếp cận</string>
+  <string name="shortcut_decrease_volume">Giảm âm lượng hỗ trợ tiếp cận</string>
   <string name="shortcut_all_apps">Tất cả ứng dụng</string>
   <string name="shortcut_braille_keyboard">Chuyển sang bàn phím chữ nổi</string>
   <string name="shortcut_braille_display_settings">Chuyển đến phần cài đặt màn hình chữ nổi</string>
@@ -1827,6 +1827,10 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="macro_default_tiktok_play_pause_name">Phát / Tạm dừng TikTok</string>
   <string name="shortcut_detach_macro">Bỏ gắn Macro</string>
   <string name="shortcut_macro_dual_note">Khi cử chỉ đã gắn hành động ở trên, bạn vẫn có thể gắn thêm một Macro. Trong ứng dụng tương ứng, Macro sẽ được ưu tiên chạy trước hành động đó.</string>
+  <string name="shortcut_open_app">Mở ứng dụng</string>
+  <string name="shortcut_open_app_dialog_title">Chọn ứng dụng để mở</string>
+  <string name="shortcut_open_app_template">Mở ứng dụng: %1$s</string>
+  <string name="shortcut_open_app_unavailable">Không tìm thấy ứng dụng</string>
   <string name="title_pref_macro_group_in_menu">Gom các Macro thành một mục</string>
   <string name="summary_pref_macro_group_in_menu">Khi bật, menu chính chỉ hiện 1 mục Macro để mở danh sách. Khi tắt, tất cả Macro phù hợp sẽ hiện trực tiếp ngay trên menu chính.</string>
 

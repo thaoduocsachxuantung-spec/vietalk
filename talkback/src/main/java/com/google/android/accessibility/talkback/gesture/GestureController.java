@@ -780,6 +780,19 @@ public class GestureController {
             EVENT_ID_UNTRACKED,
             Feedback.requestedSpeech(service.getString(R.string.macro_unavailable)));
       }
+    } else if (action.startsWith("OPEN_APP:")) {
+      String pkg = action.substring("OPEN_APP:".length());
+      android.content.Intent launchIntent =
+          service.getPackageManager().getLaunchIntentForPackage(pkg);
+      if (launchIntent != null) {
+        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        com.google.android.accessibility.talkback.utils.BackgroundActivityLauncher.startActivity(
+            service, launchIntent);
+      } else {
+        pipeline.returnFeedback(
+            EVENT_ID_UNTRACKED,
+            Feedback.requestedSpeech(service.getString(R.string.shortcut_open_app_unavailable)));
+      }
     } else if (action.equals(service.getString(R.string.shortcut_value_read_clipboard))) {
       ClipboardReader.readLatest(service, pipeline);
     } else if (action.equals(service.getString(R.string.shortcut_value_ai_assistant))) {

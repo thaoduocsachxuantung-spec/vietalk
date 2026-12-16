@@ -1226,6 +1226,19 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
         return macro.getName() + " (Macro)";
       }
     }
+    if (actionKeyString != null && actionKeyString.startsWith("OPEN_APP:")) {
+      String pkg = actionKeyString.substring("OPEN_APP:".length());
+      String label = pkg;
+      try {
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        CharSequence appLabel = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
+        if (appLabel != null && appLabel.length() > 0) {
+          label = appLabel.toString();
+        }
+      } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+      }
+      return context.getString(R.string.shortcut_open_app_template, label);
+    }
     return context.getString(R.string.shortcut_unassigned);
   }
 

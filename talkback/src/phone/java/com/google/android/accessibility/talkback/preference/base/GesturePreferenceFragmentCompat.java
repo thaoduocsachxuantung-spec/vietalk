@@ -16,13 +16,18 @@
 
 package com.google.android.accessibility.talkback.preference.base;
 
+import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.OPEN_APP_PREFIX;
 import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.PREF_GESTURE_FALLBACK_PREFIX;
 import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.TYPE_ACTION_ITEM;
 import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.TYPE_NOTE;
 import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.TYPE_TITLE;
+import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.VALUE_OPEN_APP_PICKER;
 
 import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import androidx.appcompat.app.AlertDialog;
 import android.os.Bundle;
 import android.os.Parcelable;
 import androidx.fragment.app.FragmentActivity;
@@ -79,12 +84,62 @@ public class GesturePreferenceFragmentCompat extends TalkbackBaseFragment {
             return false;
           }
 
+          if (VALUE_OPEN_APP_PICKER.equals(item.value)) {
+            showOpenAppPickerDialog();
+            return true;
+          }
           GestureListPreference.applySelectedAction(
               getContext(), preferenceKey, initialValue, item.value);
           popBackStack();
           return true;
         }
       };
+
+  private void showOpenAppPickerDialog() {
+    Context context = getContext();
+    if (context == null) {
+      return;
+    }
+    PackageManager pm = context.getPackageManager();
+    Intent mainIntent = new Intent(Intent.ACTION_MAIN, null);
+    mainIntent.addCategory(Intent.CATEGORY_LAUNCHER);
+    java.util.List<ResolveInfo> resolveInfos = pm.queryIntentActivities(mainIntent, 0);
+    java.util.LinkedHashMap<String, String> pkgToLabel = new java.util.LinkedHashMap<>();
+    for (ResolveInfo info : resolveInfos) {
+      if (info.activityInfo == null || info.activityInfo.packageName == null) {
+        continue;
+      }
+      String pkg = info.activityInfo.packageName;
+      if (pkgToLabel.containsKey(pkg)) {
+        continue;
+      }
+      CharSequence label = info.loadLabel(pm);
+      pkgToLabel.put(pkg, label != null && label.length() > 0 ? label.toString() : pkg);
+    }
+    java.util.List<java.util.Map.Entry<String, String>> entries =
+        new java.util.ArrayList<>(pkgToLabel.entrySet());
+    entries.sort((a, b) -> a.getValue().compareToIgnoreCase(b.getValue()));
+    if (entries.isEmpty()) {
+      return;
+    }
+    String[] labels = new String[entries.size()];
+    String[] packages = new String[entries.size()];
+    for (int i = 0; i < entries.size(); i++) {
+      packages[i] = entries.get(i).getKey();
+      labels[i] = entries.get(i).getValue();
+    }
+    new AlertDialog.Builder(context)
+        .setTitle(R.string.shortcut_open_app_dialog_title)
+        .setItems(
+            labels,
+            (dialog, which) -> {
+              GestureListPreference.applySelectedAction(
+                  context, preferenceKey, initialValue, OPEN_APP_PREFIX + packages[which]);
+              popBackStack();
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
 
   private int selectedPosition;
 
@@ -219,10 +274,22 @@ public class GesturePreferenceFragmentCompat extends TalkbackBaseFragment {
         case TYPE_ACTION_ITEM -> {
           AccessibilitySuiteRadioButtonPreference radioButtonPreference =
               new AccessibilitySuiteRadioButtonPreference(context);
-          radioButtonPreference.setTitle(item.text);
+          String openAppAction =
+              initialValue != null && initialValue.startsWith(OPEN_APP_PREFIX)
+                  ? initialValue
+                  : (fallbackValue != null && fallbackValue.startsWith(OPEN_APP_PREFIX)
+                      ? fallbackValue
+                      : null);
+          boolean isOpenAppPicker = VALUE_OPEN_APP_PICKER.equals(item.value);
+          radioButtonPreference.setTitle(
+              isOpenAppPicker && openAppAction != null
+                  ? com.google.android.accessibility.talkback.gesture.GestureShortcutMapping
+                      .getActionString(context, openAppAction)
+                  : item.text);
           boolean checked =
               TextUtils.equals(item.value, initialValue)
-                  || (fallbackValue != null && TextUtils.equals(item.value, fallbackValue));
+                  || (fallbackValue != null && TextUtils.equals(item.value, fallbackValue))
+                  || (isOpenAppPicker && openAppAction != null);
           radioButtonPreference.setChecked(checked);
           radioButtonPreference.setOnPreferenceClickListener(onPreferenceClickListener);
           radioButtonPreference.setOrder(order);
