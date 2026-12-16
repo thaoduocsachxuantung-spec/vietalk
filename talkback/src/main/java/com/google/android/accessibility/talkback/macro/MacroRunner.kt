@@ -29,6 +29,7 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.talkback.actor.SystemActionPerformer
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFocusMonitor
 import com.google.android.accessibility.talkback.translate.FocusTranslator
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
@@ -42,7 +43,7 @@ import com.google.android.libraries.accessibility.utils.log.LogUtils
 object MacroRunner {
   private const val TAG = "MacroRunner"
   private const val POLL_INTERVAL_MS = 150L
-  private const val WAIT_TIMEOUT_MS = 1200L
+  private const val WAIT_TIMEOUT_MS = 2500L
   private const val SCROLL_SETTLE_MS = 450L
   private const val MAX_AUTO_SCROLLS = 4
   private const val MAX_TREE_NODES = 1500
@@ -88,6 +89,11 @@ object MacroRunner {
 
     val onDone: (Boolean) -> Unit = { success ->
       if (runId == activeRunId) {
+        DiagnosticLogger.logEvent(
+          service,
+          "macro",
+          "id=${macro.id} step=${index + 1}/${macro.steps.size} type=${step.type} ok=$success",
+        )
         if (success) {
           if (step.onSuccess == MacroSuccessAction.STOP || index + 1 >= macro.steps.size) {
             // Completed cleanly.

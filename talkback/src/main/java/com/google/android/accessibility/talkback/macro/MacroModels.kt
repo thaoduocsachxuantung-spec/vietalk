@@ -185,6 +185,7 @@ object MacroStore {
   private const val PREF_TIKTOK_SPEED_V3_MIGRATED = "pref_macro_tiktok_speed_v3_migrated"
   private const val PREF_TIKTOK_SPEED_V4_MIGRATED = "pref_macro_tiktok_speed_v4_migrated"
   private const val PREF_TIKTOK_SPEED_V5_MIGRATED = "pref_macro_tiktok_speed_v5_migrated"
+  private const val PREF_TIKTOK_SPEED_V6_MIGRATED = "pref_macro_tiktok_speed_v6_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
   private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED = "pref_macro_tiktok_play_pause_v3_migrated"
@@ -258,7 +259,7 @@ object MacroStore {
       return
     }
     if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V5_MIGRATED, false)) {
-      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V5_MIGRATED)
+      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V6_MIGRATED)
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {
       seedTikTokPlayPauseMacro(context, prefs)
@@ -385,45 +386,45 @@ object MacroStore {
           listOf(
             MacroStep(
               type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-              targetLabels =
-                "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar | Video | Watch video | Xem video",
+              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
               exactMatchOnly = false,
-              delayAfterMs = 2000L,
+              delayAfterMs = 300L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
-              targetLabels = "1.5x | 1.5× | 1.5",
-              delayAfterMs = 400L,
+              targetLabels = "1.5× | 1.5x",
+              exactMatchOnly = true,
+              delayAfterMs = 800L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.CONTINUE,
             ),
             MacroStep(
-              type = MacroStepType.CLICK_LABEL,
-              targetLabels = "Tốc độ phát lại | Tốc độ phát | Tốc độ | Playback speed | Speed",
-              delayAfterMs = 500L,
+              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
+              exactMatchOnly = false,
+              delayAfterMs = 300L,
               onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.CONTINUE,
-            ),
-            MacroStep(
-              type = MacroStepType.CLICK_LABEL,
-              targetLabels = "1.5x | 1.5× | 1.5 | 2.0x | 2x",
-              delayAfterMs = 400L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.CONTINUE,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
             MacroStep(
               type = MacroStepType.FOCUS_LABEL,
-              targetLabels = "Âm thanh mềm | Soft sound | Âm thanh mượt",
+              targetLabels = "id:com.ss.android.ugc.trill:id/aag | Âm thanh nền",
               autoScroll = true,
-              delayAfterMs = 300L,
+              delayAfterMs = 250L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
             MacroStep(
               type = MacroStepType.SWIPE_RIGHT_TO_SWITCH,
               delayAfterMs = 200L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+            MacroStep(
+              type = MacroStepType.CLICK_FOCUSED,
+              delayAfterMs = 150L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
