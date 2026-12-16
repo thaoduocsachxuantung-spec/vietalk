@@ -258,7 +258,7 @@ object MacroStore {
         .apply()
       return
     }
-    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V5_MIGRATED, false)) {
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V6_MIGRATED, false)) {
       migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V6_MIGRATED)
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {

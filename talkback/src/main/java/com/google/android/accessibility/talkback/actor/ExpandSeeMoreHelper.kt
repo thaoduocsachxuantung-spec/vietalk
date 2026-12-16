@@ -30,7 +30,6 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
-import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.SharedPreferencesUtils
@@ -320,34 +319,42 @@ object ExpandSeeMoreHelper {
           cropped.recycle()
           if (target != null && !target.isEmpty) {
             target.offset(left, top)
+            val tapX = (target.left + target.width() * 0.65f).coerceIn(left.toFloat(), right.toFloat())
+            val tapY = target.centerY().toFloat()
             DiagnosticLogger.logEvent(
               service,
               "expand_see_more",
-              "ocr_hit dir=$direction target=${target.flattenToString()}",
+              "ocr_hit dir=$direction target=${target.flattenToString()} tap=${tapX.toInt()},${tapY.toInt()}",
             )
-            VirtualScreenManager.clickAt(service, target)
-            mainHandler.postDelayed(
-              {
-                if (didExpandSucceed(node, bounds, initialTextLen)) {
-                  val xDp = pxToDp(service, target.centerX() - bounds.left)
-                  val yDp = pxToDp(service, bounds.bottom - target.centerY())
-                  saveCalibratedOffset(service, pkg, direction, xDp, yDp)
-                  DiagnosticLogger.logEvent(
-                    service,
-                    "expand_see_more",
-                    "ocr_verified dir=$direction xDp=$xDp yDp=$yDp",
-                  )
-                } else {
-                  DiagnosticLogger.logEvent(
-                    service,
-                    "expand_see_more",
-                    "ocr_no_effect_fallback dir=$direction",
-                  )
-                  probeBottomLeft(service, pipeline, node, bounds, pkg, direction, initialTextLen)
-                }
-              },
-              TAP_VERIFY_DELAY_MS,
-            )
+            dispatchTap(service, tapX, tapY) { completed ->
+              DiagnosticLogger.logEvent(
+                service,
+                "expand_see_more",
+                "ocr_tap_result dir=$direction completed=$completed",
+              )
+              mainHandler.postDelayed(
+                {
+                  if (didExpandSucceed(node, bounds, initialTextLen)) {
+                    val xDp = pxToDp(service, tapX.toInt() - bounds.left)
+                    val yDp = pxToDp(service, bounds.bottom - tapY.toInt())
+                    saveCalibratedOffset(service, pkg, direction, xDp, yDp)
+                    DiagnosticLogger.logEvent(
+                      service,
+                      "expand_see_more",
+                      "ocr_verified dir=$direction xDp=$xDp yDp=$yDp",
+                    )
+                  } else {
+                    DiagnosticLogger.logEvent(
+                      service,
+                      "expand_see_more",
+                      "ocr_no_effect_fallback dir=$direction",
+                    )
+                    probeBottomLeft(service, pipeline, node, bounds, pkg, direction, initialTextLen)
+                  }
+                },
+                TAP_VERIFY_DELAY_MS,
+              )
+            }
           } else {
             DiagnosticLogger.logEvent(service, "expand_see_more", "ocr_miss dir=$direction")
             probeBottomLeft(service, pipeline, node, bounds, pkg, direction, initialTextLen)
@@ -409,34 +416,71 @@ object ExpandSeeMoreHelper {
         bounds.top + 4,
         (screenHeight - dp(service, 72f)).coerceAtLeast(bounds.top + 8),
       )
-    val tapRect = Rect(tapX - 6, tapY - 6, tapX + 6, tapY + 6)
-    VirtualScreenManager.clickAt(service, tapRect)
+    dispatchTap(service, tapX.toFloat(), tapY.toFloat()) { completed ->
+      if (!completed) {
+        DiagnosticLogger.logEvent(
+          service,
+          "expand_see_more",
+          "probe_tap_cancelled dir=$direction step=$index",
+        )
+      }
+      mainHandler.postDelayed(
+        {
+          if (didExpandSucceed(node, bounds, initialTextLen)) {
+            saveCalibratedOffset(service, pkg, direction, xDp, yDp)
+            DiagnosticLogger.logEvent(
+              service,
+              "expand_see_more",
+              "probe_hit dir=$direction step=$index xDp=$xDp yDp=$yDp",
+            )
+          } else {
+            runProbeStep(
+              service = service,
+              pipeline = pipeline,
+              node = node,
+              bounds = bounds,
+              pkg = pkg,
+              direction = direction,
+              initialTextLen = initialTextLen,
+              candidates = candidates,
+              index = index + 1,
+            )
+          }
+        },
+        TAP_VERIFY_DELAY_MS,
+      )
+    }
+  }
 
-    mainHandler.postDelayed(
-      {
-        if (didExpandSucceed(node, bounds, initialTextLen)) {
-          saveCalibratedOffset(service, pkg, direction, xDp, yDp)
-          DiagnosticLogger.logEvent(
-            service,
-            "expand_see_more",
-            "probe_hit dir=$direction step=$index xDp=$xDp yDp=$yDp",
-          )
-        } else {
-          runProbeStep(
-            service = service,
-            pipeline = pipeline,
-            node = node,
-            bounds = bounds,
-            pkg = pkg,
-            direction = direction,
-            initialTextLen = initialTextLen,
-            candidates = candidates,
-            index = index + 1,
-          )
-        }
-      },
-      TAP_VERIFY_DELAY_MS,
-    )
+  private fun dispatchTap(
+    service: AccessibilityService,
+    cx: Float,
+    cy: Float,
+    onFinished: (Boolean) -> Unit,
+  ) {
+    val path = Path().apply { moveTo(cx.coerceAtLeast(1f), cy.coerceAtLeast(1f)) }
+    val gesture =
+      GestureDescription.Builder()
+        .addStroke(GestureDescription.StrokeDescription(path, 0L, 100L))
+        .build()
+    val dispatched =
+      service.dispatchGesture(
+        gesture,
+        object : AccessibilityService.GestureResultCallback() {
+          override fun onCompleted(gestureDescription: GestureDescription?) {
+            onFinished(true)
+          }
+
+          override fun onCancelled(gestureDescription: GestureDescription?) {
+            onFinished(false)
+          }
+        },
+        mainHandler,
+      )
+    if (!dispatched) {
+      DiagnosticLogger.logEvent(service, "expand_see_more", "dispatch_gesture_rejected")
+      onFinished(false)
+    }
   }
 
   private fun didExpandSucceed(
