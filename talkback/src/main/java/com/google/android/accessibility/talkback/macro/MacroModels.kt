@@ -184,8 +184,10 @@ object MacroStore {
   private const val PREF_TIKTOK_SPEED_V2_MIGRATED = "pref_macro_tiktok_speed_v2_migrated"
   private const val PREF_TIKTOK_SPEED_V3_MIGRATED = "pref_macro_tiktok_speed_v3_migrated"
   private const val PREF_TIKTOK_SPEED_V4_MIGRATED = "pref_macro_tiktok_speed_v4_migrated"
+  private const val PREF_TIKTOK_SPEED_V5_MIGRATED = "pref_macro_tiktok_speed_v5_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
   private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
+  private const val PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED = "pref_macro_tiktok_play_pause_v3_migrated"
   const val ID_TIKTOK_PLAY_PAUSE = "default_tiktok_play_pause"
 
   @JvmStatic
@@ -247,20 +249,22 @@ object MacroStore {
         .putBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V3_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V4_MIGRATED, true)
+        .putBoolean(PREF_TIKTOK_SPEED_V5_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, true)
+        .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, true)
         .putString(PREF_MACROS_JSON, arr.toString())
         .apply()
       return
     }
-    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V4_MIGRATED, false)) {
-      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V4_MIGRATED)
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V5_MIGRATED, false)) {
+      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V5_MIGRATED)
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {
       seedTikTokPlayPauseMacro(context, prefs)
     }
-    if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, false)) {
-      migrateDefaultMacroSteps(context, prefs, ID_TIKTOK_PLAY_PAUSE, PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED)
+    if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, false)) {
+      migrateDefaultMacroSteps(context, prefs, ID_TIKTOK_PLAY_PAUSE, PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED)
     }
   }
 
@@ -381,36 +385,37 @@ object MacroStore {
           listOf(
             MacroStep(
               type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
-              exactMatchOnly = true,
+              targetLabels =
+                "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar | Video | Watch video | Xem video",
+              exactMatchOnly = false,
               delayAfterMs = 2000L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
-              targetLabels = "1.5x",
+              targetLabels = "1.5x | 1.5× | 1.5",
               delayAfterMs = 400L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.CONTINUE,
             ),
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
-              targetLabels = "Tốc độ phát lại | Playback speed",
+              targetLabels = "Tốc độ phát lại | Tốc độ phát | Tốc độ | Playback speed | Speed",
               delayAfterMs = 500L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.CONTINUE,
             ),
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
-              targetLabels = "1.5x | 2.0x | 2x",
+              targetLabels = "1.5x | 1.5× | 1.5 | 2.0x | 2x",
               delayAfterMs = 400L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.CONTINUE,
             ),
             MacroStep(
               type = MacroStepType.FOCUS_LABEL,
-              targetLabels = "Âm thanh mềm | Soft sound",
+              targetLabels = "Âm thanh mềm | Soft sound | Âm thanh mượt",
               autoScroll = true,
               delayAfterMs = 300L,
               onSuccess = MacroSuccessAction.NEXT,
@@ -433,7 +438,7 @@ object MacroStore {
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
               targetLabels =
-                "Tạm dừng | Tạm dừng video | Dừng | Dừng phát | Pause | Pause video | Stop | Phát | Chơi | Phát video | Bắt đầu | Play | Play video | Video",
+                "id:com.ss.android.ugc.trill:id/tv_bt2 | id:com.zhiliaoapp.musically:id/tv_bt2 | Tạm dừng | Tạm dừng video | Dừng | Dừng phát | Pause | Pause video | Stop | Chơi | Phát | Phát video | Bắt đầu | Play | Play video | Video",
               delayAfterMs = 200L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
