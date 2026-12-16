@@ -181,7 +181,7 @@ public class GlobalVariables extends TimedFlags implements ParseTree.VariableDel
   // How capital letters are told apart, one of SpeechControllerImpl's CAPITAL_LETTERS_TYPE values.
   private int capitalLetterFeedback = SpeechControllerImpl.CAPITAL_LETTERS_TYPE_SPEAK_CAP;
 
-  private String phoneticLetterMode = PhoneticLetterMode.AFTER_LETTER_DELAY;
+  private String phoneticLetterMode = PhoneticLetterMode.OFF;
 
   // Verbosity settings
   private boolean speakRoles = true;
