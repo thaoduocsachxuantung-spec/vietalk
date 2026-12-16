@@ -51,6 +51,7 @@ import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.util.concurrent.Executors
@@ -68,10 +69,15 @@ object Updater {
   private const val TAG = "Updater"
   private const val NOTIFICATION_ID = 0x0BAC7A1C
   private const val DOWNLOAD_NOTIFICATION_ID = 0x0BAC7A1D
+  private const val DOWNLOAD_READY_NOTIFICATION_ID = 0x0BAC7A1E
   internal const val PREF_LAST_CHECK_TIME = "update_last_check_time"
   internal const val PREF_LAST_NOTIFIED_BUILD = "update_last_notified_build"
   internal const val DEFAULT_CHECK_INTERVAL_DAYS = 7
   private const val APK_FILE_NAME = "backtalk.apk"
+  private const val APK_PART_FILE_NAME = "backtalk.apk.part"
+  private const val APK_URL_FILE_NAME = "backtalk.apk.url"
+  private const val RETRY_DELAY_MS = 15_000L
+  private const val MAX_RETRY_ATTEMPTS = 40
   private val POLL_INTERVAL_MS = TimeUnit.HOURS.toMillis(3)
   // Gives the network time to come up when the service starts at boot.
   private val STARTUP_DELAY_MS = TimeUnit.SECONDS.toMillis(30)
@@ -92,6 +98,10 @@ object Updater {
 
   /** Whether an update is being downloaded or installed. Only the main thread uses it. */
   private var installing = false
+  private var retryCount = 0
+  private var lastProgressPercent = 0
+  private var retryRunnable: Runnable? = null
+  private var networkRetryCallback: ConnectivityManager.NetworkCallback? = null
 
   private val startupCheck = Runnable { serviceContext?.let { checkAutomatically(it, false) } }
 
@@ -119,6 +129,7 @@ object Updater {
   fun stopAutomaticChecks() {
     mainHandler.removeCallbacks(startupCheck)
     mainHandler.removeCallbacks(periodicCheck)
+    serviceContext?.let { clearRetryState(it) }
     serviceContext = null
     // A watch that still waits for Wi-Fi downloads over its phone, as it would without Wi-Fi.
     downloadNetwork?.stopWaiting()
@@ -321,18 +332,63 @@ object Updater {
       )
       return
     }
+    val cachedApk = File(File(appContext.cacheDir, "update"), APK_FILE_NAME)
+    val cachedUrl = File(File(appContext.cacheDir, "update"), APK_URL_FILE_NAME)
+    if (
+      cachedApk.exists() &&
+        cachedUrl.exists() &&
+        runCatching { cachedUrl.readText().trim() == downloadUrl }.getOrDefault(false) &&
+        readArchive(appContext, cachedApk) != null
+    ) {
+      installCachedApk(appContext)
+      return
+    }
     toast(appContext, R.string.update_downloading)
-    // Another tap while the update downloads only repeats that it is downloading.
     if (installing) {
+      if (retryRunnable != null) {
+        clearRetryState(appContext)
+        startDownloadAttempt(appContext, downloadUrl)
+      }
       return
     }
     installing = true
+    retryCount = 0
+    lastProgressPercent = 0
     showDownloadProgress(appContext, -1)
+    startDownloadAttempt(appContext, downloadUrl)
+  }
+
+  private fun startDownloadAttempt(appContext: Context, downloadUrl: String) {
     val wifi = if (FormFactorUtils.isAndroidWear()) downloadNetwork(appContext) else null
     if (wifi == null) {
       downloadAndInstall(appContext, downloadUrl, network = null)
     } else {
       wifi.acquire { network -> downloadAndInstall(appContext, downloadUrl, network) }
+    }
+  }
+
+  /** Installs an already-downloaded APK from cache (called when tapping the ready notification). */
+  @JvmStatic
+  fun installCachedApk(context: Context) {
+    val appContext = context.applicationContext
+    val apk = File(File(appContext.cacheDir, "update"), APK_FILE_NAME)
+    if (!apk.exists()) {
+      toast(appContext, R.string.update_install_failed)
+      return
+    }
+    appContext.getSystemService(NotificationManager::class.java)?.cancel(DOWNLOAD_READY_NOTIFICATION_ID)
+    executor.execute {
+      try {
+        installApk(appContext, apk)
+      } catch (e: WrongPackageException) {
+        LogUtils.e(TAG, "Refused the update: %s", e.message)
+        DiagnosticLogger.logError(appContext, "updater.package_validation", e)
+        mainHandler.post { toast(appContext, R.string.update_wrong_package, Toast.LENGTH_LONG) }
+      } catch (e: Exception) {
+        LogUtils.e(TAG, "Cannot install the cached update: %s", e)
+        DiagnosticLogger.logError(appContext, "updater.install_cached", e)
+        mainHandler.post { toast(appContext, R.string.update_install_failed) }
+      }
     }
   }
 
@@ -342,7 +398,7 @@ object Updater {
         DownloadNetwork(it, mainHandler).also { created -> downloadNetwork = created }
       }
 
-  /** Downloads the APK over [network], or the default network if null, and installs it. */
+  /** Downloads the APK over [network], resuming partial bytes, and installs it when complete. */
   private fun downloadAndInstall(context: Context, downloadUrl: String, network: Network?) {
     executor.execute {
       var downloaded = false
@@ -357,18 +413,45 @@ object Updater {
             }
           }
         downloaded = true
-        cancelDownloadProgress(context)
-        try {
-          installApk(context, apk)
-        } finally {
-          apk.delete()
+        mainHandler.post {
+          clearRetryState(context)
+          installing = false
         }
+        cancelDownloadProgress(context)
+        showDownloadReadyNotification(context)
+        installApk(context, apk)
       } catch (e: WrongPackageException) {
+        mainHandler.post {
+          clearRetryState(context)
+          installing = false
+        }
         cancelDownloadProgress(context)
         LogUtils.e(TAG, "Refused the update: %s", e.message)
         DiagnosticLogger.logError(context, "updater.package_validation", e)
         mainHandler.post { toast(context, R.string.update_wrong_package, Toast.LENGTH_LONG) }
+      } catch (e: IOException) {
+        LogUtils.w(TAG, "Update download interrupted (%s); keeping partial file for resume", e.message)
+        DiagnosticLogger.logError(context, "updater.download_interrupted", e)
+        mainHandler.post {
+          if (network == null && retryCount < MAX_RETRY_ATTEMPTS) {
+            retryCount++
+            showWaitingForNetwork(context, lastProgressPercent)
+            scheduleNetworkRetry(context, downloadUrl)
+          } else {
+            clearRetryState(context)
+            installing = false
+            cancelDownloadProgress(context)
+            toast(
+              context,
+              if (network != null) R.string.update_wifi_download_failed else R.string.update_install_failed,
+            )
+          }
+        }
       } catch (e: Exception) {
+        mainHandler.post {
+          clearRetryState(context)
+          installing = false
+        }
         cancelDownloadProgress(context)
         LogUtils.e(TAG, "Cannot install the update: %s", e)
         DiagnosticLogger.logError(context, "updater.download_install", e)
@@ -379,32 +462,106 @@ object Updater {
             R.string.update_install_failed
           }
         mainHandler.post { toast(context, message) }
-      } finally {
-        mainHandler.post { installing = false }
       }
     }
+  }
+
+  private fun scheduleNetworkRetry(context: Context, downloadUrl: String) {
+    clearRetryState(context)
+    val retry = Runnable {
+      if (!installing) return@Runnable
+      clearRetryState(context)
+      showDownloadProgress(context, lastProgressPercent.takeIf { it > 0 } ?: -1)
+      startDownloadAttempt(context, downloadUrl)
+    }
+    retryRunnable = retry
+    mainHandler.postDelayed(retry, RETRY_DELAY_MS)
+
+    val cm = context.getSystemService(ConnectivityManager::class.java) ?: return
+    val callback =
+      object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+          mainHandler.post {
+            if (!installing || retryRunnable == null) return@post
+            clearRetryState(context)
+            showDownloadProgress(context, lastProgressPercent.takeIf { it > 0 } ?: -1)
+            startDownloadAttempt(context, downloadUrl)
+          }
+        }
+      }
+    networkRetryCallback = callback
+    runCatching { cm.registerDefaultNetworkCallback(callback) }
+  }
+
+  private fun clearRetryState(context: Context) {
+    retryRunnable?.let { mainHandler.removeCallbacks(it) }
+    retryRunnable = null
+    networkRetryCallback?.let { cb ->
+      runCatching { context.getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) }
+    }
+    networkRetryCallback = null
   }
 
   private fun download(context: Context, url: String, network: Network?): File {
     val directory = File(context.cacheDir, "update")
     directory.mkdirs()
-    val file = File(directory, APK_FILE_NAME)
+    val partFile = File(directory, APK_PART_FILE_NAME)
+    val urlFile = File(directory, APK_URL_FILE_NAME)
+    val apkFile = File(directory, APK_FILE_NAME)
+    val previousUrl = runCatching { if (urlFile.exists()) urlFile.readText().trim() else "" }.getOrDefault("")
+    if (previousUrl != url) {
+      partFile.delete()
+      apkFile.delete()
+      urlFile.writeText(url)
+    }
+    var have = if (partFile.exists()) partFile.length() else 0L
     val connection = UpdateChecker.openConnection(context, url, network)
+    if (have > 0L) {
+      connection.setRequestProperty("Range", "bytes=$have-")
+    }
     try {
       val code = connection.responseCode
-      if (code != HttpURLConnection.HTTP_OK) {
-        throw IOException("Download returned HTTP $code")
+      if (code == 416) {
+        partFile.delete()
+        throw IOException("Range not satisfiable; reset partial file")
       }
-      val totalBytes =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-          connection.contentLengthLong
-        } else {
-          connection.contentLength.toLong()
+      val append: Boolean
+      val totalBytes: Long
+      when (code) {
+        HttpURLConnection.HTTP_PARTIAL -> {
+          val contentRange = connection.getHeaderField("Content-Range").orEmpty()
+          if (!contentRange.startsWith("bytes $have-")) {
+            partFile.delete()
+            throw IOException("Unexpected Content-Range: $contentRange")
+          }
+          append = true
+          totalBytes = parseTotalFromContentRange(contentRange) ?: run {
+            val remaining =
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                connection.contentLengthLong
+              } else {
+                connection.contentLength.toLong()
+              }
+            if (remaining > 0L) have + remaining else -1L
+          }
         }
+        HttpURLConnection.HTTP_OK -> {
+          have = 0L
+          append = false
+          totalBytes =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+              connection.contentLengthLong
+            } else {
+              connection.contentLength.toLong()
+            }
+        }
+        else -> throw IOException("Download returned HTTP $code")
+      }
+
       connection.inputStream.use { input ->
-        file.outputStream().use { output ->
+        FileOutputStream(partFile, append).use { output ->
           val buffer = ByteArray(16 * 1024)
-          var copied = 0L
+          var copied = have
           var lastNotifiedPercent = -1
           var lastNotifiedMs = 0L
           var lastMilestoneToast = 0
@@ -415,6 +572,7 @@ object Updater {
             copied += read
             if (totalBytes > 0L) {
               val percent = ((copied * 100L) / totalBytes).toInt().coerceIn(0, 100)
+              lastProgressPercent = percent
               val now = android.os.SystemClock.elapsedRealtime()
               if (percent != lastNotifiedPercent &&
                 (percent - lastNotifiedPercent >= 5 || now - lastNotifiedMs >= 1000L || percent == 100)
@@ -442,10 +600,26 @@ object Updater {
           }
         }
       }
+      if (totalBytes > 0L && partFile.length() != totalBytes) {
+        throw IOException("Incomplete download (${partFile.length()} / $totalBytes)")
+      }
+      if (apkFile.exists()) {
+        apkFile.delete()
+      }
+      if (!partFile.renameTo(apkFile)) {
+        partFile.copyTo(apkFile, overwrite = true)
+        partFile.delete()
+      }
     } finally {
       connection.disconnect()
     }
-    return file
+    return apkFile
+  }
+
+  private fun parseTotalFromContentRange(header: String): Long? {
+    val slash = header.lastIndexOf('/')
+    if (slash < 0 || slash + 1 >= header.length) return null
+    return header.substring(slash + 1).trim().toLongOrNull()
   }
 
   private fun showDownloadProgress(context: Context, percent: Int) {
@@ -461,6 +635,40 @@ object Updater {
         .setOnlyAlertOnce(true)
         .build()
     nm.notify(DOWNLOAD_NOTIFICATION_ID, notification)
+  }
+
+  private fun showWaitingForNetwork(context: Context, percent: Int) {
+    val nm = context.getSystemService(NotificationManager::class.java) ?: return
+    val title = context.getString(R.string.update_downloading)
+    val content = context.getString(R.string.update_download_waiting_network, percent.coerceIn(0, 99))
+    val notification =
+      NotificationUtils.createDefaultNotificationBuilder(context)
+        .setContentTitle(title)
+        .setContentText(content)
+        .setProgress(100, percent.coerceIn(0, 99), true)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .build()
+    nm.notify(DOWNLOAD_NOTIFICATION_ID, notification)
+  }
+
+  private fun showDownloadReadyNotification(context: Context) {
+    val nm = context.getSystemService(NotificationManager::class.java) ?: return
+    val intent =
+      Intent(context, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION_INSTALL_READY)
+    val pending =
+      PendingIntent.getBroadcast(
+        context,
+        DOWNLOAD_READY_NOTIFICATION_ID,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+      )
+    val title = context.getString(R.string.update_ready_title)
+    val text = context.getString(R.string.update_ready_text)
+    nm.notify(
+      DOWNLOAD_READY_NOTIFICATION_ID,
+      NotificationUtils.createNotification(context, title, title, text, pending, true),
+    )
   }
 
   private fun cancelDownloadProgress(context: Context) {
@@ -568,6 +776,10 @@ object Updater {
       // For an update, the system stops Backtalk to replace it, and restarts the service if it
       // was on. A move installs a new app, and this one keeps running until that one is on.
       PackageInstaller.STATUS_SUCCESS -> {
+        File(appContext.cacheDir, "update").deleteRecursively()
+        appContext
+          .getSystemService(NotificationManager::class.java)
+          ?.cancel(DOWNLOAD_READY_NOTIFICATION_ID)
         val installed = intent.getStringExtra(UpdateReceiver.EXTRA_INSTALLED_PACKAGE)
         if (installed != null && installed != appContext.packageName) {
           onMoved(appContext, installed)

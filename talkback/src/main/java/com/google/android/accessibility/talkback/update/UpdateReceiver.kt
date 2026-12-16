@@ -26,12 +26,15 @@ class UpdateReceiver : BroadcastReceiver() {
     when (intent.action) {
       ACTION_INSTALL ->
         intent.getStringExtra(EXTRA_DOWNLOAD_URL)?.let { Updater.install(context, it) }
+      ACTION_INSTALL_READY -> Updater.installCachedApk(context)
       ACTION_INSTALL_STATUS -> Updater.onInstallStatus(context, intent)
     }
   }
 
   companion object {
     const val ACTION_INSTALL = "com.google.android.accessibility.talkback.update.INSTALL"
+    const val ACTION_INSTALL_READY =
+      "com.google.android.accessibility.talkback.update.INSTALL_READY"
     const val ACTION_INSTALL_STATUS =
       "com.google.android.accessibility.talkback.update.INSTALL_STATUS"
     const val EXTRA_DOWNLOAD_URL = "download_url"

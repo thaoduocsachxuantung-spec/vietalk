@@ -19,6 +19,9 @@
   <string name="update_up_to_date">VieTalk đã được cập nhật lên phiên bản mới nhất</string>
   <string name="update_check_failed">Không thể kiểm tra bản cập nhật</string>
   <string name="update_downloading">Đang tải bản cập nhật xuống</string>
+  <string name="update_download_waiting_network">Đang chờ có mạng để tải tiếp (%1$d%%)</string>
+  <string name="update_ready_title">Bản cập nhật VieTalk đã tải xong</string>
+  <string name="update_ready_text">Nhấn để cài đặt ngay</string>
   <string name="update_install_failed">Không thể cài đặt bản cập nhật</string>
   <string name="update_wifi_download_failed">Không thể tải bản cập nhật qua Wi-Fi</string>
   <string name="update_install_canceled">Đã hủy cập nhật</string>

@@ -40,6 +40,12 @@
     <string name="update_check_failed">Could not check for updates</string>
     <!-- Toast shown when the update download starts. [CHAR LIMIT=NONE] -->
     <string name="update_downloading">Downloading update</string>
+    <!-- Notification text shown when update download pauses on weak/lost network and will auto-resume. [CHAR LIMIT=NONE] -->
+    <string name="update_download_waiting_network">Waiting for network to resume (%1$d%%)</string>
+    <!-- Notification title shown when the update APK finished downloading in the background. [CHAR LIMIT=NONE] -->
+    <string name="update_ready_title">VieTalk update ready to install</string>
+    <!-- Notification body shown when the update APK finished downloading in the background. [CHAR LIMIT=NONE] -->
+    <string name="update_ready_text">Tap to install now</string>
     <!-- Toast shown when the update cannot be downloaded or installed. [CHAR LIMIT=NONE] -->
     <string name="update_install_failed">Could not install the update</string>
     <!-- Toast shown on a watch when the update cannot be downloaded over Wi-Fi, for example because the Wi-Fi connection dropped. [CHAR LIMIT=NONE] -->
