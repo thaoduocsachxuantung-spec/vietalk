@@ -1181,14 +1181,14 @@ public class TalkBackService extends AccessibilityServiceCompat
                   .isVoiceDictationOpenInIme(inputMethodMonitor.getRootInActiveInputWindow())) {
             setVoiceInputAudioYield(true);
           } else {
-            maybeRestoreAccessibilityStreamFromVoiceYield();
+            maybeRestoreAccessibilityStreamFromVoiceYield(/* ignoreImeVoiceOpen= */ false);
           }
         } else if (com.google.android.accessibility.utils.output.FailoverTextToSpeech
                 .isYieldingAccessibilityStreamForVoiceInput()
             && (rawEventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
                 || rawEventType == AccessibilityEvent.TYPE_VIEW_FOCUSED
                 || rawEventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START)) {
-          maybeRestoreAccessibilityStreamFromVoiceYield();
+          maybeRestoreAccessibilityStreamFromVoiceYield(/* ignoreImeVoiceOpen= */ false);
         }
         if (rawEventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
           VirtualScreenManager.onWindowPackageChanged(
@@ -1507,14 +1507,14 @@ public class TalkBackService extends AccessibilityServiceCompat
       switch (keyCode) {
         case KeyEvent.KEYCODE_VOLUME_DOWN -> {
           if (handleVolumeKeyInTalkBack) {
-            maybeRestoreAccessibilityStreamFromVoiceYield();
+            maybeRestoreAccessibilityStreamFromVoiceYield(/* ignoreImeVoiceOpen= */ true);
           }
           passThroughThisKey = !handleVolumeKeyInTalkBack;
           volumeDownKeyPressedInPassThroughWindow = passThroughThisKey;
         }
         case KeyEvent.KEYCODE_VOLUME_UP -> {
           if (handleVolumeKeyInTalkBack) {
-            maybeRestoreAccessibilityStreamFromVoiceYield();
+            maybeRestoreAccessibilityStreamFromVoiceYield(/* ignoreImeVoiceOpen= */ true);
           }
           passThroughThisKey = !handleVolumeKeyInTalkBack;
           volumeUpKeyPressedInPassThroughWindow = passThroughThisKey;
@@ -3600,14 +3600,15 @@ public class TalkBackService extends AccessibilityServiceCompat
    * Restores {@code USAGE_ASSISTANCE_ACCESSIBILITY} when voice input is no longer active so
    * holding a finger and pressing volume keys continues adjusting TalkBack's accessibility stream.
    */
-  private void maybeRestoreAccessibilityStreamFromVoiceYield() {
+  private void maybeRestoreAccessibilityStreamFromVoiceYield(boolean ignoreImeVoiceOpen) {
     if (!com.google.android.accessibility.utils.output.FailoverTextToSpeech
         .isYieldingAccessibilityStreamForVoiceInput()) {
       return;
     }
     boolean micActive = voiceActionMonitor != null && voiceActionMonitor.isMicrophoneActive();
     boolean imeVoiceOpen =
-        inputMethodMonitor != null
+        !ignoreImeVoiceOpen
+            && inputMethodMonitor != null
             && com.google.android.accessibility.talkback.actor.TextEditActor
                 .isVoiceDictationOpenInIme(inputMethodMonitor.getRootInActiveInputWindow());
     if (!micActive && !imeVoiceOpen) {

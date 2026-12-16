@@ -27,6 +27,7 @@ import android.view.accessibility.AccessibilityEvent;
 import com.google.android.accessibility.talkback.AccessibilityVolumeStep;
 import com.google.android.accessibility.talkback.ActorState;
 import com.google.android.accessibility.talkback.TalkBackService;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.utils.AccessibilityEventListener;
 import com.google.android.accessibility.utils.Performance.EventId;
 import com.google.android.accessibility.utils.ServiceKeyEventListener;
@@ -197,9 +198,27 @@ public class ProcessorVolumeStream
     }
 
     if (shouldRouteToTalkBackStream && talkBackStream == AudioManager.STREAM_ACCESSIBILITY) {
+      int before = audioManager.getStreamVolume(AudioManager.STREAM_ACCESSIBILITY);
       // Bluetooth headphones ignore adjustStreamVolume for this stream, so set it instead.
-      AccessibilityVolumeStep.step(
-          audioManager, direction == AudioManager.ADJUST_LOWER, DEFAULT_FLAGS_FOR_TALKBACK_STREAM);
+      boolean stepped =
+          AccessibilityVolumeStep.step(
+              audioManager, direction == AudioManager.ADJUST_LOWER, DEFAULT_FLAGS_FOR_TALKBACK_STREAM);
+      int after = audioManager.getStreamVolume(AudioManager.STREAM_ACCESSIBILITY);
+      DiagnosticLogger.logEvent(
+          context,
+          "volume_key",
+          "a11y_step dir="
+              + direction
+              + " touch="
+              + (isTouchInteracting || touchInteractingIndicator.isTouchInteracting())
+              + " yield="
+              + FailoverTextToSpeech.isYieldingAccessibilityStreamForVoiceInput()
+              + " vol="
+              + before
+              + "->"
+              + after
+              + " stepped="
+              + stepped);
     } else if (shouldRouteToTalkBackStream) {
       AudioManagerCompatUtils.adjustStreamVolume(
           audioManager,
