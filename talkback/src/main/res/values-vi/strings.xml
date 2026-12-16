@@ -1826,7 +1826,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="macro_default_tiktok_speed_name">Tốc độ TikTok 1.5x</string>
   <string name="macro_default_tiktok_play_pause_name">Phát / Tạm dừng TikTok</string>
   <string name="shortcut_detach_macro">Bỏ gắn Macro</string>
-  <string name="shortcut_macro_dual_note">Cử chỉ này đã có hành động toàn cục. Bạn vẫn có thể gắn thêm Macro để ưu tiên chạy trong ứng dụng riêng của Macro đó, và có thể bỏ gắn bất cứ lúc nào.</string>
+  <string name="shortcut_macro_dual_note">Khi cử chỉ đã gắn hành động ở trên, bạn vẫn có thể gắn thêm một Macro. Trong ứng dụng tương ứng, Macro sẽ được ưu tiên chạy trước hành động đó.</string>
   <string name="title_pref_macro_group_in_menu">Gom các Macro thành một mục</string>
   <string name="summary_pref_macro_group_in_menu">Khi bật, menu chính chỉ hiện 1 mục Macro để mở danh sách. Khi tắt, tất cả Macro phù hợp sẽ hiện trực tiếp ngay trên menu chính.</string>
 
