@@ -1769,6 +1769,12 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="summary_pref_macros">Tạo và chạy chuỗi thao tác nhiều bước</string>
   <string name="macro_create_new">Tạo Macro mới</string>
   <string name="macro_create_new_summary">Đặt tên và thêm từng bước thủ công</string>
+  <string name="macro_start_recording">Bắt đầu ghi</string>
+  <string name="macro_start_recording_summary">Tự động ghi lại thao tác chạm, nhập chữ và điều hướng thành macro mới</string>
+  <string name="macro_stop_recording">Kết thúc ghi</string>
+  <string name="macro_recording_started">Đang ghi macro. Mở trình đơn VieTalk để kết thúc ghi.</string>
+  <string name="macro_recording_stopped">Đã kết thúc ghi với %1$d bước.</string>
+  <string name="macro_recorded_default_name">Macro đã ghi %1$s</string>
   <string name="macro_list_category">Danh sách Macro</string>
   <string name="macro_empty_list">Chưa có Macro nào</string>
   <string name="macro_scope_all_apps">Tất cả ứng dụng</string>

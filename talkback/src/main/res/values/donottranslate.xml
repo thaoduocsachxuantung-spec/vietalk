@@ -2302,5 +2302,6 @@
   <string name="shortcut_value_take_screenshot" translatable="false">TAKE_SCREENSHOT</string>
   <string name="shortcut_value_expand_see_more" translatable="false">EXPAND_SEE_MORE</string>
   <item type="id" name="expand_see_more" />
+  <item type="id" name="macro_stop_recording" />
   <string name="pref_share_app_key" translatable="false">pref_share_app</string>
 </resources>

@@ -64,6 +64,28 @@ object MacroMenuHelper {
       item.setSkipWindowEvents(true)
     }
 
+    val recordItem: ContextMenuItem =
+      subMenu.add(
+        0,
+        Menu.NONE,
+        Menu.NONE,
+        service.getString(
+          if (MacroRecorder.isRecording()) R.string.macro_stop_recording
+          else R.string.macro_start_recording
+        ),
+      )
+    recordItem.setOnMenuItemClickListener {
+      if (MacroRecorder.isRecording()) {
+        MacroRecorder.stopAndOpenEditor(service, pipeline)
+      } else {
+        MacroRecorder.start(service, pipeline)
+      }
+      true
+    }
+    recordItem.setDeferredType(DeferredType.WINDOWS_STABLE)
+    recordItem.setSkipRefocusEvents(true)
+    recordItem.setSkipWindowEvents(true)
+
     val manageItem: ContextMenuItem =
       subMenu.add(0, Menu.NONE, Menu.NONE, service.getString(R.string.macro_manage_menu_item))
     manageItem.setOnMenuItemClickListener {

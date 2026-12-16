@@ -1167,6 +1167,7 @@ public class TalkBackService extends AccessibilityServiceCompat
         && event.getEventType() != AccessibilityEvent.TYPE_TOUCH_INTERACTION_END) {
       return;
     }
+    com.google.android.accessibility.talkback.macro.MacroRecorder.onAccessibilityEvent(this, event);
     if (scriptHost != null) {
       scriptHost.onAccessibilityEvent(event);
     }

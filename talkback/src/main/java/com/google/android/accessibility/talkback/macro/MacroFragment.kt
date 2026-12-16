@@ -55,6 +55,26 @@ class MacroFragment : TalkbackBaseFragment() {
       }
     screen.addPreference(createPref)
 
+    val recordPref =
+      Preference(context).apply {
+        val isRecording = MacroRecorder.isRecording()
+        title =
+          getString(
+            if (isRecording) R.string.macro_stop_recording else R.string.macro_start_recording
+          )
+        summary = getString(R.string.macro_start_recording_summary)
+        setOnPreferenceClickListener {
+          if (MacroRecorder.isRecording()) {
+            MacroRecorder.stopAndOpenEditor(context)
+          } else {
+            MacroRecorder.start(context)
+            activity?.finish()
+          }
+          true
+        }
+      }
+    screen.addPreference(recordPref)
+
     val listCategory =
       PreferenceCategory(context).apply {
         title = getString(R.string.macro_list_category)

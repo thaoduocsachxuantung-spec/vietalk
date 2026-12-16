@@ -680,6 +680,18 @@ public class TalkbackMenuProcessor {
   private void addMacrosMenu(ContextMenu menu) {
     menu.removeItem(R.id.macro_menu);
     menu.removeItem(R.id.macro_item);
+    menu.removeItem(R.id.macro_stop_recording);
+    if (com.google.android.accessibility.talkback.macro.MacroRecorder.isRecording()) {
+      addAfterMenuCloses(
+          menu,
+          R.id.macro_stop_recording,
+          0,
+          service.getString(R.string.macro_stop_recording),
+          node ->
+              com.google.android.accessibility.talkback.macro.MacroRecorder.stopAndOpenEditor(
+                  service, pipeline));
+      setSkipRefocusAndWindowAnnounce(menu, R.id.macro_stop_recording, true);
+    }
     SharedPreferences prefs = SharedPreferencesUtils.getSharedPreferences(service);
     ListSubMenu subMenu =
         menu.addSubMenu(

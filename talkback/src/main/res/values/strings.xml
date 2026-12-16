@@ -4555,6 +4555,12 @@ Do not use any markdown in your response."</string>
   <string name="summary_pref_macros">Create and run multi-step action sequences</string>
   <string name="macro_create_new">Create new macro</string>
   <string name="macro_create_new_summary">Name a macro and add steps manually</string>
+  <string name="macro_start_recording">Start recording</string>
+  <string name="macro_start_recording_summary">Record taps, typing, and navigation into a new macro</string>
+  <string name="macro_stop_recording">Stop recording macro</string>
+  <string name="macro_recording_started">Recording macro. Open VieTalk menu to stop recording.</string>
+  <string name="macro_recording_stopped">Stopped recording with %1$d steps.</string>
+  <string name="macro_recorded_default_name">Recorded macro %1$s</string>
   <string name="macro_list_category">Saved macros</string>
   <string name="macro_empty_list">No macros yet</string>
   <string name="macro_scope_all_apps">All apps</string>
