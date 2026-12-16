@@ -339,22 +339,8 @@ public class AccessibilityNodeFeedbackUtils {
       case Role.ROLE_TAB_BAR -> roleName = context.getString(R.string.value_tabwidget);
       case Role.ROLE_WEB_VIEW -> roleName = context.getString(R.string.value_webview);
       default -> {
-        if (!node.isEnabled()) {
-          return "";
-        }
-        if (AccessibilityNodeInfoUtils.isClickable(node)) {
-          roleName = context.getString(R.string.value_clickable_item);
-        } else if (AccessibilityNodeInfoUtils.isLongClickable(node)) {
-          roleName = context.getString(R.string.value_hint_short_long_press);
-        } else if (AccessibilityNodeInfoUtils.supportsAction(
-                node, AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD)
-            || AccessibilityNodeInfoUtils.supportsAction(
-                node, AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD)) {
-          roleName = context.getString(R.string.value_hint_short_scroll);
-        } else {
-          // Non-interactive ROLE_VIEW_GROUP or ROLE_NONE returns an empty role name.
-          return "";
-        }
+        // ROLE_VIEW_GROUP or else will return an empty Role name.
+        return "";
       }
     }
 
