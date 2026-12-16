@@ -16,7 +16,9 @@
 
 package com.google.android.accessibility.talkback.preference.base;
 
+import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.PREF_GESTURE_FALLBACK_PREFIX;
 import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.TYPE_ACTION_ITEM;
+import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.TYPE_NOTE;
 import static com.google.android.accessibility.talkback.preference.base.GestureListPreference.TYPE_TITLE;
 
 import android.content.Context;
@@ -77,8 +79,8 @@ public class GesturePreferenceFragmentCompat extends TalkbackBaseFragment {
             return false;
           }
 
-          SharedPreferences prefs = SharedPreferencesUtils.getSharedPreferences(getContext());
-          prefs.edit().putString(preferenceKey, item.value).apply();
+          GestureListPreference.applySelectedAction(
+              getContext(), preferenceKey, initialValue, item.value);
           popBackStack();
           return true;
         }
@@ -190,6 +192,9 @@ public class GesturePreferenceFragmentCompat extends TalkbackBaseFragment {
     Context context = getContext();
 
     AccessibilitySuitePreferenceCategory category = null;
+    String fallbackValue =
+        SharedPreferencesUtils.getSharedPreferences(context)
+            .getString(PREF_GESTURE_FALLBACK_PREFIX + preferenceKey, null);
     ActionItem item;
     for (int order = 0; order < items.length; order++) {
       item = (ActionItem) items[order];
@@ -199,11 +204,25 @@ public class GesturePreferenceFragmentCompat extends TalkbackBaseFragment {
           category.setTitle(item.text);
           preferenceScreen.addPreference(category);
         }
+        case TYPE_NOTE -> {
+          Preference notePreference = new Preference(context);
+          notePreference.setSummary(item.text);
+          notePreference.setSelectable(false);
+          notePreference.setSingleLineTitle(false);
+          notePreference.setOrder(order);
+          if (category == null) {
+            category = new AccessibilitySuitePreferenceCategory(getContext());
+            preferenceScreen.addPreference(category);
+          }
+          category.addPreference(notePreference);
+        }
         case TYPE_ACTION_ITEM -> {
           AccessibilitySuiteRadioButtonPreference radioButtonPreference =
               new AccessibilitySuiteRadioButtonPreference(context);
           radioButtonPreference.setTitle(item.text);
-          boolean checked = TextUtils.equals(item.value, initialValue);
+          boolean checked =
+              TextUtils.equals(item.value, initialValue)
+                  || (fallbackValue != null && TextUtils.equals(item.value, fallbackValue));
           radioButtonPreference.setChecked(checked);
           radioButtonPreference.setOnPreferenceClickListener(onPreferenceClickListener);
           radioButtonPreference.setOrder(order);

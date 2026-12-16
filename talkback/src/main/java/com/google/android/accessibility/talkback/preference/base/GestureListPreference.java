@@ -58,7 +58,7 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
   private static final String TAG = "GestureListPreference";
 
   /** Type of view style for the action list. */
-  @IntDef({TYPE_TITLE, TYPE_ACTION_ITEM})
+  @IntDef({TYPE_TITLE, TYPE_ACTION_ITEM, TYPE_NOTE})
   @Retention(RetentionPolicy.SOURCE)
   private @interface ActionViewType {}
 
@@ -67,6 +67,12 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
 
   /** A supported action. */
   static final int TYPE_ACTION_ITEM = 1;
+
+  /** An informational note inside a category. */
+  static final int TYPE_NOTE = 2;
+
+  static final String PREF_GESTURE_FALLBACK_PREFIX = "pref_gesture_fallback_";
+  static final String VALUE_DETACH_MACRO = "__DETACH_MACRO__";
 
   // Every item in the page, contains titles and actions.
   private ImmutableList<ActionItem> items;
@@ -116,28 +122,68 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
 
   /** Returns all supported actions. */
   public ActionItem[] getActionItems() {
+    populateActionItems();
     return items.toArray(new ActionItem[items.size()]);
   }
 
-  private static final String PREF_GESTURE_FALLBACK_PREFIX = "pref_gesture_fallback_";
-
   /** The setter of the preference value. */
   public void setValue(String value) {
-    SharedPreferences sharedPreferences = SharedPreferencesUtils.getSharedPreferences(getContext());
-    SharedPreferences.Editor editor = sharedPreferences.edit();
-    String fallbackKey = PREF_GESTURE_FALLBACK_PREFIX + getKey();
-    if (isAppScopedMacroAction(getContext(), value)) {
-      String current = getCurrentValue();
-      if (!isAppScopedMacroAction(getContext(), current) && current != null) {
-        editor.putString(fallbackKey, current);
-      }
-    } else {
-      editor.remove(fallbackKey);
-    }
-    editor.putString(getKey(), value).apply();
+    applySelectedAction(getContext(), getKey(), initialValue, value);
   }
 
-  private static boolean isAppScopedMacroAction(Context context, String action) {
+  /**
+   * Persists a selected gesture action. Attaching an app-scoped macro preserves any existing
+   * global action in {@code pref_gesture_fallback_<key>}, changing the global action keeps the
+   * attached app-scoped macro intact, and {@link #VALUE_DETACH_MACRO} removes the macro.
+   */
+  public static void applySelectedAction(
+      Context context, String key, @Nullable String defaultValue, String value) {
+    if (context == null || key == null) {
+      return;
+    }
+    SharedPreferences sharedPreferences = SharedPreferencesUtils.getSharedPreferences(context);
+    SharedPreferences.Editor editor = sharedPreferences.edit();
+    String fallbackKey = PREF_GESTURE_FALLBACK_PREFIX + key;
+    String current = normalizeAliasValue(context, sharedPreferences.getString(key, defaultValue));
+    String fallback =
+        normalizeAliasValue(
+            context,
+            sharedPreferences.getString(
+                fallbackKey,
+                defaultValue != null
+                    ? defaultValue
+                    : context.getString(R.string.shortcut_value_unassigned)));
+
+    if (VALUE_DETACH_MACRO.equals(value)) {
+      editor.putString(key, fallback).remove(fallbackKey).apply();
+      return;
+    }
+    if (isAppScopedMacroAction(context, value)) {
+      if (!isAppScopedMacroAction(context, current) && current != null) {
+        editor.putString(fallbackKey, current);
+      }
+      editor.putString(key, value).apply();
+      return;
+    }
+    if (isAppScopedMacroAction(context, current)) {
+      editor.putString(fallbackKey, value).apply();
+    } else {
+      editor.putString(key, value).remove(fallbackKey).apply();
+    }
+  }
+
+  private static String normalizeAliasValue(Context context, @Nullable String targetValue) {
+    if (TextUtils.equals(
+        targetValue, context.getString(R.string.shortcut_value_local_breakout))) {
+      return context.getString(R.string.shortcut_value_talkback_breakout);
+    }
+    if (TextUtils.equals(targetValue, context.getString(R.string.shortcut_value_editing))) {
+      return context.getString(R.string.shortcut_value_show_custom_actions);
+    }
+    return targetValue;
+  }
+
+  private static boolean isAppScopedMacroAction(Context context, @Nullable String action) {
     if (action == null || !action.startsWith("MACRO:")) {
       return false;
     }
@@ -181,6 +227,23 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
       return summaryWhenDisabled;
     }
     String value = getCurrentValue();
+    if (isAppScopedMacroAction(getContext(), value)) {
+      String fallback =
+          normalizeAliasValue(
+              getContext(),
+              SharedPreferencesUtils.getSharedPreferences(getContext())
+                  .getString(PREF_GESTURE_FALLBACK_PREFIX + getKey(), null));
+      String macroText = resolveActionText(value);
+      String unassigned = getContext().getString(R.string.shortcut_value_unassigned);
+      if (fallback != null && !TextUtils.equals(fallback, unassigned)) {
+        return resolveActionText(fallback) + " • " + macroText;
+      }
+      return macroText;
+    }
+    return resolveActionText(value);
+  }
+
+  private String resolveActionText(@Nullable String value) {
     Optional<ActionItem> item =
         items.stream().filter((s) -> TextUtils.equals(s.value, value)).findFirst();
     if (item.isPresent()) {
@@ -712,6 +775,25 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
     ImmutableList.Builder<ActionItem> builder = ImmutableList.builder();
     Resources resources = getContext().getResources();
     builder.add(new ActionItem(resources.getString(R.string.title_pref_macros), TYPE_TITLE));
+    String current = getCurrentValue();
+    String fallback =
+        SharedPreferencesUtils.getSharedPreferences(getContext())
+            .getString(PREF_GESTURE_FALLBACK_PREFIX + getKey(), null);
+    String unassigned = resources.getString(R.string.shortcut_value_unassigned);
+    boolean hasMacro = current != null && current.startsWith("MACRO:");
+    boolean hasGlobalAction =
+        (!hasMacro && current != null && !TextUtils.equals(current, unassigned))
+            || (hasMacro && fallback != null && !TextUtils.equals(fallback, unassigned));
+    if (hasGlobalAction) {
+      builder.add(new ActionItem(resources.getString(R.string.shortcut_macro_dual_note), "", TYPE_NOTE));
+    }
+    if (hasMacro) {
+      builder.add(
+          new ActionItem(
+              resources.getString(R.string.shortcut_detach_macro),
+              VALUE_DETACH_MACRO,
+              TYPE_ACTION_ITEM));
+    }
     for (Macro macro : MacroStore.getAll(getContext())) {
       builder.add(
           new ActionItem(

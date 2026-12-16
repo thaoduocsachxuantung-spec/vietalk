@@ -4607,6 +4607,8 @@ Do not use any markdown in your response."</string>
   <string name="macro_default_send_message_name">Send message</string>
   <string name="macro_default_tiktok_speed_name">TikTok speed 1.5x</string>
   <string name="macro_default_tiktok_play_pause_name">TikTok Play/Pause</string>
+  <string name="shortcut_detach_macro">Detach Macro</string>
+  <string name="shortcut_macro_dual_note">This gesture already has a global action. You can also attach a Macro to run first in its target app, and detach it anytime.</string>
   <string name="title_pref_macro_group_in_menu">Group macros into one menu item</string>
   <string name="summary_pref_macro_group_in_menu">When on, the VieTalk menu shows one Macro submenu. When off, all macros for the current app appear directly in the main menu.</string>
 
