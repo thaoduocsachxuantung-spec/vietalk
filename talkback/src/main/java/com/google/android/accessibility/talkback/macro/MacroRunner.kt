@@ -34,6 +34,8 @@ import com.google.android.accessibility.talkback.translate.FocusTranslator
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.Role
+import com.google.android.accessibility.utils.monitor.InputModeTracker
+import com.google.android.accessibility.utils.traversal.TraversalStrategy
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 
 /** Executes a [Macro] step-by-step against the active accessibility tree. */
@@ -132,10 +134,19 @@ object MacroRunner {
       }
       MacroStepType.LONG_CLICK_FOCUSED -> {
         val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
-        val ok =
-          focused != null &&
-            performActionClimbing(focused, AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, null)
-        onDone(ok)
+        if (focused == null) {
+          onDone(false)
+        } else if (performActionClimbing(focused, AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, null)) {
+          onDone(true)
+        } else {
+          val bounds = android.graphics.Rect()
+          focused.getBoundsInScreen(bounds)
+          if (!bounds.isEmpty) {
+            dispatchLongPressAt(service, bounds.exactCenterX(), bounds.exactCenterY(), onDone)
+          } else {
+            onDone(false)
+          }
+        }
       }
       MacroStepType.SET_TEXT -> {
         val args =
@@ -210,6 +221,17 @@ object MacroRunner {
         )
       MacroStepType.SWIPE_RIGHT_TO_SWITCH -> {
         val ok = focusNextSwitch(service, focusMonitor)
+        onDone(ok)
+      }
+      MacroStepType.SWIPE_LEFT_FOCUS -> {
+        val ok =
+          pipeline.returnFeedback(
+            EVENT_ID_UNTRACKED,
+            Feedback.focusDirection(TraversalStrategy.SEARCH_FOCUS_BACKWARD)
+              .setInputMode(InputModeTracker.INPUT_MODE_TOUCH)
+              .setDefaultToInputFocus(true)
+              .setScroll(false),
+          )
         onDone(ok)
       }
     }

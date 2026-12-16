@@ -335,7 +335,7 @@
   <string name="title_pref_brailledisplay">Màn hình chữ nổi</string>
   <string name="title_pref_brailleime">Bàn phím chữ nổi</string>
   <string name="summary_pref_brailleime_disabled">Thiết bị của bạn không hỗ trợ bàn phím chữ nổi</string>
-  <string name="title_pref_speech_footer">Bạn có thể điều chỉnh nhanh âm thanh của VieTalk trên mọi màn hình:\n\n• Âm lượng hỗ trợ tiếp cận: Giữ 1 ngón tay trên màn hình rồi bấm phím tăng hoặc giảm âm lượng.\n• Tốc độ lời nói: Vuốt sang trái hoặc sang phải bằng 3 ngón tay đến mục \"Tốc độ lời nói\" (điều khiển đọc), rồi vuốt lên hoặc xuống bằng 1 ngón tay.</string>
+  <string name="title_pref_speech_footer">Bạn có thể điều chỉnh nhanh tốc độ lời nói của VieTalk trên mọi màn hình:\n\n• Tốc độ lời nói: Vuốt sang trái hoặc sang phải bằng 3 ngón tay đến mục \"Tốc độ lời nói\" (điều khiển đọc), rồi vuốt lên hoặc xuống bằng 1 ngón tay.</string>
   <string name="title_pref_vibration">Phản hồi bằng cách rung</string>
   <string name="title_pref_soundback">Phản hồi bằng âm thanh</string>
   <string name="title_pref_use_audio_focus">Giảm âm thanh</string>
@@ -1815,6 +1815,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="macro_step_type_long_press_center">Nhấn giữ giữa màn hình</string>
   <string name="macro_step_type_focus_label">Tìm đến tiêu điểm có tên</string>
   <string name="macro_step_type_swipe_right_to_switch">Vuốt sang phải đến công tắc</string>
+  <string name="macro_step_type_swipe_left_focus">Vuốt sang trái 1 lần</string>
   <string name="macro_step_type_speak">Đọc thông báo</string>
   <string name="macro_step_type_delay">Chờ (Delay)</string>
   <string name="macro_unavailable">Không khả dụng</string>

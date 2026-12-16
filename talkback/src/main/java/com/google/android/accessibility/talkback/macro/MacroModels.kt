@@ -40,7 +40,8 @@ enum class MacroStepType(val labelRes: Int) {
   DELAY(R.string.macro_step_type_delay),
   LONG_PRESS_SCREEN_CENTER(R.string.macro_step_type_long_press_center),
   FOCUS_LABEL(R.string.macro_step_type_focus_label),
-  SWIPE_RIGHT_TO_SWITCH(R.string.macro_step_type_swipe_right_to_switch);
+  SWIPE_RIGHT_TO_SWITCH(R.string.macro_step_type_swipe_right_to_switch),
+  SWIPE_LEFT_FOCUS(R.string.macro_step_type_swipe_left_focus);
 
   fun needsTargetLabels(): Boolean =
     this == CLICK_LABEL ||
@@ -63,7 +64,8 @@ enum class MacroStepType(val labelRes: Int) {
       this == SCROLL_BACKWARD ||
       this == LONG_PRESS_SCREEN_CENTER ||
       this == FOCUS_LABEL ||
-      this == SWIPE_RIGHT_TO_SWITCH
+      this == SWIPE_RIGHT_TO_SWITCH ||
+      this == SWIPE_LEFT_FOCUS
 }
 
 enum class MacroSuccessAction(val labelRes: Int) {
@@ -180,7 +182,9 @@ object MacroStore {
   private const val PREF_MACROS_JSON = "pref_macros_json"
   private const val PREF_MACROS_SEEDED = "pref_macros_seeded"
   private const val PREF_TIKTOK_SPEED_V2_MIGRATED = "pref_macro_tiktok_speed_v2_migrated"
+  private const val PREF_TIKTOK_SPEED_V3_MIGRATED = "pref_macro_tiktok_speed_v3_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
+  private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
   const val ID_TIKTOK_PLAY_PAUSE = "default_tiktok_play_pause"
 
   @JvmStatic
@@ -240,17 +244,56 @@ object MacroStore {
         .edit()
         .putBoolean(PREF_MACROS_SEEDED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, true)
+        .putBoolean(PREF_TIKTOK_SPEED_V3_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true)
+        .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, true)
         .putString(PREF_MACROS_JSON, arr.toString())
         .apply()
       return
     }
-    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, false)) {
-      migrateDefaultTikTokSpeedMacro(context, prefs)
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V3_MIGRATED, false)) {
+      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V3_MIGRATED)
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {
       seedTikTokPlayPauseMacro(context, prefs)
     }
+    if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, false)) {
+      migrateDefaultMacroSteps(context, prefs, ID_TIKTOK_PLAY_PAUSE, PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED)
+    }
+  }
+
+  private fun migrateDefaultMacroSteps(
+    context: Context,
+    prefs: SharedPreferences,
+    macroId: String,
+    flagKey: String,
+  ) {
+    val raw = prefs.getString(PREF_MACROS_JSON, null)
+    if (raw != null) {
+      runCatching {
+        val arr = JSONArray(raw)
+        var changed = false
+        val updated = createDefaultMacros(context).firstOrNull { it.id == macroId }
+        if (updated != null) {
+          for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            if (obj.optString("id") == macroId) {
+              val existing = Macro.fromJson(obj)
+              arr.put(i, existing.copy(steps = updated.steps).toJson())
+              changed = true
+              break
+            }
+          }
+        }
+        val editor = prefs.edit().putBoolean(flagKey, true)
+        if (changed) {
+          editor.putString(PREF_MACROS_JSON, arr.toString())
+        }
+        editor.apply()
+        return
+      }
+    }
+    prefs.edit().putBoolean(flagKey, true).apply()
   }
 
   private fun seedTikTokPlayPauseMacro(context: Context, prefs: SharedPreferences) {
@@ -335,10 +378,22 @@ object MacroStore {
         steps =
           listOf(
             MacroStep(
-              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-              targetLabels = "Video",
+              type = MacroStepType.FOCUS_LABEL,
+              targetLabels = "Trước",
               exactMatchOnly = true,
-              delayAfterMs = 3000L,
+              delayAfterMs = 200L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+            MacroStep(
+              type = MacroStepType.SWIPE_LEFT_FOCUS,
+              delayAfterMs = 250L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+            MacroStep(
+              type = MacroStepType.LONG_CLICK_FOCUSED,
+              delayAfterMs = 2000L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
@@ -388,7 +443,7 @@ object MacroStore {
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
               targetLabels =
-                "Phát | Chơi | Phát video | Tiếp | Tiếp tục | Xem tiếp | Bắt đầu | Play | Play video | Resume | Continue | Tạm dừng | Tạm dừng video | Dừng | Dừng phát | Pause | Pause video | Stop | Video",
+                "Tạm dừng | Tạm dừng video | Dừng | Dừng phát | Pause | Pause video | Stop | Phát | Chơi | Phát video | Bắt đầu | Play | Play video | Video",
               delayAfterMs = 200L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,

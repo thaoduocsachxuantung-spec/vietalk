@@ -1354,7 +1354,7 @@
      Source: Preference for showing user how to control talkback speech settings.
      Description: This is used as a footer. [CHAR LIMIT=500]
     -->
-    <string name="title_pref_speech_footer">To change the accessibility volume from any screen, hold 1 finger on the screen and press the volume up or volume down key.</string>
+    <string name="title_pref_speech_footer">To change the speech rate from any screen, swipe left or right with 3 fingers to Speech rate, then swipe up or down with 1 finger.</string>
     <!--
       Source: Preference for whether to provide vibration feedback in response to system events.
       Description: The user can check or not check this. [CHAR LIMIT=25]
@@ -4783,6 +4783,7 @@ Do not use any markdown in your response."</string>
   <string name="macro_step_type_long_press_center">Long press screen center</string>
   <string name="macro_step_type_focus_label">Focus item by label</string>
   <string name="macro_step_type_swipe_right_to_switch">Swipe right to switch</string>
+  <string name="macro_step_type_swipe_left_focus">Swipe left once</string>
 
   <!-- List item index only & Macro main menu & Screenshot -->
   <string name="title_pref_speak_container_index_only">Speak item index only from 2nd item</string>
