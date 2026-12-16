@@ -51,9 +51,9 @@ class PhoneticLetterModeTest {
   }
 
   @Test
-  fun defaultIsWithTheLetter() {
+  fun defaultIsOff() {
     setPreset(custom)
-    assertEquals(PhoneticLetterMode.AFTER_LETTER_DELAY, PhoneticLetterMode.read(prefs, res))
+    assertEquals(PhoneticLetterMode.OFF, PhoneticLetterMode.read(prefs, res))
   }
 
   @Test
