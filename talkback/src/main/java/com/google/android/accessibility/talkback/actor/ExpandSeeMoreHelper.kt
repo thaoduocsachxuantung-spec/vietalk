@@ -52,7 +52,7 @@ object ExpandSeeMoreHelper {
     node: AccessibilityNodeInfoCompat?,
   ) {
     if (node == null) {
-      speak(service, pipeline, R.string.expand_see_more_no_focus)
+      speak(service, pipeline, R.string.macro_unavailable)
       return
     }
 
@@ -63,13 +63,13 @@ object ExpandSeeMoreHelper {
     val bounds = Rect()
     node.getBoundsInScreen(bounds)
     if (bounds.isEmpty) {
-      speak(service, pipeline, R.string.expand_see_more_not_found)
+      speak(service, pipeline, R.string.macro_unavailable)
       return
     }
 
     ScreenshotCapture.takeScreenshot(service) { bitmap, _ ->
       if (bitmap == null) {
-        speak(service, pipeline, R.string.expand_see_more_not_found)
+        speak(service, pipeline, R.string.macro_unavailable)
         return@takeScreenshot
       }
       val left = bounds.left.coerceIn(0, (bitmap.width - 1).coerceAtLeast(0))
@@ -79,7 +79,7 @@ object ExpandSeeMoreHelper {
       val width = right - left
       val height = bottom - top
       if (width <= 1 || height <= 1) {
-        speak(service, pipeline, R.string.expand_see_more_not_found)
+        speak(service, pipeline, R.string.macro_unavailable)
         return@takeScreenshot
       }
 
@@ -94,12 +94,12 @@ object ExpandSeeMoreHelper {
             target.offset(left, top)
             VirtualScreenManager.clickAt(service, target)
           } else {
-            speak(service, pipeline, R.string.expand_see_more_not_found)
+            speak(service, pipeline, R.string.macro_unavailable)
           }
         }
         .addOnFailureListener {
           cropped.recycle()
-          speak(service, pipeline, R.string.expand_see_more_not_found)
+          speak(service, pipeline, R.string.macro_unavailable)
         }
     }
   }

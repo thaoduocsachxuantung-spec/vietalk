@@ -812,11 +812,15 @@ public class TalkbackMenuProcessor {
 
   private void addExpandSeeMoreMenu(ContextMenu menu) {
     menu.removeItem(R.id.expand_see_more);
-    if (currentNode != null) {
+    boolean isZalo =
+        (currentNode != null && "com.zing.zalo".contentEquals(currentNode.getPackageName()))
+            || (service.getRootInActiveWindow() != null
+                && "com.zing.zalo".contentEquals(service.getRootInActiveWindow().getPackageName()));
+    if (isZalo && currentNode != null) {
       addAfterMenuCloses(
           menu,
           R.id.expand_see_more,
-          ORDER_ACTIONS,
+          ORDER_EXTRACTED_LINKS,
           service.getString(R.string.shortcut_expand_see_more),
           node ->
               com.google.android.accessibility.talkback.actor.ExpandSeeMoreHelper.expand(
