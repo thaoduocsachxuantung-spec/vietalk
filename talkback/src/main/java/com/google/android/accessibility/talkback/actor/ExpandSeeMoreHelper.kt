@@ -90,7 +90,7 @@ object ExpandSeeMoreHelper {
       return
     }
 
-    if (tryClickMatchingSpan(node)) {
+    if (tryClickMatchingSpan(service, node)) {
       return
     }
 
@@ -138,7 +138,10 @@ object ExpandSeeMoreHelper {
     }
   }
 
-  private fun tryClickMatchingSpan(node: AccessibilityNodeInfoCompat): Boolean {
+  private fun tryClickMatchingSpan(
+    service: TalkBackService,
+    node: AccessibilityNodeInfoCompat,
+  ): Boolean {
     val text = AccessibilityNodeInfoUtils.getText(node)
     if (text is Spanned) {
       val spans = text.getSpans(0, text.length, ClickableSpan::class.java)
@@ -148,8 +151,11 @@ object ExpandSeeMoreHelper {
         if (start >= 0 && end > start) {
           val spanText = normalize(text.subSequence(start, end).toString())
           if (TARGET_PHRASES.any { spanText.contains(it) }) {
-            span.onClick(null)
-            return true
+            return runCatching {
+                span.onClick(android.view.View(service))
+                true
+              }
+              .getOrDefault(false)
           }
         }
       }
