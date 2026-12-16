@@ -76,7 +76,13 @@ object ExpandSeeMoreHelper {
   private const val TAP_VERIFY_DELAY_MS = 300L
   private const val MAX_PROBES = 8
 
-  /** Fast check (no screenshot/OCR) to decide whether the menu should offer "Nhấn vào Xem thêm". */
+  /** Returns true only when [node] belongs to Zalo. */
+  @JvmStatic
+  fun isZaloNode(node: AccessibilityNodeInfoCompat?): Boolean {
+    return node?.packageName?.toString() == "com.zing.zalo"
+  }
+
+  /** Fast check (no screenshot/OCR) to decide whether the menu should offer "Nhấn để xem thêm". */
   @JvmStatic
   fun hasExpandPhrase(node: AccessibilityNodeInfoCompat?): Boolean {
     if (node == null) return false
@@ -110,7 +116,12 @@ object ExpandSeeMoreHelper {
     pipeline: Pipeline.FeedbackReturner,
     node: AccessibilityNodeInfoCompat?,
   ) {
-    if (node == null) {
+    if (node == null || !isZaloNode(node) || !hasExpandPhrase(node)) {
+      DiagnosticLogger.logEvent(
+        service,
+        "expand_see_more",
+        "unavailable pkg=${node?.packageName} hasPhrase=${hasExpandPhrase(node)}",
+      )
       speak(service, pipeline, R.string.macro_unavailable)
       return
     }

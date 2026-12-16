@@ -134,7 +134,9 @@ object MenuOrderManager {
   fun applyOrder(context: Context, menu: ContextMenu) {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
     if (!prefs.contains(PREF_MENU_ORDER)) return
-    val orderedIds = getOrderedEntries(context).map { it.itemId }
+    val orderedIds =
+      listOf(R.id.expand_see_more) +
+        getOrderedEntries(context).map { it.itemId }.filter { it != R.id.expand_see_more }
     menu.reorderByIds(orderedIds)
   }
 }
