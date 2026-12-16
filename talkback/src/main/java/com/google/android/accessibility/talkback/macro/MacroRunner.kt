@@ -393,6 +393,15 @@ object MacroRunner {
     }
 
     for (label in labels) {
+      if (label.startsWith("id:", ignoreCase = true) || label.contains(":id/")) {
+        val targetId = label.substringAfter("id:", label).trim()
+        val byId =
+          allNodes.firstOrNull { node ->
+            targetId.isNotEmpty() && targetId == node.viewIdResourceName
+          }
+        if (byId != null) return byId
+        continue
+      }
       // Exact match first (text or contentDescription)
       val exact =
         allNodes.firstOrNull { node ->

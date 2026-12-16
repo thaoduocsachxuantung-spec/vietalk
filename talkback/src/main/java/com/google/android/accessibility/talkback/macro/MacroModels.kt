@@ -183,6 +183,7 @@ object MacroStore {
   private const val PREF_MACROS_SEEDED = "pref_macros_seeded"
   private const val PREF_TIKTOK_SPEED_V2_MIGRATED = "pref_macro_tiktok_speed_v2_migrated"
   private const val PREF_TIKTOK_SPEED_V3_MIGRATED = "pref_macro_tiktok_speed_v3_migrated"
+  private const val PREF_TIKTOK_SPEED_V4_MIGRATED = "pref_macro_tiktok_speed_v4_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
   private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
   const val ID_TIKTOK_PLAY_PAUSE = "default_tiktok_play_pause"
@@ -245,14 +246,15 @@ object MacroStore {
         .putBoolean(PREF_MACROS_SEEDED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V2_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V3_MIGRATED, true)
+        .putBoolean(PREF_TIKTOK_SPEED_V4_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, true)
         .putString(PREF_MACROS_JSON, arr.toString())
         .apply()
       return
     }
-    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V3_MIGRATED, false)) {
-      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V3_MIGRATED)
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V4_MIGRATED, false)) {
+      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V4_MIGRATED)
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {
       seedTikTokPlayPauseMacro(context, prefs)
@@ -378,21 +380,9 @@ object MacroStore {
         steps =
           listOf(
             MacroStep(
-              type = MacroStepType.FOCUS_LABEL,
-              targetLabels = "Trước",
+              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
               exactMatchOnly = true,
-              delayAfterMs = 200L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
-            ),
-            MacroStep(
-              type = MacroStepType.SWIPE_LEFT_FOCUS,
-              delayAfterMs = 250L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
-            ),
-            MacroStep(
-              type = MacroStepType.LONG_CLICK_FOCUSED,
               delayAfterMs = 2000L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,

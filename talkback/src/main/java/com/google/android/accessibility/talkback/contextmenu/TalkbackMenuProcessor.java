@@ -204,6 +204,8 @@ public class TalkbackMenuProcessor {
         R.bool.pref_show_context_menu_copy_screen_tree_default,
         R.string.shortcut_copy_screen_tree,
         (node, say) -> ItemInspector.copyScreenTree(service, node, say));
+    setSkipRefocusAndWindowAnnounce(menu, R.id.inspect_item, true);
+    setSkipRefocusAndWindowAnnounce(menu, R.id.copy_screen_tree, true);
 
     setMenuItemShowsDialog(
         menu,
