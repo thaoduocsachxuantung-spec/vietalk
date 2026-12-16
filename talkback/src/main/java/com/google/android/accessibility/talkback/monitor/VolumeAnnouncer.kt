@@ -35,6 +35,7 @@ import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.compat.media.AudioManagerCompatUtils
 import com.google.android.accessibility.utils.output.FeedbackItem
 import com.google.android.accessibility.utils.output.SpeechController
+import java.util.concurrent.atomic.AtomicLong
 import java.util.function.BooleanSupplier
 
 /**
@@ -59,9 +60,10 @@ class VolumeAnnouncer(
   /** The change held back while a volume key was held, said when the key is released. */
   private var heldChange: HeldChange? = null
 
-  /** The stream that changed last, and when, to keep runs of changes short. */
-  private var lastChangedStream = -1
-  private var lastChangeTime = 0L
+  /** Last volume level spoken, to suppress duplicate announcements of the same level. */
+  private var lastSpokenStream = -1
+  private var lastSpokenPercent = -1
+  private var lastSpokenTimeMs = 0L
 
   /** When a volume key last went down, including the repeats of a held key. */
   private var lastVolumeKeyDownTime = -KEY_CHANGE_WINDOW_MS
@@ -144,21 +146,18 @@ class VolumeAnnouncer(
    * is released. A change soon after the last one of the same stream says only the percentage.
    */
   fun onVolumeChanged(streamType: Int, listenerAnnounces: Boolean) {
+    lastVolumeInteractionMs.set(SystemClock.uptimeMillis())
     val byKey = changedByVolumeKey()
     // The key check comes first because finding the focused node asks the app.
     if (listenerAnnounces || (!byKey && sliderFocused.asBoolean)) return
     // Nothing is said, so the next change after the call names the volume again.
     if (isInCall()) return
-    val now = SystemClock.uptimeMillis()
-    val brief = streamType == lastChangedStream && now - lastChangeTime < SAME_STREAM_WINDOW_MS
-    lastChangedStream = streamType
-    lastChangeTime = now
     // A held key repeats many times a second, so a missed release doesn't keep later changes quiet.
     if (volumeKeyHeld && byKey) {
-      heldChange = HeldChange(streamType, brief)
+      heldChange = HeldChange(streamType, brief = true)
       return
     }
-    announceVolumeNow(streamType, brief)
+    announceVolumeNow(streamType, brief = true)
   }
 
   /**
@@ -183,6 +182,7 @@ class VolumeAnnouncer(
    * when the key is released.
    */
   fun onVolumeKeyEvent(event: KeyEvent) {
+    lastVolumeInteractionMs.set(SystemClock.uptimeMillis())
     if (event.action == KeyEvent.ACTION_DOWN) {
       lastVolumeKeyDownTime = SystemClock.uptimeMillis()
       if (event.repeatCount == 0) {
@@ -213,11 +213,20 @@ class VolumeAnnouncer(
     speakVolume(streamType, brief)
   }
 
-  private fun speakVolume(streamType: Int, brief: Boolean) {
-    speak(
-      if (brief) briefAnnouncement(streamType)
-      else monitor.getAnnouncementForStreamType(R.string.template_stream_volume_set, streamType)
-    )
+  private fun speakVolume(streamType: Int, @Suppress("UNUSED_PARAMETER") brief: Boolean) {
+    val percent = monitor.getStreamVolume(streamType)
+    val now = SystemClock.uptimeMillis()
+    if (
+      streamType == lastSpokenStream &&
+        percent == lastSpokenPercent &&
+        now - lastSpokenTimeMs < DUPLICATE_SPEECH_WINDOW_MS
+    ) {
+      return
+    }
+    lastSpokenStream = streamType
+    lastSpokenPercent = percent
+    lastSpokenTimeMs = now
+    speak(briefAnnouncement(streamType))
   }
 
   private fun speak(text: CharSequence) {
@@ -265,15 +274,27 @@ class VolumeAnnouncer(
   /** A stream's volume and the devices it played on, null when Android couldn't say. */
   private class StreamLevel(val output: Set<Pair<Int, Int>>?, val volume: Int)
 
-  private companion object {
-    /** How long to wait after a held volume key is released before saying the volume. */
-    const val HOLD_RELEASE_SETTLE_MS = 100L
+  companion object {
+    private val lastVolumeInteractionMs = AtomicLong(0L)
 
-    /** How soon a change has to follow the last one of the same stream to say only the percentage. */
-    const val SAME_STREAM_WINDOW_MS = 2000L
+    /** Returns true shortly after a volume key press or volume change broadcast. */
+    @JvmStatic
+    fun isRecentVolumeInteraction(): Boolean {
+      val last = lastVolumeInteractionMs.get()
+      return last > 0L && SystemClock.uptimeMillis() - last < RECENT_VOLUME_WINDOW_MS
+    }
+
+    /** How long to wait after a held volume key is released before saying the volume. */
+    private const val HOLD_RELEASE_SETTLE_MS = 100L
+
+    /** Window to suppress duplicate announcements of the same stream and percentage. */
+    private const val DUPLICATE_SPEECH_WINDOW_MS = 3500L
+
+    /** Window after volume activity during which spurious IME-hide cues are ignored. */
+    private const val RECENT_VOLUME_WINDOW_MS = 3500L
 
     /** How soon a change has to follow a volume key press to count as caused by it. */
-    const val KEY_CHANGE_WINDOW_MS = 1000L
+    private const val KEY_CHANGE_WINDOW_MS = 1000L
 
     /**
      * The streams whose level Android keeps for each output and switches when headphones connect

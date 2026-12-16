@@ -42,6 +42,7 @@ import com.google.android.accessibility.talkback.eventprocessor.EventState;
 import com.google.android.accessibility.talkback.eventprocessor.ProcessorAccessibilityHints;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.monitor.ScreenOnSpeechSuppression;
+import com.google.android.accessibility.talkback.monitor.VolumeAnnouncer;
 import com.google.android.accessibility.talkback.gesture.GestureHints;
 import com.google.android.accessibility.talkback.gesture.GestureShortcutMapping;
 import com.google.android.accessibility.utils.AccessibilityEventListener;
@@ -57,6 +58,7 @@ import com.google.android.accessibility.utils.PureFunction;
 import com.google.android.accessibility.utils.ReadOnly;
 import com.google.android.accessibility.utils.Role;
 import com.google.android.accessibility.utils.Role.RoleName;
+import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.StringBuilderUtils;
 import com.google.android.accessibility.utils.WindowUtils;
 import com.google.android.accessibility.utils.input.WindowEventInterpreter;
@@ -250,12 +252,13 @@ public class ScreenFeedbackManager
 
     // Only a sound theme gives these sounds, so they play nothing otherwise.
     if (interpretation.getShouldAnnounceInputMethodChange()) {
-      pipeline.returnFeedback(
-          eventId,
-          com.google.android.accessibility.talkback.Feedback.sound(
-              interpretation.getInputMethod().getId() == WINDOW_ID_NONE
-                  ? R.id.keyboard_hide
-                  : R.id.keyboard_show));
+      boolean isHide = interpretation.getInputMethod().getId() == WINDOW_ID_NONE;
+      if (!isHide || !VolumeAnnouncer.isRecentVolumeInteraction()) {
+        pipeline.returnFeedback(
+            eventId,
+            com.google.android.accessibility.talkback.Feedback.sound(
+                isHide ? R.id.keyboard_hide : R.id.keyboard_show));
+      }
     }
 
     // This will throw exception if has no any speaker.
@@ -265,6 +268,14 @@ public class ScreenFeedbackManager
     @Nullable Announcement announcement = interpretation.getAnnouncement();
     boolean sourceIsVolumeControl =
         (announcement != null) && announcement.isFromVolumeControlPanel();
+    if (sourceIsVolumeControl
+        && SharedPreferencesUtils.getBooleanPref(
+            SharedPreferencesUtils.getSharedPreferences(service),
+            service.getResources(),
+            R.string.pref_speak_volume_changes_key,
+            R.bool.pref_speak_volume_changes_default)) {
+      return;
+    }
     boolean firstPart = true;
     for (FeedbackPart feedbackPart : feedback.getParts()) {
       int queueMode =
