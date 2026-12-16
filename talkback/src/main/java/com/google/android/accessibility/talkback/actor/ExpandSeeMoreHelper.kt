@@ -235,7 +235,7 @@ object ExpandSeeMoreHelper {
       "expand_see_more",
       "scroll_up_needed bottom=${bounds.bottom} safeBottom=$safeBottom",
     )
-    node.performAction(AccessibilityNodeInfoCompat.ACTION_SHOW_ON_SCREEN)
+    node.performAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SHOW_ON_SCREEN.id)
     mainHandler.postDelayed(
       {
         node.refresh()
