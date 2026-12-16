@@ -800,6 +800,11 @@ public class GestureController {
       AiAssistantActivity.launch(service, false);
     } else if (action.equals(service.getString(R.string.shortcut_value_virtual_screen))) {
       VirtualScreenManager.toggle(service, pipeline);
+    } else if (action.equals(service.getString(R.string.shortcut_value_expand_see_more))) {
+      AccessibilityNodeInfoCompat focused =
+          accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);
+      com.google.android.accessibility.talkback.actor.ExpandSeeMoreHelper.expand(
+          service, pipeline, focused);
     } else if (action.equals(service.getString(R.string.shortcut_value_direct_click_focused))) {
       AccessibilityNodeInfoCompat focused =
           accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);

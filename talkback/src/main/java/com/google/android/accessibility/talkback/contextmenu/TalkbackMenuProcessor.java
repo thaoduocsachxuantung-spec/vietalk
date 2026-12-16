@@ -187,6 +187,7 @@ public class TalkbackMenuProcessor {
     addAiAssistantMenu(menu);
     addVirtualScreenMenu(menu);
     addDirectClickMenu(menu);
+    addExpandSeeMoreMenu(menu);
     addExtractedLinksMenu(menu);
     addScriptTool(
         menu,
@@ -806,6 +807,21 @@ public class TalkbackMenuProcessor {
               }
             }
           });
+    }
+  }
+
+  private void addExpandSeeMoreMenu(ContextMenu menu) {
+    menu.removeItem(R.id.expand_see_more);
+    if (currentNode != null) {
+      addAfterMenuCloses(
+          menu,
+          R.id.expand_see_more,
+          ORDER_ACTIONS,
+          service.getString(R.string.shortcut_expand_see_more),
+          node ->
+              com.google.android.accessibility.talkback.actor.ExpandSeeMoreHelper.expand(
+                  service, pipeline, node));
+      setSkipRefocusAndWindowAnnounce(menu, R.id.expand_see_more, true);
     }
   }
 

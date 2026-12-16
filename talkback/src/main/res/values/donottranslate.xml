@@ -2300,5 +2300,7 @@
   <string name="pref_speak_container_index_only_key" translatable="false">pref_speak_container_index_only</string>
   <bool name="pref_speak_container_index_only_default">false</bool>
   <string name="shortcut_value_take_screenshot" translatable="false">TAKE_SCREENSHOT</string>
+  <string name="shortcut_value_expand_see_more" translatable="false">EXPAND_SEE_MORE</string>
+  <item type="id" name="expand_see_more" />
   <string name="pref_share_app_key" translatable="false">pref_share_app</string>
 </resources>

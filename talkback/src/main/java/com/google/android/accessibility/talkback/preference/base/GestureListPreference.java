@@ -547,6 +547,11 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
               resources.getString(R.string.shortcut_open_app),
               VALUE_OPEN_APP_PICKER,
               TYPE_ACTION_ITEM));
+      builder.add(
+          new ActionItem(
+              resources.getString(R.string.shortcut_expand_see_more),
+              resources.getString(R.string.shortcut_value_expand_see_more),
+              TYPE_ACTION_ITEM));
     }
 
     if (TalkbackFeatureSupport.supportSpeechRecognize()) {

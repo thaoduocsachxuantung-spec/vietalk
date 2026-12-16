@@ -51,6 +51,7 @@ object MenuOrderManager {
       MenuOrderEntry("typo_suggestions", R.id.typo_suggestions_menu, R.string.title_edittext_typo_suggestions, R.string.pref_show_context_menu_typo_suggestions_setting_key, R.bool.pref_show_context_menu_typo_suggestions_default),
       MenuOrderEntry("custom_actions", R.id.custom_action_menu, R.string.title_custom_action, R.string.pref_show_context_menu_custom_action_setting_key, R.bool.pref_show_context_menu_custom_action_default),
       MenuOrderEntry("direct_click_focused", R.id.direct_click_focused, R.string.title_direct_click_focused),
+      MenuOrderEntry("expand_see_more", R.id.expand_see_more, R.string.shortcut_expand_see_more),
       MenuOrderEntry("macros", R.id.macro_menu, R.string.title_pref_macros),
       MenuOrderEntry("viewpager", R.id.viewpager_menu, R.string.title_viewpager_controls, R.string.pref_show_context_menu_page_navigation_setting_key, R.bool.pref_show_context_menu_page_navigation_default),
       MenuOrderEntry("labeling", R.id.labeling_breakout_add_label, R.string.title_labeling_controls, R.string.pref_show_context_menu_labeling_setting_key, R.bool.pref_show_context_menu_labeling_default),
