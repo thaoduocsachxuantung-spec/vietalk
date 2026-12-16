@@ -84,7 +84,7 @@ class VolumeMonitorTest {
     change(STREAM_MUSIC, 6, 5)
 
     assertEquals(
-      listOf("Music volume set to 50 percent.", "60 percent"),
+      listOf("50 percent", "60 percent"),
       texts(),
     )
     spoken.forEach {
@@ -100,7 +100,7 @@ class VolumeMonitorTest {
     change(STREAM_MUSIC, 6, 5)
 
     assertEquals(
-      listOf("Music volume set to 50 percent.", "Music volume set to 60 percent."),
+      listOf("50 percent", "60 percent"),
       texts(),
     )
   }
@@ -111,7 +111,7 @@ class VolumeMonitorTest {
     change(STREAM_ACCESSIBILITY, 5, 4)
 
     assertEquals(
-      listOf("Music volume set to 50 percent.", "Accessibility volume set to 50 percent."),
+      listOf("50 percent", "50 percent"),
       texts(),
     )
   }
@@ -141,7 +141,7 @@ class VolumeMonitorTest {
     key(KeyEvent.ACTION_DOWN, repeat = 0)
     change(STREAM_MUSIC, 5, 4)
 
-    assertEquals(listOf("Music volume set to 50 percent."), texts())
+    assertEquals(listOf("50 percent"), texts())
   }
 
   @Test
@@ -150,7 +150,7 @@ class VolumeMonitorTest {
 
     change(STREAM_MUSIC, 5, 4)
 
-    assertEquals(listOf("Music volume set to 50 percent."), texts())
+    assertEquals(listOf("50 percent"), texts())
   }
 
   @Test
@@ -185,7 +185,7 @@ class VolumeMonitorTest {
     key(KeyEvent.ACTION_DOWN, repeat = 0)
     change(STREAM_MUSIC, 10, 10)
 
-    assertEquals(listOf("Music volume set to 100 percent."), texts())
+    assertEquals(listOf("100 percent"), texts())
   }
 
   @Test
@@ -260,7 +260,7 @@ class VolumeMonitorTest {
     key(KeyEvent.ACTION_DOWN, repeat = 0)
     change(STREAM_MUSIC, 5, 4)
 
-    assertEquals(listOf("Music volume set to 50 percent."), texts())
+    assertEquals(listOf("50 percent"), texts())
   }
 
   @Test
@@ -271,7 +271,7 @@ class VolumeMonitorTest {
     change(STREAM_MUSIC, 5, 4)
     change(STREAM_MUSIC, 6, 5)
 
-    assertEquals(listOf("Music volume set to 60 percent."), texts())
+    assertEquals(listOf("60 percent"), texts())
   }
 
   @Test
@@ -284,7 +284,7 @@ class VolumeMonitorTest {
     change(STREAM_MUSIC, 3, 5)
     change(STREAM_MUSIC, 4, 3)
 
-    assertEquals(listOf("Music volume set to 40 percent."), texts())
+    assertEquals(listOf("40 percent"), texts())
   }
 
   @Test
@@ -307,7 +307,7 @@ class VolumeMonitorTest {
     change(STREAM_VOICE_CALL, 9, 1)
     change(STREAM_VOICE_CALL, 8, 9)
 
-    assertEquals(listOf("Phone call volume set to 80 percent."), texts())
+    assertEquals(listOf("80 percent"), texts())
   }
 
   @Test
@@ -317,7 +317,7 @@ class VolumeMonitorTest {
 
     change(STREAM_MUSIC, 5, 4)
 
-    assertEquals(listOf("Music volume set to 50 percent."), texts())
+    assertEquals(listOf("50 percent"), texts())
   }
 
   @Test
@@ -371,7 +371,7 @@ class VolumeMonitorTest {
 
     change(STREAM_ACCESSIBILITY, 5, 4)
 
-    assertEquals(listOf("Accessibility volume set to 50 percent."), texts())
+    assertEquals(listOf("50 percent"), texts())
   }
 
   @Test
@@ -401,7 +401,7 @@ class VolumeMonitorTest {
 
     change(STREAM_MUSIC, 5, 4)
 
-    assertEquals(listOf("Music volume set to 50 percent."), texts())
+    assertEquals(listOf("50 percent"), texts())
   }
 
   @Test
@@ -447,13 +447,13 @@ class VolumeMonitorTest {
     key(KeyEvent.ACTION_DOWN, repeat = 2)
     change(STREAM_MUSIC, 7, 6)
 
-    assertEquals(listOf("Music volume set to 50 percent."), texts())
+    assertEquals(listOf("50 percent"), texts())
 
     key(KeyEvent.ACTION_UP)
     shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
 
     assertEquals(
-      listOf("Music volume set to 50 percent.", "70 percent"),
+      listOf("50 percent", "70 percent"),
       texts(),
     )
   }
@@ -468,7 +468,7 @@ class VolumeMonitorTest {
     shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
 
     assertEquals(
-      listOf("Music volume set to 50 percent.", "60 percent"),
+      listOf("50 percent", "60 percent"),
       texts(),
     )
   }
@@ -481,7 +481,7 @@ class VolumeMonitorTest {
     key(KeyEvent.ACTION_UP)
     shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
 
-    assertEquals(listOf("Music volume set to 100 percent."), texts())
+    assertEquals(listOf("100 percent"), texts())
   }
 
   @Test
@@ -497,7 +497,7 @@ class VolumeMonitorTest {
 
     assertEquals(
       listOf(
-        "Music volume set to 50 percent.",
+        "50 percent",
         "60 percent",
         "70 percent",
       ),

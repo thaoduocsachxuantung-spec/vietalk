@@ -96,7 +96,7 @@ class VolumeAnnouncer(
   private val announceAfterHold = Runnable {
     val change = heldChange
     forgetHold()
-    if (change != null) announceVolumeNow(change.streamType, change.brief)
+    if (change != null) announceVolumeNow(change.streamType, change.brief, byKey = true)
   }
 
   /** Starts following outputs and the levels they bring. */
@@ -157,7 +157,7 @@ class VolumeAnnouncer(
       heldChange = HeldChange(streamType, brief = true)
       return
     }
-    announceVolumeNow(streamType, brief = true)
+    announceVolumeNow(streamType, brief = true, byKey = byKey)
   }
 
   /**
@@ -172,7 +172,7 @@ class VolumeAnnouncer(
     if (muted) {
       speak(context.getString(R.string.template_stream_muted_set, monitor.getStreamName(streamType)))
     } else {
-      speakVolume(streamType, brief = false)
+      speakVolume(streamType, brief = false, byKey = byKey)
     }
   }
 
@@ -208,16 +208,21 @@ class VolumeAnnouncer(
     SystemClock.uptimeMillis() - lastVolumeKeyDownTime < KEY_CHANGE_WINDOW_MS
 
   /** @param brief whether to say only the percentage, without the stream name */
-  private fun announceVolumeNow(streamType: Int, brief: Boolean) {
+  private fun announceVolumeNow(streamType: Int, brief: Boolean, byKey: Boolean = false) {
     if (!monitor.speakVolumeChanges() || isInCall()) return
-    speakVolume(streamType, brief)
+    speakVolume(streamType, brief, byKey)
   }
 
-  private fun speakVolume(streamType: Int, @Suppress("UNUSED_PARAMETER") brief: Boolean) {
+  private fun speakVolume(
+    streamType: Int,
+    @Suppress("UNUSED_PARAMETER") brief: Boolean,
+    byKey: Boolean = false,
+  ) {
     val percent = monitor.getStreamVolume(streamType)
     val now = SystemClock.uptimeMillis()
     if (
-      streamType == lastSpokenStream &&
+      !byKey &&
+        streamType == lastSpokenStream &&
         percent == lastSpokenPercent &&
         now - lastSpokenTimeMs < DUPLICATE_SPEECH_WINDOW_MS
     ) {
