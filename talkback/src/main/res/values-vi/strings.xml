@@ -1831,7 +1831,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="shortcut_open_app_dialog_title">Chọn ứng dụng để mở</string>
   <string name="shortcut_open_app_template">Mở ứng dụng: %1$s</string>
   <string name="shortcut_open_app_unavailable">Không tìm thấy ứng dụng</string>
-  <string name="shortcut_expand_see_more">Mở rộng (Xem thêm)</string>
+  <string name="shortcut_expand_see_more">Nhấn vào Xem thêm</string>
   <string name="expand_see_more_no_focus">Chưa có mục đang đặt tiêu điểm</string>
   <string name="expand_see_more_not_found">Không tìm thấy nút Xem thêm</string>
   <string name="title_pref_macro_group_in_menu">Gom các Macro thành một mục</string>

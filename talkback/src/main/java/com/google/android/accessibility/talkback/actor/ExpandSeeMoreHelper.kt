@@ -42,8 +42,42 @@ import java.util.Locale
  * falling back to cropped on-device ML Kit OCR + coordinate tap.
  */
 object ExpandSeeMoreHelper {
-  private val TARGET_PHRASES = listOf("xem them", "see more", "doc them", "read more")
+  private val TARGET_PHRASES =
+    listOf(
+      "xem them",
+      "doc them",
+      "hien thi them",
+      "hien them",
+      "xem day du",
+      "xem tiep",
+      "see more",
+      "read more",
+      "show more",
+      "view more",
+      "load more",
+      "expand",
+    )
   private val DIACRITICS = Regex("\\p{InCombiningDiacriticalMarks}+")
+
+  /** Fast check (no screenshot/OCR) to decide whether the menu should offer "Nhấn vào Xem thêm". */
+  @JvmStatic
+  fun hasExpandPhrase(node: AccessibilityNodeInfoCompat?): Boolean {
+    if (node == null) return false
+    if (nodeTextMatches(node)) return true
+    val childCount = node.childCount.coerceAtMost(8)
+    for (i in 0 until childCount) {
+      val child = node.getChild(i) ?: continue
+      if (nodeTextMatches(child)) return true
+    }
+    return false
+  }
+
+  private fun nodeTextMatches(node: AccessibilityNodeInfoCompat): Boolean {
+    val text = AccessibilityNodeInfoUtils.getText(node)?.toString().orEmpty()
+    val desc = node.contentDescription?.toString().orEmpty()
+    val combined = normalize("$text $desc")
+    return combined.isNotEmpty() && TARGET_PHRASES.any { combined.contains(it) }
+  }
 
   @JvmStatic
   fun expand(
@@ -140,14 +174,15 @@ object ExpandSeeMoreHelper {
   private fun findPhraseElementsBox(line: Text.Line): Rect? {
     val elements = line.elements
     for (i in elements.indices) {
-      if (i + 1 < elements.size) {
-        val pair = normalize("${elements[i].text} ${elements[i + 1].text}")
-        if (TARGET_PHRASES.any { pair == it || pair.contains(it) }) {
-          val r1 = elements[i].boundingBox
-          val r2 = elements[i + 1].boundingBox
-          if (r1 != null && r2 != null) {
-            return Rect(r1).apply { union(r2) }
+      for (len in 1..3) {
+        if (i + len > elements.size) break
+        val phrase = normalize((i until i + len).joinToString(" ") { elements[it].text })
+        if (TARGET_PHRASES.any { phrase == it || phrase.contains(it) }) {
+          val box = Rect(elements[i].boundingBox ?: continue)
+          for (j in i + 1 until i + len) {
+            elements[j].boundingBox?.let { box.union(it) }
           }
+          return box
         }
       }
     }
