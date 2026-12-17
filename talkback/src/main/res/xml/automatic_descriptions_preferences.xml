@@ -24,6 +24,10 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_icon_detection_key"
       android:title="@string/title_pref_icon_detection" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:fragment="com.google.android.accessibility.talkback.preference.base.IconPriorityFragment"
+      android:key="pref_icon_priority_order_screen"
+      android:title="@string/title_pref_icon_priority_order" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
       android:defaultValue="auto_lightweight_first"
       android:dialogTitle="@string/title_pref_icon_recognition_mode"

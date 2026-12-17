@@ -4630,6 +4630,13 @@ Do not use any markdown in your response."</string>
   <string name="summary_lightweight_icon_model_ready">Downloaded (%1$.1f MB). Auto-checks for updates every 7 days. Tap to update now.</string>
   <string name="summary_lightweight_icon_model_downloading">Downloading in background…</string>
   <string name="summary_lightweight_icon_model_missing">Not downloaded (~13 MB). Auto-downloads on network or tap to download now.</string>
+  <string name="title_pref_icon_priority_order">Icon recognition priority order</string>
+  <string name="summary_pref_icon_priority_order">Drag to reorder all available icon models and APIs. Top: %1$s</string>
+  <string name="icon_priority_drag_instruction">Long-press and drag, or use actions, to reorder models from highest to lowest priority.</string>
+  <string name="icon_priority_lightweight_tflite">Lightweight icon model (TFLite icons-50, offline)</string>
+  <string name="icon_priority_local_model_format">%1$s (On-device AI)</string>
+  <string name="icon_priority_gemini_api">Gemini API (Online)</string>
+  <string name="icon_priority_openrouter_api">OpenRouter / Custom API (Online)</string>
   <string name="expand_see_more_no_focus">No focused item to expand</string>
   <string name="expand_see_more_not_found">See more button not found</string>
   <string name="title_pref_macro_group_in_menu">Group macros into one menu item</string>

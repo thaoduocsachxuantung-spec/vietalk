@@ -65,6 +65,8 @@ import com.google.android.accessibility.talkback.dynamicfeature.ModuleStateManag
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.imagecaption.FeatureSwitchDialog;
 import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
+import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
+import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.AutomaticImageCaptioningState;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadDialogResources;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadStateListenerResources;
@@ -154,6 +156,7 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
               UninstallDialogResources.ALL));
     }
     setupIconDetectionPreference();
+    refreshIconPriorityPreference();
     setupLightweightIconModelPreference();
     setupRecognitionRefreshPreference();
     setupImageDescriptionPreference();
@@ -171,6 +174,7 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
     if (FeatureFlagReader.enableMdd(context)) {
       MddNotification.cancel(context);
     }
+    refreshIconPriorityPreference();
 
     if (useAiCore.isPresent()) {
       // Refresh the UI of the image description preference.
@@ -316,6 +320,16 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
           }
           return true;
         });
+  }
+
+  private void refreshIconPriorityPreference() {
+    Preference pref = findPreference("pref_icon_priority_order_screen");
+    if (pref == null || context == null) {
+      return;
+    }
+    List<IconProviderEntry> ordered = IconPriorityManager.getAvailableOrderedEntries(context);
+    String topName = ordered.isEmpty() ? "" : ordered.get(0).getTitle();
+    pref.setSummary(context.getString(R.string.summary_pref_icon_priority_order, topName));
   }
 
   private void setupLightweightIconModelPreference() {
