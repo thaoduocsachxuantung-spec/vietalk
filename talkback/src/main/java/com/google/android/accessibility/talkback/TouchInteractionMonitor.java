@@ -1141,6 +1141,8 @@ public class TouchInteractionMonitor
       if (serviceHandlesDoubleTap) {
         dispatchGestureToMainThreadAndClear(gestureEvent);
       } else {
+        com.google.android.accessibility.talkback.macro.MacroRecorder.onGestureAction(
+            service, service.getString(R.string.shortcut_value_perform_click_action), null);
         controller.performClick();
       }
     } else if (gestureId == AccessibilityService.GESTURE_DOUBLE_TAP_AND_HOLD) {
@@ -1148,6 +1150,8 @@ public class TouchInteractionMonitor
       // framework or by service. The Double-tap-and-hold gesture may involve not only the long
       // click but also the dragging gesture.
       // TalkBack cannot handle it till now and pass back to controller for the gesture integrity.
+      com.google.android.accessibility.talkback.macro.MacroRecorder.onGestureAction(
+          service, service.getString(R.string.shortcut_value_perform_long_click_action), null);
       controller.performLongClickAndStartDrag();
     } else if (gestureId == GESTURE_FAKED_SPLIT_TYPING) {
       dispatchGestureToMainThread(

@@ -4558,6 +4558,7 @@ Do not use any markdown in your response."</string>
   <string name="macro_start_recording">Start recording</string>
   <string name="macro_start_recording_summary">Record taps, typing, and navigation into a new macro</string>
   <string name="macro_stop_recording">Stop recording macro</string>
+  <string name="macro_pinned_global_menu_order_title">Pinned global macros</string>
   <string name="macro_recording_started">Recording macro. Open VieTalk menu to stop recording.</string>
   <string name="macro_recording_stopped">Stopped recording with %1$d steps.</string>
   <string name="macro_recorded_default_name">Recorded macro %1$s</string>

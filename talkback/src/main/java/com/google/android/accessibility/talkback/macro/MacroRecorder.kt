@@ -126,8 +126,11 @@ object MacroRecorder {
     focusedNode: AccessibilityNodeInfoCompat? = null,
   ) {
     if (!recording) return
+    val targetNode =
+      focusedNode
+        ?: service.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY)?.let(AccessibilityNodeInfoCompat::wrap)
     val pkg =
-      focusedNode?.packageName?.toString()?.takeIf { it.isNotEmpty() }
+      targetNode?.packageName?.toString()?.takeIf { it.isNotEmpty() }
         ?: service.rootInActiveWindow?.packageName?.toString().orEmpty()
     if (isIgnoredPackage(service, pkg)) return
 
@@ -147,32 +150,44 @@ object MacroRecorder {
       }
       service.getString(R.string.shortcut_value_action_setting_activate_current_action),
       service.getString(R.string.shortcut_value_perform_click_action) -> {
-        if (focusedNode == null) return
-        val label = extractNodeLabel(focusedNode)
-        val isSwitch = isGenericSwitch(focusedNode, label)
+        if (targetNode == null) return
+        val label = extractNodeLabel(targetNode)
+        val isSwitch = isGenericSwitch(targetNode, label)
         synchronized(lock) {
           if (!recording) return
           recordClickOrSwitchLocked(pkg, now, label, isSwitch)
         }
       }
       service.getString(R.string.shortcut_value_perform_long_click_action) -> {
-        if (focusedNode == null) return
-        val label = extractNodeLabel(focusedNode)
-        if (label.isNotEmpty()) {
-          synchronized(lock) {
-            if (!recording) return
-            rawActions.add(
-              RawAction(
-                timestampMs = now,
-                packageName = pkg,
-                type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-                targetLabels = label,
-                targetKey = "long_click:$pkg:$label",
-              )
-            )
-          }
+        val label = targetNode?.let(::extractNodeLabel).orEmpty()
+        synchronized(lock) {
+          if (!recording) return
+          recordLongClickLocked(pkg, now, label)
         }
       }
+    }
+  }
+
+  private fun recordLongClickLocked(pkg: String, now: Long, label: String) {
+    if (label.isNotEmpty()) {
+      rawActions.add(
+        RawAction(
+          timestampMs = now,
+          packageName = pkg,
+          type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+          targetLabels = label,
+          targetKey = "long_click:$pkg:$label",
+        )
+      )
+    } else {
+      rawActions.add(
+        RawAction(
+          timestampMs = now,
+          packageName = pkg,
+          type = MacroStepType.LONG_CLICK_FOCUSED,
+          targetKey = "long_click_focused:$pkg",
+        )
+      )
     }
   }
 
@@ -258,19 +273,9 @@ object MacroRecorder {
       AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> {
         val compat = event.source?.let(AccessibilityNodeInfoCompat::wrap)
         val label = extractTargetLabel(compat, event)
-        if (label.isNotEmpty()) {
-          synchronized(lock) {
-            if (!recording) return
-            rawActions.add(
-              RawAction(
-                timestampMs = now,
-                packageName = pkg,
-                type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-                targetLabels = label,
-                targetKey = "long_click:$pkg:$label",
-              )
-            )
-          }
+        synchronized(lock) {
+          if (!recording) return
+          recordLongClickLocked(pkg, now, label)
         }
       }
       AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
@@ -332,12 +337,28 @@ object MacroRecorder {
       if (
         prev != null &&
           (action.type == MacroStepType.CLICK_LABEL ||
-            action.type == MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED) &&
-          prev.type == action.type &&
-          prev.targetKey == action.targetKey &&
+            action.type == MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED ||
+            action.type == MacroStepType.LONG_CLICK_FOCUSED) &&
           action.timestampMs - prev.timestampMs < DUPLICATE_CLICK_WINDOW_MS
       ) {
-        continue
+        if (prev.type == action.type && prev.targetKey == action.targetKey) {
+          continue
+        }
+        if (
+          prev.packageName == action.packageName &&
+            prev.type == MacroStepType.LONG_CLICK_FOCUSED &&
+            action.type == MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED
+        ) {
+          coalesced[coalesced.lastIndex] = action
+          continue
+        }
+        if (
+          prev.packageName == action.packageName &&
+            prev.type == MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED &&
+            action.type == MacroStepType.LONG_CLICK_FOCUSED
+        ) {
+          continue
+        }
       }
       if (prev != null && action.type == MacroStepType.SCROLL_FORWARD && prev.type == MacroStepType.SCROLL_FORWARD) {
         continue

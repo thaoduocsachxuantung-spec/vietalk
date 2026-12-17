@@ -680,6 +680,7 @@ public class TalkbackMenuProcessor {
   private void addMacrosMenu(ContextMenu menu) {
     menu.removeItem(R.id.macro_menu);
     menu.removeItem(R.id.macro_item);
+    menu.removeItem(R.id.macro_pinned_app_item);
     menu.removeItem(R.id.macro_stop_recording);
     if (com.google.android.accessibility.talkback.macro.MacroRecorder.isRecording()) {
       addAfterMenuCloses(
@@ -704,10 +705,11 @@ public class TalkbackMenuProcessor {
     for (com.google.android.accessibility.talkback.macro.Macro macro :
         MacroMenuHelper.getMacrosForCurrentApp(service)) {
       if (macro.getShowInMainMenu()) {
+        boolean isAppPinned = !macro.getAppPackages().isEmpty();
         addAfterMenuCloses(
             menu,
-            R.id.macro_item,
-            ORDER_MACROS,
+            isAppPinned ? R.id.macro_pinned_app_item : R.id.macro_item,
+            isAppPinned ? 0 : ORDER_MACROS,
             macro.getName(),
             node ->
                 com.google.android.accessibility.talkback.macro.MacroRunner.run(

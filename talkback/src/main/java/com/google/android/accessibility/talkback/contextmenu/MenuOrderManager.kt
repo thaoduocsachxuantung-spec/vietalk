@@ -22,6 +22,7 @@ import androidx.annotation.BoolRes
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.macro.MacroStore
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 
 data class MenuOrderEntry(
@@ -52,6 +53,7 @@ object MenuOrderManager {
       MenuOrderEntry("typo_suggestions", R.id.typo_suggestions_menu, R.string.title_edittext_typo_suggestions, R.string.pref_show_context_menu_typo_suggestions_setting_key, R.bool.pref_show_context_menu_typo_suggestions_default),
       MenuOrderEntry("custom_actions", R.id.custom_action_menu, R.string.title_custom_action, R.string.pref_show_context_menu_custom_action_setting_key, R.bool.pref_show_context_menu_custom_action_default),
       MenuOrderEntry("direct_click_focused", R.id.direct_click_focused, R.string.title_direct_click_focused),
+      MenuOrderEntry("global_macros", R.id.macro_item, R.string.macro_pinned_global_menu_order_title),
       MenuOrderEntry("macros", R.id.macro_menu, R.string.title_pref_macros),
       MenuOrderEntry("viewpager", R.id.viewpager_menu, R.string.title_viewpager_controls, R.string.pref_show_context_menu_page_navigation_setting_key, R.bool.pref_show_context_menu_page_navigation_default),
       MenuOrderEntry("labeling", R.id.labeling_breakout_add_label, R.string.title_labeling_controls, R.string.pref_show_context_menu_labeling_setting_key, R.bool.pref_show_context_menu_labeling_default),
@@ -115,7 +117,11 @@ object MenuOrderManager {
   @JvmStatic
   fun getVisibleOrderedEntries(context: Context): List<MenuOrderEntry> {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
-    return getOrderedEntries(context).filter { it.isShownInMenu(context, prefs) }
+    val hasPinnedGlobalMacros =
+      MacroStore.getAll(context).any { it.showInMainMenu && it.appPackages.isEmpty() }
+    return getOrderedEntries(context).filter {
+      it.isShownInMenu(context, prefs) && (it.key != "global_macros" || hasPinnedGlobalMacros)
+    }
   }
 
   @JvmStatic
@@ -135,10 +141,14 @@ object MenuOrderManager {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
     if (!prefs.contains(PREF_MENU_ORDER)) return
     val orderedIds =
-      listOf(R.id.macro_stop_recording, R.id.expand_see_more) +
+      listOf(R.id.macro_stop_recording, R.id.expand_see_more, R.id.macro_pinned_app_item) +
         getOrderedEntries(context)
           .map { it.itemId }
-          .filter { it != R.id.macro_stop_recording && it != R.id.expand_see_more }
+          .filter {
+            it != R.id.macro_stop_recording &&
+              it != R.id.expand_see_more &&
+              it != R.id.macro_pinned_app_item
+          }
     menu.reorderByIds(orderedIds)
   }
 }
