@@ -19,6 +19,7 @@ package com.google.android.accessibility.talkback.macro
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -254,26 +255,52 @@ object MacroRunner {
     cy: Float,
     onDone: (Boolean) -> Unit,
   ) {
-    val path = Path().apply { moveTo(cx, cy) }
-    val stroke = GestureDescription.StrokeDescription(path, 0L, 700L)
-    val gesture = GestureDescription.Builder().addStroke(stroke).build()
-    val dispatched =
-      service.dispatchGesture(
-        gesture,
-        object : AccessibilityService.GestureResultCallback() {
-          override fun onCompleted(gestureDescription: GestureDescription?) {
-            onDone(true)
-          }
+    val half = (24f * service.resources.displayMetrics.density).toInt().coerceAtLeast(24)
+    val x = cx.toInt()
+    val y = cy.toInt()
+    val actor = service.passThroughModeActor
+    val opened = actor != null && actor.openTapRegion(Rect(x - half, y - half, x + half, y + half))
 
-          override fun onCancelled(gestureDescription: GestureDescription?) {
-            onDone(false)
-          }
-        },
-        handler,
-      )
-    if (!dispatched) {
-      onDone(false)
+    fun finish(completed: Boolean) {
+      if (opened) {
+        handler.postDelayed(
+          {
+            actor?.closeTapRegion()
+            onDone(completed)
+          },
+          80L,
+        )
+      } else {
+        onDone(completed)
+      }
     }
+
+    val delayMs = if (opened) 150L else 0L
+    handler.postDelayed(
+      {
+        val path = Path().apply { moveTo(cx.coerceAtLeast(1f), cy.coerceAtLeast(1f)) }
+        val stroke = GestureDescription.StrokeDescription(path, 0L, 700L)
+        val gesture = GestureDescription.Builder().addStroke(stroke).build()
+        val dispatched =
+          service.dispatchGesture(
+            gesture,
+            object : AccessibilityService.GestureResultCallback() {
+              override fun onCompleted(gestureDescription: GestureDescription?) {
+                finish(true)
+              }
+
+              override fun onCancelled(gestureDescription: GestureDescription?) {
+                finish(false)
+              }
+            },
+            handler,
+          )
+        if (!dispatched) {
+          finish(false)
+        }
+      },
+      delayMs,
+    )
   }
 
   private fun focusNextSwitch(
@@ -344,25 +371,35 @@ object MacroRunner {
       val match =
         if (labels.isNotEmpty()) findNodeByLabels(service, labels, step.exactMatchOnly) else null
       if (match != null) {
-        if (performActionClimbing(match, action, actionArgs)) {
-          onDone(true)
-          return
-        }
         if (action == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK) {
-          val bounds = android.graphics.Rect()
+          val bounds = Rect()
           match.getBoundsInScreen(bounds)
           if (!bounds.isEmpty) {
             dispatchLongPressAt(service, bounds.exactCenterX(), bounds.exactCenterY(), onDone)
             return
           }
         }
+        if (performActionClimbing(match, action, actionArgs)) {
+          onDone(true)
+          return
+        }
       }
 
       if (fallbackToFocused && !step.exactMatchOnly) {
         val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
-        if (focused != null && performActionClimbing(focused, action, actionArgs)) {
-          onDone(true)
-          return
+        if (focused != null) {
+          if (action == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK) {
+            val bounds = Rect()
+            focused.getBoundsInScreen(bounds)
+            if (!bounds.isEmpty) {
+              dispatchLongPressAt(service, bounds.exactCenterX(), bounds.exactCenterY(), onDone)
+              return
+            }
+          }
+          if (performActionClimbing(focused, action, actionArgs)) {
+            onDone(true)
+            return
+          }
         }
       }
 

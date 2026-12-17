@@ -43,7 +43,7 @@ object MacroRecorder {
   private const val MIN_DELAY_MS = 300L
   private const val MAX_DELAY_MS = 2000L
   private const val DEFAULT_DELAY_MS = 500L
-  private const val DUPLICATE_CLICK_WINDOW_MS = 400L
+  private const val DUPLICATE_CLICK_WINDOW_MS = 650L
 
   private data class RawAction(
     val timestampMs: Long,
@@ -118,22 +118,111 @@ object MacroRecorder {
     runCatching { BackgroundActivityLauncher.startActivity(context, intent) }
   }
 
+  @JvmOverloads
   @JvmStatic
-  fun onGestureAction(service: TalkBackService, action: String) {
+  fun onGestureAction(
+    service: TalkBackService,
+    action: String,
+    focusedNode: AccessibilityNodeInfoCompat? = null,
+  ) {
     if (!recording) return
-    val pkg = service.rootInActiveWindow?.packageName?.toString().orEmpty()
+    val pkg =
+      focusedNode?.packageName?.toString()?.takeIf { it.isNotEmpty() }
+        ?: service.rootInActiveWindow?.packageName?.toString().orEmpty()
     if (isIgnoredPackage(service, pkg)) return
 
     val now = SystemClock.uptimeMillis()
-    val stepType =
-      when (action) {
-        service.getString(R.string.shortcut_value_back) -> MacroStepType.SYSTEM_BACK
-        service.getString(R.string.shortcut_value_home) -> MacroStepType.SYSTEM_HOME
-        else -> return
+    when (action) {
+      service.getString(R.string.shortcut_value_back) -> {
+        synchronized(lock) {
+          if (!recording) return
+          rawActions.add(RawAction(timestampMs = now, packageName = pkg, type = MacroStepType.SYSTEM_BACK))
+        }
       }
-    synchronized(lock) {
-      if (!recording) return
-      rawActions.add(RawAction(timestampMs = now, packageName = pkg, type = stepType))
+      service.getString(R.string.shortcut_value_home) -> {
+        synchronized(lock) {
+          if (!recording) return
+          rawActions.add(RawAction(timestampMs = now, packageName = pkg, type = MacroStepType.SYSTEM_HOME))
+        }
+      }
+      service.getString(R.string.shortcut_value_action_setting_activate_current_action),
+      service.getString(R.string.shortcut_value_perform_click_action) -> {
+        if (focusedNode == null) return
+        val label = extractNodeLabel(focusedNode)
+        val isSwitch = isGenericSwitch(focusedNode, label)
+        synchronized(lock) {
+          if (!recording) return
+          recordClickOrSwitchLocked(pkg, now, label, isSwitch)
+        }
+      }
+      service.getString(R.string.shortcut_value_perform_long_click_action) -> {
+        if (focusedNode == null) return
+        val label = extractNodeLabel(focusedNode)
+        if (label.isNotEmpty()) {
+          synchronized(lock) {
+            if (!recording) return
+            rawActions.add(
+              RawAction(
+                timestampMs = now,
+                packageName = pkg,
+                type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+                targetLabels = label,
+                targetKey = "long_click:$pkg:$label",
+              )
+            )
+          }
+        }
+      }
+    }
+  }
+
+  private fun recordClickOrSwitchLocked(
+    pkg: String,
+    now: Long,
+    label: String,
+    isSwitch: Boolean,
+  ) {
+    if (
+      isSwitch &&
+        lastFocusedLabel.isNotEmpty() &&
+        lastFocusedPkg == pkg &&
+        now - lastFocusedTimeMs < 5000L
+    ) {
+      rawActions.add(
+        RawAction(
+          timestampMs = now,
+          packageName = pkg,
+          type = MacroStepType.FOCUS_LABEL,
+          targetLabels = lastFocusedLabel,
+          targetKey = "focus:$pkg:$lastFocusedLabel",
+        )
+      )
+      rawActions.add(
+        RawAction(
+          timestampMs = now + 50L,
+          packageName = pkg,
+          type = MacroStepType.SWIPE_RIGHT_TO_SWITCH,
+          targetKey = "swipe_switch:$pkg",
+        )
+      )
+      rawActions.add(
+        RawAction(
+          timestampMs = now + 100L,
+          packageName = pkg,
+          type = MacroStepType.CLICK_FOCUSED,
+          targetKey = "click_focused:$pkg",
+        )
+      )
+    } else if (label.isNotEmpty()) {
+      rawActions.add(
+        RawAction(
+          timestampMs = now,
+          packageName = pkg,
+          type = MacroStepType.CLICK_LABEL,
+          targetLabels = label,
+          targetKey = "click:$pkg:$label",
+        )
+      )
     }
   }
 
@@ -163,48 +252,7 @@ object MacroRecorder {
         val isSwitch = compat != null && isGenericSwitch(compat, label)
         synchronized(lock) {
           if (!recording) return
-          if (
-            isSwitch &&
-              lastFocusedLabel.isNotEmpty() &&
-              lastFocusedPkg == pkg &&
-              now - lastFocusedTimeMs < 5000L
-          ) {
-            rawActions.add(
-              RawAction(
-                timestampMs = now,
-                packageName = pkg,
-                type = MacroStepType.FOCUS_LABEL,
-                targetLabels = lastFocusedLabel,
-                targetKey = "focus:$pkg:$lastFocusedLabel",
-              )
-            )
-            rawActions.add(
-              RawAction(
-                timestampMs = now + 50L,
-                packageName = pkg,
-                type = MacroStepType.SWIPE_RIGHT_TO_SWITCH,
-                targetKey = "swipe_switch:$pkg",
-              )
-            )
-            rawActions.add(
-              RawAction(
-                timestampMs = now + 100L,
-                packageName = pkg,
-                type = MacroStepType.CLICK_FOCUSED,
-                targetKey = "click_focused:$pkg",
-              )
-            )
-          } else if (label.isNotEmpty()) {
-            rawActions.add(
-              RawAction(
-                timestampMs = now,
-                packageName = pkg,
-                type = MacroStepType.CLICK_LABEL,
-                targetLabels = label,
-                targetKey = "click:$pkg:$label",
-              )
-            )
-          }
+          recordClickOrSwitchLocked(pkg, now, label, isSwitch)
         }
       }
       AccessibilityEvent.TYPE_VIEW_LONG_CLICKED -> {
@@ -283,8 +331,9 @@ object MacroRecorder {
       }
       if (
         prev != null &&
-          action.type == MacroStepType.CLICK_LABEL &&
-          prev.type == MacroStepType.CLICK_LABEL &&
+          (action.type == MacroStepType.CLICK_LABEL ||
+            action.type == MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED) &&
+          prev.type == action.type &&
           prev.targetKey == action.targetKey &&
           action.timestampMs - prev.timestampMs < DUPLICATE_CLICK_WINDOW_MS
       ) {
@@ -350,6 +399,16 @@ object MacroRecorder {
       }
 
     return packages to steps
+  }
+
+  private fun extractNodeLabel(node: AccessibilityNodeInfoCompat): String {
+    val desc = node.contentDescription?.toString()?.trim().orEmpty()
+    if (desc.isNotEmpty()) return desc
+    val text = node.text?.toString()?.trim().orEmpty()
+    if (text.isNotEmpty()) return text
+    val viewId = node.viewIdResourceName?.trim().orEmpty()
+    if (viewId.isNotEmpty()) return "id:$viewId"
+    return ""
   }
 
   private fun extractTargetLabel(

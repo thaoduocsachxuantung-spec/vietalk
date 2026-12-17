@@ -186,6 +186,7 @@ object MacroStore {
   private const val PREF_TIKTOK_SPEED_V4_MIGRATED = "pref_macro_tiktok_speed_v4_migrated"
   private const val PREF_TIKTOK_SPEED_V5_MIGRATED = "pref_macro_tiktok_speed_v5_migrated"
   private const val PREF_TIKTOK_SPEED_V6_MIGRATED = "pref_macro_tiktok_speed_v6_migrated"
+  private const val PREF_TIKTOK_SPEED_V7_MIGRATED = "pref_macro_tiktok_speed_v7_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
   private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED = "pref_macro_tiktok_play_pause_v3_migrated"
@@ -258,8 +259,8 @@ object MacroStore {
         .apply()
       return
     }
-    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V6_MIGRATED, false)) {
-      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V6_MIGRATED)
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V7_MIGRATED, false)) {
+      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V7_MIGRATED)
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {
       seedTikTokPlayPauseMacro(context, prefs)
@@ -282,14 +283,20 @@ object MacroStore {
         var changed = false
         val updated = createDefaultMacros(context).firstOrNull { it.id == macroId }
         if (updated != null) {
+          var found = false
           for (i in 0 until arr.length()) {
             val obj = arr.optJSONObject(i) ?: continue
             if (obj.optString("id") == macroId) {
               val existing = Macro.fromJson(obj)
-              arr.put(i, existing.copy(steps = updated.steps).toJson())
+              arr.put(i, existing.copy(name = updated.name, steps = updated.steps).toJson())
               changed = true
+              found = true
               break
             }
+          }
+          if (!found) {
+            arr.put(updated.toJson())
+            changed = true
           }
         }
         val editor = prefs.edit().putBoolean(flagKey, true)

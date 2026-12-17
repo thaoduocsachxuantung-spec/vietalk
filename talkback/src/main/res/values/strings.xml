@@ -4611,7 +4611,7 @@ Do not use any markdown in your response."</string>
   <string name="macro_none_for_app">No macros available for this app</string>
   <string name="macro_manage_menu_item">Manage macros</string>
   <string name="macro_default_send_message_name">Send message</string>
-  <string name="macro_default_tiktok_speed_name">TikTok speed 1.5x</string>
+  <string name="macro_default_tiktok_speed_name">TikTok 1.5x</string>
   <string name="macro_default_tiktok_play_pause_name">TikTok Play/Pause</string>
   <string name="shortcut_detach_macro">Detach Macro</string>
   <string name="shortcut_macro_dual_note">Even when this gesture has an action above, you can still attach a Macro. In its target app, the Macro will take priority over that action.</string>

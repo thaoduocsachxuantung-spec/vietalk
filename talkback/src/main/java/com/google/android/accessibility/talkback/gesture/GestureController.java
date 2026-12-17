@@ -282,7 +282,10 @@ public class GestureController {
 
   public void performAction(String action, EventId eventId) {
     RecentUserInput.mark();
-    com.google.android.accessibility.talkback.macro.MacroRecorder.onGestureAction(service, action);
+    com.google.android.accessibility.talkback.macro.MacroRecorder.onGestureAction(
+        service,
+        action,
+        accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false));
     Performance.getInstance().onPerformAction(eventId, action);
     TalkbackAction actionEvent = gestureShortcutMapping.getActionEvent(action);
     if (actionEvent != null) {
