@@ -1085,7 +1085,8 @@ public class ImageCaptioner extends Handler
     }
 
     if (hasCaptionRequest) {
-      String pkg = node.getPackageName() != null ? node.getPackageName().toString() : "";
+      String pkg =
+          focusedNode.getPackageName() != null ? focusedNode.getPackageName().toString() : "";
       DiagnosticLogger.logEvent(
           service,
           "image_caption",
@@ -2088,7 +2089,7 @@ public class ImageCaptioner extends Handler
               service,
               "image_caption",
               "result_timeout manual="
-                  + captionResult.isUserRequested
+                  + captionResult.isUserRequest
                   + " ocrEmpty="
                   + Result.isEmpty(captionResult.ocrTextResult)
                   + " iconEmpty="
