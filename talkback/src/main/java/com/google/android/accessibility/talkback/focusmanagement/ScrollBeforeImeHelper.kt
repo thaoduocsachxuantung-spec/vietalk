@@ -16,6 +16,7 @@
 
 package com.google.android.accessibility.talkback.focusmanagement
 
+import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +27,7 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.focusmanagement.record.FocusActionInfo
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
+import com.google.android.accessibility.utils.BuildVersionUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 
@@ -74,6 +76,11 @@ object ScrollBeforeImeHelper {
       handler.postDelayed(
         {
           runCatching {
+            if (BuildVersionUtils.isAtLeastU()) {
+              scrollable.unwrap()?.let { raw ->
+                (context as? AccessibilityService)?.clearCachedSubtree(raw)
+              }
+            }
             if (!scrollable.refresh()) return@postDelayed
             val nextNode = findNextFocusableAfter(scrollable, currentFocus)
             if (nextNode != null) {
@@ -127,7 +134,7 @@ object ScrollBeforeImeHelper {
     } else if (idx == -1) {
       focusables.firstOrNull()
     } else {
-      focusables[idx]
+      null
     }
   }
 
