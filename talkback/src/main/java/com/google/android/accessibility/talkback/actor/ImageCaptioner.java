@@ -104,6 +104,7 @@ import com.google.android.accessibility.talkback.actor.gemini.GeminiActor.ErrorR
 import com.google.android.accessibility.talkback.actor.gemini.GeminiActor.FinishReason;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiOptInDialog;
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics.ImageCaptionLogKeys;
 import com.google.android.accessibility.talkback.dynamicfeature.DownloaderFactory;
 import com.google.android.accessibility.talkback.dynamicfeature.ModuleDownloadPrompter.DownloadStateListener;
@@ -1084,6 +1085,18 @@ public class ImageCaptioner extends Handler
     }
 
     if (hasCaptionRequest) {
+      String pkg = node.getPackageName() != null ? node.getPackageName().toString() : "";
+      DiagnosticLogger.logEvent(
+          service,
+          "image_caption",
+          "started pkg="
+              + pkg
+              + " manual="
+              + isUserRequested
+              + " iconReady="
+              + (iconAnnotationsDetector != null)
+              + " garconReady="
+              + (imageDescriptionProcessor != null));
       return;
     }
 
@@ -1429,6 +1442,18 @@ public class ImageCaptioner extends Handler
     }
 
     if (hasCaptionRequest) {
+      String pkg = node.getPackageName() != null ? node.getPackageName().toString() : "";
+      DiagnosticLogger.logEvent(
+          service,
+          "image_caption",
+          "started pkg="
+              + pkg
+              + " manual="
+              + isUserRequested
+              + " iconReady="
+              + (iconAnnotationsDetector != null)
+              + " garconReady="
+              + (imageDescriptionProcessor != null));
       return;
     }
 
@@ -1991,6 +2016,19 @@ public class ImageCaptioner extends Handler
                 service, imageDescriptionResult, iconLabelResult, ocrTextResult)
             : constructCaptionTextForAuto(
                 service, imageDescriptionResult, iconLabelResult, ocrTextResult);
+    DiagnosticLogger.logEvent(
+        service,
+        "image_caption",
+        "completed manual="
+            + isUserRequested
+            + " resultEmpty="
+            + TextUtils.isEmpty(result)
+            + " ocrEmpty="
+            + Result.isEmpty(ocrTextResult)
+            + " iconEmpty="
+            + Result.isEmpty(iconLabelResult)
+            + " imgEmpty="
+            + Result.isEmpty(imageDescriptionResult));
     returnFeedback(result);
   }
 
@@ -2046,6 +2084,17 @@ public class ImageCaptioner extends Handler
             AccessibilityNode.takeOwnership(
                 accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false));
         if (captionResult.node.equals(focusedNode)) {
+          DiagnosticLogger.logWarning(
+              service,
+              "image_caption",
+              "result_timeout manual="
+                  + captionResult.isUserRequested
+                  + " ocrEmpty="
+                  + Result.isEmpty(captionResult.ocrTextResult)
+                  + " iconEmpty="
+                  + Result.isEmpty(captionResult.iconLabelResult)
+                  + " imgEmpty="
+                  + Result.isEmpty(captionResult.imageDescriptionResult));
           returnCaptionResult(msg.arg1, captionResult);
         }
       }
