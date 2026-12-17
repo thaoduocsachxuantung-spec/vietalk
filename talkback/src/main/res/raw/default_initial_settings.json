@@ -268,10 +268,6 @@
     "t": "string",
     "v": "api_first"
   },
-  "pref_icon_recognition_mode": {
-    "t": "string",
-    "v": "auto_lightweight_first"
-  },
   "pref_image_caption_menu_setting_key": {
     "t": "bool",
     "v": true

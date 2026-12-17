@@ -50,7 +50,6 @@ zxing-core = "com.google.zxing:core:3.5.4"
 
 # On-device AI
 litertlm = "com.google.ai.edge.litertlm:litertlm-android:0.19.1"
-tensorflow-lite = "org.tensorflow:tensorflow-lite:2.16.1"
 # Offline text translation and automatic source-language identification.
 mlkit-translate = "com.google.mlkit:translate:17.0.3"
 mlkit-language-id = "com.google.mlkit:language-id:17.0.6"

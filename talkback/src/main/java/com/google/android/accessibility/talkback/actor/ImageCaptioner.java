@@ -116,10 +116,8 @@ import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFo
 import com.google.android.accessibility.talkback.icondetection.IconAnnotationsDetectorFactory;
 import com.google.android.accessibility.talkback.imagecaption.CaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.CharacterCaptionRequest;
-import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
 import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
 import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry;
-import com.google.android.accessibility.talkback.imagecaption.LightweightIconClassifier;
 import com.google.android.accessibility.talkback.imagecaption.IconDetectionRequest;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.AutomaticImageCaptioningState;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadDialogResources;
@@ -332,7 +330,6 @@ public class ImageCaptioner extends Handler
       }
     } else {
       LogUtils.v(TAG, "Icon detection is not initialized in ImageCaptioner()");
-      IconModelDownloadManager.ensureModelOrCheckUpdate(service);
     }
     if (!initImageDescription()) {
       LogUtils.v(TAG, "Image description is not initialized in ImageCaptioner()");
@@ -1421,13 +1418,7 @@ public class ImageCaptioner extends Handler
     if (!wantIconDetection) {
       captionResult.setIconLabel(null);
     } else if (iconAnnotationsDetector == null) {
-      boolean canLightweight =
-          IconModelDownloadManager.isLightweightEnabled(service)
-              && IconModelDownloadManager.isModelReady(service);
-      boolean canAiFallback =
-          IconModelDownloadManager.isAiFallbackAllowed(service)
-              && IconAiLabeler.isConfigured(service);
-      if (canLightweight || canAiFallback) {
+      if (IconAiLabeler.isConfigured(service)) {
         captionResult.iconAiCrop = screens.croppedScreenCapture();
         if (hasOcrRequest) {
           captionResult.pendingIconAiFallback = true;
@@ -2133,22 +2124,10 @@ public class ImageCaptioner extends Handler
   }
 
   private List<IconProviderEntry> buildIconProviderQueue() {
-    List<IconProviderEntry> all = IconPriorityManager.getAvailableOrderedEntries(service);
-    List<IconProviderEntry> filtered = new ArrayList<>();
-    boolean allowLightweight =
-        IconModelDownloadManager.isLightweightEnabled(service)
-            && IconModelDownloadManager.isModelReady(service);
-    boolean allowAi =
-        IconModelDownloadManager.isAiFallbackAllowed(service)
-            && IconAiLabeler.isConfigured(service);
-    for (IconProviderEntry entry : all) {
-      if (IconPriorityManager.ID_LIGHTWEIGHT_TFLITE.equals(entry.getId())) {
-        if (allowLightweight) filtered.add(entry);
-      } else if (allowAi) {
-        filtered.add(entry);
-      }
+    if (!IconAiLabeler.isConfigured(service)) {
+      return new ArrayList<>();
     }
-    return filtered;
+    return IconPriorityManager.getAvailableOrderedEntries(service);
   }
 
   private void runNextIconProvider(
@@ -2167,23 +2146,6 @@ public class ImageCaptioner extends Handler
     }
 
     IconProviderEntry entry = queue.get(index);
-    if (IconPriorityManager.ID_LIGHTWEIGHT_TFLITE.equals(entry.getId())) {
-      post(() -> sendResultTimeoutMessage(id, RESULT_MAX_WAITING_TIME_MS));
-      LightweightIconClassifier.classifyAsync(
-          service,
-          copy,
-          label -> {
-            if (label != null) {
-              if (!copy.isRecycled()) copy.recycle();
-              deliverIconFallbackResult(id, targetNode, label, userRequest);
-            } else {
-              runNextIconProvider(id, targetNode, copy, userRequest, queue, index + 1);
-            }
-            return kotlin.Unit.INSTANCE;
-          });
-      return;
-    }
-
     long timeoutMs = entry.isRemoteApi() ? 8000L : AI_ICON_MAX_WAITING_TIME_MS;
     post(() -> sendResultTimeoutMessage(id, timeoutMs));
     IconAiLabeler.labelWithProvider(

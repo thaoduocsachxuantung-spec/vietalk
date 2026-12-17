@@ -33,7 +33,6 @@ data class IconProviderEntry(
 /** Manages user-defined drag-and-drop priority order for icon recognition models and APIs. */
 object IconPriorityManager {
   const val PREF_ICON_PRIORITY_ORDER = "pref_icon_priority_order"
-  const val ID_LIGHTWEIGHT_TFLITE = "lightweight_tflite"
   const val ID_API_GEMINI = "api_gemini"
   const val ID_API_OPENROUTER = "api_openrouter"
   const val PREFIX_LOCAL_MODEL = "local:"
@@ -43,16 +42,7 @@ object IconPriorityManager {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
     val available = ArrayList<IconProviderEntry>()
 
-    // 1. Lightweight TFLite icon model
-    available.add(
-      IconProviderEntry(
-        id = ID_LIGHTWEIGHT_TFLITE,
-        title = context.getString(R.string.icon_priority_lightweight_tflite),
-        isRemoteApi = false,
-      )
-    )
-
-    // 2. Installed on-device VLM models that support ICON_DESCRIPTION
+    // 1. Installed on-device VLM models that support ICON_DESCRIPTION
     val localModels = LocalModelManager.get(context).modelsForTask(LocalModelTask.ICON_DESCRIPTION)
     for (model in localModels) {
       available.add(

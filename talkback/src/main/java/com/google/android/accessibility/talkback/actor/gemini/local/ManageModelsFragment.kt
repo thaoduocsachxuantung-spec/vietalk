@@ -21,7 +21,6 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceViewHolder
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager.State
-import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 
@@ -61,11 +60,8 @@ class ManageModelsFragment : TalkbackBaseFragment() {
     val failure = manager.state as? State.Failed
     val unfinished =
       manager.store.unfinishedDownloads().filter { downloading?.model != it.first }
-    val lightweightKey =
-      "lw:${IconModelDownloadManager.isModelReady(context)}:${IconModelDownloadManager.isDownloading()}:${IconModelDownloadManager.isModelToggleEnabled(context)}"
     val snapshot =
       installed.map { "i:${it.id}:${it.id == manager.preferredModel().id}:${isModelEnabled(it)}" } +
-        listOf(lightweightKey) +
         unfinished.map { "p:${it.first.id}:${it.second}" } +
         listOfNotNull(
           downloading?.let { "d:${it.model.id}:${it.bytes}" },
@@ -130,26 +126,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
       screen.addPreference(info(context, getString(errorText(failure.failure))))
     }
 
-    screen.addPreference(
-      ModelPreference(context) { showLightweightIconModelActions() }.apply {
-        title = getString(R.string.icon_priority_lightweight_tflite)
-        summary =
-          when {
-            IconModelDownloadManager.isDownloading() ->
-              getString(R.string.summary_lightweight_icon_model_downloading)
-            IconModelDownloadManager.isModelReady(context) -> {
-              val sizeMb = IconModelDownloadManager.getModelFile(context).length() / (1024.0 * 1024.0)
-              val stateSuffix =
-                if (IconModelDownloadManager.isModelToggleEnabled(context)) ""
-                else " • ${getString(R.string.manage_models_disabled)}"
-              getString(R.string.summary_lightweight_icon_model_ready, sizeMb) + stateSuffix
-            }
-            else -> getString(R.string.summary_lightweight_icon_model_missing)
-          }
-      }
-    )
-
-    if (installed.isEmpty() && !IconModelDownloadManager.isModelReady(context)) {
+    if (installed.isEmpty()) {
       screen.addPreference(info(context, getString(R.string.manage_models_empty)))
       return
     }
@@ -171,46 +148,6 @@ class ManageModelsFragment : TalkbackBaseFragment() {
         }
       )
     }
-  }
-
-  private fun showLightweightIconModelActions() {
-    val context = requireContext()
-    val ready = IconModelDownloadManager.isModelReady(context)
-    val enabled = IconModelDownloadManager.isModelToggleEnabled(context)
-    val options = mutableListOf<Pair<String, () -> Unit>>()
-    options.add(
-      getString(if (enabled) R.string.manage_models_disable else R.string.manage_models_enable) to {
-        IconModelDownloadManager.setModelToggleEnabled(context, !enabled)
-        refresh(force = true)
-      }
-    )
-    options.add(
-      getString(
-        if (ready) R.string.title_check_update_now else R.string.manage_models_download
-      ) to {
-        IconModelDownloadManager.ensureModelOrCheckUpdate(
-          context,
-          forceCheck = true,
-          onStateChanged = {
-            activity?.runOnUiThread { if (isAdded) refresh(force = true) }
-          },
-        )
-        refresh(force = true)
-      }
-    )
-    if (ready) {
-      options.add(
-        getString(R.string.manage_models_delete) to {
-          IconModelDownloadManager.deleteModel(context)
-          refresh(force = true)
-        }
-      )
-    }
-    AlertDialog.Builder(context)
-      .setTitle(R.string.icon_priority_lightweight_tflite)
-      .setItems(options.map { it.first }.toTypedArray()) { _, which -> options[which].second() }
-      .setNegativeButton(R.string.on_device_ai_cancel, null)
-      .show()
   }
 
   private fun showCatalogue() {
