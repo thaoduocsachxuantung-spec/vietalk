@@ -29,6 +29,7 @@ import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.TouchInteractionMonitor
 import com.google.android.accessibility.talkback.actor.SystemActionPerformer
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFocusMonitor
@@ -255,52 +256,78 @@ object MacroRunner {
     cy: Float,
     onDone: (Boolean) -> Unit,
   ) {
-    val half = (24f * service.resources.displayMetrics.density).toInt().coerceAtLeast(24)
-    val x = cx.toInt()
-    val y = cy.toInt()
-    val actor = service.passThroughModeActor
-    val opened = actor != null && actor.openTapRegion(Rect(x - half, y - half, x + half, y + half))
+    val waitStartMs = System.currentTimeMillis()
+    val maxWaitMs = 2500L
 
-    fun finish(completed: Boolean) {
-      if (opened) {
-        handler.postDelayed(
-          {
-            actor?.closeTapRegion()
-            onDone(completed)
-          },
-          80L,
-        )
-      } else {
-        onDone(completed)
+    fun runAfterFingerLift(extraDelayMs: Long, retryLeft: Int) {
+      if (
+        TouchInteractionMonitor.isFingerDown() &&
+          System.currentTimeMillis() - waitStartMs < maxWaitMs
+      ) {
+        handler.postDelayed({ runAfterFingerLift(80L, retryLeft) }, 60L)
+        return
       }
-    }
 
-    val delayMs = if (opened) 150L else 0L
-    handler.postDelayed(
-      {
-        val path = Path().apply { moveTo(cx.coerceAtLeast(1f), cy.coerceAtLeast(1f)) }
-        val stroke = GestureDescription.StrokeDescription(path, 0L, 700L)
-        val gesture = GestureDescription.Builder().addStroke(stroke).build()
-        val dispatched =
-          service.dispatchGesture(
-            gesture,
-            object : AccessibilityService.GestureResultCallback() {
-              override fun onCompleted(gestureDescription: GestureDescription?) {
-                finish(true)
-              }
+      handler.postDelayed(
+        {
+          val half = (24f * service.resources.displayMetrics.density).toInt().coerceAtLeast(24)
+          val x = cx.toInt()
+          val y = cy.toInt()
+          val actor = service.passThroughModeActor
+          val opened =
+            actor != null && actor.openTapRegion(Rect(x - half, y - half, x + half, y + half))
 
-              override fun onCancelled(gestureDescription: GestureDescription?) {
+          fun finish(completed: Boolean) {
+            if (opened) {
+              handler.postDelayed(
+                {
+                  actor?.closeTapRegion()
+                  onDone(completed)
+                },
+                80L,
+              )
+            } else {
+              onDone(completed)
+            }
+          }
+
+          val delayMs = if (opened) 150L else 0L
+          handler.postDelayed(
+            {
+              val path = Path().apply { moveTo(cx.coerceAtLeast(1f), cy.coerceAtLeast(1f)) }
+              val stroke = GestureDescription.StrokeDescription(path, 0L, 700L)
+              val gesture = GestureDescription.Builder().addStroke(stroke).build()
+              val dispatched =
+                service.dispatchGesture(
+                  gesture,
+                  object : AccessibilityService.GestureResultCallback() {
+                    override fun onCompleted(gestureDescription: GestureDescription?) {
+                      finish(true)
+                    }
+
+                    override fun onCancelled(gestureDescription: GestureDescription?) {
+                      if (retryLeft > 0) {
+                        if (opened) actor?.closeTapRegion()
+                        handler.postDelayed({ runAfterFingerLift(120L, retryLeft - 1) }, 200L)
+                      } else {
+                        finish(false)
+                      }
+                    }
+                  },
+                  handler,
+                )
+              if (!dispatched) {
                 finish(false)
               }
             },
-            handler,
+            delayMs,
           )
-        if (!dispatched) {
-          finish(false)
-        }
-      },
-      delayMs,
-    )
+        },
+        extraDelayMs,
+      )
+    }
+
+    runAfterFingerLift(extraDelayMs = 0L, retryLeft = 1)
   }
 
   private fun focusNextSwitch(
