@@ -835,8 +835,8 @@ public class SpeechControllerImpl implements SpeechController {
               ? mContext.getString(R.string.template_text_appended, added.toString())
               : mContext.getString(
                   R.string.template_text_copied, clip.getItemAt(0).getText().toString()),
-          QUEUE_MODE_INTERRUPT_AND_UNINTERRUPTIBLE_BY_NEW_SPEECH,
-          FeedbackItem.FLAG_NO_HISTORY,
+          QUEUE_MODE_INTERRUPT | QUEUE_MODE_UNINTERRUPTIBLE_BY_NEW_SPEECH_CAN_IGNORE_INTERRUPTS,
+          FeedbackItem.FLAG_NO_HISTORY | FeedbackItem.FLAG_FORCE_FEEDBACK_ALL,
           null /* speech params */,
           eventId);
       return true;
