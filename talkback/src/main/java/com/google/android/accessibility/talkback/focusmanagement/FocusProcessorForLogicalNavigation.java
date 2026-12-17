@@ -77,6 +77,7 @@ import com.google.android.accessibility.talkback.actor.search.UniversalSearchAct
 import com.google.android.accessibility.talkback.compositor.Compositor.TextComposer;
 import com.google.android.accessibility.talkback.compositor.GlobalVariables;
 import com.google.android.accessibility.talkback.eventprocessor.ProcessorAccessibilityHints;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.focusmanagement.NavigationTarget.TargetType;
 import com.google.android.accessibility.talkback.focusmanagement.action.NavigationAction;
@@ -3400,10 +3401,46 @@ public class FocusProcessorForLogicalNavigation {
    * for the next target.
    */
   private void handleViewAutoScrollFailedForDirectionalNavigationAction(
-      @NonNull AccessibilityNodeInfoCompat nodeToScroll, NavigationAction sourceAction) {
-    // When auto-scroll fails, we don't search down the scrolled container, instead, we jump out of
-    // it searching for the next target. Thus we use 'nodeToScroll' as the pivot and
-    // 'ignoreDescendantsOfPivot' is set to TRUE.
+      @NonNull AccessibilityNodeInfoCompat nodeToScroll,
+      @Nullable AccessibilityNodeInfoCompat pivot,
+      NavigationAction sourceAction) {
+    if (BuildVersionUtils.isAtLeastU() && nodeToScroll.unwrap() != null) {
+      service.clearCachedSubtree(nodeToScroll.unwrap());
+    }
+    nodeToScroll.refresh();
+    if (pivot != null && sourceAction.targetType == NavigationTarget.TARGET_DEFAULT) {
+      TraversalStrategy localTraversalStrategy =
+          TraversalStrategyUtils.getTraversalStrategy(
+              nodeToScroll, focusFinder, sourceAction.searchDirection);
+      Filter<AccessibilityNodeInfoCompat> nodeFilter =
+          NavigationTarget.createNodeFilter(
+              sourceAction.targetType, localTraversalStrategy.getSpeakingNodesCache());
+      boolean pivotValid = pivot.refresh() && AccessibilityNodeInfoUtils.isVisible(pivot);
+      AccessibilityNodeInfoCompat nextInside =
+          pivotValid
+              ? TraversalStrategyUtils.searchFocus(
+                  localTraversalStrategy, pivot, sourceAction.searchDirection, nodeFilter)
+              : findFocusAfterInvalidPivot(
+                  localTraversalStrategy, nodeToScroll, sourceAction.searchDirection, nodeFilter);
+      if (nextInside != null
+          && !nextInside.equals(pivot)
+          && AccessibilityNodeInfoUtils.hasAncestor(nextInside, nodeToScroll)) {
+        LogUtils.d(
+            TAG,
+            "Auto-scroll reported failure, but found next item inside scrollable container: %s",
+            nextInside);
+        setAccessibilityFocusInternal(nextInside, sourceAction, EVENT_ID_UNTRACKED);
+        return;
+      }
+    }
+    String pkg =
+        nodeToScroll.getPackageName() != null ? nodeToScroll.getPackageName().toString() : "";
+    DiagnosticLogger.logWarning(
+        service,
+        "auto_scroll",
+        "failed_jump_out pkg=" + pkg + " role=" + Role.getRole(nodeToScroll));
+    // When auto-scroll fails and no item remains inside, jump out of the container to search for
+    // the next target. Thus we use 'nodeToScroll' as the pivot and 'ignoreDescendantsOfPivot' = true.
     onDirectionalNavigationAction(
         /* pivot= */ nodeToScroll,
         /* ignoreDescendantsOfPivot= */ true,
@@ -3621,7 +3658,7 @@ public class FocusProcessorForLogicalNavigation {
             parent.handleViewAutoScrollFailedForTableNavigationAction(tableNavigation);
           } else {
             parent.handleViewAutoScrollFailedForDirectionalNavigationAction(
-                nodeToScroll, sourceAction);
+                nodeToScroll, pivot, sourceAction);
           }
         }
         default -> {}
