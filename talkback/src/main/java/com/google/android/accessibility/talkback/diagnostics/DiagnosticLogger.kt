@@ -8,6 +8,11 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import androidx.annotation.VisibleForTesting
 import java.io.BufferedWriter
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -51,6 +56,15 @@ object DiagnosticLogger {
     { task -> Thread(task, "VieTalk-Diagnostics").apply { isDaemon = true } },
     ThreadPoolExecutor.AbortPolicy()
   )
+
+  private const val WATCHDOG_INTERVAL_MS = 1000L
+  private const val STALL_THRESHOLD_MS = 2500L
+  private const val STALL_REPEAT_MS = 10000L
+  private val watchdogLock = Any()
+  @Volatile private var watchdogRunning = false
+  private var watchdogThread: Thread? = null
+  @Volatile private var lastMainHeartbeatMs = 0L
+  @Volatile private var mainPingPending = false
 
   @Volatile private var initialized = false
   @Volatile private var sessionId: String = UUID.randomUUID().toString()
@@ -179,6 +193,138 @@ object DiagnosticLogger {
     val line = record("EVENT", feature, event)
     rememberBreadcrumb(line)
     enqueue(context, "activity.log", ACTIVITY_RETENTION_DAYS, line)
+  }
+
+  /**
+   * Persists a critical lifecycle event synchronously so it is not lost if the service is
+   * immediately unbound or stopped.
+   */
+  @JvmStatic
+  fun logEventSync(context: Context, feature: String, event: String) {
+    val app = context.applicationContext
+    val line = record("EVENT", feature, event)
+    rememberBreadcrumb(line)
+    synchronized(lock) {
+      val file = File(diagnosticsDir(app), "activity.log")
+      rotateIfNeeded(file)
+      appendSync(file, line)
+    }
+  }
+
+  /**
+   * Starts a lightweight main-thread stall watchdog while TalkBackService is connected.
+   * Captures a live stack trace into anr_trace.log and error.log when the main thread stalls
+   * for >= 2500ms while not idle in MessageQueue.nativePollOnce, even if the user disables
+   * the accessibility service before Android triggers a system ANR.
+   */
+  @JvmStatic
+  fun startMainThreadWatchdog(context: Context) {
+    val app = context.applicationContext
+    synchronized(watchdogLock) {
+      if (watchdogRunning) return
+      watchdogRunning = true
+      val mainLooper = Looper.getMainLooper()
+      val mainHandler = Handler(mainLooper)
+      lastMainHeartbeatMs = SystemClock.uptimeMillis()
+      mainPingPending = false
+      val thread = Thread({
+        var activeStallStartMs = 0L
+        var lastStallLoggedMs = 0L
+        while (watchdogRunning) {
+          try {
+            Thread.sleep(WATCHDOG_INTERVAL_MS)
+          } catch (_: InterruptedException) {
+            if (!watchdogRunning) break
+          }
+          if (!watchdogRunning) break
+
+          val now = SystemClock.uptimeMillis()
+          if (!mainPingPending) {
+            if (activeStallStartMs != 0L) {
+              val recoveredDuration = now - activeStallStartMs
+              logWarning(app, "main_thread_stall", "recovered durationMs=$recoveredDuration")
+              activeStallStartMs = 0L
+              lastStallLoggedMs = 0L
+            }
+            mainPingPending = true
+            lastMainHeartbeatMs = now
+            mainHandler.post {
+              lastMainHeartbeatMs = SystemClock.uptimeMillis()
+              mainPingPending = false
+            }
+            continue
+          }
+
+          val stallMs = now - lastMainHeartbeatMs
+          if (stallMs < STALL_THRESHOLD_MS) continue
+
+          val pm = app.getSystemService(PowerManager::class.java)
+          if (pm != null && !pm.isInteractive) continue
+
+          val mainThread = mainLooper.thread
+          val stack = mainThread.stackTrace
+          if (isMainLooperIdle(stack)) {
+            // Main thread is sleeping in MessageQueue.nativePollOnce; reset baseline.
+            lastMainHeartbeatMs = now
+            continue
+          }
+
+          if (activeStallStartMs == 0L) {
+            activeStallStartMs = lastMainHeartbeatMs
+          }
+          if (lastStallLoggedMs == 0L || now - lastStallLoggedMs >= STALL_REPEAT_MS) {
+            lastStallLoggedMs = now
+            recordMainThreadStallSync(app, stallMs, mainThread.state, stack)
+          }
+        }
+      }, "VieTalk-MainWatchdog").apply { isDaemon = true }
+      watchdogThread = thread
+      thread.start()
+    }
+  }
+
+  @JvmStatic
+  fun stopMainThreadWatchdog() {
+    synchronized(watchdogLock) {
+      watchdogRunning = false
+      watchdogThread?.interrupt()
+      watchdogThread = null
+    }
+  }
+
+  @VisibleForTesting
+  internal fun isMainLooperIdle(stack: Array<StackTraceElement>): Boolean {
+    val top = stack.firstOrNull() ?: return false
+    return top.className == "android.os.MessageQueue" && top.methodName == "nativePollOnce"
+  }
+
+  @VisibleForTesting
+  internal fun recordMainThreadStallSync(
+    context: Context,
+    stallMs: Long,
+    threadState: Thread.State,
+    stack: Array<StackTraceElement>
+  ) {
+    val dir = diagnosticsDir(context.applicationContext)
+    val incidentId = UUID.randomUUID().toString()
+    val frames = stack.take(40).joinToString("\n") { "  at $it" }
+    val topFrame = stack.firstOrNull()?.toString() ?: "unknown"
+    val detail = "Main thread stalled for ${stallMs}ms; state=${threadState.name}; top=$topFrame"
+    val stallRecord = record("ERROR", "main_thread_stall", detail, incidentId)
+    val contextRows = snapshotBreadcrumbs()
+    synchronized(lock) {
+      val traceFile = File(dir, "anr_trace.log")
+      rotateIfNeeded(traceFile)
+      appendSync(
+        traceFile,
+        "=== LIVE_STALL_TRACE incident_id=$incidentId timestamp=${System.currentTimeMillis()} stallMs=$stallMs state=${threadState.name} ==="
+      )
+      appendSync(traceFile, redactSecrets(frames))
+      val errorFile = File(dir, "error.log")
+      rotateIfNeeded(errorFile)
+      appendSync(errorFile, stallRecord)
+      appendIncidentTimeline(dir, incidentId, contextRows, stallRecord)
+    }
   }
 
   @JvmStatic

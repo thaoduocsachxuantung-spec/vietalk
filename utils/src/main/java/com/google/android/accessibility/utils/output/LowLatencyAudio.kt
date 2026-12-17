@@ -549,15 +549,18 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
         streams.removeFirst()
         head.abandon(playerFailed = false)
         LogUtils.w(TAG, "Speech %s got no audio in time", head.id)
+        reportDiagnostic("low_latency_audio", "stream_stalled id=${head.id}")
       }
       val stuckFor = now - lastWrite
       val extra = if (waking) WAKE_STUCK_MS else 0L
       if (stuckFor > TRACK_STUCK_MS + extra) {
         LogUtils.e(TAG, "Track took no audio for %d ms", stuckFor)
+        reportDiagnostic("low_latency_audio", "track_stuck_giveup ms=$stuckFor")
         giveUp()
       } else if (stuckFor > WRITE_STUCK_MS + extra && !remakeTrack) {
         // Android stopped taking audio on this track, such as after its output changed.
         LogUtils.w(TAG, "Track took no audio for %d ms, making a new one", stuckFor)
+        reportDiagnostic("low_latency_audio", "track_stuck_remake ms=$stuckFor")
         remakeTrack = true
         interrupt(track)
       }
@@ -999,6 +1002,22 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
           Thread(it, name)
         }
         .apply { allowCoreThreadTimeOut(true) }
+
+    /** Optional listener for diagnostic warnings (e.g. track stuck or stream stalled). */
+    fun interface DiagnosticListener {
+      fun onWarning(feature: String, detail: String)
+    }
+
+    @Volatile private var diagnosticListener: DiagnosticListener? = null
+
+    @JvmStatic
+    fun setDiagnosticListener(listener: DiagnosticListener?) {
+      diagnosticListener = listener
+    }
+
+    private fun reportDiagnostic(feature: String, detail: String) {
+      diagnosticListener?.onWarning(feature, detail)
+    }
 
     /** The players made so far, without making new ones. */
     /** Whether an app is recording from the microphone, set by [setMicrophoneInUse]. */

@@ -950,6 +950,8 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (screenFocusRestorer != null) {
       screenFocusRestorer.shutdown();
     }
+    DiagnosticLogger.stopMainThreadWatchdog();
+    DiagnosticLogger.logEventSync(this, "app", "service_unbound");
     LogUtils.d(TAG, "onUnbind start");
     final long turningOffTime = System.currentTimeMillis();
     interruptAllFeedback(/* stopTtsSpeechCompletely= */ false);
@@ -1076,6 +1078,9 @@ public class TalkBackService extends AccessibilityServiceCompat
       suspendInfrastructure();
     }
 
+    DiagnosticLogger.stopMainThreadWatchdog();
+    com.google.android.accessibility.utils.output.FailoverTextToSpeech.setDiagnosticListener(null);
+    com.google.android.accessibility.utils.output.LowLatencyAudio.setDiagnosticListener(null);
     Updater.stopAutomaticChecks();
     instance = null;
     // Shutdown and unregister all components.
@@ -2122,6 +2127,12 @@ public class TalkBackService extends AccessibilityServiceCompat
         Performance.getInstance().onHintEventReceived(Performance.HINT_SUB_TYPE_TALKBACK_ON);
 
     LogUtils.v(TAG, "System bound to service.");
+    DiagnosticLogger.logEvent(this, "app", "service_connected");
+    DiagnosticLogger.startMainThreadWatchdog(this);
+    com.google.android.accessibility.utils.output.FailoverTextToSpeech.setDiagnosticListener(
+        (feature, detail) -> DiagnosticLogger.logWarning(this, feature, detail));
+    com.google.android.accessibility.utils.output.LowLatencyAudio.setDiagnosticListener(
+        (feature, detail) -> DiagnosticLogger.logWarning(this, feature, detail));
     primesController = new PrimesController();
     primesController.initialize(getApplication());
     primesController.startTimer(TimerAction.START_UP);

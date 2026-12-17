@@ -244,6 +244,24 @@ public class FailoverTextToSpeech {
   private static final boolean SPEAK_IN_PHRASES_DEFAULT = false;
   private volatile boolean speakInPhrases = SPEAK_IN_PHRASES_DEFAULT;
 
+  /** Optional listener for TTS hang and low-latency fallback diagnostics. */
+  public interface DiagnosticListener {
+    void onWarning(String feature, String detail);
+  }
+
+  private static volatile @Nullable DiagnosticListener diagnosticListener;
+
+  public static void setDiagnosticListener(@Nullable DiagnosticListener listener) {
+    diagnosticListener = listener;
+  }
+
+  private static void reportDiagnostic(String feature, String detail) {
+    @Nullable DiagnosticListener listener = diagnosticListener;
+    if (listener != null) {
+      listener.onWarning(feature, detail);
+    }
+  }
+
   /** Plays speech through {@link LowLatencyAudio}, which reaches the speaker sooner. */
   public static final String PREF_LOW_LATENCY_AUDIO_KEY = "pref_low_latency_audio";
 
@@ -1995,6 +2013,7 @@ public class FailoverTextToSpeech {
     }
     @Nullable String hungUtteranceId = engineQuietUtteranceId;
     LogUtils.e(TAG, "TTS engine %s said nothing for %d ms, so it is hung", ttsEngine, quiet);
+    reportDiagnostic("tts_hang", "engine=" + ttsEngine + " quietMs=" + quiet);
     engineQuietSince = 0;
     unfinishedUtterances.clear();
     boolean lowLatency = hungUtteranceId != null && lowLatencyRequests.containsKey(hungUtteranceId);
@@ -2024,6 +2043,7 @@ public class FailoverTextToSpeech {
     // Logged at error level, so that it shows at the default log level: speech slows down from
     // here on, and the reason is needed to tell why.
     LogUtils.e(TAG, "Low-latency playback off for %s: %s", ttsEngine, reason);
+    reportDiagnostic("low_latency_tts", "disabled engine=" + ttsEngine + " reason=" + reason);
   }
 
   /**
@@ -2041,6 +2061,7 @@ public class FailoverTextToSpeech {
       stopUsingLowLatencyAudio(stream == null ? "no audio in time" : "engine error");
     } else {
       LogUtils.e(TAG, "Low-latency player failed, so %s is said the usual way", utteranceId);
+      reportDiagnostic("low_latency_tts", "player_failed utteranceId=" + utteranceId);
     }
     @Nullable Pair<CharSequence, Bundle> request = lowLatencyRequests.remove(utteranceId);
     if (request == null || tts == null) {
