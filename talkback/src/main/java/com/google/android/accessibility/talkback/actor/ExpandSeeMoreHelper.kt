@@ -29,7 +29,6 @@ import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
-import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.SpannableUtils.SpannableWithOffset
@@ -118,31 +117,23 @@ object ExpandSeeMoreHelper {
     node: AccessibilityNodeInfoCompat?,
   ) {
     if (node == null || !isZaloNode(node) || !hasExpandPhrase(node)) {
-      DiagnosticLogger.logEvent(
-        service,
-        "expand_see_more",
-        "unavailable pkg=${node?.packageName} hasPhrase=${hasExpandPhrase(node)}",
-      )
       speak(service, pipeline, R.string.macro_unavailable)
       return
     }
 
     if (tryClickNodeOrSpan(service, node)) {
-      DiagnosticLogger.logEvent(service, "expand_see_more", "hit_accessibility")
       return
     }
 
     val initialBounds = Rect()
     node.getBoundsInScreen(initialBounds)
     if (initialBounds.isEmpty) {
-      DiagnosticLogger.logEvent(service, "expand_see_more", "empty_bounds")
       speak(service, pipeline, R.string.macro_unavailable)
       return
     }
 
     ensureBottomVisibleThen(service, node) { visibleBounds ->
       if (visibleBounds.isEmpty) {
-        DiagnosticLogger.logEvent(service, "expand_see_more", "empty_bounds_after_scroll")
         speak(service, pipeline, R.string.macro_unavailable)
         return@ensureBottomVisibleThen
       }
@@ -221,11 +212,6 @@ object ExpandSeeMoreHelper {
       return
     }
 
-    DiagnosticLogger.logEvent(
-      service,
-      "expand_see_more",
-      "scroll_up_needed bottom=${bounds.bottom} safeBottom=$safeBottom",
-    )
     node.performAction(AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_SHOW_ON_SCREEN.id)
     mainHandler.postDelayed(
       {
@@ -272,14 +258,13 @@ object ExpandSeeMoreHelper {
     bounds: Rect,
     initialTextLen: Int,
   ) {
-    fun fail(reason: String) {
-      DiagnosticLogger.logEvent(service, "expand_see_more", reason)
+    fun fail() {
       speak(service, pipeline, R.string.expand_see_more_not_found)
     }
 
     ScreenshotCapture.takeScreenshot(service) { bitmap, _ ->
       if (bitmap == null) {
-        fail("screenshot_null")
+        fail()
         return@takeScreenshot
       }
       val left = bounds.left.coerceIn(0, (bitmap.width - 1).coerceAtLeast(0))
@@ -289,7 +274,7 @@ object ExpandSeeMoreHelper {
       val width = right - left
       val height = bottom - top
       if (width <= 1 || height <= 1) {
-        fail("crop_too_small")
+        fail()
         return@takeScreenshot
       }
 
@@ -301,30 +286,18 @@ object ExpandSeeMoreHelper {
           val target = findTargetBox(result)
           cropped.recycle()
           if (target == null || target.isEmpty) {
-            fail("ocr_miss")
+            fail()
             return@addOnSuccessListener
           }
           target.offset(left, top)
           val tapX = (target.left + target.width() * 0.65f).coerceIn(left.toFloat(), right.toFloat())
           val tapY = target.centerY().toFloat()
-          DiagnosticLogger.logEvent(
-            service,
-            "expand_see_more",
-            "ocr_hit target=${target.flattenToString()} tap=${tapX.toInt()},${tapY.toInt()}",
-          )
           val path = Path().apply { moveTo(tapX.coerceAtLeast(1f), tapY.coerceAtLeast(1f)) }
-          dispatchToApp(service, tapX, tapY, path, 100L) { completed ->
-            DiagnosticLogger.logEvent(
-              service,
-              "expand_see_more",
-              "ocr_tap_result completed=$completed",
-            )
+          dispatchToApp(service, tapX, tapY, path, 100L) {
             mainHandler.postDelayed(
               {
-                if (didExpandSucceed(node, bounds, initialTextLen)) {
-                  DiagnosticLogger.logEvent(service, "expand_see_more", "ocr_verified")
-                } else {
-                  fail("ocr_no_effect")
+                if (!didExpandSucceed(node, bounds, initialTextLen)) {
+                  fail()
                 }
               },
               TAP_VERIFY_DELAY_MS,
@@ -333,7 +306,7 @@ object ExpandSeeMoreHelper {
         }
         .addOnFailureListener {
           cropped.recycle()
-          fail("ocr_failed")
+          fail()
         }
     }
   }
@@ -352,7 +325,6 @@ object ExpandSeeMoreHelper {
     val y = startY.toInt()
     val actor = service.passThroughModeActor
     if (actor == null || !actor.openTapRegion(Rect(x - half, y - half, x + half, y + half))) {
-      DiagnosticLogger.logEvent(service, "expand_see_more", "passthrough_unavailable")
       onFinished(false)
       return
     }
@@ -385,7 +357,6 @@ object ExpandSeeMoreHelper {
             mainHandler,
           )
         if (!dispatched) {
-          DiagnosticLogger.logEvent(service, "expand_see_more", "dispatch_gesture_rejected")
           finish(false)
         }
       },

@@ -187,6 +187,7 @@ object MacroStore {
   private const val PREF_TIKTOK_SPEED_V5_MIGRATED = "pref_macro_tiktok_speed_v5_migrated"
   private const val PREF_TIKTOK_SPEED_V6_MIGRATED = "pref_macro_tiktok_speed_v6_migrated"
   private const val PREF_TIKTOK_SPEED_V7_MIGRATED = "pref_macro_tiktok_speed_v7_migrated"
+  private const val PREF_TIKTOK_SPEED_V8_MIGRATED = "pref_macro_tiktok_speed_v8_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
   private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED = "pref_macro_tiktok_play_pause_v3_migrated"
@@ -252,6 +253,7 @@ object MacroStore {
         .putBoolean(PREF_TIKTOK_SPEED_V3_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V4_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V5_MIGRATED, true)
+        .putBoolean(PREF_TIKTOK_SPEED_V8_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, true)
@@ -259,8 +261,8 @@ object MacroStore {
         .apply()
       return
     }
-    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V7_MIGRATED, false)) {
-      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V7_MIGRATED)
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V8_MIGRATED, false)) {
+      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V8_MIGRATED)
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {
       seedTikTokPlayPauseMacro(context, prefs)
@@ -403,35 +405,15 @@ object MacroStore {
               type = MacroStepType.CLICK_LABEL,
               targetLabels = "1.5× | 1.5x",
               exactMatchOnly = true,
-              delayAfterMs = 800L,
-              onSuccess = MacroSuccessAction.NEXT,
+              delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.CONTINUE,
             ),
             MacroStep(
-              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
-              exactMatchOnly = false,
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "2.0× | 2.0x | 2× | 2x",
+              exactMatchOnly = true,
               delayAfterMs = 300L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
-            ),
-            MacroStep(
-              type = MacroStepType.FOCUS_LABEL,
-              targetLabels = "id:com.ss.android.ugc.trill:id/aag | Âm thanh nền",
-              autoScroll = true,
-              delayAfterMs = 250L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
-            ),
-            MacroStep(
-              type = MacroStepType.SWIPE_RIGHT_TO_SWITCH,
-              delayAfterMs = 200L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
-            ),
-            MacroStep(
-              type = MacroStepType.CLICK_FOCUSED,
-              delayAfterMs = 150L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
