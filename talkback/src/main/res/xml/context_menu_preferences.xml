@@ -294,13 +294,5 @@
             android:title="@string/title_show_braille_display_settings"
             app:singleLineTitle="false"
             android:summary="@string/summary_braile_display_preferences"/>
-        <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
-            android:layout="@layout/listitem_2texts"
-            android:defaultValue="@bool/pref_show_context_menu_switch_stock_talkback_default"
-            android:key="@string/pref_show_context_menu_switch_stock_talkback_setting_key"
-            android:order="27"
-            android:title="@string/title_switch_to_stock_talkback"
-            app:singleLineTitle="false"
-            android:summary="@string/summary_pref_switch_to_stock_talkback"/>
     </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
 </PreferenceScreen>

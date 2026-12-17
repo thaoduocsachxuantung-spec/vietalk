@@ -1968,8 +1968,6 @@
     <string name="pref_show_context_menu_text_formatting_setting_key" translatable="false">pref_text_formatting_menu_setting_key</string>
     <string name="pref_show_context_menu_expand_see_more_setting_key" translatable="false">pref_show_context_menu_expand_see_more_setting_key</string>
     <bool name="pref_show_context_menu_expand_see_more_default">true</bool>
-    <string name="pref_show_context_menu_switch_stock_talkback_setting_key" translatable="false">pref_show_context_menu_switch_stock_talkback_setting_key</string>
-    <bool name="pref_show_context_menu_switch_stock_talkback_default">true</bool>
 
     <!-- Navigation options Menu preferences -->
     <string name="pref_show_navigation_menu_characters_setting_key" translatable="false">pref_characters_navigation_menu_setting_key</string>
@@ -2309,6 +2307,5 @@
   <item type="id" name="expand_see_more" />
   <item type="id" name="macro_stop_recording" />
   <item type="id" name="open_edit_menu" />
-  <item type="id" name="switch_to_stock_talkback" />
   <string name="pref_share_app_key" translatable="false">pref_share_app</string>
 </resources>

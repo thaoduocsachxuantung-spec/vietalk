@@ -190,7 +190,6 @@ public class TalkbackMenuProcessor {
     addExpandSeeMoreMenu(menu);
     addExtractedLinksMenu(menu);
     addOpenEditMenu(menu);
-    addSwitchToStockTalkbackMenu(menu);
     addScriptTool(
         menu,
         R.id.inspect_item,
@@ -862,50 +861,6 @@ public class TalkbackMenuProcessor {
         service.getString(R.string.title_open_edit_menu),
         node -> service.getMenuManager().showMenu(ListMenuManager.MenuId.CUSTOM_ACTION, EVENT_ID_UNTRACKED));
     setSkipRefocusAndWindowAnnounce(menu, R.id.open_edit_menu, true);
-  }
-
-  private void addSwitchToStockTalkbackMenu(ContextMenu menu) {
-    menu.removeItem(R.id.switch_to_stock_talkback);
-    if (!showMenuItem(
-        R.string.pref_show_context_menu_switch_stock_talkback_setting_key,
-        R.bool.pref_show_context_menu_switch_stock_talkback_default)) {
-      return;
-    }
-    addAfterMenuCloses(
-        menu,
-        R.id.switch_to_stock_talkback,
-        100,
-        service.getString(R.string.title_switch_to_stock_talkback),
-        node -> showSwitchToStockTalkbackDialog());
-    setSkipRefocusAndWindowAnnounce(menu, R.id.switch_to_stock_talkback, true);
-  }
-
-  private void showSwitchToStockTalkbackDialog() {
-    android.app.AlertDialog dialog =
-        new android.app.AlertDialog.Builder(service)
-            .setTitle(R.string.switch_to_stock_talkback_dialog_title)
-            .setMessage(R.string.switch_to_stock_talkback_dialog_message)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(
-                android.R.string.ok,
-                (d, which) -> {
-                  try {
-                    android.content.Intent intent =
-                        new android.content.Intent(
-                            android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-                    service.startActivity(intent);
-                  } catch (RuntimeException ignored) {
-                  }
-                  service.disableSelf();
-                })
-            .create();
-    if (dialog.getWindow() != null) {
-      dialog
-          .getWindow()
-          .setType(android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY);
-    }
-    dialog.show();
   }
 
   private void addExtractedLinksMenu(ContextMenu menu) {

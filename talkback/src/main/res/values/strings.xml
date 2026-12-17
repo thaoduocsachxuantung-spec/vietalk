@@ -4639,10 +4639,6 @@ Do not use any markdown in your response."</string>
   <string name="icon_priority_openrouter_api">OpenRouter / Custom API (Online)</string>
   <string name="summary_pref_expand_see_more">Show at top of menu when an expandable text item is focused</string>
   <string name="title_open_edit_menu">Open custom edit menu</string>
-  <string name="title_switch_to_stock_talkback">Switch to original TalkBack</string>
-  <string name="summary_pref_switch_to_stock_talkback">Turn off VieTalk and switch back to original TalkBack</string>
-  <string name="switch_to_stock_talkback_dialog_title">Switch to original TalkBack?</string>
-  <string name="switch_to_stock_talkback_dialog_message">Turn off VieTalk and switch to original TalkBack? To turn VieTalk back on later, press and hold both volume keys or open Accessibility settings.</string>
   <string name="title_check_update_now">Check for updates now</string>
   <string name="expand_see_more_no_focus">No focused item to expand</string>
   <string name="expand_see_more_not_found">See more button not found</string>
