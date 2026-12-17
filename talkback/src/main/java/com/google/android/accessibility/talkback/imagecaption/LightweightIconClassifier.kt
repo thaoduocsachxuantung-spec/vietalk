@@ -247,6 +247,6 @@ object LightweightIconClassifier {
 
   private fun mapToVietnamese(raw: String): String {
     val key = raw.lowercase(Locale.ROOT).replace('-', '_').replace(' ', '_')
-    return viLabels[key] ?: raw.replace('_', ' ')
+    return viLabels[key] ?: raw.replace(Regex("[_@\\-]+"), " ").replace(Regex("\\s+"), " ").trim()
   }
 }

@@ -175,6 +175,13 @@ class FocusTranslator private constructor(context: Context) {
   }
 
 
+  private fun normalizeSpecialSeparators(rawText: String): String {
+    var s = rawText.replace('_', ' ')
+    // Replace '@' with a space when not part of a standard email address.
+    s = s.replace(Regex("(?<![A-Za-z0-9._+-])@|@(?![A-Za-z0-9-]+\\.[A-Za-z]{2,})"), " ")
+    return s.replace(Regex("[ \\t\\x0B\\f\\r]+"), " ").trim()
+  }
+
   private fun translateRequest(
     rawText: String,
     targetLang: String,
@@ -183,7 +190,7 @@ class FocusTranslator private constructor(context: Context) {
   ) {
     // Enforce the short-text limit at the provider boundary as well as at public entry points.
     // This prevents any future caller from accidentally restoring chunked/long-text translation.
-    val text = TranslateSettings.limitTranslationText(rawText)
+    val text = TranslateSettings.limitTranslationText(normalizeSpecialSeparators(rawText))
     if (text.isBlank()) {
       callback(appContext.getString(R.string.translate_no_text), false)
       return

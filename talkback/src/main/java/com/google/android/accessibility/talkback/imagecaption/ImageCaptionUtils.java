@@ -44,6 +44,8 @@ import com.google.android.accessibility.utils.Role.RoleName;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.WebInterfaceUtils;
 import com.google.android.accessibility.utils.WindowUtils;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Utils class for Image Caption feature. */
 public class ImageCaptionUtils {
@@ -134,6 +136,26 @@ public class ImageCaptionUtils {
     return TextUtils.isEmpty(stringBuilder)
         ? ""
         : context.getString(R.string.detected_result, stringBuilder);
+  }
+
+  /**
+   * Constructs plain text from cached caption results without repeating the "Detected" prefix.
+   */
+  public static String constructCaptionTextFromCache(
+      @Nullable Result imageDescriptionResult,
+      @Nullable Result iconLabelResult,
+      @Nullable Result ocrTextResult) {
+    List<CharSequence> parts = new ArrayList<>();
+    if (!Result.isEmpty(iconLabelResult) && iconLabelResult.text() != null) {
+      parts.add(iconLabelResult.text());
+    }
+    if (!Result.isEmpty(imageDescriptionResult) && imageDescriptionResult.text() != null) {
+      parts.add(imageDescriptionResult.text());
+    }
+    if (!Result.isEmpty(ocrTextResult) && ocrTextResult.text() != null) {
+      parts.add(ocrTextResult.text());
+    }
+    return TextUtils.join(", ", parts);
   }
 
   private static String constructImageDescriptionText(

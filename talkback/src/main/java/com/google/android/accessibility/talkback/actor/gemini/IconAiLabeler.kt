@@ -35,9 +35,10 @@ object IconAiLabeler {
   private const val GEMINI_URL =
     "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
   private const val PROMPT =
-    "Identify the likely function of this single app interface icon. Reply with only a short " +
-      "Vietnamese button label of 1 to 4 words and no more than 20 characters. Do not describe " +
-      "the picture. If the icon is ambiguous or its function cannot be determined confidently, " +
+    "Look at this UI element. If it contains readable text (even alongside an icon), reply with " +
+      "only the exact text written on it. If it has only an icon or image without text, reply with " +
+      "only a brief Vietnamese description of the icon itself (for example: 'biểu tượng điện thoại', " +
+      "'biểu tượng kính lúp'), 2 to 5 words, without guessing an action. If unrecognizable, " +
       "reply exactly UNKNOWN."
 
   private val fallbackHandler = Handler(Looper.getMainLooper())
@@ -508,8 +509,8 @@ object IconAiLabeler {
         value.equals("Không rõ", ignoreCase = true) ||
         value.equals("Không xác định", ignoreCase = true)
     ) return null
-    if (value.length > 24 || value.any { it == '\n' || it == '\r' }) return null
-    if (value.split(Regex("\\s+")).size > 5) return null
+    if (value.length > 32 || value.any { it == '\n' || it == '\r' }) return null
+    if (value.split(Regex("\\s+")).size > 6) return null
     if (!value.any { it.isLetterOrDigit() }) return null
     if (value == PROMPT) return null
     return value

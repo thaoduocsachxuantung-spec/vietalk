@@ -17,7 +17,7 @@ package com.google.android.accessibility.talkback.compositor;
 
 import static android.view.accessibility.AccessibilityNodeInfo.CollectionInfo.SELECTION_MODE_NONE;
 import static com.google.android.accessibility.talkback.Constants.CLANK_PACKAGE_NAME;
-import static com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils.constructCaptionTextForAuto;
+import static com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils.constructCaptionTextFromCache;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -458,7 +458,7 @@ public class AccessibilityNodeFeedbackUtils {
             ? imageContents.getImageDescriptionResult(node)
             : null;
 
-    return constructCaptionTextForAuto(context, imageDescription, iconLabel, ocrText);
+    return constructCaptionTextFromCache(imageDescription, iconLabel, ocrText);
   }
 
   /** Returns the node label text. */
