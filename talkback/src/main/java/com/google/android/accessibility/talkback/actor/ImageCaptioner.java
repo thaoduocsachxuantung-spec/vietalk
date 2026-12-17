@@ -117,6 +117,7 @@ import com.google.android.accessibility.talkback.icondetection.IconAnnotationsDe
 import com.google.android.accessibility.talkback.imagecaption.CaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.CharacterCaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
+import com.google.android.accessibility.talkback.imagecaption.LightweightIconClassifier;
 import com.google.android.accessibility.talkback.imagecaption.IconDetectionRequest;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.AutomaticImageCaptioningState;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadDialogResources;
@@ -1411,8 +1412,13 @@ public class ImageCaptioner extends Handler
     if (!wantIconDetection) {
       captionResult.setIconLabel(null);
     } else if (iconAnnotationsDetector == null) {
-      if (IconModelDownloadManager.isAiFallbackAllowed(service)
-          && IconAiLabeler.isConfigured(service)) {
+      boolean canLightweight =
+          IconModelDownloadManager.isLightweightEnabled(service)
+              && IconModelDownloadManager.isModelReady(service);
+      boolean canAiFallback =
+          IconModelDownloadManager.isAiFallbackAllowed(service)
+              && IconAiLabeler.isConfigured(service);
+      if (canLightweight || canAiFallback) {
         captionResult.iconAiCrop = screens.croppedScreenCapture();
         if (hasOcrRequest) {
           captionResult.pendingIconAiFallback = true;
@@ -2104,9 +2110,52 @@ public class ImageCaptioner extends Handler
       captionResult.setIconLabel(null);
       return;
     }
-    sendResultTimeoutMessage(id, AI_ICON_MAX_WAITING_TIME_MS);
     AccessibilityNode targetNode = captionResult.node;
     boolean userRequest = captionResult.isUserRequest;
+    boolean canLightweight =
+        IconModelDownloadManager.isLightweightEnabled(service)
+            && IconModelDownloadManager.isModelReady(service);
+    boolean canAiFallback =
+        IconModelDownloadManager.isAiFallbackAllowed(service)
+            && IconAiLabeler.isConfigured(service);
+
+    if (canLightweight) {
+      sendResultTimeoutMessage(id, RESULT_MAX_WAITING_TIME_MS);
+      LightweightIconClassifier.classifyAsync(
+          service,
+          copy,
+          lightweightLabel -> {
+            if (lightweightLabel != null) {
+              if (!copy.isRecycled()) {
+                copy.recycle();
+              }
+              deliverIconFallbackResult(id, targetNode, lightweightLabel, userRequest);
+            } else if (canAiFallback) {
+              runAiIconLabeler(id, targetNode, copy, userRequest);
+            } else {
+              if (!copy.isRecycled()) {
+                copy.recycle();
+              }
+              deliverIconFallbackResult(id, targetNode, null, userRequest);
+            }
+            return kotlin.Unit.INSTANCE;
+          });
+      return;
+    }
+
+    if (canAiFallback) {
+      runAiIconLabeler(id, targetNode, copy, userRequest);
+    } else {
+      if (!copy.isRecycled()) {
+        copy.recycle();
+      }
+      captionResult.setIconLabel(null);
+    }
+  }
+
+  private void runAiIconLabeler(
+      int id, AccessibilityNode targetNode, Bitmap copy, boolean userRequest) {
+    post(() -> sendResultTimeoutMessage(id, AI_ICON_MAX_WAITING_TIME_MS));
     IconAiLabeler.label(
         service,
         copy,
@@ -2114,17 +2163,22 @@ public class ImageCaptioner extends Handler
           if (!copy.isRecycled()) {
             copy.recycle();
           }
-          post(
-              () -> {
-                Result iconResult = Result.create(ICON_LABEL, label);
-                if (!Result.isEmpty(iconResult)) {
-                  imageCaptionStorage.updateDetectedIconLabel(targetNode, iconResult);
-                }
-                if (captionResults.getCaptionResult(id) != null) {
-                  handleResult(id, targetNode, iconResult, userRequest);
-                }
-              });
+          deliverIconFallbackResult(id, targetNode, label, userRequest);
           return kotlin.Unit.INSTANCE;
+        });
+  }
+
+  private void deliverIconFallbackResult(
+      int id, AccessibilityNode targetNode, @Nullable String label, boolean userRequest) {
+    post(
+        () -> {
+          Result iconResult = Result.create(ICON_LABEL, label);
+          if (!Result.isEmpty(iconResult)) {
+            imageCaptionStorage.updateDetectedIconLabel(targetNode, iconResult);
+          }
+          if (captionResults.getCaptionResult(id) != null) {
+            handleResult(id, targetNode, iconResult, userRequest);
+          }
         });
   }
 
