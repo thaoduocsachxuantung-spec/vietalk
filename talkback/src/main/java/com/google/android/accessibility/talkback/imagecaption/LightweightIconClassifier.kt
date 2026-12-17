@@ -33,7 +33,7 @@ import org.tensorflow.lite.Interpreter
  * [IconModelDownloadManager].
  */
 object LightweightIconClassifier {
-  private const val MIN_CONFIDENCE = 0.50f
+  private const val MIN_CONFIDENCE = 0.38f
   private val executor = Executors.newSingleThreadExecutor()
   private val lock = Any()
 
@@ -139,10 +139,14 @@ object LightweightIconClassifier {
     val width = shape[2]
     val isFloat = inputTensor.dataType() == DataType.FLOAT32
 
-    val scaled = Bitmap.createScaledBitmap(bitmap, width, height, true)
+    val cropped = cropInnerFocusBorder(bitmap)
+    val scaled = Bitmap.createScaledBitmap(cropped, width, height, true)
     val inputBuffer = bitmapToBuffer(scaled, width, height, isFloat)
-    if (scaled != bitmap && !scaled.isRecycled) {
+    if (scaled != cropped && !scaled.isRecycled) {
       scaled.recycle()
+    }
+    if (cropped != bitmap && !cropped.isRecycled) {
+      cropped.recycle()
     }
 
     val outputTensor = activeInterpreter.getOutputTensor(0)
@@ -192,6 +196,19 @@ object LightweightIconClassifier {
       "matched raw=$rawLabel score=$bestScore",
     )
     return mapped
+  }
+
+  private fun cropInnerFocusBorder(bitmap: Bitmap): Bitmap {
+    // Trim 10% on each edge to remove TalkBack focus frame and outer padding around the icon.
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w < 24 || h < 24) return bitmap
+    val dx = (w * 0.10f).toInt()
+    val dy = (h * 0.10f).toInt()
+    val nw = w - 2 * dx
+    val nh = h - 2 * dy
+    if (nw <= 8 || nh <= 8) return bitmap
+    return Bitmap.createBitmap(bitmap, dx, dy, nw, nh)
   }
 
   private fun bitmapToBuffer(

@@ -85,6 +85,140 @@ object IconAiLabeler {
   }
 
   @JvmStatic
+  fun labelWithProvider(
+    context: Context,
+    image: Bitmap,
+    providerId: String,
+    callback: (String?) -> Unit,
+  ) {
+    val appContext = context.applicationContext
+    val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
+    val callbackDelivered = AtomicBoolean(false)
+    val deliver: (String?) -> Unit = { label ->
+      if (callbackDelivered.compareAndSet(false, true)) {
+        DiagnosticLogger.logEvent(
+          appContext,
+          "icon_ai",
+          "provider=$providerId " + if (label != null) "labeled len=${label.length}" else "empty_or_failed",
+        )
+        callback(label)
+      }
+    }
+
+    val request =
+      try {
+        val encoded = DataFieldUtils.encodeImage(image)
+        if (encoded.isEmpty()) {
+          deliver(null)
+          return
+        }
+        val parts =
+          JSONArray()
+            .put(JSONObject().put("text", PROMPT))
+            .put(
+              JSONObject().put(
+                "inlineData",
+                JSONObject().put("mimeType", "image/jpeg").put("data", encoded),
+              )
+            )
+        JSONObject()
+          .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
+          .put(
+            "safetySettings",
+            DataFieldUtils.createSafetySettingsJson(
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+            ),
+          )
+          .put(
+            "generationConfig",
+            JSONObject().put("temperature", 0.0).put("topP", 0.85).put("topK", 1),
+          )
+      } catch (e: Exception) {
+        deliver(null)
+        return
+      }
+
+    if (providerId.startsWith("local:")) {
+      val hasLocal =
+        LocalModelManager.get(appContext).modelForTask(LocalModelTask.ICON_DESCRIPTION) != null
+      if (!hasLocal) {
+        deliver(null)
+        return
+      }
+      enqueueLocalRequest(
+        LocalLabelRequest(
+          appContext,
+          prefs,
+          request,
+          orderedGeminiKeys = emptyList(),
+          geminiModel = "",
+          useGemini = false,
+          useAiService = false,
+          apiAlreadyTried = true,
+          callback = deliver,
+        )
+      )
+      return
+    }
+
+    val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
+    val geminiKeys = ApiKeyRotator.parseKeys(GeminiApiKey.rawUserKeys(prefs))
+    val orderedGeminiKeys =
+      if (geminiKey.isEmpty()) emptyList()
+      else listOf(geminiKey) + geminiKeys.filterNot { it == geminiKey }
+    val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
+
+    if (providerId == "api_gemini") {
+      if (orderedGeminiKeys.isEmpty() || geminiModel.isEmpty()) {
+        deliver(null)
+        return
+      }
+      fallbackHandler.postDelayed({ deliver(null) }, 6000L)
+      requestApiProviders(
+        appContext,
+        prefs,
+        request,
+        orderedGeminiKeys,
+        geminiModel,
+        useGemini = true,
+        useAiService = false,
+        keyIndex = 0,
+        allowLocalFallback = false,
+        callback = deliver,
+      )
+      return
+    }
+
+    if (providerId == "api_openrouter") {
+      val useAiService =
+        isAiServiceEligible(AiService.address(prefs), AiService.isSetUp(prefs), request)
+      if (!useAiService) {
+        deliver(null)
+        return
+      }
+      fallbackHandler.postDelayed({ deliver(null) }, 6000L)
+      requestApiProviders(
+        appContext,
+        prefs,
+        request,
+        orderedGeminiKeys = emptyList(),
+        geminiModel = "",
+        useGemini = false,
+        useAiService = true,
+        keyIndex = 0,
+        allowLocalFallback = false,
+        callback = deliver,
+      )
+      return
+    }
+
+    label(context, image, callback)
+  }
+
+  @JvmStatic
   fun label(context: Context, image: Bitmap, callback: (String?) -> Unit) {
     val appContext = context.applicationContext
     val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)

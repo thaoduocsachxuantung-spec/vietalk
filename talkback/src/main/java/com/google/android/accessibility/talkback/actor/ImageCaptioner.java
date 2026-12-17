@@ -117,6 +117,8 @@ import com.google.android.accessibility.talkback.icondetection.IconAnnotationsDe
 import com.google.android.accessibility.talkback.imagecaption.CaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.CharacterCaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
+import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
+import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry;
 import com.google.android.accessibility.talkback.imagecaption.LightweightIconClassifier;
 import com.google.android.accessibility.talkback.imagecaption.IconDetectionRequest;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.AutomaticImageCaptioningState;
@@ -924,13 +926,9 @@ public class ImageCaptioner extends Handler
   }
 
   private long getAutoCaptionDelayMs() {
-    boolean willUseHeavyAi =
-        iconAnnotationsDetector == null
-            && !(IconModelDownloadManager.isLightweightEnabled(service)
-                && IconModelDownloadManager.isModelReady(service))
-            && IconModelDownloadManager.isAiFallbackAllowed(service)
-            && IconAiLabeler.isConfigured(service);
-    return willUseHeavyAi ? AUTO_CAPTION_AI_DELAY_MS : AUTO_CAPTION_FAST_DELAY_MS;
+    return IconPriorityManager.isFirstProviderRemoteApi(service)
+        ? AUTO_CAPTION_AI_DELAY_MS
+        : AUTO_CAPTION_FAST_DELAY_MS;
   }
 
   private void startCaptionRequest(AccessibilityNodeInfoCompat node, boolean isUserRequested) {
@@ -2123,58 +2121,82 @@ public class ImageCaptioner extends Handler
     }
     AccessibilityNode targetNode = captionResult.node;
     boolean userRequest = captionResult.isUserRequest;
-    boolean canLightweight =
+    List<IconProviderEntry> queue = buildIconProviderQueue();
+    if (queue.isEmpty()) {
+      if (!copy.isRecycled()) {
+        copy.recycle();
+      }
+      captionResult.setIconLabel(null);
+      return;
+    }
+    runNextIconProvider(id, targetNode, copy, userRequest, queue, 0);
+  }
+
+  private List<IconProviderEntry> buildIconProviderQueue() {
+    List<IconProviderEntry> all = IconPriorityManager.getAvailableOrderedEntries(service);
+    List<IconProviderEntry> filtered = new ArrayList<>();
+    boolean allowLightweight =
         IconModelDownloadManager.isLightweightEnabled(service)
             && IconModelDownloadManager.isModelReady(service);
-    boolean canAiFallback =
+    boolean allowAi =
         IconModelDownloadManager.isAiFallbackAllowed(service)
             && IconAiLabeler.isConfigured(service);
+    for (IconProviderEntry entry : all) {
+      if (IconPriorityManager.ID_LIGHTWEIGHT_TFLITE.equals(entry.getId())) {
+        if (allowLightweight) filtered.add(entry);
+      } else if (allowAi) {
+        filtered.add(entry);
+      }
+    }
+    return filtered;
+  }
 
-    if (canLightweight) {
-      sendResultTimeoutMessage(id, RESULT_MAX_WAITING_TIME_MS);
+  private void runNextIconProvider(
+      int id,
+      AccessibilityNode targetNode,
+      Bitmap copy,
+      boolean userRequest,
+      List<IconProviderEntry> queue,
+      int index) {
+    if (index >= queue.size() || captionResults.getCaptionResult(id) == null) {
+      if (!copy.isRecycled()) {
+        copy.recycle();
+      }
+      deliverIconFallbackResult(id, targetNode, null, userRequest);
+      return;
+    }
+
+    IconProviderEntry entry = queue.get(index);
+    if (IconPriorityManager.ID_LIGHTWEIGHT_TFLITE.equals(entry.getId())) {
+      post(() -> sendResultTimeoutMessage(id, RESULT_MAX_WAITING_TIME_MS));
       LightweightIconClassifier.classifyAsync(
           service,
           copy,
-          lightweightLabel -> {
-            if (lightweightLabel != null) {
-              if (!copy.isRecycled()) {
-                copy.recycle();
-              }
-              deliverIconFallbackResult(id, targetNode, lightweightLabel, userRequest);
-            } else if (canAiFallback) {
-              runAiIconLabeler(id, targetNode, copy, userRequest);
+          label -> {
+            if (label != null) {
+              if (!copy.isRecycled()) copy.recycle();
+              deliverIconFallbackResult(id, targetNode, label, userRequest);
             } else {
-              if (!copy.isRecycled()) {
-                copy.recycle();
-              }
-              deliverIconFallbackResult(id, targetNode, null, userRequest);
+              runNextIconProvider(id, targetNode, copy, userRequest, queue, index + 1);
             }
             return kotlin.Unit.INSTANCE;
           });
       return;
     }
 
-    if (canAiFallback) {
-      runAiIconLabeler(id, targetNode, copy, userRequest);
-    } else {
-      if (!copy.isRecycled()) {
-        copy.recycle();
-      }
-      captionResult.setIconLabel(null);
-    }
-  }
-
-  private void runAiIconLabeler(
-      int id, AccessibilityNode targetNode, Bitmap copy, boolean userRequest) {
-    post(() -> sendResultTimeoutMessage(id, AI_ICON_MAX_WAITING_TIME_MS));
-    IconAiLabeler.label(
+    long timeoutMs = entry.isRemoteApi() ? 8000L : AI_ICON_MAX_WAITING_TIME_MS;
+    post(() -> sendResultTimeoutMessage(id, timeoutMs));
+    IconAiLabeler.labelWithProvider(
         service,
         copy,
+        entry.getId(),
         label -> {
-          if (!copy.isRecycled()) {
-            copy.recycle();
+          if (label != null) {
+            if (!copy.isRecycled()) copy.recycle();
+            deliverIconFallbackResult(id, targetNode, label, userRequest);
+          } else {
+            runNextIconProvider(id, targetNode, copy, userRequest, queue, index + 1);
           }
-          deliverIconFallbackResult(id, targetNode, label, userRequest);
           return kotlin.Unit.INSTANCE;
         });
   }
