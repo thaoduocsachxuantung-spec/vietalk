@@ -64,7 +64,6 @@ import com.google.android.accessibility.talkback.dynamicfeature.ModuleDownloadPr
 import com.google.android.accessibility.talkback.dynamicfeature.ModuleStateManager;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.imagecaption.FeatureSwitchDialog;
-import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
 import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
 import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.AutomaticImageCaptioningState;
@@ -157,7 +156,6 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
     }
     setupIconDetectionPreference();
     refreshIconPriorityPreference();
-    setupLightweightIconModelPreference();
     setupRecognitionRefreshPreference();
     setupImageDescriptionPreference();
     setupTextRecognitionPreference();
@@ -330,42 +328,6 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
     List<IconProviderEntry> ordered = IconPriorityManager.getAvailableOrderedEntries(context);
     String topName = ordered.isEmpty() ? "" : ordered.get(0).getTitle();
     pref.setSummary(context.getString(R.string.summary_pref_icon_priority_order, topName));
-  }
-
-  private void setupLightweightIconModelPreference() {
-    Preference pref = findPreference("pref_lightweight_icon_model_update");
-    if (pref == null) {
-      return;
-    }
-    refreshLightweightIconModelSummary(pref);
-    pref.setOnPreferenceClickListener(
-        p -> {
-          IconModelDownloadManager.ensureModelOrCheckUpdate(
-              context,
-              /* forceCheck= */ true,
-              () -> {
-                if (getActivity() != null) {
-                  getActivity().runOnUiThread(() -> refreshLightweightIconModelSummary(p));
-                }
-                return kotlin.Unit.INSTANCE;
-              });
-          refreshLightweightIconModelSummary(p);
-          return true;
-        });
-  }
-
-  private void refreshLightweightIconModelSummary(Preference pref) {
-    if (context == null) {
-      return;
-    }
-    if (IconModelDownloadManager.isDownloading()) {
-      pref.setSummary(R.string.summary_lightweight_icon_model_downloading);
-    } else if (IconModelDownloadManager.isModelReady(context)) {
-      double sizeMb = IconModelDownloadManager.getModelFile(context).length() / (1024.0 * 1024.0);
-      pref.setSummary(context.getString(R.string.summary_lightweight_icon_model_ready, sizeMb));
-    } else {
-      pref.setSummary(R.string.summary_lightweight_icon_model_missing);
-    }
   }
 
   private void setupIconDetectionPreference() {

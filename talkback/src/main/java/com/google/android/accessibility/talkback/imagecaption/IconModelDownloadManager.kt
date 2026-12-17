@@ -40,6 +40,7 @@ object IconModelDownloadManager {
 
   private const val PREF_LAST_CHECK_MS = "pref_lightweight_icon_model_last_check_ms"
   private const val PREF_MODEL_ETAG = "pref_lightweight_icon_model_etag"
+  const val PREF_LIGHTWEIGHT_ICON_ENABLED = "pref_lightweight_icon_model_enabled"
   private const val UPDATE_INTERVAL_MS = 7L * 24 * 60 * 60 * 1000
   private const val CONNECT_TIMEOUT_MS = 10_000
   private const val READ_TIMEOUT_MS = 30_000
@@ -66,8 +67,39 @@ object IconModelDownloadManager {
 
   @JvmStatic
   fun isLightweightEnabled(context: Context): Boolean {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    if (!prefs.getBoolean(PREF_LIGHTWEIGHT_ICON_ENABLED, true)) {
+      return false
+    }
     val mode = getMode(context)
     return mode == MODE_AUTO_LIGHTWEIGHT_FIRST || mode == MODE_LIGHTWEIGHT_ONLY
+  }
+
+  @JvmStatic
+  fun isModelToggleEnabled(context: Context): Boolean {
+    return SharedPreferencesUtils.getSharedPreferences(context)
+      .getBoolean(PREF_LIGHTWEIGHT_ICON_ENABLED, true)
+  }
+
+  @JvmStatic
+  fun setModelToggleEnabled(context: Context, enabled: Boolean) {
+    SharedPreferencesUtils.getSharedPreferences(context)
+      .edit()
+      .putBoolean(PREF_LIGHTWEIGHT_ICON_ENABLED, enabled)
+      .apply()
+  }
+
+  @JvmStatic
+  fun deleteModel(context: Context) {
+    val file = getModelFile(context)
+    if (file.exists()) {
+      file.delete()
+    }
+    SharedPreferencesUtils.getSharedPreferences(context)
+      .edit()
+      .remove(PREF_LAST_CHECK_MS)
+      .remove(PREF_MODEL_ETAG)
+      .apply()
   }
 
   @JvmStatic
