@@ -238,7 +238,11 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
       String macroText = resolveActionText(value);
       String unassigned = getContext().getString(R.string.shortcut_value_unassigned);
       if (fallback != null && !TextUtils.equals(fallback, unassigned)) {
-        return resolveActionText(fallback) + " • " + macroText;
+        return getContext()
+            .getString(
+                R.string.shortcut_two_actions_summary,
+                resolveActionText(fallback),
+                macroText);
       }
       return macroText;
     }

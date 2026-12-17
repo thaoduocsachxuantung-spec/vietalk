@@ -29,6 +29,7 @@ import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.SpannableUtils.SpannableWithOffset
@@ -76,12 +77,6 @@ object ExpandSeeMoreHelper {
   private const val REGION_CLEAR_DELAY_MS = 80L
   private const val REGION_HALF_SIZE_DP = 24f
 
-  /** Returns true only when [node] belongs to Zalo. */
-  @JvmStatic
-  fun isZaloNode(node: AccessibilityNodeInfoCompat?): Boolean {
-    return node?.packageName?.toString() == "com.zing.zalo"
-  }
-
   /** Fast check (no screenshot/OCR) to decide whether the menu should offer "Nhấn để xem thêm". */
   @JvmStatic
   fun hasExpandPhrase(node: AccessibilityNodeInfoCompat?): Boolean {
@@ -116,7 +111,8 @@ object ExpandSeeMoreHelper {
     pipeline: Pipeline.FeedbackReturner,
     node: AccessibilityNodeInfoCompat?,
   ) {
-    if (node == null || !isZaloNode(node) || !hasExpandPhrase(node)) {
+    if (node == null || !hasExpandPhrase(node)) {
+      logUnavailable(service, node, "no_focus_or_phrase")
       speak(service, pipeline, R.string.macro_unavailable)
       return
     }
@@ -128,12 +124,14 @@ object ExpandSeeMoreHelper {
     val initialBounds = Rect()
     node.getBoundsInScreen(initialBounds)
     if (initialBounds.isEmpty) {
+      logUnavailable(service, node, "empty_initial_bounds")
       speak(service, pipeline, R.string.macro_unavailable)
       return
     }
 
     ensureBottomVisibleThen(service, node) { visibleBounds ->
       if (visibleBounds.isEmpty) {
+        logUnavailable(service, node, "empty_visible_bounds")
         speak(service, pipeline, R.string.macro_unavailable)
         return@ensureBottomVisibleThen
       }
@@ -258,13 +256,14 @@ object ExpandSeeMoreHelper {
     bounds: Rect,
     initialTextLen: Int,
   ) {
-    fun fail() {
+    fun fail(reason: String) {
+      logUnavailable(service, node, reason)
       speak(service, pipeline, R.string.expand_see_more_not_found)
     }
 
     ScreenshotCapture.takeScreenshot(service) { bitmap, _ ->
       if (bitmap == null) {
-        fail()
+        fail("screenshot_null")
         return@takeScreenshot
       }
       val left = bounds.left.coerceIn(0, (bitmap.width - 1).coerceAtLeast(0))
@@ -274,7 +273,7 @@ object ExpandSeeMoreHelper {
       val width = right - left
       val height = bottom - top
       if (width <= 1 || height <= 1) {
-        fail()
+        fail("invalid_crop")
         return@takeScreenshot
       }
 
@@ -286,18 +285,22 @@ object ExpandSeeMoreHelper {
           val target = findTargetBox(result)
           cropped.recycle()
           if (target == null || target.isEmpty) {
-            fail()
+            fail("ocr_phrase_not_found")
             return@addOnSuccessListener
           }
           target.offset(left, top)
           val tapX = (target.left + target.width() * 0.65f).coerceIn(left.toFloat(), right.toFloat())
           val tapY = target.centerY().toFloat()
           val path = Path().apply { moveTo(tapX.coerceAtLeast(1f), tapY.coerceAtLeast(1f)) }
-          dispatchToApp(service, tapX, tapY, path, 100L) {
+          dispatchToApp(service, tapX, tapY, path, 100L) { dispatched ->
+            if (!dispatched) {
+              fail("passthrough_dispatch_failed")
+              return@dispatchToApp
+            }
             mainHandler.postDelayed(
               {
                 if (!didExpandSucceed(node, bounds, initialTextLen)) {
-                  fail()
+                  fail("tap_no_effect")
                 }
               },
               TAP_VERIFY_DELAY_MS,
@@ -306,7 +309,7 @@ object ExpandSeeMoreHelper {
         }
         .addOnFailureListener {
           cropped.recycle()
-          fail()
+          fail("ocr_failed")
         }
     }
   }
@@ -428,6 +431,15 @@ object ExpandSeeMoreHelper {
       .replace('Đ', 'D')
       .lowercase(Locale.ROOT)
       .trim()
+  }
+
+  private fun logUnavailable(
+    service: TalkBackService,
+    node: AccessibilityNodeInfoCompat?,
+    reason: String,
+  ) {
+    val pkg = node?.packageName?.toString().orEmpty().ifEmpty { "unknown" }
+    DiagnosticLogger.logWarning(service, "expand_see_more", "unavailable pkg=$pkg reason=$reason")
   }
 
   private fun speak(

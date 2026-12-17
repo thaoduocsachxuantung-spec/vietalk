@@ -4621,6 +4621,7 @@ Do not use any markdown in your response."</string>
   <string name="shortcut_open_app_template">Open app: %1$s</string>
   <string name="shortcut_open_app_unavailable">App not found</string>
   <string name="shortcut_expand_see_more">Tap See more</string>
+  <string name="shortcut_two_actions_summary">%1$s, and %2$s</string>
   <string name="expand_see_more_no_focus">No focused item to expand</string>
   <string name="expand_see_more_not_found">See more button not found</string>
   <string name="title_pref_macro_group_in_menu">Group macros into one menu item</string>

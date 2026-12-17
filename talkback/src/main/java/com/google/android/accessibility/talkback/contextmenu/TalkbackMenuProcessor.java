@@ -826,9 +826,8 @@ public class TalkbackMenuProcessor {
 
   private void addExpandSeeMoreMenu(ContextMenu menu) {
     menu.removeItem(R.id.expand_see_more);
-    if (com.google.android.accessibility.talkback.actor.ExpandSeeMoreHelper.isZaloNode(currentNode)
-        && com.google.android.accessibility.talkback.actor.ExpandSeeMoreHelper.hasExpandPhrase(
-            currentNode)) {
+    if (com.google.android.accessibility.talkback.actor.ExpandSeeMoreHelper.hasExpandPhrase(
+        currentNode)) {
       addAfterMenuCloses(
           menu,
           R.id.expand_see_more,
