@@ -185,10 +185,7 @@ object IconAiLabeler {
         geminiModel,
         useGemini = true,
         useAiService = false,
-        keyIndex = 0,
-        allowLocalFallback = false,
-        callback = deliver,
-      )
+      ) { label, _ -> deliver(label) }
       return
     }
 
@@ -208,10 +205,7 @@ object IconAiLabeler {
         geminiModel = "",
         useGemini = false,
         useAiService = true,
-        keyIndex = 0,
-        allowLocalFallback = false,
-        callback = deliver,
-      )
+      ) { label, _ -> deliver(label) }
       return
     }
 
