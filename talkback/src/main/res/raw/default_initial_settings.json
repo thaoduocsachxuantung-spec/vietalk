@@ -1,0 +1,1099 @@
+{
+  "pref_a11y_hints": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_a11y_volume": {
+    "t": "int",
+    "v": 12
+  },
+  "pref_actions_sound_timing": {
+    "t": "string",
+    "v": "hint"
+  },
+  "pref_ai_saved_prompts": {
+    "t": "string",
+    "v": "[{\"id\":\"default_summarize\",\"title\":\"Tóm tắt màn hình\",\"prompt\":\"Hãy tóm tắt nội dung chính và các nút thao tác quan trọng trên màn hình này.\"},{\"id\":\"default_find_send\",\"title\":\"Tìm và bấm Gửi\",\"prompt\":\"Tìm nút Gửi tin nhắn trên màn hình hiện tại và bấm vào đó.\"},{\"id\":\"default_translate\",\"title\":\"Dịch màn hình sang tiếng Việt\",\"prompt\":\"Dịch toàn bộ nội dung chính trên màn hình này sang tiếng Việt.\"}]"
+  },
+  "pref_audio_ducking_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_audio_output_device": {
+    "t": "string",
+    "v": "default"
+  },
+  "pref_auto_enter_table_navigation_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_auto_icon_detection_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_auto_icon_detection_unlabelled_only_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_auto_refresh_recognition": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_auto_refresh_recognition_interval_hours": {
+    "t": "string",
+    "v": "72"
+  },
+  "pref_braille_dispaly_settings_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_buttons_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_capital_letters": {
+    "t": "string",
+    "v": "1"
+  },
+  "pref_characters_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_checkboxes_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_collapse_repeated_symbols": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_column_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_comboboxes_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_container_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_context_menu_order": {
+    "t": "string",
+    "v": "typo_suggestions,custom_actions,expand_see_more,labeling,read_from_current,macros,viewpager,image_caption,summarize_view,ai_assistant,virtual_screen,granularity,read_from_top,copy_last,screen_search,dim_screen,direct_click_focused,append_last,spell_last,repeat_last,verbosity,text_formatting,languages,emoji,voice_profiles,audio_ducking,sound_feedback,vibration_feedback,pause_backtalk,voice_commands,keyboard_shortcuts,talkback_settings,tts_settings,system_actions,braille_display_settings,inspect_item,copy_screen_tree,tell_time,global_macros"
+  },
+  "pref_control_sounds_speak_roles": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_controls_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_copy_screen_tree_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_current_selector_setting_key": {
+    "t": "string",
+    "v": "GRANULARITY_CHARACTERS"
+  },
+  "pref_custom_action_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_default_keymap_trigger_modifier": {
+    "t": "string",
+    "v": "trigger_modifier_alt"
+  },
+  "pref_detailed_image_description_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_diagnosis_mode": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_dim_or_brighten_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_direct_click": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_direct_touch_seen": {
+    "t": "set",
+    "v": [
+      "ai.antigem",
+      "com.android.chrome",
+      "com.android.contacts",
+      "com.android.deskclock",
+      "com.android.incallui",
+      "com.android.settings",
+      "com.android.vending",
+      "com.anthropic.claude",
+      "com.google.android.apps.kids.familylink",
+      "com.google.android.apps.messaging",
+      "com.google.android.documentsui",
+      "com.google.android.gm",
+      "com.google.android.googlequicksearchbox",
+      "com.google.android.inputmethod.latin",
+      "com.google.android.packageinstaller",
+      "com.google.android.permissioncontroller",
+      "com.google.android.photopicker",
+      "com.mi.android.globalFileexplorer",
+      "com.mi.android.globallauncher",
+      "com.miui.securitycenter",
+      "com.openai.chatgpt",
+      "com.shopee.shopeeseller",
+      "com.shopee.vn",
+      "com.ss.android.ugc.trill",
+      "com.zing.zalo",
+      "fyi.quin.backtalk",
+      "jp.ne.sakura.ccice.audipo",
+      "org.schabi.newpipe"
+    ]
+  },
+  "pref_echo_recognized_text_speech_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_editfields_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_element_ids_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_emoji_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_emoji_repeat_count": {
+    "t": "string",
+    "v": "0"
+  },
+  "pref_emoji_speech": {
+    "t": "string",
+    "v": "engine"
+  },
+  "pref_enhanced_icon_ocr_recognition": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_expand_see_more_com.zing.zalo_in_x": {
+    "t": "float",
+    "v": 145.81817626953125
+  },
+  "pref_expand_see_more_com.zing.zalo_in_y": {
+    "t": "float",
+    "v": 71.63636016845703
+  },
+  "pref_find_on_screen_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_first_item_interrupts_window_name_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_focus_new_popup_or_dialog": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_focus_new_windows_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_focusables_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_formatting_inline_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_gemini_model": {
+    "t": "string",
+    "v": "gemini-3.8-flash"
+  },
+  "pref_gesture_fallback_pref_shortcut_three_finger_double_tap": {
+    "t": "string",
+    "v": "COPY"
+  },
+  "pref_gesture_set_key": {
+    "t": "string",
+    "v": "0"
+  },
+  "pref_granularity_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_graphics_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_h1_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_h2_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_h3_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_h4_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_h5_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_h6_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_headings_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_icon_description_provider_priority": {
+    "t": "string",
+    "v": "api_first"
+  },
+  "pref_icon_recognition_mode": {
+    "t": "string",
+    "v": "auto_lightweight_first"
+  },
+  "pref_image_caption_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_image_description_provider_priority": {
+    "t": "string",
+    "v": "api_first"
+  },
+  "pref_individual_muted_sounds": {
+    "t": "set",
+    "v": []
+  },
+  "pref_individual_muted_vibrations": {
+    "t": "set",
+    "v": []
+  },
+  "pref_individual_screen_off_split": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_inspect_item_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_interrupt_enter": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_interrupt_typing": {
+    "t": "string",
+    "v": "always"
+  },
+  "pref_intonation": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_keyboard_custom_pronunciation": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_keyboard_echo_on_screen": {
+    "t": "string",
+    "v": "0"
+  },
+  "pref_keyboard_echo_physical": {
+    "t": "string",
+    "v": "0"
+  },
+  "pref_labeling_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_landmarks_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_language_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_lift_to_activate_key": {
+    "t": "string",
+    "v": "0"
+  },
+  "pref_lines_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_links_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_listitems_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_lists_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_log_level": {
+    "t": "string",
+    "v": "6"
+  },
+  "pref_log_overlay_reflect": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_low_latency_audio": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_multi_tap_timeout": {
+    "t": "string",
+    "v": "250"
+  },
+  "pref_multiple_gesture_set_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_mute_speech_while_recording": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_new_keymap_trigger_modifier": {
+    "t": "string",
+    "v": "trigger_modifier_meta"
+  },
+  "pref_node_desc_order_key": {
+    "t": "string",
+    "v": "pref_node_desc_order_value_name_role_state_pos"
+  },
+  "pref_notification_list": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_on_device_ai_gpu": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_on_device_ai_ignore_memory_limits": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_on_device_ai_provider": {
+    "t": "string",
+    "v": "device"
+  },
+  "pref_on_device_ai_short_prompts": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_page_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_paragraphs_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_pause_backtalk_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_performance_stats_reflect": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_pitch_volume": {
+    "t": "string",
+    "v": "1.0"
+  },
+  "pref_preserve_web_reading_control_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_proximity": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_punctuation": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_punctuation_verbosity": {
+    "t": "string",
+    "v": "2"
+  },
+  "pref_radial_menu": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_radios_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_rate_volume": {
+    "t": "string",
+    "v": "2.97"
+  },
+  "pref_read_from_current_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_read_from_top_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_reduce_window_delay_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_reserve_vibration_watch_gestures": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_restore_focus_on_back": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_resume_talkback": {
+    "t": "string",
+    "v": "KEYGUARD"
+  },
+  "pref_rotor_step_degrees": {
+    "t": "string",
+    "v": "30"
+  },
+  "pref_row_column_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_row_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_screenoff": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_scroll_to_restore_previous_focus": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_select_keymap": {
+    "t": "string",
+    "v": "new_keymap"
+  },
+  "pref_selector_actions_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_audio_focus_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_audio_output_device_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_change_a11y_volume_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_change_brightness_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_change_lift_to_activate_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_change_media_volume_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_change_touch_focus_latency_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_change_typing_focus_latency_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_emoji_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_buttons_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_characters_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_checkboxes_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_column_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_comboboxes_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_containers_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_controls_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_editfields_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_focusables_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_graphics_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_h1_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_h2_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_h3_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_h4_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_h5_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_h6_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_headings_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_landmarks_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_lines_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_links_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_listitems_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_lists_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_paragraphs_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_radios_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_row_column_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_row_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_search_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_sentences_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_tables_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_typo_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_unvisited_links_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_visited_links_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_granularity_windows_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_granularity_words_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_hide_screen_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_language_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_links_controls_web_only_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_media_controls_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_punctuation_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_scroll_seq_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_speech_rate_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_switch_tts_engine_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_tablet_held_up_faces_away_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_text_formatting_inline_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_verbosity_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_vertical_navigation_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_voice_profile_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_selector_voice_profile_moved": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_selector_wrap_around_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_shortcut_down_and_right": {
+    "t": "string",
+    "v": "EDITING"
+  },
+  "pref_shortcut_down_and_right_then_hold": {
+    "t": "string",
+    "v": "MACRO:default_tiktok_speed"
+  },
+  "pref_shortcut_down_then_hold": {
+    "t": "string",
+    "v": "EXPAND_SEE_MORE"
+  },
+  "pref_shortcut_left_and_down": {
+    "t": "string",
+    "v": "READ_FROM_CURRENT"
+  },
+  "pref_shortcut_left_and_down_then_hold": {
+    "t": "string",
+    "v": "READ_CLIPBOARD"
+  },
+  "pref_shortcut_left_and_right": {
+    "t": "string",
+    "v": "MEDIA_FAST_FORWARD"
+  },
+  "pref_shortcut_left_and_up": {
+    "t": "string",
+    "v": "SHOW_CUSTOM_ACTIONS"
+  },
+  "pref_shortcut_right_and_down": {
+    "t": "string",
+    "v": "COPY_LAST_SPOKEN_UTTERANCE"
+  },
+  "pref_shortcut_right_and_down_then_hold": {
+    "t": "string",
+    "v": "APPEND_LAST_SPOKEN_UTTERANCE"
+  },
+  "pref_shortcut_right_and_left": {
+    "t": "string",
+    "v": "MEDIA_REWIND"
+  },
+  "pref_shortcut_right_and_up": {
+    "t": "string",
+    "v": "OVERVIEW"
+  },
+  "pref_shortcut_three_finger_double_tap": {
+    "t": "string",
+    "v": "MACRO:default_tiktok_speed"
+  },
+  "pref_shortcut_three_finger_single_tap_and_hold": {
+    "t": "string",
+    "v": "SELECT_ALL"
+  },
+  "pref_shortcut_three_finger_triple_tap": {
+    "t": "string",
+    "v": "START_SELECTION_MODE"
+  },
+  "pref_shortcut_two_finger_double_tap": {
+    "t": "string",
+    "v": "MACRO:default_send_message"
+  },
+  "pref_shortcut_two_finger_double_tap_and_hold": {
+    "t": "string",
+    "v": "TRANSLATE_FOCUS"
+  },
+  "pref_shortcut_two_finger_single_tap": {
+    "t": "string",
+    "v": "MACRO:default_tiktok_play_pause"
+  },
+  "pref_shortcut_two_finger_triple_tap": {
+    "t": "string",
+    "v": "SCREEN SEARCH"
+  },
+  "pref_shortcut_two_finger_triple_tap_and_hold": {
+    "t": "string",
+    "v": "INSPECT_ITEM"
+  },
+  "pref_show_context_menu_typo_suggestions_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_show_continuous_reading_mode_dialog": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_show_exit_watermark": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_show_keyboard_shortcuts_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_show_navigation_menu_granularity_default_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_single_tap": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_smart_browse_mode_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_sound_feedback_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_soundback": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_soundback_volume": {
+    "t": "string",
+    "v": "50"
+  },
+  "pref_speak_container_element_positions_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_speak_container_index_only": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_speak_in_phrases": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_speak_items_before_scroll_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_speak_nav_bar_buttons": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_speak_notifications": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_speak_roles_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_speak_system_window_titles_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_speak_volume_changes": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_speakerphone_away_from_ear": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_speech_rate_seekbar_key_int": {
+    "t": "int",
+    "v": 297
+  },
+  "pref_stay_in_scroll_before_ime": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_stop_speech_on_screen_lock": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_summarize_view_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_swipe_before_lift": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_swipe_hold_timeout": {
+    "t": "string",
+    "v": "250"
+  },
+  "pref_switch_languages": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_system_action_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_table_column_headers_key": {
+    "t": "string",
+    "v": "after"
+  },
+  "pref_table_speak_row_column_numbers_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_tables_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_talkback_gesture_detection_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_talkback_settings_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_text_formatting_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_time_feedback_format_key": {
+    "t": "string",
+    "v": "pref_time_feedback_format_values_undefined"
+  },
+  "pref_touch_stops_speech_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_translate_engine": {
+    "t": "string",
+    "v": "google"
+  },
+  "pref_translate_gemini_enabled": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_translate_google_enabled": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_translate_openrouter_enabled": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_translate_rolling": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_translate_target_language": {
+    "t": "string",
+    "v": "vi"
+  },
+  "pref_translation_provider_priority": {
+    "t": "string",
+    "v": "local_first"
+  },
+  "pref_tree_debug_reflect": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_tts_engine": {
+    "t": "string",
+    "v": ""
+  },
+  "pref_tts_overlay": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_tts_settings_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_typing_long_press_duration": {
+    "t": "string",
+    "v": "3000"
+  },
+  "pref_unvisited_links_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_use_accessibility_stream": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_use_audio_focus": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_verbose_scroll_announcement_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_verbosity_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_verbosity_preset_key": {
+    "t": "string",
+    "v": "pref_verbosity_preset_value_custom"
+  },
+  "pref_verbosity_preset_value_custom_pref_intonation": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_verbosity_preset_value_custom_pref_speak_container_index_only": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_verbosity_preset_value_custom_pref_speak_system_window_titles_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_verbosity_preset_value_custom_pref_table_speak_row_column_numbers_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_verbosity_preset_value_custom_pref_verbose_scroll_announcement_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_vibration": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_vibration_feedback_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_vietalk_notice_last_seen_id": {
+    "t": "string",
+    "v": "update-build-2406"
+  },
+  "pref_visited_links_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_voice_commands_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_voice_open_apps": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_voice_profile": {
+    "t": "string",
+    "v": ""
+  },
+  "pref_voice_profile_menu_setting_key": {
+    "t": "bool",
+    "v": false
+  },
+  "pref_window_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_words_navigation_menu_setting_key": {
+    "t": "bool",
+    "v": true
+  },
+  "pref_wrap_around_key": {
+    "t": "bool",
+    "v": true
+  }
+}
