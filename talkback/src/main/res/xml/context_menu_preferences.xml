@@ -71,6 +71,14 @@
             android:title="@string/title_summarize_view"
             app:singleLineTitle="false"
             android:summary="@string/summary_screen_overview_no_actions"/>
+        <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+            android:layout="@layout/listitem_2texts"
+            android:defaultValue="@bool/pref_show_context_menu_expand_see_more_default"
+            android:key="@string/pref_show_context_menu_expand_see_more_setting_key"
+            android:order="28"
+            android:title="@string/shortcut_expand_see_more"
+            app:singleLineTitle="false"
+            android:summary="@string/summary_pref_expand_see_more"/>
     </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
     <com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory
         android:key="@string/pref_show_context_menu_navigation_category_key"
@@ -286,5 +294,13 @@
             android:title="@string/title_show_braille_display_settings"
             app:singleLineTitle="false"
             android:summary="@string/summary_braile_display_preferences"/>
+        <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+            android:layout="@layout/listitem_2texts"
+            android:defaultValue="@bool/pref_show_context_menu_switch_stock_talkback_default"
+            android:key="@string/pref_show_context_menu_switch_stock_talkback_setting_key"
+            android:order="27"
+            android:title="@string/title_switch_to_stock_talkback"
+            app:singleLineTitle="false"
+            android:summary="@string/summary_pref_switch_to_stock_talkback"/>
     </com.google.android.accessibility.material.preference.AccessibilitySuitePreferenceCategory>
 </PreferenceScreen>
