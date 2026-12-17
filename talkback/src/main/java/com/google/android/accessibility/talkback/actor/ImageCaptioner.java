@@ -209,7 +209,8 @@ public class ImageCaptioner extends Handler
   @VisibleForTesting static final int MSG_AUTO_CAPTION_DEBOUNCE = 1;
   private static final long RESULT_MAX_WAITING_TIME_MS = 5000;
   private static final long AI_ICON_MAX_WAITING_TIME_MS = 15000;
-  private static final long AUTO_CAPTION_DELAY_MS = 2000;
+  private static final long AUTO_CAPTION_FAST_DELAY_MS = 1000;
+  private static final long AUTO_CAPTION_AI_DELAY_MS = 2000;
 
   // Copy from AccessibilityService.ACCESSIBILITY_TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES_MS.
   private static final Duration TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES =
@@ -914,12 +915,22 @@ public class ImageCaptioner extends Handler
       }
       removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
       pendingAutoCaptionNode = node;
-      sendEmptyMessageDelayed(MSG_AUTO_CAPTION_DEBOUNCE, AUTO_CAPTION_DELAY_MS);
+      sendEmptyMessageDelayed(MSG_AUTO_CAPTION_DEBOUNCE, getAutoCaptionDelayMs());
       return true;
     }
 
     startCaptionRequest(node, /* isUserRequested= */ true);
     return true;
+  }
+
+  private long getAutoCaptionDelayMs() {
+    boolean willUseHeavyAi =
+        iconAnnotationsDetector == null
+            && !(IconModelDownloadManager.isLightweightEnabled(service)
+                && IconModelDownloadManager.isModelReady(service))
+            && IconModelDownloadManager.isAiFallbackAllowed(service)
+            && IconAiLabeler.isConfigured(service);
+    return willUseHeavyAi ? AUTO_CAPTION_AI_DELAY_MS : AUTO_CAPTION_FAST_DELAY_MS;
   }
 
   private void startCaptionRequest(AccessibilityNodeInfoCompat node, boolean isUserRequested) {
