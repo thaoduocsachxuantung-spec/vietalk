@@ -224,11 +224,44 @@ public class ImageCaptionUtils {
     // instead of a11y class name.
     if (isImageOrImageButton(role) || WebInterfaceUtils.containsImage(node)) {
       return true;
-    } else if (ENABLE_CAPTION_FOR_LEAF_VIEW && (node.getChildCount() == 0)) {
-      return isSmallSizeNode(context, node);
+    } else if (ENABLE_CAPTION_FOR_LEAF_VIEW
+        && isSmallSizeNode(context, node)
+        && (node.getChildCount() == 0
+            || ((AccessibilityNodeInfoUtils.isClickable(node) || node.isFocusable())
+                && hasNoDescendantText(node)))) {
+      return true;
     }
 
     return false;
+  }
+
+  private static boolean hasNoDescendantText(AccessibilityNodeInfoCompat root) {
+    java.util.ArrayDeque<AccessibilityNodeInfoCompat> queue = new java.util.ArrayDeque<>();
+    int childCount = Math.min(root.getChildCount(), 8);
+    for (int i = 0; i < childCount; i++) {
+      AccessibilityNodeInfoCompat child = root.getChild(i);
+      if (child != null) {
+        queue.addLast(child);
+      }
+    }
+    int visited = 0;
+    while (!queue.isEmpty() && visited < 12) {
+      AccessibilityNodeInfoCompat cur = queue.removeFirst();
+      visited++;
+      if (!TextUtils.isEmpty(AccessibilityNodeInfoUtils.getNodeText(cur))
+          || !TextUtils.isEmpty(cur.getStateDescription())
+          || !TextUtils.isEmpty(cur.getHintText())) {
+        return false;
+      }
+      int nestedCount = Math.min(cur.getChildCount(), 6);
+      for (int i = 0; i < nestedCount; i++) {
+        AccessibilityNodeInfoCompat nested = cur.getChild(i);
+        if (nested != null) {
+          queue.addLast(nested);
+        }
+      }
+    }
+    return true;
   }
 
   /**

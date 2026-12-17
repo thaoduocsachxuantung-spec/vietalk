@@ -202,7 +202,9 @@ public class ImageCaptioner extends Handler
   public static final int CAPTION_REQUEST_CAPACITY = 10;
   private static boolean supportIconDetection = true;
   @VisibleForTesting static final int MSG_RESULT_TIMEOUT = 0;
+  @VisibleForTesting static final int MSG_AUTO_CAPTION_DEBOUNCE = 1;
   private static final long RESULT_MAX_WAITING_TIME_MS = 5000;
+  private static final long AUTO_CAPTION_DELAY_MS = 1000;
 
   // Copy from AccessibilityService.ACCESSIBILITY_TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES_MS.
   private static final Duration TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES =
@@ -220,6 +222,7 @@ public class ImageCaptioner extends Handler
   @VisibleForTesting @Nullable IconAnnotationsDetector iconAnnotationsDetector;
   private boolean iconAnnotationsDetectorStarted = false;
   @Nullable private AccessibilityNodeInfoCompat queuedNode;
+  @Nullable private AccessibilityNodeInfoCompat pendingAutoCaptionNode;
   private final CaptionResults captionResults;
   @VisibleForTesting @Nullable ImageDescriptionProcessor imageDescriptionProcessor;
   @VisibleForTesting boolean isImageDescriptionProcessorInitializing;
@@ -613,6 +616,8 @@ public class ImageCaptioner extends Handler
   @VisibleForTesting
   void shutdownIconDetector() {
     removeMessages(MSG_RESULT_TIMEOUT);
+    removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
+    pendingAutoCaptionNode = null;
     abandonCaptionResults();
 
     if (iconAnnotationsDetector != null) {
@@ -890,6 +895,8 @@ public class ImageCaptioner extends Handler
 
     if (isUserRequested) {
       analytics.onImageCaptionEvent(IMAGE_CAPTION_EVENT_CAPTION_REQUEST_MANUAL);
+      removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
+      pendingAutoCaptionNode = null;
       // If the caption request is triggered by users from TalkBack menu, TalkBack always performs
       // it even if the result has existed in the cache.
     } else {
@@ -899,8 +906,17 @@ public class ImageCaptioner extends Handler
         // compositor.
         return true;
       }
+      removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
+      pendingAutoCaptionNode = node;
+      sendEmptyMessageDelayed(MSG_AUTO_CAPTION_DEBOUNCE, AUTO_CAPTION_DELAY_MS);
+      return true;
     }
 
+    startCaptionRequest(node, /* isUserRequested= */ true);
+    return true;
+  }
+
+  private void startCaptionRequest(AccessibilityNodeInfoCompat node, boolean isUserRequested) {
     if (iconAnnotationsDetector != null) {
       if (!iconAnnotationsDetectorStarted) {
         startIconDetector();
@@ -914,7 +930,6 @@ public class ImageCaptioner extends Handler
             this::onScreenshotCapturePending,
             this::handleScreenshotCaptureResponse,
             isUserRequested));
-    return true;
   }
 
   /** Performs image captioning on the given {@link AccessibilityNodeInfoCompat} by Gemini. */
@@ -1422,6 +1437,8 @@ public class ImageCaptioner extends Handler
     captionResult.recycleAndClearScreenshots();
     captionResults.removeCaptionResult(requestId);
     removeMessages(MSG_RESULT_TIMEOUT);
+    removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
+    pendingAutoCaptionNode = null;
     screenshotRequests.performNextRequest(request);
   }
 
@@ -1660,6 +1677,8 @@ public class ImageCaptioner extends Handler
    */
   public void clearRequests() {
     removeMessages(MSG_RESULT_TIMEOUT);
+    removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
+    pendingAutoCaptionNode = null;
     screenshotRequests.clear();
     characterCaptionRequests.clear();
     iconDetectionRequests.clear();
@@ -1781,12 +1800,16 @@ public class ImageCaptioner extends Handler
         captionResult.recycleAndClearScreenshots();
         captionResults.removeCaptionResult(id);
         removeMessages(MSG_RESULT_TIMEOUT);
+    removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
+    pendingAutoCaptionNode = null;
         screenshotRequests.performNextRequest(captionResult.screenshotRequest);
       }
     }
 
     if (captionResults.isEmpty()) {
       removeMessages(MSG_RESULT_TIMEOUT);
+    removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
+    pendingAutoCaptionNode = null;
     }
 
     if (captionResult == null) {
@@ -1989,6 +2012,8 @@ public class ImageCaptioner extends Handler
   /** Sends a message to handle results timeout. */
   private void sendResultTimeoutMessage() {
     removeMessages(MSG_RESULT_TIMEOUT);
+    removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
+    pendingAutoCaptionNode = null;
 
     Message message = new Message();
     message.what = MSG_RESULT_TIMEOUT;
@@ -2000,6 +2025,18 @@ public class ImageCaptioner extends Handler
   @Override
   public void handleMessage(@NonNull Message msg) {
     super.handleMessage(msg);
+    if (msg.what == MSG_AUTO_CAPTION_DEBOUNCE) {
+      AccessibilityNodeInfoCompat pending = pendingAutoCaptionNode;
+      pendingAutoCaptionNode = null;
+      if (pending != null) {
+        AccessibilityNodeInfoCompat focused =
+            accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);
+        if (pending.equals(focused)) {
+          startCaptionRequest(pending, /* isUserRequested= */ false);
+        }
+      }
+      return;
+    }
     if (msg.what == MSG_RESULT_TIMEOUT) {
       // Obtains the caption result by requestId.
       @Nullable CaptionResult captionResult = captionResults.getCaptionResult(msg.arg1);
