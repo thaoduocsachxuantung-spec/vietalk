@@ -343,10 +343,13 @@ class ImageCaptionerRequestsTest {
   }
 
   @Test
-  fun anAutomaticScreenshot_doesNotWait() {
+  fun anAutomaticScreenshot_doesNotWaitForFocusIndicatorAfterDebounce() {
+    focusMonitor.focus = node
     ScreenshotCaptureRequestAccess.setHiddenFocusRedrawMs(150)
     captioner.caption(node, /* isUserRequested= */ false)
     idle()
+    assertEquals(0, service.callbacks.size)
+    advance(Duration.ofMillis(2000))
     assertEquals(1, service.callbacks.size)
   }
 
@@ -389,8 +392,9 @@ class ImageCaptionerRequestsTest {
       .edit()
       .putBoolean(context.getString(R.string.pref_auto_text_recognition_key), false)
       .commit()
+    focusMonitor.focus = node
     captioner.caption(node, /* isUserRequested= */ false)
-    idle()
+    advance(Duration.ofMillis(2000))
     takeScreenshot(service.callbacks[0])
 
     val request = describeImageWithGemini()
