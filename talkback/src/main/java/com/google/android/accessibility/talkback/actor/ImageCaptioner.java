@@ -93,6 +93,7 @@ import com.google.android.accessibility.talkback.ActorState;
 import com.google.android.accessibility.talkback.Feedback;
 import com.google.android.accessibility.talkback.Feedback.GeminiRequest;
 import com.google.android.accessibility.talkback.Feedback.TriggerIntent.Action;
+import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler;
 import com.google.android.accessibility.talkback.Interpretation;
 import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.PrimesController;
@@ -205,6 +206,7 @@ public class ImageCaptioner extends Handler
   @VisibleForTesting static final int MSG_RESULT_TIMEOUT = 0;
   @VisibleForTesting static final int MSG_AUTO_CAPTION_DEBOUNCE = 1;
   private static final long RESULT_MAX_WAITING_TIME_MS = 5000;
+  private static final long AI_ICON_MAX_WAITING_TIME_MS = 15000;
   private static final long AUTO_CAPTION_DELAY_MS = 2000;
 
   // Copy from AccessibilityService.ACCESSIBILITY_TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES_MS.
@@ -1390,11 +1392,34 @@ public class ImageCaptioner extends Handler
 
     CaptionNodeType captionNodeType = getCaptionNodeType(service, node, /* needSizeCheck= */ false);
     boolean hasCaptionRequest = false;
+    boolean hasOcrRequest = false;
+    // Text recognition.
+    if (!isUserRequested && !needAutomaticTextRecognition(service, prefs, captionNodeType)) {
+      // Automatic text recognition is disabled.
+      captionResult.setOcrText(null);
+    } else {
+      addCaptionRequest(requestId, node, screens.croppedScreenCapture(), isUserRequested);
+      hasCaptionRequest = true;
+      hasOcrRequest = true;
+    }
+
     // Icon detection.
-    if (iconAnnotationsDetector == null
-        || (!isUserRequested && !needAutomaticIconDetection(service, prefs, captionNodeType))) {
-      // Not support icon detection or automatic icon description is disabled.
+    boolean wantIconDetection =
+        isUserRequested || needAutomaticIconDetection(service, prefs, captionNodeType);
+    if (!wantIconDetection) {
       captionResult.setIconLabel(null);
+    } else if (iconAnnotationsDetector == null) {
+      if (IconAiLabeler.isConfigured(service)) {
+        captionResult.iconAiCrop = screens.croppedScreenCapture();
+        if (hasOcrRequest) {
+          captionResult.pendingIconAiFallback = true;
+        } else {
+          triggerIconAiFallback(requestId, captionResult);
+          hasCaptionRequest = true;
+        }
+      } else {
+        captionResult.setIconLabel(null);
+      }
     } else {
       // If the label for the matched icon is available in English, there is no need to process
       // the screenshot to detect icons. And it is possible that the label for the matched icon is
@@ -1411,15 +1436,6 @@ public class ImageCaptioner extends Handler
         LogUtils.v(TAG, "handleScreenshotCaptureResponse(): Icon label exists. icon=%s", iconLabel);
         captionResult.setIconLabel(Result.create(ICON_LABEL, iconLabel));
       }
-    }
-
-    // Text recognition.
-    if (!isUserRequested && !needAutomaticTextRecognition(service, prefs, captionNodeType)) {
-      // Automatic text recognition is disabled.
-      captionResult.setOcrText(null);
-    } else {
-      addCaptionRequest(requestId, node, screens.croppedScreenCapture(), isUserRequested);
-      hasCaptionRequest = true;
     }
 
     // Image description with Garcon.
@@ -1799,6 +1815,14 @@ public class ImageCaptioner extends Handler
       switch (result.type()) {
         case OCR -> {
           captionResult.setOcrText(result);
+          if (captionResult.pendingIconAiFallback) {
+            captionResult.pendingIconAiFallback = false;
+            if (Result.isEmpty(result) && captionResult.iconAiCrop != null) {
+              triggerIconAiFallback(id, captionResult);
+            } else {
+              captionResult.setIconLabel(null);
+            }
+          }
           if (!needFeedbackToUser) {
             analytics.onImageCaptionEvent(IMAGE_CAPTION_EVENT_OCR_ABORT);
           }
@@ -2050,15 +2074,55 @@ public class ImageCaptioner extends Handler
 
   /** Sends a message to handle results timeout. */
   private void sendResultTimeoutMessage() {
+    sendResultTimeoutMessage(requestId, RESULT_MAX_WAITING_TIME_MS);
+  }
+
+  private void sendResultTimeoutMessage(int targetRequestId, long timeoutMs) {
     removeMessages(MSG_RESULT_TIMEOUT);
     removeMessages(MSG_AUTO_CAPTION_DEBOUNCE);
     pendingAutoCaptionNode = null;
 
     Message message = new Message();
     message.what = MSG_RESULT_TIMEOUT;
-    message.arg1 = requestId;
+    message.arg1 = targetRequestId;
 
-    sendMessageDelayed(message, RESULT_MAX_WAITING_TIME_MS);
+    sendMessageDelayed(message, timeoutMs);
+  }
+
+  private void triggerIconAiFallback(int id, CaptionResult captionResult) {
+    @Nullable Bitmap crop = captionResult.iconAiCrop;
+    captionResult.iconAiCrop = null;
+    if (crop == null || crop.isRecycled()) {
+      captionResult.setIconLabel(null);
+      return;
+    }
+    Bitmap copy = crop.copy(Bitmap.Config.ARGB_8888, false);
+    if (copy == null) {
+      captionResult.setIconLabel(null);
+      return;
+    }
+    sendResultTimeoutMessage(id, AI_ICON_MAX_WAITING_TIME_MS);
+    AccessibilityNode targetNode = captionResult.node;
+    boolean userRequest = captionResult.isUserRequest;
+    IconAiLabeler.label(
+        service,
+        copy,
+        label -> {
+          if (!copy.isRecycled()) {
+            copy.recycle();
+          }
+          post(
+              () -> {
+                Result iconResult = Result.create(ICON_LABEL, label);
+                if (!Result.isEmpty(iconResult)) {
+                  imageCaptionStorage.updateDetectedIconLabel(targetNode, iconResult);
+                }
+                if (captionResults.getCaptionResult(id) != null) {
+                  handleResult(id, targetNode, iconResult, userRequest);
+                }
+              });
+          return kotlin.Unit.INSTANCE;
+        });
   }
 
   @Override
@@ -2247,6 +2311,8 @@ public class ImageCaptioner extends Handler
     private boolean isImageDescriptionByGemini;
     private boolean isGeminiFinishedWithError;
     private boolean isNetworkError;
+    private boolean pendingIconAiFallback;
+    @Nullable private Bitmap iconAiCrop;
 
     private CaptionResult(
         ScreenshotCaptureRequest screenshotRequest, AccessibilityNode node, boolean isUserRequest) {

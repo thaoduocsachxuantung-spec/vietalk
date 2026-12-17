@@ -13,6 +13,7 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import com.google.android.accessibility.talkback.BuildConfig
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.actor.gemini.GeminiRestRequestPerformer.GeminiRestResponseCallback
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask
@@ -88,7 +89,14 @@ object IconAiLabeler {
     val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
     val callbackDelivered = AtomicBoolean(false)
     val deliver: (String?) -> Unit = { label ->
-      if (callbackDelivered.compareAndSet(false, true)) callback(label)
+      if (callbackDelivered.compareAndSet(false, true)) {
+        DiagnosticLogger.logEvent(
+          appContext,
+          "icon_ai",
+          if (label != null) "labeled len=${label.length}" else "empty_or_failed",
+        )
+        callback(label)
+      }
     }
     val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
     val geminiKeys = ApiKeyRotator.parseKeys(GeminiApiKey.rawUserKeys(prefs))
@@ -500,8 +508,8 @@ object IconAiLabeler {
         value.equals("Không rõ", ignoreCase = true) ||
         value.equals("Không xác định", ignoreCase = true)
     ) return null
-    if (value.length > 20 || value.any { it == '\n' || it == '\r' }) return null
-    if (value.split(Regex("\\s+")).size > 4) return null
+    if (value.length > 24 || value.any { it == '\n' || it == '\r' }) return null
+    if (value.split(Regex("\\s+")).size > 5) return null
     if (!value.any { it.isLetterOrDigit() }) return null
     if (value == PROMPT) return null
     return value
