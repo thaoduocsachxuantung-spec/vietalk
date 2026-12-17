@@ -204,7 +204,7 @@ public class ImageCaptioner extends Handler
   @VisibleForTesting static final int MSG_RESULT_TIMEOUT = 0;
   @VisibleForTesting static final int MSG_AUTO_CAPTION_DEBOUNCE = 1;
   private static final long RESULT_MAX_WAITING_TIME_MS = 5000;
-  private static final long AUTO_CAPTION_DELAY_MS = 1000;
+  private static final long AUTO_CAPTION_DELAY_MS = 2000;
 
   // Copy from AccessibilityService.ACCESSIBILITY_TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES_MS.
   private static final Duration TAKE_SCREENSHOT_REQUEST_INTERVAL_TIMES =
