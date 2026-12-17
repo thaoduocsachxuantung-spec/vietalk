@@ -48,19 +48,24 @@ public class SpeechChunkerTest {
   }
 
   @Test
-  public void splitsAtEverySentence() {
-    String first = "The first sentence is long enough to be a piece on its own. ";
-    String second = "The second sentence is long enough to be a piece on its own. ";
-    String third = "The third sentence is long enough to be a piece on its own.";
-    List<Integer> starts = SpeechChunker.chunkStarts(first + second + third, Locale.US);
-    assertEquals(
-        Arrays.asList(0, first.length(), first.length() + second.length()), starts);
+  public void splitsAtParagraphBreaksWhenLong() {
+    String p1 = "First paragraph with enough characters to stand on its own easily.\n";
+    String p2 = "Second paragraph also has enough content to exceed the chunk limit overall. "
+        .repeat(6) + "\n";
+    String p3 = "Third paragraph stays at the end with enough length.";
+    List<Integer> starts = SpeechChunker.chunkStarts(p1 + p2 + p3, Locale.US);
+    assertEquals(0, (int) starts.get(0));
+    assertTrue(starts.contains(p1.length()));
+    assertTrue(starts.contains(p1.length() + p2.length()));
   }
 
   @Test
-  public void splitsOnlyAtSentencesNotClauses() {
-    List<Integer> starts = SpeechChunker.chunkStarts(SENTENCE.repeat(3), Locale.US);
-    assertEquals(Arrays.asList(0, SENTENCE.length(), 2 * SENTENCE.length()), starts);
+  public void splitsLongParagraphAtSentenceBoundaries() {
+    List<Integer> starts = SpeechChunker.chunkStarts(SENTENCE.repeat(8), Locale.US);
+    assertTrue(starts.size() >= 2);
+    for (int i = 1; i < starts.size(); i++) {
+      assertEquals(0, starts.get(i) % SENTENCE.length());
+    }
   }
 
   @Test
@@ -77,7 +82,7 @@ public class SpeechChunkerTest {
 
   @Test
   public void splitsLongClauseAtSpace() {
-    String text = "word ".repeat(40);
+    String text = "word ".repeat(110);
     List<Integer> starts = SpeechChunker.chunkStarts(text, Locale.US);
     assertEquals(2, starts.size());
     assertEquals(' ', text.charAt(starts.get(1) - 1));
@@ -96,7 +101,7 @@ public class SpeechChunkerTest {
   public void lastPieceIsNeverTiny() {
     for (String text :
         Arrays.asList(
-            "word ".repeat(31) + "tail end.", "x".repeat(SpeechChunker.MAX_CHUNK + 10))) {
+            "word ".repeat(92) + "tail end.", "x".repeat(SpeechChunker.MAX_CHUNK + 10))) {
       List<Integer> starts = SpeechChunker.chunkStarts(text, Locale.US);
       int last = starts.get(starts.size() - 1);
       assertTrue(text.length() - last >= SpeechChunker.MIN_CHUNK);
@@ -105,7 +110,7 @@ public class SpeechChunkerTest {
 
   @Test
   public void piecesCoverTextInOrderWithinLimit() {
-    String text = SENTENCE.repeat(3) + "word ".repeat(70) + SENTENCE;
+    String text = SENTENCE.repeat(8) + "word ".repeat(110) + SENTENCE;
     List<Integer> starts = SpeechChunker.chunkStarts(text, Locale.US);
     assertEquals(0, (int) starts.get(0));
     for (int i = 0; i < starts.size(); i++) {

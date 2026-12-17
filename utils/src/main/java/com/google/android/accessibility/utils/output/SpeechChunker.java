@@ -32,7 +32,7 @@ import java.util.Locale;
  */
 public final class SpeechChunker {
   /** Longest piece, in characters. */
-  static final int MAX_CHUNK = 150;
+  static final int MAX_CHUNK = 450;
 
   /**
    * Shortest piece, in characters, so short labels stay whole, and engines still get enough of a
@@ -44,10 +44,9 @@ public final class SpeechChunker {
 
   /**
    * Returns the start offset of each piece of {@code text}, beginning with 0. Text up to {@link
-   * #MAX_CHUNK} long is one piece, so that ordinary item descriptions are not split into separate
-   * requests. Longer text is cut at sentence boundaries, unless that leaves a piece shorter than
-   * {@link #MIN_CHUNK}. A sentence still longer than {@link #MAX_CHUNK} is cut at a space, and only
-   * cuts a word when there is none.
+   * #MAX_CHUNK} long is one piece. Longer text splits at paragraph breaks ({@code \n}) first, and
+   * only splits inside a paragraph at sentence boundaries (or punctuation/spaces as fallback) when
+   * the piece would otherwise exceed {@link #MAX_CHUNK}.
    */
   public static List<Integer> chunkStarts(CharSequence text, Locale locale) {
     List<Integer> starts = new ArrayList<>();
@@ -60,33 +59,114 @@ public final class SpeechChunker {
     BreakIterator sentences = BreakIterator.getSentenceInstance(locale);
     sentences.setText(string);
 
-    int start = 0;
-    for (int end = sentences.next(); end != BreakIterator.DONE; end = sentences.next()) {
-      if (end - start >= MIN_CHUNK && length - end >= MIN_CHUNK) {
-        start = addPieces(string, starts, start, end);
+    int chunkStart = 0;
+    int paraStart = 0;
+    while (paraStart < length) {
+      int newline = string.indexOf('\n', paraStart);
+      int paraEnd = (newline >= 0) ? newline + 1 : length;
+      if (paraEnd - chunkStart <= MAX_CHUNK) {
+        if (paraEnd < length && paraEnd - chunkStart >= MIN_CHUNK && length - paraEnd >= MIN_CHUNK) {
+          starts.add(paraEnd);
+          chunkStart = paraEnd;
+        }
+      } else {
+        chunkStart = splitLongRangeAtSentences(string, sentences, starts, chunkStart, paraEnd, length);
       }
+      paraStart = paraEnd;
     }
-    addPieces(string, starts, start, length);
-    starts.remove(starts.size() - 1);
+
+    if (starts.get(starts.size() - 1) >= length) {
+      starts.remove(starts.size() - 1);
+    }
     return starts;
   }
 
-  /**
-   * Adds the starts of the pieces after {@code start}, up to {@code end}, cutting any longer than
-   * {@link #MAX_CHUNK}. The last piece is kept at least {@link #MIN_CHUNK} long. Returns {@code
-   * end}.
-   */
-  private static int addPieces(String text, List<Integer> starts, int start, int end) {
-    while (end - start > MAX_CHUNK) {
-      start = softBreak(text, start, Math.min(start + MAX_CHUNK, end - MIN_CHUNK));
-      starts.add(start);
+  private static int splitLongRangeAtSentences(
+      String text,
+      BreakIterator sentences,
+      List<Integer> starts,
+      int chunkStart,
+      int rangeEnd,
+      int totalLength) {
+    int pos = sentences.following(chunkStart);
+    int lastGoodBoundary = -1;
+    while (pos != BreakIterator.DONE && pos <= rangeEnd) {
+      if (pos - chunkStart > MAX_CHUNK) {
+        if (lastGoodBoundary > chunkStart && lastGoodBoundary - chunkStart >= MIN_CHUNK) {
+          starts.add(lastGoodBoundary);
+          chunkStart = lastGoodBoundary;
+          lastGoodBoundary = -1;
+          if (pos - chunkStart <= MAX_CHUNK) {
+            if (totalLength - pos >= MIN_CHUNK) {
+              lastGoodBoundary = pos;
+            }
+            pos = sentences.next();
+            continue;
+          }
+        }
+        chunkStart = addPieces(text, starts, chunkStart, pos, totalLength);
+        lastGoodBoundary = -1;
+      } else if (pos - chunkStart >= MIN_CHUNK && totalLength - pos >= MIN_CHUNK) {
+        lastGoodBoundary = pos;
+      }
+      pos = sentences.next();
     }
-    starts.add(end);
-    return end;
+
+    if (rangeEnd - chunkStart > MAX_CHUNK) {
+      if (lastGoodBoundary > chunkStart && lastGoodBoundary - chunkStart >= MIN_CHUNK) {
+        starts.add(lastGoodBoundary);
+        chunkStart = lastGoodBoundary;
+      }
+      chunkStart = addPieces(text, starts, chunkStart, rangeEnd, totalLength);
+    }
+
+    if (rangeEnd < totalLength
+        && rangeEnd - chunkStart >= MIN_CHUNK
+        && totalLength - rangeEnd >= MIN_CHUNK) {
+      starts.add(rangeEnd);
+      return rangeEnd;
+    }
+    return chunkStart;
   }
 
-  /** Returns where to cut text longer than a piece, just after a space. */
+  /**
+   * Adds the starts of pieces after {@code start}, up to {@code end}, cutting any longer than
+   * {@link #MAX_CHUNK}. The last piece is kept at least {@link #MIN_CHUNK} long.
+   */
+  private static int addPieces(
+      String text, List<Integer> starts, int start, int end, int totalLength) {
+    while (end - start > MAX_CHUNK) {
+      int limit = Math.min(start + MAX_CHUNK, totalLength - MIN_CHUNK);
+      if (limit <= start + MIN_CHUNK) {
+        break;
+      }
+      start = softBreak(text, start, limit);
+      starts.add(start);
+    }
+    if (end < totalLength && end - start >= MIN_CHUNK && totalLength - end >= MIN_CHUNK) {
+      starts.add(end);
+      return end;
+    }
+    return start;
+  }
+
+  /**
+   * Returns where to cut text longer than {@link #MAX_CHUNK}, preferring sentence-ending
+   * punctuation, then clause punctuation, then whitespace.
+   */
   private static int softBreak(String text, int start, int limit) {
+    for (int i = limit - 1; i >= start + MIN_CHUNK; i--) {
+      char c = text.charAt(i);
+      if (c == '.' || c == '!' || c == '?' || c == '…' || c == ';') {
+        return i + 1;
+      }
+    }
+    for (int i = limit - 1; i >= start + MIN_CHUNK; i--) {
+      char c = text.charAt(i);
+      if (c == ',' || c == ':') {
+        return i + 1;
+      }
+    }
     for (int i = limit - 1; i >= start + MIN_CHUNK; i--) {
       if (Character.isWhitespace(text.charAt(i))) {
         return i + 1;

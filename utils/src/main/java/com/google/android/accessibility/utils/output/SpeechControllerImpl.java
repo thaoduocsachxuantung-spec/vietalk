@@ -888,7 +888,7 @@ public class SpeechControllerImpl implements SpeechController {
         FeedbackItem.FLAG_FORCE_FEEDBACK_ALL);
     speak(
         /* item= */ newItem,
-        /* queueMode= */ QUEUE_MODE_BIT_FLUSH_ALL,
+        /* queueMode= */ QUEUE_MODE_BIT_FLUSH_ALL | QUEUE_MODE_BIT_CAN_IGNORE_INTERRUPTS,
         /* startAction= */ null,
         /* rangeStartCallback= */ null,
         /* completedAction= */ null);
@@ -953,7 +953,8 @@ public class SpeechControllerImpl implements SpeechController {
           builder, (spelledLetter == null) ? cleanedChar : spelledLetter);
     }
     SpeakOptions options = SpeakOptions.create();
-    options.mQueueMode = QUEUE_MODE_BIT_INTERRUPT | QUEUE_MODE_BIT_UNINTERRUPTIBLE_BY_NEW_SPEECH;
+    options.mQueueMode =
+        QUEUE_MODE_INTERRUPT | QUEUE_MODE_UNINTERRUPTIBLE_BY_NEW_SPEECH_CAN_IGNORE_INTERRUPTS;
     options.mFlags =
         FeedbackItem.FLAG_NO_HISTORY
             | FeedbackItem.FLAG_FORCE_FEEDBACK_ALL;

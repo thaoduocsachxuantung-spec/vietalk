@@ -25,7 +25,8 @@ import static com.google.android.accessibility.talkback.compositor.CompositorUti
 import static com.google.android.accessibility.talkback.utils.ClipboardUtils.copyToClipboard;
 import static com.google.android.accessibility.utils.output.FeedbackItem.FLAG_FORCE_FEEDBACK_ALL;
 import static com.google.android.accessibility.utils.output.FeedbackItem.FLAG_NO_HISTORY;
-import static com.google.android.accessibility.utils.output.SpeechController.QUEUE_MODE_INTERRUPT_AND_UNINTERRUPTIBLE_BY_NEW_SPEECH;
+import static com.google.android.accessibility.utils.output.SpeechController.QUEUE_MODE_INTERRUPT;
+import static com.google.android.accessibility.utils.output.SpeechController.QUEUE_MODE_UNINTERRUPTIBLE_BY_NEW_SPEECH_CAN_IGNORE_INTERRUPTS;
 import static java.lang.Math.abs;
 import static java.lang.Math.max;
 
@@ -84,7 +85,9 @@ public class TextEditActor implements VoiceDictationDelegate {
    */
   private static final SpeakOptions SPEAK_OPTIONS =
       SpeakOptions.create()
-          .setQueueMode(QUEUE_MODE_INTERRUPT_AND_UNINTERRUPTIBLE_BY_NEW_SPEECH)
+          .setQueueMode(
+              QUEUE_MODE_INTERRUPT
+                  | QUEUE_MODE_UNINTERRUPTIBLE_BY_NEW_SPEECH_CAN_IGNORE_INTERRUPTS)
           .setFlags(
               FLAG_NO_HISTORY
                   | FLAG_FORCE_FEEDBACK_ALL);
