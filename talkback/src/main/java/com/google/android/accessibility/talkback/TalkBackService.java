@@ -2275,6 +2275,11 @@ public class TalkBackService extends AccessibilityServiceCompat
     return (getServiceState() == ServiceStateListener.SERVICE_STATE_ACTIVE);
   }
 
+  /** Returns the active pass-through mode actor, or {@code null} if not initialized. */
+  public @Nullable PassThroughModeActor getPassThroughModeActor() {
+    return passThroughModeActor;
+  }
+
   /** Returns the active TalkBack instance, or {@code null} if not available. */
   public static @Nullable TalkBackService getInstance() {
     return instance;

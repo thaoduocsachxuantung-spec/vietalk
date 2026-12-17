@@ -20,6 +20,7 @@ import static com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRAC
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
+import android.graphics.Rect;
 import android.graphics.Region;
 import android.hardware.display.DisplayManager;
 import android.os.Handler;
@@ -134,6 +135,30 @@ public class PassThroughModeActor {
    */
   public void setDirectTouchRegion(@Nullable Region region) {
     directTouchRegion = region == null ? new Region() : new Region(region);
+    if (FeatureSupport.supportPassthrough() && !locked && !touchExplorePassThroughActive) {
+      service.setTouchExplorationPassthroughRegion(Display.DEFAULT_DISPLAY, directTouchRegion);
+    }
+  }
+
+  /**
+   * Lets a gesture Backtalk dispatches inside {@code area} reach the app rather than touch
+   * exploration. Returns false if that isn't possible now. Pair with {@link #closeTapRegion()}.
+   */
+  public boolean openTapRegion(Rect area) {
+    if (!FeatureSupport.supportPassthrough() || locked) {
+      return false;
+    }
+    // Pass-through mode already covers the whole screen.
+    if (!touchExplorePassThroughActive) {
+      Region region = new Region(directTouchRegion);
+      region.union(area);
+      service.setTouchExplorationPassthroughRegion(Display.DEFAULT_DISPLAY, region);
+    }
+    return true;
+  }
+
+  /** Gives the pass-through region back after {@link #openTapRegion(Rect)}. */
+  public void closeTapRegion() {
     if (FeatureSupport.supportPassthrough() && !locked && !touchExplorePassThroughActive) {
       service.setTouchExplorationPassthroughRegion(Display.DEFAULT_DISPLAY, directTouchRegion);
     }

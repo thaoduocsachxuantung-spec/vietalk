@@ -32,7 +32,6 @@ import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
-import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.accessibility.utils.SpannableUtils.SpannableWithOffset
 import com.google.android.accessibility.utils.screencapture.ScreenshotCapture
 import com.google.android.accessibility.utils.traversal.SpannableTraversalUtils
@@ -46,8 +45,10 @@ import java.util.Locale
 /**
  * Expands truncated "Xem thêm" / "See more" messages (such as long Zalo chat bubbles where the
  * expand trigger is custom-drawn inside a single ViewGroup) by trying accessibility actions and
- * ClickableSpans first, scrolling the bottom into view if obscured, running cropped ML Kit OCR,
- * and falling back to direction-aware bottom-left probing with per-app calibration persistence.
+ * ClickableSpans first, then finding the phrase with cropped ML Kit OCR and touching it.
+ *
+ * A gesture dispatched by the service goes through touch exploration like a finger does, so every
+ * gesture meant for the app opens a pass-through region around its starting point first.
  */
 object ExpandSeeMoreHelper {
   private val TARGET_PHRASES =
@@ -69,11 +70,12 @@ object ExpandSeeMoreHelper {
   private val DIACRITICS = Regex("\\p{InCombiningDiacriticalMarks}+")
   private val mainHandler = Handler(Looper.getMainLooper())
 
-  private const val PREF_PREFIX = "pref_expand_see_more_"
   private const val BOTTOM_SAFE_MARGIN_DP = 108f
   private const val SCROLL_SETTLE_DELAY_MS = 280L
-  private const val TAP_VERIFY_DELAY_MS = 300L
-  private const val MAX_PROBES = 8
+  private const val TAP_VERIFY_DELAY_MS = 600L
+  private const val REGION_APPLY_DELAY_MS = 150L
+  private const val REGION_CLEAR_DELAY_MS = 80L
+  private const val REGION_HALF_SIZE_DP = 24f
 
   /** Returns true only when [node] belongs to Zalo. */
   @JvmStatic
@@ -145,19 +147,9 @@ object ExpandSeeMoreHelper {
         return@ensureBottomVisibleThen
       }
 
-      val pkg = node.packageName?.toString().orEmpty().ifEmpty { "default" }
-      val direction = detectDirection(service, node, visibleBounds)
       val initialTextLen = AccessibilityNodeInfoUtils.getText(node)?.length ?: 0
 
-      runOcrThenFallback(
-        service = service,
-        pipeline = pipeline,
-        node = node,
-        bounds = visibleBounds,
-        pkg = pkg,
-        direction = direction,
-        initialTextLen = initialTextLen,
-      )
+      runOcrThenTap(service, pipeline, node, visibleBounds, initialTextLen)
     }
   }
 
@@ -244,59 +236,50 @@ object ExpandSeeMoreHelper {
           onReady(afterShow)
           return@postDelayed
         }
-        val screenWidth = service.resources.displayMetrics.widthPixels
-        val swipeDispatched = dispatchShortSwipeUp(service, screenWidth, screenHeight)
-        if (!swipeDispatched) {
-          onReady(afterShow)
-          return@postDelayed
+        swipeUp(service) {
+          mainHandler.postDelayed(
+            {
+              node.refresh()
+              val afterSwipe = Rect()
+              node.getBoundsInScreen(afterSwipe)
+              onReady(afterSwipe)
+            },
+            SCROLL_SETTLE_DELAY_MS,
+          )
         }
-        mainHandler.postDelayed(
-          {
-            node.refresh()
-            val afterSwipe = Rect()
-            node.getBoundsInScreen(afterSwipe)
-            onReady(afterSwipe)
-          },
-          SCROLL_SETTLE_DELAY_MS,
-        )
       },
       SCROLL_SETTLE_DELAY_MS,
     )
   }
 
-  private fun dispatchShortSwipeUp(
-    service: AccessibilityService,
-    screenWidth: Int,
-    screenHeight: Int,
-  ): Boolean {
-    val x = (screenWidth / 2f).coerceAtLeast(1f)
-    val startY = (screenHeight * 0.65f).coerceAtLeast(1f)
-    val endY = (screenHeight * 0.45f).coerceAtLeast(1f)
+  private fun swipeUp(service: TalkBackService, onFinished: (Boolean) -> Unit) {
+    val metrics = service.resources.displayMetrics
+    val x = (metrics.widthPixels / 2f).coerceAtLeast(1f)
+    val startY = (metrics.heightPixels * 0.65f).coerceAtLeast(1f)
+    val endY = (metrics.heightPixels * 0.45f).coerceAtLeast(1f)
     val path =
       Path().apply {
         moveTo(x, startY)
         lineTo(x, endY)
       }
-    val gesture =
-      GestureDescription.Builder()
-        .addStroke(GestureDescription.StrokeDescription(path, 0L, 180L))
-        .build()
-    return service.dispatchGesture(gesture, null, null)
+    dispatchToApp(service, x, startY, path, 180L, onFinished)
   }
 
-  private fun runOcrThenFallback(
+  private fun runOcrThenTap(
     service: TalkBackService,
     pipeline: Pipeline.FeedbackReturner,
     node: AccessibilityNodeInfoCompat,
     bounds: Rect,
-    pkg: String,
-    direction: String,
     initialTextLen: Int,
   ) {
+    fun fail(reason: String) {
+      DiagnosticLogger.logEvent(service, "expand_see_more", reason)
+      speak(service, pipeline, R.string.expand_see_more_not_found)
+    }
+
     ScreenshotCapture.takeScreenshot(service) { bitmap, _ ->
       if (bitmap == null) {
-        DiagnosticLogger.logEvent(service, "expand_see_more", "screenshot_null dir=$direction")
-        probeBottomLeft(service, pipeline, node, bounds, pkg, direction, initialTextLen)
+        fail("screenshot_null")
         return@takeScreenshot
       }
       val left = bounds.left.coerceIn(0, (bitmap.width - 1).coerceAtLeast(0))
@@ -306,7 +289,7 @@ object ExpandSeeMoreHelper {
       val width = right - left
       val height = bottom - top
       if (width <= 1 || height <= 1) {
-        probeBottomLeft(service, pipeline, node, bounds, pkg, direction, initialTextLen)
+        fail("crop_too_small")
         return@takeScreenshot
       }
 
@@ -317,170 +300,97 @@ object ExpandSeeMoreHelper {
         .addOnSuccessListener { result ->
           val target = findTargetBox(result)
           cropped.recycle()
-          if (target != null && !target.isEmpty) {
-            target.offset(left, top)
-            val tapX = (target.left + target.width() * 0.65f).coerceIn(left.toFloat(), right.toFloat())
-            val tapY = target.centerY().toFloat()
+          if (target == null || target.isEmpty) {
+            fail("ocr_miss")
+            return@addOnSuccessListener
+          }
+          target.offset(left, top)
+          val tapX = (target.left + target.width() * 0.65f).coerceIn(left.toFloat(), right.toFloat())
+          val tapY = target.centerY().toFloat()
+          DiagnosticLogger.logEvent(
+            service,
+            "expand_see_more",
+            "ocr_hit target=${target.flattenToString()} tap=${tapX.toInt()},${tapY.toInt()}",
+          )
+          val path = Path().apply { moveTo(tapX.coerceAtLeast(1f), tapY.coerceAtLeast(1f)) }
+          dispatchToApp(service, tapX, tapY, path, 100L) { completed ->
             DiagnosticLogger.logEvent(
               service,
               "expand_see_more",
-              "ocr_hit dir=$direction target=${target.flattenToString()} tap=${tapX.toInt()},${tapY.toInt()}",
+              "ocr_tap_result completed=$completed",
             )
-            dispatchTap(service, tapX, tapY) { completed ->
-              DiagnosticLogger.logEvent(
-                service,
-                "expand_see_more",
-                "ocr_tap_result dir=$direction completed=$completed",
-              )
-              mainHandler.postDelayed(
-                {
-                  if (didExpandSucceed(node, bounds, initialTextLen)) {
-                    val xDp = pxToDp(service, tapX.toInt() - bounds.left)
-                    val yDp = pxToDp(service, bounds.bottom - tapY.toInt())
-                    saveCalibratedOffset(service, pkg, direction, xDp, yDp)
-                    DiagnosticLogger.logEvent(
-                      service,
-                      "expand_see_more",
-                      "ocr_verified dir=$direction xDp=$xDp yDp=$yDp",
-                    )
-                  } else {
-                    DiagnosticLogger.logEvent(
-                      service,
-                      "expand_see_more",
-                      "ocr_no_effect_fallback dir=$direction",
-                    )
-                    probeBottomLeft(service, pipeline, node, bounds, pkg, direction, initialTextLen)
-                  }
-                },
-                TAP_VERIFY_DELAY_MS,
-              )
-            }
-          } else {
-            DiagnosticLogger.logEvent(service, "expand_see_more", "ocr_miss dir=$direction")
-            probeBottomLeft(service, pipeline, node, bounds, pkg, direction, initialTextLen)
+            mainHandler.postDelayed(
+              {
+                if (didExpandSucceed(node, bounds, initialTextLen)) {
+                  DiagnosticLogger.logEvent(service, "expand_see_more", "ocr_verified")
+                } else {
+                  fail("ocr_no_effect")
+                }
+              },
+              TAP_VERIFY_DELAY_MS,
+            )
           }
         }
         .addOnFailureListener {
           cropped.recycle()
-          DiagnosticLogger.logEvent(service, "expand_see_more", "ocr_failed dir=$direction")
-          probeBottomLeft(service, pipeline, node, bounds, pkg, direction, initialTextLen)
+          fail("ocr_failed")
         }
     }
   }
 
-  private fun probeBottomLeft(
+  /** Dispatches a one-stroke gesture that reaches the app rather than touch exploration. */
+  private fun dispatchToApp(
     service: TalkBackService,
-    pipeline: Pipeline.FeedbackReturner,
-    node: AccessibilityNodeInfoCompat,
-    bounds: Rect,
-    pkg: String,
-    direction: String,
-    initialTextLen: Int,
+    startX: Float,
+    startY: Float,
+    path: Path,
+    durationMs: Long,
+    onFinished: (Boolean) -> Unit,
   ) {
-    val candidates = buildProbeCandidates(service, pkg, direction)
-    runProbeStep(
-      service = service,
-      pipeline = pipeline,
-      node = node,
-      bounds = bounds,
-      pkg = pkg,
-      direction = direction,
-      initialTextLen = initialTextLen,
-      candidates = candidates,
-      index = 0,
-    )
-  }
-
-  private fun runProbeStep(
-    service: TalkBackService,
-    pipeline: Pipeline.FeedbackReturner,
-    node: AccessibilityNodeInfoCompat,
-    bounds: Rect,
-    pkg: String,
-    direction: String,
-    initialTextLen: Int,
-    candidates: List<Pair<Float, Float>>,
-    index: Int,
-  ) {
-    if (index >= candidates.size) {
-      DiagnosticLogger.logEvent(service, "expand_see_more", "probe_exhausted dir=$direction")
-      speak(service, pipeline, R.string.macro_unavailable)
+    val half = dp(service, REGION_HALF_SIZE_DP)
+    val x = startX.toInt()
+    val y = startY.toInt()
+    val actor = service.passThroughModeActor
+    if (actor == null || !actor.openTapRegion(Rect(x - half, y - half, x + half, y + half))) {
+      DiagnosticLogger.logEvent(service, "expand_see_more", "passthrough_unavailable")
+      onFinished(false)
       return
     }
 
-    val (xDp, yDp) = candidates[index]
-    val screenHeight = service.resources.displayMetrics.heightPixels
-    val tapX = (bounds.left + dp(service, xDp)).coerceIn(bounds.left + 4, bounds.right - 4)
-    val tapY =
-      (bounds.bottom - dp(service, yDp)).coerceIn(
-        bounds.top + 4,
-        (screenHeight - dp(service, 72f)).coerceAtLeast(bounds.top + 8),
-      )
-    dispatchTap(service, tapX.toFloat(), tapY.toFloat()) { completed ->
-      if (!completed) {
-        DiagnosticLogger.logEvent(
-          service,
-          "expand_see_more",
-          "probe_tap_cancelled dir=$direction step=$index",
-        )
-      }
+    fun finish(completed: Boolean) {
       mainHandler.postDelayed(
         {
-          if (didExpandSucceed(node, bounds, initialTextLen)) {
-            saveCalibratedOffset(service, pkg, direction, xDp, yDp)
-            DiagnosticLogger.logEvent(
-              service,
-              "expand_see_more",
-              "probe_hit dir=$direction step=$index xDp=$xDp yDp=$yDp",
-            )
-          } else {
-            runProbeStep(
-              service = service,
-              pipeline = pipeline,
-              node = node,
-              bounds = bounds,
-              pkg = pkg,
-              direction = direction,
-              initialTextLen = initialTextLen,
-              candidates = candidates,
-              index = index + 1,
-            )
-          }
+          actor.closeTapRegion()
+          onFinished(completed)
         },
-        TAP_VERIFY_DELAY_MS,
+        REGION_CLEAR_DELAY_MS,
       )
     }
-  }
 
-  private fun dispatchTap(
-    service: AccessibilityService,
-    cx: Float,
-    cy: Float,
-    onFinished: (Boolean) -> Unit,
-  ) {
-    val path = Path().apply { moveTo(cx.coerceAtLeast(1f), cy.coerceAtLeast(1f)) }
-    val gesture =
-      GestureDescription.Builder()
-        .addStroke(GestureDescription.StrokeDescription(path, 0L, 100L))
-        .build()
-    val dispatched =
-      service.dispatchGesture(
-        gesture,
-        object : AccessibilityService.GestureResultCallback() {
-          override fun onCompleted(gestureDescription: GestureDescription?) {
-            onFinished(true)
-          }
+    // Give the system time to apply the region before the finger goes down.
+    mainHandler.postDelayed(
+      {
+        val gesture =
+          GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, durationMs))
+            .build()
+        val dispatched =
+          service.dispatchGesture(
+            gesture,
+            object : AccessibilityService.GestureResultCallback() {
+              override fun onCompleted(gestureDescription: GestureDescription?) = finish(true)
 
-          override fun onCancelled(gestureDescription: GestureDescription?) {
-            onFinished(false)
-          }
-        },
-        mainHandler,
-      )
-    if (!dispatched) {
-      DiagnosticLogger.logEvent(service, "expand_see_more", "dispatch_gesture_rejected")
-      onFinished(false)
-    }
+              override fun onCancelled(gestureDescription: GestureDescription?) = finish(false)
+            },
+            mainHandler,
+          )
+        if (!dispatched) {
+          DiagnosticLogger.logEvent(service, "expand_see_more", "dispatch_gesture_rejected")
+          finish(false)
+        }
+      },
+      REGION_APPLY_DELAY_MS,
+    )
   }
 
   private fun didExpandSucceed(
@@ -503,87 +413,8 @@ object ExpandSeeMoreHelper {
     return newTextLen > initialTextLen + 15
   }
 
-  private fun detectDirection(
-    service: TalkBackService,
-    node: AccessibilityNodeInfoCompat,
-    bounds: Rect,
-  ): String {
-    val screenWidth = service.resources.displayMetrics.widthPixels
-    val tolerance = dp(service, 12f)
-    val leftGap = bounds.left.coerceAtLeast(0)
-    val rightGap = (screenWidth - bounds.right).coerceAtLeast(0)
-    if (rightGap + tolerance < leftGap) return "out"
-    if (leftGap + tolerance < rightGap) return "in"
-
-    for (i in 0 until node.childCount.coerceAtMost(4)) {
-      val child = node.getChild(i) ?: continue
-      val cb = Rect()
-      child.getBoundsInScreen(cb)
-      if (!cb.isEmpty && cb.width() < bounds.width() - tolerance) {
-        val cLeft = cb.left.coerceAtLeast(0)
-        val cRight = (screenWidth - cb.right).coerceAtLeast(0)
-        if (cRight + tolerance < cLeft) return "out"
-        if (cLeft + tolerance < cRight) return "in"
-      }
-    }
-    return "in"
-  }
-
-  private fun buildProbeCandidates(
-    service: TalkBackService,
-    pkg: String,
-    direction: String,
-  ): List<Pair<Float, Float>> {
-    val list = mutableListOf<Pair<Float, Float>>()
-    loadCalibratedOffset(service, pkg, direction)?.let { list.add(it) }
-
-    val xOffsets =
-      if (direction == "out") listOf(56f, 76f, 40f, 96f)
-      else listOf(96f, 76f, 116f, 56f)
-    val yOffsets = listOf(34f, 24f, 44f)
-    for (y in yOffsets) {
-      for (x in xOffsets) {
-        val candidate = x to y
-        if (!list.contains(candidate)) {
-          list.add(candidate)
-        }
-        if (list.size >= MAX_PROBES) return list
-      }
-    }
-    return list
-  }
-
-  private fun loadCalibratedOffset(
-    service: TalkBackService,
-    pkg: String,
-    direction: String,
-  ): Pair<Float, Float>? {
-    val prefs = SharedPreferencesUtils.getSharedPreferences(service)
-    val key = "${PREF_PREFIX}${pkg}_${direction}"
-    val x = prefs.getFloat("${key}_x", -1f)
-    val y = prefs.getFloat("${key}_y", -1f)
-    return if (x > 0f && y > 0f) x to y else null
-  }
-
-  private fun saveCalibratedOffset(
-    service: TalkBackService,
-    pkg: String,
-    direction: String,
-    xDp: Float,
-    yDp: Float,
-  ) {
-    val prefs = SharedPreferencesUtils.getSharedPreferences(service)
-    val key = "${PREF_PREFIX}${pkg}_${direction}"
-    prefs.edit().putFloat("${key}_x", xDp).putFloat("${key}_y", yDp).apply()
-  }
-
   private fun dp(service: TalkBackService, value: Float): Int {
     return (value * service.resources.displayMetrics.density).toInt()
-  }
-
-  private fun pxToDp(service: TalkBackService, px: Int): Float {
-    val density = service.resources.displayMetrics.density.coerceAtLeast(1f)
-    return px / density
   }
 
   private fun findTargetBox(result: Text): Rect? {
@@ -602,8 +433,9 @@ object ExpandSeeMoreHelper {
 
   private fun findPhraseElementsBox(line: Text.Line): Rect? {
     val elements = line.elements
-    for (i in elements.indices) {
-      for (len in 1..3) {
+    // Shortest window first, so the box does not take in the words before the phrase.
+    for (len in 1..3) {
+      for (i in elements.indices) {
         if (i + len > elements.size) break
         val phrase = normalize((i until i + len).joinToString(" ") { elements[it].text })
         if (matchesExpandPhrase(phrase)) {
