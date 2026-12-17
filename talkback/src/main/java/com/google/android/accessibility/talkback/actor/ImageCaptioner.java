@@ -116,6 +116,7 @@ import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFo
 import com.google.android.accessibility.talkback.icondetection.IconAnnotationsDetectorFactory;
 import com.google.android.accessibility.talkback.imagecaption.CaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.CharacterCaptionRequest;
+import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
 import com.google.android.accessibility.talkback.imagecaption.IconDetectionRequest;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.AutomaticImageCaptioningState;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadDialogResources;
@@ -327,6 +328,7 @@ public class ImageCaptioner extends Handler
       }
     } else {
       LogUtils.v(TAG, "Icon detection is not initialized in ImageCaptioner()");
+      IconModelDownloadManager.ensureModelOrCheckUpdate(service);
     }
     if (!initImageDescription()) {
       LogUtils.v(TAG, "Image description is not initialized in ImageCaptioner()");
@@ -1409,7 +1411,8 @@ public class ImageCaptioner extends Handler
     if (!wantIconDetection) {
       captionResult.setIconLabel(null);
     } else if (iconAnnotationsDetector == null) {
-      if (IconAiLabeler.isConfigured(service)) {
+      if (IconModelDownloadManager.isAiFallbackAllowed(service)
+          && IconAiLabeler.isConfigured(service)) {
         captionResult.iconAiCrop = screens.croppedScreenCapture();
         if (hasOcrRequest) {
           captionResult.pendingIconAiFallback = true;

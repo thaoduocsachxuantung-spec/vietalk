@@ -4622,6 +4622,14 @@ Do not use any markdown in your response."</string>
   <string name="shortcut_open_app_unavailable">App not found</string>
   <string name="shortcut_expand_see_more">Tap See more</string>
   <string name="shortcut_two_actions_summary">%1$s, and %2$s</string>
+  <string name="title_pref_icon_recognition_mode">Icon recognition mode</string>
+  <string name="icon_recognition_mode_auto">Auto (Lightweight model first, then AI/API)</string>
+  <string name="icon_recognition_mode_lightweight_only">Lightweight model only (Offline)</string>
+  <string name="icon_recognition_mode_ai_only">Local AI or API only</string>
+  <string name="title_pref_lightweight_icon_model">Lightweight icon model</string>
+  <string name="summary_lightweight_icon_model_ready">Downloaded (%1$.1f MB). Auto-checks for updates every 7 days. Tap to update now.</string>
+  <string name="summary_lightweight_icon_model_downloading">Downloading in background…</string>
+  <string name="summary_lightweight_icon_model_missing">Not downloaded (~13 MB). Auto-downloads on network or tap to download now.</string>
   <string name="expand_see_more_no_focus">No focused item to expand</string>
   <string name="expand_see_more_not_found">See more button not found</string>
   <string name="title_pref_macro_group_in_menu">Group macros into one menu item</string>

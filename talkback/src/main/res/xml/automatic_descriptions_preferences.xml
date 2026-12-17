@@ -24,6 +24,17 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_icon_detection_key"
       android:title="@string/title_pref_icon_detection" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
+      android:defaultValue="auto_lightweight_first"
+      android:dialogTitle="@string/title_pref_icon_recognition_mode"
+      android:entries="@array/icon_recognition_mode_entries"
+      android:entryValues="@array/icon_recognition_mode_values"
+      android:key="pref_icon_recognition_mode"
+      android:summary="%s"
+      android:title="@string/title_pref_icon_recognition_mode" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:key="pref_lightweight_icon_model_update"
+      android:title="@string/title_pref_lightweight_icon_model" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="true"
       android:key="pref_auto_refresh_recognition"

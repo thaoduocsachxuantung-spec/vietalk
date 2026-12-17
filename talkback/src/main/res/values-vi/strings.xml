@@ -1840,6 +1840,14 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="shortcut_open_app_unavailable">Không tìm thấy ứng dụng</string>
   <string name="shortcut_expand_see_more">Nhấn để xem thêm</string>
   <string name="shortcut_two_actions_summary">%1$s, và %2$s</string>
+  <string name="title_pref_icon_recognition_mode">Chế độ nhận dạng biểu tượng</string>
+  <string name="icon_recognition_mode_auto">Tự động (Ưu tiên mô hình nhẹ, rồi AI/API)</string>
+  <string name="icon_recognition_mode_lightweight_only">Chỉ dùng mô hình nhẹ (Ngoại tuyến)</string>
+  <string name="icon_recognition_mode_ai_only">Chỉ dùng AI cục bộ hoặc API</string>
+  <string name="title_pref_lightweight_icon_model">Mô hình biểu tượng nhẹ</string>
+  <string name="summary_lightweight_icon_model_ready">Đã tải (%.1f MB). Tự kiểm tra cập nhật mỗi 7 ngày. Nhấn để cập nhật ngay.</string>
+  <string name="summary_lightweight_icon_model_downloading">Đang tải ngầm…</string>
+  <string name="summary_lightweight_icon_model_missing">Chưa tải (~13 MB). Tự tải ngầm khi có mạng hoặc nhấn để tải ngay.</string>
   <string name="expand_see_more_no_focus">Chưa có mục đang đặt tiêu điểm</string>
   <string name="expand_see_more_not_found">Không tìm thấy nút Xem thêm</string>
   <string name="title_pref_macro_group_in_menu">Gom các Macro thành một mục</string>

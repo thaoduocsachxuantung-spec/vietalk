@@ -8,6 +8,16 @@
     <item>local_first</item>
     <item>api_first</item>
   </string-array>
+  <string-array name="icon_recognition_mode_entries">
+    <item>@string/icon_recognition_mode_auto</item>
+    <item>@string/icon_recognition_mode_lightweight_only</item>
+    <item>@string/icon_recognition_mode_ai_only</item>
+  </string-array>
+  <string-array name="icon_recognition_mode_values">
+    <item>auto_lightweight_first</item>
+    <item>lightweight_only</item>
+    <item>ai_only</item>
+  </string-array>
   <string-array name="translate_gemini_model_entries">
     <item>@string/translate_gemini_model_auto</item>
     <item>@string/translate_gemini_model_flash</item>
