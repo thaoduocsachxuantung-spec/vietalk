@@ -41,6 +41,25 @@ object IconAiLabeler {
       "'biểu tượng kính lúp'), 2 to 5 words, without guessing an action. If unrecognizable, " +
       "reply exactly UNKNOWN."
 
+  /**
+   * Used when the element already has a short changing text on it (such as a cart badge "3"):
+   * only the icon itself is named, and numbers or badges are ignored.
+   */
+  private const val ICON_ONLY_PROMPT =
+    "Look at this UI element. Ignore any small number, count or badge on it. Reply with only a " +
+      "brief Vietnamese name of the icon itself (for example: 'giỏ hàng', 'kính lúp', " +
+      "'thông báo'), 2 to 5 words, without guessing an action. If unrecognizable, " +
+      "reply exactly UNKNOWN."
+
+  /** Longest label (in characters) that is accepted and stored automatically. */
+  const val MAX_LABEL_CHARS = 120
+
+  /** Most words an automatically accepted label may have. */
+  const val MAX_LABEL_WORDS = 30
+
+  /** How long a cloud provider is awaited before the next provider is tried. */
+  private const val CLOUD_PROVIDER_WAIT_MS = 10_000L
+
   private val fallbackHandler = Handler(Looper.getMainLooper())
 
   @Volatile private var geminiPerformer: GeminiRestRequestPerformer? = null
@@ -57,6 +76,8 @@ object IconAiLabeler {
     val useAiService: Boolean,
     val apiAlreadyTried: Boolean,
     val callback: (String?) -> Unit,
+    /** The local model the user ranked for this request, or null to use the lightest one. */
+    val localModelId: String? = null,
   )
 
   // LocalGemmaRunner deliberately runs one inference at a time and cancels a replaced request.
@@ -90,16 +111,39 @@ object IconAiLabeler {
     image: Bitmap,
     providerId: String,
     callback: (String?) -> Unit,
+  ) = labelWithProvider(context, image, providerId, false, callback)
+
+  /** Like the overload above; [iconOnly] names only the icon and ignores badge numbers or text. */
+  @JvmStatic
+  fun labelWithProvider(
+    context: Context,
+    image: Bitmap,
+    providerId: String,
+    iconOnly: Boolean,
+    callback: (String?) -> Unit,
   ) {
+    val prompt = if (iconOnly) ICON_ONLY_PROMPT else PROMPT
     val appContext = context.applicationContext
     val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
     val callbackDelivered = AtomicBoolean(false)
+    val deliveredEmpty = AtomicBoolean(false)
+    val lateDelivered = AtomicBoolean(false)
     val deliver: (String?) -> Unit = { label ->
       if (callbackDelivered.compareAndSet(false, true)) {
+        if (label == null) deliveredEmpty.set(true)
         DiagnosticLogger.logEvent(
           appContext,
           "icon_ai",
           "provider=$providerId " + if (label != null) "labeled len=${label.length}" else "empty_or_failed",
+        )
+        callback(label)
+      } else if (label != null && deliveredEmpty.get() && lateDelivered.compareAndSet(false, true)) {
+        // The wait ended with no label, but the provider answered afterwards. Keep the answer so
+        // the caller can save it and announce it if the focus has not moved.
+        DiagnosticLogger.logEvent(
+          appContext,
+          "icon_ai",
+          "provider=$providerId late_labeled len=${label.length}",
         )
         callback(label)
       }
@@ -114,7 +158,7 @@ object IconAiLabeler {
         }
         val parts =
           JSONArray()
-            .put(JSONObject().put("text", PROMPT))
+            .put(JSONObject().put("text", prompt))
             .put(
               JSONObject().put(
                 "inlineData",
@@ -159,6 +203,7 @@ object IconAiLabeler {
           useAiService = false,
           apiAlreadyTried = true,
           callback = deliver,
+          localModelId = providerId.removePrefix("local:").ifEmpty { null },
         )
       )
       return
@@ -176,7 +221,7 @@ object IconAiLabeler {
         deliver(null)
         return
       }
-      fallbackHandler.postDelayed({ deliver(null) }, 6000L)
+      fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
       requestApiProviders(
         appContext,
         prefs,
@@ -196,7 +241,7 @@ object IconAiLabeler {
         deliver(null)
         return
       }
-      fallbackHandler.postDelayed({ deliver(null) }, 6000L)
+      fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
       requestApiProviders(
         appContext,
         prefs,
@@ -378,6 +423,8 @@ object IconAiLabeler {
       }
     }
 
+    // Use the model ranked in the icon priority list (the request runs now, one at a time).
+    LocalModelManager.get(pending.context).preferredIconModelId = pending.localModelId
     try {
       val performer =
         localPerformer
@@ -535,6 +582,7 @@ object IconAiLabeler {
           }
 
           override fun onFailure(failure: GeminiFailure) {
+            logFailure(context, "gemini", failure)
             val shouldFallback = AiRequestController.shouldSwitchProvider(failure)
             val canRotate =
               (failure.kind == GeminiFailure.Kind.API_KEY ||
@@ -593,6 +641,7 @@ object IconAiLabeler {
         }
 
         override fun onFailure(failure: GeminiFailure) {
+          logFailure(context, "openrouter", failure)
           callback(null, false)
         }
 
@@ -622,6 +671,15 @@ object IconAiLabeler {
   }
 
 
+  /** Records why a provider failed (kind and HTTP status only; never keys or image data). */
+  private fun logFailure(context: Context, provider: String, failure: GeminiFailure) {
+    DiagnosticLogger.logEvent(
+      context,
+      "icon_ai_fail",
+      "provider=$provider kind=${failure.kind} status=${failure.statusCode}",
+    )
+  }
+
   /** Device/resource failures must not turn a local-first image request into a cloud upload. */
   internal fun shouldFallbackToApiAfterLocalFailure(kind: GeminiFailure.Kind): Boolean =
     kind != GeminiFailure.Kind.ON_DEVICE
@@ -637,10 +695,10 @@ object IconAiLabeler {
         value.equals("Không rõ", ignoreCase = true) ||
         value.equals("Không xác định", ignoreCase = true)
     ) return null
-    if (value.length > 32 || value.any { it == '\n' || it == '\r' }) return null
-    if (value.split(Regex("\\s+")).size > 6) return null
+    if (value.length > MAX_LABEL_CHARS || value.any { it == '\n' || it == '\r' }) return null
+    if (value.split(Regex("\\s+")).size > MAX_LABEL_WORDS) return null
     if (!value.any { it.isLetterOrDigit() }) return null
-    if (value == PROMPT) return null
+    if (value == PROMPT || value == ICON_ONLY_PROMPT) return null
     return value
   }
 }

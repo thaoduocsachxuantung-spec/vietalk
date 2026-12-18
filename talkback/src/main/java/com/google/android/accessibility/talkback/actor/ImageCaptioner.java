@@ -209,6 +209,8 @@ public class ImageCaptioner extends Handler
   @VisibleForTesting static final int MSG_AUTO_CAPTION_DEBOUNCE = 1;
   private static final long RESULT_MAX_WAITING_TIME_MS = 5000;
   private static final long AI_ICON_MAX_WAITING_TIME_MS = 15000;
+  /** Slightly longer than the 10 s wait of each cloud provider in IconAiLabeler. */
+  private static final long REMOTE_ICON_MAX_WAITING_TIME_MS = 11000;
   private static final long AUTO_CAPTION_FAST_DELAY_MS = 1000;
   private static final long AUTO_CAPTION_AI_DELAY_MS = 2000;
 
@@ -1826,8 +1828,10 @@ public class ImageCaptioner extends Handler
           captionResult.setOcrText(result);
           if (captionResult.pendingIconAiFallback) {
             captionResult.pendingIconAiFallback = false;
-            if (Result.isEmpty(result) && captionResult.iconAiCrop != null) {
-              triggerIconAiFallback(id, captionResult);
+            if (captionResult.iconAiCrop != null
+                && (Result.isEmpty(result) || isSupplementaryText(result.text()))) {
+              // No text, or only a short badge such as "3" or "99+": recognize the icon too.
+              triggerIconAiFallback(id, captionResult, /* iconOnly= */ !Result.isEmpty(result));
             } else {
               captionResult.setIconLabel(null);
             }
@@ -1837,6 +1841,14 @@ public class ImageCaptioner extends Handler
           }
         }
         case ICON_LABEL -> {
+          Result ocrSoFar = captionResult.ocrTextResult;
+          if (!Result.isEmpty(ocrSoFar)
+              && !Result.isEmpty(result)
+              && TextUtils.equals(
+                  ocrSoFar.text().toString().trim().toLowerCase(),
+                  result.text().toString().trim().toLowerCase())) {
+            result = Result.create(ICON_LABEL, null);
+          }
           captionResult.setIconLabel(result);
           if (!needFeedbackToUser && iconAnnotationsDetector != null) {
             analytics.onImageCaptionEvent(IMAGE_CAPTION_EVENT_ICON_DETECT_ABORT);
@@ -2098,7 +2110,36 @@ public class ImageCaptioner extends Handler
     sendMessageDelayed(message, timeoutMs);
   }
 
+  /**
+   * Whether OCR text is only a changing badge (a count such as "3", "12", "99+", "1k") and not the
+   * name of the control. A short word such as "Lưu" or "OK" is a name, so it is not matched.
+   */
+  @VisibleForTesting
+  static boolean isSupplementaryText(@Nullable CharSequence text) {
+    if (text == null) {
+      return false;
+    }
+    String value = text.toString().trim();
+    if (value.isEmpty() || value.length() > 4) {
+      return false;
+    }
+    int digits = 0;
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      if (Character.isDigit(c)) {
+        digits++;
+      } else if (c != '+' && c != 'k' && c != 'K' && c != 'm' && c != 'M' && c != '.' && c != ',') {
+        return false;
+      }
+    }
+    return digits > 0;
+  }
+
   private void triggerIconAiFallback(int id, CaptionResult captionResult) {
+    triggerIconAiFallback(id, captionResult, /* iconOnly= */ false);
+  }
+
+  private void triggerIconAiFallback(int id, CaptionResult captionResult, boolean iconOnly) {
     @Nullable Bitmap crop = captionResult.iconAiCrop;
     captionResult.iconAiCrop = null;
     if (crop == null || crop.isRecycled()) {
@@ -2120,7 +2161,7 @@ public class ImageCaptioner extends Handler
       captionResult.setIconLabel(null);
       return;
     }
-    runNextIconProvider(id, targetNode, copy, userRequest, queue, 0);
+    runNextIconProvider(id, targetNode, copy, userRequest, queue, 0, iconOnly);
   }
 
   private List<IconProviderEntry> buildIconProviderQueue() {
@@ -2136,7 +2177,8 @@ public class ImageCaptioner extends Handler
       Bitmap copy,
       boolean userRequest,
       List<IconProviderEntry> queue,
-      int index) {
+      int index,
+      boolean iconOnly) {
     if (index >= queue.size() || captionResults.getCaptionResult(id) == null) {
       if (!copy.isRecycled()) {
         copy.recycle();
@@ -2146,18 +2188,19 @@ public class ImageCaptioner extends Handler
     }
 
     IconProviderEntry entry = queue.get(index);
-    long timeoutMs = entry.isRemoteApi() ? 8000L : AI_ICON_MAX_WAITING_TIME_MS;
+    long timeoutMs = entry.isRemoteApi() ? REMOTE_ICON_MAX_WAITING_TIME_MS : AI_ICON_MAX_WAITING_TIME_MS;
     post(() -> sendResultTimeoutMessage(id, timeoutMs));
     IconAiLabeler.labelWithProvider(
         service,
         copy,
         entry.getId(),
+        iconOnly,
         label -> {
           if (label != null) {
             if (!copy.isRecycled()) copy.recycle();
             deliverIconFallbackResult(id, targetNode, label, userRequest);
           } else {
-            runNextIconProvider(id, targetNode, copy, userRequest, queue, index + 1);
+            runNextIconProvider(id, targetNode, copy, userRequest, queue, index + 1, iconOnly);
           }
           return kotlin.Unit.INSTANCE;
         });
@@ -2171,7 +2214,9 @@ public class ImageCaptioner extends Handler
           if (!Result.isEmpty(iconResult)) {
             imageCaptionStorage.updateDetectedIconLabel(targetNode, iconResult);
           }
-          if (captionResults.getCaptionResult(id) != null) {
+          // A label that arrives after its request ended is still announced when the focus has
+          // not moved (handleResult checks that); an empty late result is ignored.
+          if (captionResults.getCaptionResult(id) != null || !Result.isEmpty(iconResult)) {
             handleResult(id, targetNode, iconResult, userRequest);
           }
         });

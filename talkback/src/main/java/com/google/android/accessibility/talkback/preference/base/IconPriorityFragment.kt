@@ -111,20 +111,6 @@ class IconPriorityFragment : TalkbackBaseFragment() {
     }
   }
 
-  private inner class ResetViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-    fun bind() {
-      val tv = itemView.findViewById<TextView>(android.R.id.text1)
-      tv?.setText(R.string.menu_order_reset)
-      itemView.setOnClickListener {
-        val context = requireContext()
-        IconPriorityManager.resetOrder(context)
-        entries = IconPriorityManager.getAvailableOrderedEntries(context).toMutableList()
-        adapter.notifyDataSetChanged()
-        announce(itemView, getString(R.string.menu_order_reset_done))
-      }
-    }
-  }
-
   private inner class EntryViewHolder(view: View) : RecyclerView.ViewHolder(view) {
     fun bind() {
       updatePositionDisplay()
@@ -161,12 +147,11 @@ class IconPriorityFragment : TalkbackBaseFragment() {
   }
 
   private inner class PriorityAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-    override fun getItemCount(): Int = entries.size + 2
+    override fun getItemCount(): Int = entries.size + 1
 
     override fun getItemViewType(position: Int): Int =
       when (position) {
         0 -> VIEW_TYPE_HEADER
-        entries.size + 1 -> VIEW_TYPE_RESET
         else -> VIEW_TYPE_ITEM
       }
 
@@ -175,8 +160,6 @@ class IconPriorityFragment : TalkbackBaseFragment() {
       return when (viewType) {
         VIEW_TYPE_HEADER ->
           HeaderViewHolder(inflater.inflate(R.layout.item_details_order_footer, parent, false))
-        VIEW_TYPE_RESET ->
-          ResetViewHolder(inflater.inflate(android.R.layout.simple_list_item_1, parent, false))
         else ->
           EntryViewHolder(inflater.inflate(R.layout.item_details_order_row, parent, false))
       }
@@ -185,7 +168,6 @@ class IconPriorityFragment : TalkbackBaseFragment() {
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
       when (holder) {
         is HeaderViewHolder -> holder.bind()
-        is ResetViewHolder -> holder.bind()
         is EntryViewHolder -> holder.bind()
       }
     }
@@ -236,6 +218,5 @@ class IconPriorityFragment : TalkbackBaseFragment() {
   companion object {
     private const val VIEW_TYPE_HEADER = 0
     private const val VIEW_TYPE_ITEM = 1
-    private const val VIEW_TYPE_RESET = 2
   }
 }

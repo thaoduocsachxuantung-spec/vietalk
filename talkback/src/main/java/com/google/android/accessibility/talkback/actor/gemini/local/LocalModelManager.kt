@@ -122,7 +122,23 @@ class LocalModelManager private constructor(context: Context) {
       .toList()
 
   /** The smallest ready local model for this task, or null for the caller to use its API fallback. */
-  fun modelForTask(task: LocalModelTask): LocalModel? = modelsForTask(task).firstOrNull()
+  fun modelForTask(task: LocalModelTask): LocalModel? {
+    val models = modelsForTask(task)
+    if (task == LocalModelTask.ICON_DESCRIPTION) {
+      // The icon priority list names the model to use; fall back to the lightest one otherwise.
+      val wanted = preferredIconModelId
+      if (wanted != null) {
+        models.firstOrNull { it.id == wanted }?.let { return it }
+      }
+    }
+    return models.firstOrNull()
+  }
+
+  /**
+   * The model chosen in the icon priority list for the icon request that is running now. Icon
+   * requests run one at a time, so a single value is enough. Null means "the lightest model".
+   */
+  @Volatile var preferredIconModelId: String? = null
 
   /** The models to offer on this phone, or all of them when memory limits are ignored. */
   fun availableModels(): List<LocalModel> = LocalModel.entries

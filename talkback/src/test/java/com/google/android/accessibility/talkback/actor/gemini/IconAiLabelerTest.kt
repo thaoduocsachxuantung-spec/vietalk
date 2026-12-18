@@ -93,6 +93,12 @@ class IconAiLabelerTest {
   @Test
   fun cleanLabelRejectsMultilineAndOverlongAnswers() {
     assertNull(IconAiLabeler.cleanLabel("Tải xuống\nMở tệp"))
-    assertNull(IconAiLabeler.cleanLabel("Đây là nút dùng để tải xuống"))
+    // Longer Vietnamese button names are accepted up to 120 characters and 30 words.
+    assertEquals(
+      "Đây là nút dùng để tải xuống",
+      IconAiLabeler.cleanLabel("Đây là nút dùng để tải xuống"),
+    )
+    assertNull(IconAiLabeler.cleanLabel("a".repeat(IconAiLabeler.MAX_LABEL_CHARS + 1)))
+    assertNull(IconAiLabeler.cleanLabel("từ ".repeat(IconAiLabeler.MAX_LABEL_WORDS + 1).trim()))
   }
 }
