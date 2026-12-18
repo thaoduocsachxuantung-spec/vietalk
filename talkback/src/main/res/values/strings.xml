@@ -4724,6 +4724,8 @@ Do not use any markdown in your response."</string>
   <!-- Focus improvements -->
   <string name="title_pref_stay_in_scroll_before_ime">Keep focus in scrollable area before keyboard</string>
   <string name="summary_pref_stay_in_scroll_before_ime">When swiping in a scrollable area (such as messages), scroll forward before jumping to the keyboard. Turn off for original behavior.</string>
+  <string name="title_pref_keep_focus_in_scrollable_on_scroll_fail">Keep focus in scrollable area on scroll failure</string>
+  <string name="summary_pref_keep_focus_in_scrollable_on_scroll_fail">When auto-scroll fails, re-check for remaining items inside the scrollable container before jumping out. Turn off for original behavior.</string>
   <string name="title_pref_focus_new_popup_or_dialog">Auto-focus new menus and dialogs</string>
   <string name="summary_pref_focus_new_popup_or_dialog">Automatically focus the first item when a menu, dialog, or dropdown opens (ignores the keyboard). Turn off for original behavior.</string>
 

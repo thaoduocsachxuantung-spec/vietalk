@@ -3404,33 +3404,41 @@ public class FocusProcessorForLogicalNavigation {
       @NonNull AccessibilityNodeInfoCompat nodeToScroll,
       @Nullable AccessibilityNodeInfoCompat pivot,
       NavigationAction sourceAction) {
-    if (BuildVersionUtils.isAtLeastU() && nodeToScroll.unwrap() != null) {
-      service.clearCachedSubtree(nodeToScroll.unwrap());
-    }
-    nodeToScroll.refresh();
-    if (pivot != null && sourceAction.targetType == NavigationTarget.TARGET_DEFAULT) {
-      TraversalStrategy localTraversalStrategy =
-          TraversalStrategyUtils.getTraversalStrategy(
-              nodeToScroll, focusFinder, sourceAction.searchDirection);
-      Filter<AccessibilityNodeInfoCompat> nodeFilter =
-          NavigationTarget.createNodeFilter(
-              sourceAction.targetType, localTraversalStrategy.getSpeakingNodesCache());
-      boolean pivotValid = pivot.refresh() && AccessibilityNodeInfoUtils.isVisible(pivot);
-      AccessibilityNodeInfoCompat nextInside =
-          pivotValid
-              ? TraversalStrategyUtils.searchFocus(
-                  localTraversalStrategy, pivot, sourceAction.searchDirection, nodeFilter)
-              : findFocusAfterInvalidPivot(
-                  localTraversalStrategy, nodeToScroll, sourceAction.searchDirection, nodeFilter);
-      if (nextInside != null
-          && !nextInside.equals(pivot)
-          && AccessibilityNodeInfoUtils.hasAncestor(nextInside, nodeToScroll)) {
-        LogUtils.d(
-            TAG,
-            "Auto-scroll reported failure, but found next item inside scrollable container: %s",
-            nextInside);
-        setAccessibilityFocusInternal(nextInside, sourceAction, EVENT_ID_UNTRACKED);
-        return;
+    boolean keepInScrollable =
+        SharedPreferencesUtils.getBooleanPref(
+            SharedPreferencesUtils.getSharedPreferences(service),
+            service.getResources(),
+            R.string.pref_keep_focus_in_scrollable_on_scroll_fail_key,
+            R.bool.pref_keep_focus_in_scrollable_on_scroll_fail_default);
+    if (keepInScrollable) {
+      if (BuildVersionUtils.isAtLeastU() && nodeToScroll.unwrap() != null) {
+        service.clearCachedSubtree(nodeToScroll.unwrap());
+      }
+      nodeToScroll.refresh();
+      if (pivot != null && sourceAction.targetType == NavigationTarget.TARGET_DEFAULT) {
+        TraversalStrategy localTraversalStrategy =
+            TraversalStrategyUtils.getTraversalStrategy(
+                nodeToScroll, focusFinder, sourceAction.searchDirection);
+        Filter<AccessibilityNodeInfoCompat> nodeFilter =
+            NavigationTarget.createNodeFilter(
+                sourceAction.targetType, localTraversalStrategy.getSpeakingNodesCache());
+        boolean pivotValid = pivot.refresh() && AccessibilityNodeInfoUtils.isVisible(pivot);
+        AccessibilityNodeInfoCompat nextInside =
+            pivotValid
+                ? TraversalStrategyUtils.searchFocus(
+                    localTraversalStrategy, pivot, sourceAction.searchDirection, nodeFilter)
+                : findFocusAfterInvalidPivot(
+                    localTraversalStrategy, nodeToScroll, sourceAction.searchDirection, nodeFilter);
+        if (nextInside != null
+            && !nextInside.equals(pivot)
+            && AccessibilityNodeInfoUtils.hasAncestor(nextInside, nodeToScroll)) {
+          LogUtils.d(
+              TAG,
+              "Auto-scroll reported failure, but found next item inside scrollable container: %s",
+              nextInside);
+          setAccessibilityFocusInternal(nextInside, sourceAction, EVENT_ID_UNTRACKED);
+          return;
+        }
       }
     }
     String pkg =
