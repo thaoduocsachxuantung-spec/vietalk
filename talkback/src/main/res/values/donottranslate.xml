@@ -2278,8 +2278,6 @@
   <!-- Focus improvements -->
   <string name="pref_stay_in_scroll_before_ime_key" translatable="false">pref_stay_in_scroll_before_ime</string>
   <bool name="pref_stay_in_scroll_before_ime_default">true</bool>
-  <string name="pref_keep_focus_in_scrollable_on_scroll_fail_key" translatable="false">pref_keep_focus_in_scrollable_on_scroll_fail</string>
-  <bool name="pref_keep_focus_in_scrollable_on_scroll_fail_default">true</bool>
   <string name="pref_focus_new_popup_or_dialog_key" translatable="false">pref_focus_new_popup_or_dialog</string>
   <bool name="pref_focus_new_popup_or_dialog_default">true</bool>
 
