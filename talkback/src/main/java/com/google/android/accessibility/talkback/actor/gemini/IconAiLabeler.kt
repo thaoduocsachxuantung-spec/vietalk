@@ -30,8 +30,6 @@ enum class IconPromptMode {
   LABEL,
   /** Only the icon itself is named; badges and counts are ignored. */
   ICON_ONLY,
-  /** A short description of larger content that has no text, for example a drawn card. */
-  DESCRIBE,
 }
 
 /**
@@ -60,12 +58,6 @@ object IconAiLabeler {
       "brief Vietnamese name of the icon itself (for example: 'giỏ hàng', 'kính lúp', " +
       "'thông báo'), 2 to 5 words, without guessing an action. If unrecognizable, " +
       "reply exactly UNKNOWN."
-
-  /** Used for larger content with no text of its own, such as a custom-drawn card. */
-  private const val DESCRIBE_PROMPT =
-    "Describe what this screen element shows in one short Vietnamese sentence of at most 20 " +
-      "words. If it contains readable text, summarize it. Do not guess the names of people. If " +
-      "unrecognizable, reply exactly UNKNOWN."
 
   /** Longest label (in characters) that is accepted and stored automatically. */
   const val MAX_LABEL_CHARS = 120
@@ -155,7 +147,6 @@ object IconAiLabeler {
       when (mode) {
         IconPromptMode.LABEL -> PROMPT
         IconPromptMode.ICON_ONLY -> ICON_ONLY_PROMPT
-        IconPromptMode.DESCRIBE -> DESCRIBE_PROMPT
       }
     val clean = hint?.replace(Regex("[^A-Za-z0-9_.:' -]"), " ")?.trim()?.take(120).orEmpty()
     return if (clean.isEmpty()) base else "$base Context: $clean."

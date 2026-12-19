@@ -4884,4 +4884,5 @@ Do not use any markdown in your response."</string>
     <string name="auto_label_cancel">Cancel</string>
     <string name="auto_label_invalid">This label is too short or too long.</string>
     <string name="auto_label_deleted">Label deleted</string>
+    <string name="image_node_label">Image</string>
 </resources>

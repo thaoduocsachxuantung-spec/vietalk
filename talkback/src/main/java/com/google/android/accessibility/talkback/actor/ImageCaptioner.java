@@ -524,6 +524,9 @@ public class ImageCaptioner extends Handler
    */
   public static boolean needAutomaticCaptioning(
       Context context, AccessibilityNodeInfoCompat node, boolean hasAiCore) {
+    if (!ImageCaptionUtils.isInteractive(node)) {
+      return false;
+    }
     SharedPreferences prefs = SharedPreferencesUtils.getSharedPreferences(context);
     CaptionNodeType captionNodeType = getCaptionNodeType(context, node, /* needSizeCheck= */ false);
     return needAutomaticIconDetection(context, prefs, captionNodeType)
@@ -1412,12 +1415,14 @@ public class ImageCaptioner extends Handler
     // read together with the icon's name.
     ImageCaptionUtils.BadgeInfo badge = ImageCaptionUtils.findBadge(node);
     captionResult.badgeText = badge != null ? badge.text : null;
-    captionResult.largeContent = ImageCaptionUtils.isLargeContentNode(service, node);
+    captionResult.largeImage = ImageCaptionUtils.isLargeImageNode(service, node);
     captionResult.contextHint = ImageCaptionUtils.buildContextHint(node, badge);
     boolean hasCaptionRequest = false;
     boolean hasOcrRequest = false;
     // Text recognition.
-    if (!isUserRequested && !needAutomaticTextRecognition(service, prefs, captionNodeType)) {
+    if (!isUserRequested
+        && !captionResult.largeImage
+        && !needAutomaticTextRecognition(service, prefs, captionNodeType)) {
       // Automatic text recognition is disabled; a badge known from the node tree is still read.
       captionResult.setOcrText(
           captionResult.badgeText != null ? Result.create(OCR, captionResult.badgeText) : null);
@@ -1429,12 +1434,15 @@ public class ImageCaptioner extends Handler
 
     // Icon detection.
     boolean wantIconDetection =
-        isUserRequested || needAutomaticIconDetection(service, prefs, captionNodeType);
+        isUserRequested
+            || (!captionResult.largeImage
+                && needAutomaticIconDetection(service, prefs, captionNodeType));
     if (!wantIconDetection) {
       captionResult.setIconLabel(null);
     } else if (iconAnnotationsDetector == null) {
       boolean canAiFallback =
-          IconModelDownloadManager.isAiFallbackAllowed(service)
+          !captionResult.largeImage
+              && IconModelDownloadManager.isAiFallbackAllowed(service)
               && IconAiLabeler.isConfigured(service);
       if (canAiFallback) {
         Bitmap cropForStore = screens.croppedScreenCapture();
@@ -1520,11 +1528,12 @@ public class ImageCaptioner extends Handler
         LogUtils.v(TAG, "Image description process is initializing...");
       }
     } else if (!isUserRequested
-        && !needAutomaticImageDescription(
-            service,
-            prefs,
-            getCaptionNodeType(service, node, /* needSizeCheck= */ true),
-            /* hasAiCore= */ false)) {
+        && (captionResult.largeImage
+            || !needAutomaticImageDescription(
+                service,
+                prefs,
+                getCaptionNodeType(service, node, /* needSizeCheck= */ true),
+                /* hasAiCore= */ false))) {
       // Automatic image description is disabled.
       captionResult.setImageDescription(null);
     } else {
@@ -2026,10 +2035,21 @@ public class ImageCaptioner extends Handler
   }
 
   private void returnCaptionResult(int requestId, CaptionResult captionResult) {
+    Result ocrToRead = captionResult.ocrTextResult;
+    Result iconToRead = captionResult.iconLabelResult;
+    if (captionResult.largeImage && !captionResult.isUserRequest) {
+      // A large unlabeled element is read as "Hình ảnh", followed by at most 120 OCR characters.
+      iconToRead = Result.create(ICON_LABEL, service.getString(R.string.image_node_label));
+      if (!Result.isEmpty(ocrToRead)) {
+        ocrToRead =
+            Result.create(
+                OCR, ImageCaptionUtils.truncateAtWord(ocrToRead.text().toString(), 120));
+      }
+    }
     returnCaptionResult(
         requestId,
-        captionResult.ocrTextResult,
-        captionResult.iconLabelResult,
+        ocrToRead,
+        iconToRead,
         captionResult.imageDescriptionResult,
         captionResult.isUserRequest,
         captionResult.isImageDescriptionByGemini,
@@ -2152,7 +2172,9 @@ public class ImageCaptioner extends Handler
             + Result.isEmpty(iconLabelResult)
             + " imgEmpty="
             + Result.isEmpty(imageDescriptionResult));
-    returnFeedback(result);
+    if (!TextUtils.isEmpty(result)) {
+      returnFeedback(result);
+    }
   }
 
   private void returnFeedback(@StringRes int text) {
@@ -2164,6 +2186,9 @@ public class ImageCaptioner extends Handler
    * recognition, and microphone recording.
    */
   private void returnFeedback(CharSequence text) {
+    if (TextUtils.isEmpty(text)) {
+      return;
+    }
     pipeline.returnFeedback(
         EVENT_ID_UNTRACKED,
         Feedback.speech(
@@ -2222,26 +2247,11 @@ public class ImageCaptioner extends Handler
       captionResult.setIconLabel(null);
       return;
     }
-    if (captionResult.largeContent) {
-      // Large content (a card, a photo) is described only by on-device models so that it is not
-      // sent to an online service.
-      queue.removeIf(entry -> entry.isRemoteApi());
-      if (queue.isEmpty()) {
-        if (!copy.isRecycled()) {
-          copy.recycle();
-        }
-        captionResult.setIconLabel(null);
-        return;
-      }
-    }
     IconStoreKey storeKey =
         !iconOnly && !captionResult.iconStoreHash.isEmpty()
             ? new IconStoreKey(captionResult.iconStorePackage, captionResult.iconStoreHash)
             : null;
-    IconPromptMode mode =
-        captionResult.largeContent
-            ? IconPromptMode.DESCRIBE
-            : (iconOnly ? IconPromptMode.ICON_ONLY : IconPromptMode.LABEL);
+    IconPromptMode mode = iconOnly ? IconPromptMode.ICON_ONLY : IconPromptMode.LABEL;
     runNextIconProvider(
         id,
         targetNode,
@@ -2632,8 +2642,8 @@ public class ImageCaptioner extends Handler
     @Nullable private String badgeText;
     /** True when the badge area was blanked in {@link #iconAiCrop}, so the image is badge-free. */
     private boolean badgeMasked;
-    /** True for larger content with no text, which is described rather than named as an icon. */
-    private boolean largeContent;
+    /** True for an unlabeled interactive element large enough to be read as an image. */
+    private boolean largeImage;
     /** A short English note about the control for the model, or null. */
     @Nullable private String contextHint;
 

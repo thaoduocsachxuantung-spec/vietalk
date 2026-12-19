@@ -2093,4 +2093,5 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="auto_label_cancel">Hủy</string>
   <string name="auto_label_invalid">Nhãn này quá ngắn hoặc quá dài.</string>
   <string name="auto_label_deleted">Đã xóa nhãn</string>
+  <string name="image_node_label">Hình ảnh</string>
 </resources>

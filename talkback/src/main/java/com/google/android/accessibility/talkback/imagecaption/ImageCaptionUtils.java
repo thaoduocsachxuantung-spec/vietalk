@@ -125,21 +125,9 @@ public class ImageCaptionUtils {
       @Nullable Result imageDescriptionResult,
       @Nullable Result iconLabelResult,
       @Nullable Result ocrTextResult) {
-    StringBuilder stringBuilder = new StringBuilder();
-    // Order: Icon -> Image -> Text (OCR).
-    if (!Result.isEmpty(iconLabelResult)) {
-      stringBuilder.append(context.getString(R.string.detected_icon_label, iconLabelResult.text()));
-    }
-    if (!Result.isEmpty(imageDescriptionResult)) {
-      stringBuilder.append(constructImageDescriptionText(context, imageDescriptionResult));
-    }
-    if (!Result.isEmpty(ocrTextResult)) {
-      stringBuilder.append(
-          context.getString(R.string.detected_recognized_text, ocrTextResult.text()));
-    }
-    return TextUtils.isEmpty(stringBuilder)
-        ? ""
-        : context.getString(R.string.detected_result, stringBuilder);
+    // Automatic labels are read as plain names, without "Detected", "Icon", or "Text" wording.
+    // Keep the order: Icon -> Image -> Text (OCR).
+    return constructCaptionTextFromCache(imageDescriptionResult, iconLabelResult, ocrTextResult);
   }
 
   /**
@@ -262,9 +250,10 @@ public class ImageCaptionUtils {
     return isLargeEmptyLeaf(context, node);
   }
 
-  /** A clickable or focusable leaf with no text that is too large to be a single icon. */
+  /** A clickable or focusable view with no text of its own or in its children. */
   private static boolean isLargeEmptyLeaf(Context context, AccessibilityNodeInfoCompat node) {
-    if (!ENABLE_CAPTION_FOR_LEAF_VIEW || node.getChildCount() != 0) {
+    if (!ENABLE_CAPTION_FOR_LEAF_VIEW
+        || (node.getChildCount() != 0 && !hasNoDescendantText(node))) {
       return false;
     }
     if (!(AccessibilityNodeInfoUtils.isClickable(node)
@@ -277,23 +266,72 @@ public class ImageCaptionUtils {
     return !rect.isEmpty() && TextUtils.isEmpty(AccessibilityNodeInfoUtils.getNodeText(node));
   }
 
+  /** Longest side, in dp, above which an unlabeled interactive element is an image, not an icon. */
+  @VisibleForTesting static final int LARGE_IMAGE_LONG_SIDE_DP = 150;
+
+  /** Shortest side, in dp, above which a long element is an image, not a thin strip. */
+  @VisibleForTesting static final int LARGE_IMAGE_SHORT_SIDE_DP = 48;
+
   /**
-   * Whether the node is larger content, not an icon: a text-less leaf taller than the icon limit.
-   * Such content is described by an on-device model instead of being named as an icon.
+   * Whether the node is large enough to be treated as an image rather than an icon or button.
+   * It must be interactive, have no label in itself or its descendants, and exceed both size limits.
    */
-  public static boolean isLargeContentNode(
+  public static boolean isLargeImageNode(
       Context context, @Nullable AccessibilityNodeInfoCompat node) {
     if (node == null || !isLargeEmptyLeaf(context, node)) {
       return false;
     }
-    if (isImageOrImageButton(Role.getRole(node))) {
-      return false;
-    }
     Rect rect = new Rect();
     node.getBoundsInScreen(rect);
-    return rect.height()
-        > context.getResources().getDisplayMetrics().density
-            * MAX_CAPTION_ABLE_LEAF_VIEW_HEIGHT_IN_DP;
+    if (rect.isEmpty()) {
+      return false;
+    }
+    float density = context.getResources().getDisplayMetrics().density;
+    float longSide = Math.max(rect.width(), rect.height()) / density;
+    float shortSide = Math.min(rect.width(), rect.height()) / density;
+    return longSide > LARGE_IMAGE_LONG_SIDE_DP && shortSide > LARGE_IMAGE_SHORT_SIDE_DP;
+  }
+
+  /**
+   * Whether the node can be used in some way: clicked, long-clicked, focused, checked, edited,
+   * scrolled, or supports one of those actions.
+   */
+  public static boolean isInteractive(@Nullable AccessibilityNodeInfoCompat node) {
+    if (node == null) {
+      return false;
+    }
+    if (AccessibilityNodeInfoUtils.isClickable(node)
+        || node.isLongClickable()
+        || node.isFocusable()
+        || node.isCheckable()
+        || node.isEditable()
+        || node.isScrollable()
+        || node.isScreenReaderFocusable()) {
+      return true;
+    }
+    for (AccessibilityNodeInfoCompat.AccessibilityActionCompat action : node.getActionList()) {
+      int id = action.getId();
+      if (id == AccessibilityNodeInfoCompat.ACTION_CLICK
+          || id == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK
+          || id == AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD
+          || id == AccessibilityNodeInfoCompat.ACTION_SCROLL_BACKWARD) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Cuts text longer than {@code maxChars} at a word boundary and adds an ellipsis. */
+  public static String truncateAtWord(String text, int maxChars) {
+    String value = text.trim();
+    if (value.length() <= maxChars) {
+      return value;
+    }
+    int cut = value.lastIndexOf(' ', maxChars);
+    if (cut < maxChars / 2) {
+      cut = maxChars;
+    }
+    return value.substring(0, cut).trim() + "…";
   }
 
   /** A short changing badge (see {@link #isSupplementaryText}) found on a descendant. */

@@ -101,11 +101,6 @@ class IconAiLabelerTest {
   }
 
   @Test
-  fun describePromptAsksForVietnamese() {
-    assertTrue(IconAiLabeler.promptFor(IconPromptMode.DESCRIBE, null).contains("Vietnamese"))
-  }
-
-  @Test
   fun cleanLabelRejectsMultilineAndOverlongAnswers() {
     assertNull(IconAiLabeler.cleanLabel("Tải xuống\nMở tệp"))
     // Longer Vietnamese button names are accepted up to 120 characters and 30 words.

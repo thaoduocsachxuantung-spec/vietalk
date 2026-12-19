@@ -7,6 +7,7 @@
     -->
     <issue id="MissingTranslation">
         <ignore regexp="auto_label_.*" />
+        <ignore regexp="image_node_label" />
         <ignore regexp="title_pref_manage_auto_labels" />
         <ignore regexp="granularity_sentence" />
         <ignore regexp="summary_sentences" />
