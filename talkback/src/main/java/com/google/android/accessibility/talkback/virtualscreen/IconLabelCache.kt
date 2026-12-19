@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import java.security.MessageDigest
 import org.json.JSONObject
@@ -31,10 +32,15 @@ import org.json.JSONObject
 object IconLabelCache {
   private const val PREF_KEY = "pref_virtual_screen_icon_cache"
   private const val PREF_ATTEMPTS_KEY = "pref_virtual_screen_icon_recognition_attempts"
-  /** Keep the cache bounded to avoid unbounded SharedPreferences growth. */
-  const val MAX_ENTRIES = 500
-  /** Only compact labels are cached; longer OCR passages remain ordinary OCR output. */
-  const val MAX_LABEL_LENGTH = 20
+  /** Keep the store bounded to avoid unbounded SharedPreferences growth (all apps together). */
+  const val MAX_ENTRIES = 5000
+  /** Automatic labels kept for one app; the oldest are dropped first. */
+  const val MAX_ENTRIES_PER_APP = 500
+  /** Same limit as labels accepted from recognition, so a saved label is never rejected. */
+  const val MAX_LABEL_LENGTH = IconAiLabeler.MAX_LABEL_CHARS
+
+  /** The parsed store, kept in memory so a lookup does not parse all entries again. */
+  @Volatile private var memoryJson: JSONObject? = null
   /** Allow small rendering differences while avoiding overly broad icon matches. */
   private const val MAX_HAMMING_DISTANCE = 6
 
@@ -64,6 +70,12 @@ object IconLabelCache {
     val label: String,
     /** True when the current crop differs from a near-match cached fingerprint. */
     val needsRefresh: Boolean,
+    /**
+     * True when the crop is unchanged but the label was last validated more than the refresh
+     * interval ago. The label is still correct to read; the caller may re-recognize in the
+     * background and replace it only if that succeeds.
+     */
+    val expired: Boolean = false,
   )
 
   /**
@@ -201,7 +213,7 @@ object IconLabelCache {
       json.put(key, entryJson(entry.label, now, entry.lastAttemptHash))
       saveJson(context, json)
     }
-    return LookupResult(entry.label, needsRefresh)
+    return LookupResult(entry.label, needsRefresh, expired = expired && !fingerprintChanged)
   }
 
   /**
@@ -281,13 +293,30 @@ object IconLabelCache {
     label: String,
     nodeSignature: String = "",
   ) {
+    putWithHash(context, packageName, computeAverageHash(iconBitmap), label, nodeSignature)
+  }
+
+  /**
+   * Saves a label for an image whose hash was computed earlier (the bitmap may be recycled by
+   * now). Replaces any label already saved for the same app and image.
+   */
+  @JvmStatic
+  @Synchronized
+  fun putWithHash(
+    context: Context,
+    packageName: String,
+    imageHash: String,
+    label: String,
+    nodeSignature: String = "",
+  ) {
     val normalized = normalizeLabel(label) ?: return
-    if (packageName.isEmpty()) return
+    if (packageName.isEmpty() || imageHash.isEmpty()) return
     val keyPrefix = if (nodeSignature.isEmpty()) "$packageName:" else "$packageName:$nodeSignature:"
-    val imageHash = computeAverageHash(iconBitmap)
     val key = keyPrefix + imageHash
     val json = loadJson(context)
+    json.remove(key)
     json.put(key, entryJson(normalized, System.currentTimeMillis()))
+    trimPackage(json, packageName)
     if (nodeSignature.isNotEmpty()) {
       val identity = "${packageName}|${nodeSignature}|${imageHash}"
       val attemptKey =
@@ -309,10 +338,29 @@ object IconLabelCache {
       if (!keys.hasNext()) break
       json.remove(keys.next())
     }
+    memoryJson = json
     SharedPreferencesUtils.getSharedPreferences(context)
       .edit()
       .putString(PREF_KEY, json.toString())
       .apply()
+  }
+
+  /** Drops the oldest entries of one app beyond [MAX_ENTRIES_PER_APP]. */
+  private fun trimPackage(json: JSONObject, packageName: String) {
+    val prefix = "$packageName:"
+    val mine = ArrayList<String>()
+    val keys = json.keys()
+    while (keys.hasNext()) {
+      val key = keys.next()
+      if (key.startsWith(prefix)) mine.add(key)
+    }
+    var excess = mine.size - MAX_ENTRIES_PER_APP
+    var index = 0
+    while (excess > 0 && index < mine.size) {
+      json.remove(mine[index])
+      index++
+      excess--
+    }
   }
 
   @JvmStatic
@@ -326,6 +374,7 @@ object IconLabelCache {
   private fun isValidLabel(label: String): Boolean = normalizeLabel(label) != null
 
   private fun saveJson(context: Context, json: JSONObject) {
+    memoryJson = json
     SharedPreferencesUtils.getSharedPreferences(context)
       .edit()
       .putString(PREF_KEY, json.toString())
@@ -333,7 +382,12 @@ object IconLabelCache {
   }
 
   private fun loadJson(context: Context): JSONObject {
+    memoryJson?.let { return it }
     val raw = SharedPreferencesUtils.getSharedPreferences(context).getString(PREF_KEY, null)
-    return if (raw.isNullOrEmpty()) JSONObject() else runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+    val parsed =
+      if (raw.isNullOrEmpty()) JSONObject()
+      else runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+    memoryJson = parsed
+    return parsed
   }
 }

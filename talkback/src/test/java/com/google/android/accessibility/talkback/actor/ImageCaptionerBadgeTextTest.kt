@@ -23,6 +23,14 @@ class ImageCaptionerBadgeTextTest {
   }
 
   @Test
+  fun lettersAndShortTagsAreSupplementaryText() {
+    assertTrue(ImageCaptioner.isSupplementaryText("N"))
+    assertTrue(ImageCaptioner.isSupplementaryText("Mới"))
+    assertTrue(ImageCaptioner.isSupplementaryText("new"))
+    assertTrue(ImageCaptioner.isSupplementaryText("HOT"))
+  }
+
+  @Test
   fun namesAndLongTextAreNotSupplementaryText() {
     assertFalse(ImageCaptioner.isSupplementaryText(null))
     assertFalse(ImageCaptioner.isSupplementaryText(""))

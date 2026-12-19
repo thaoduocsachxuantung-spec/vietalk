@@ -61,6 +61,10 @@ public class ImageCaptionUtils {
   /** The height restriction is used to avoid the cases when an OpenGL view is one big leaf node. */
   @VisibleForTesting static final int MAX_CAPTION_ABLE_LEAF_VIEW_HEIGHT_IN_DP = 150;
 
+  /** Short tags that mark something new or promoted, not the name of a control. */
+  private static final java.util.Set<String> BADGE_WORDS =
+      new java.util.HashSet<>(java.util.Arrays.asList("new", "mới", "moi", "hot", "sale"));
+
   @VisibleForTesting static final int MIN_IMAGE_SIZE_FOR_AUTOMATIC_IMAGE_CAPTIONING_IN_DP = 60;
 
   private static final boolean ENABLE_CAPTION_FOR_LEAF_VIEW = true;
@@ -253,8 +257,147 @@ public class ImageCaptionUtils {
                 && hasNoDescendantText(node)))) {
       return true;
     }
+    // A large view that draws its own content (no children, no text) is described instead of
+    // being skipped.
+    return isLargeEmptyLeaf(context, node);
+  }
 
-    return false;
+  /** A clickable or focusable leaf with no text that is too large to be a single icon. */
+  private static boolean isLargeEmptyLeaf(Context context, AccessibilityNodeInfoCompat node) {
+    if (!ENABLE_CAPTION_FOR_LEAF_VIEW || node.getChildCount() != 0) {
+      return false;
+    }
+    if (!(AccessibilityNodeInfoUtils.isClickable(node)
+        || node.isFocusable()
+        || node.isLongClickable())) {
+      return false;
+    }
+    Rect rect = new Rect();
+    node.getBoundsInScreen(rect);
+    return !rect.isEmpty() && TextUtils.isEmpty(AccessibilityNodeInfoUtils.getNodeText(node));
+  }
+
+  /**
+   * Whether the node is larger content, not an icon: a text-less leaf taller than the icon limit.
+   * Such content is described by an on-device model instead of being named as an icon.
+   */
+  public static boolean isLargeContentNode(
+      Context context, @Nullable AccessibilityNodeInfoCompat node) {
+    if (node == null || !isLargeEmptyLeaf(context, node)) {
+      return false;
+    }
+    if (isImageOrImageButton(Role.getRole(node))) {
+      return false;
+    }
+    Rect rect = new Rect();
+    node.getBoundsInScreen(rect);
+    return rect.height()
+        > context.getResources().getDisplayMetrics().density
+            * MAX_CAPTION_ABLE_LEAF_VIEW_HEIGHT_IN_DP;
+  }
+
+  /** A short changing badge (see {@link #isSupplementaryText}) found on a descendant. */
+  public static final class BadgeInfo {
+    public final String text;
+    public final Rect boundsInScreen;
+
+    BadgeInfo(String text, Rect boundsInScreen) {
+      this.text = text;
+      this.boundsInScreen = boundsInScreen;
+    }
+  }
+
+  /** Finds a descendant whose only text is a badge such as "N" or "3", with its bounds. */
+  @Nullable
+  public static BadgeInfo findBadge(@Nullable AccessibilityNodeInfoCompat root) {
+    if (root == null || root.getChildCount() == 0) {
+      return null;
+    }
+    java.util.ArrayDeque<AccessibilityNodeInfoCompat> queue = new java.util.ArrayDeque<>();
+    int childCount = Math.min(root.getChildCount(), 8);
+    for (int i = 0; i < childCount; i++) {
+      AccessibilityNodeInfoCompat child = root.getChild(i);
+      if (child != null) {
+        queue.addLast(child);
+      }
+    }
+    int visited = 0;
+    while (!queue.isEmpty() && visited < 12) {
+      AccessibilityNodeInfoCompat cur = queue.removeFirst();
+      visited++;
+      CharSequence text = AccessibilityNodeInfoUtils.getNodeText(cur);
+      if (!TextUtils.isEmpty(text) && isSupplementaryText(text)) {
+        Rect bounds = new Rect();
+        cur.getBoundsInScreen(bounds);
+        if (!bounds.isEmpty()) {
+          return new BadgeInfo(text.toString().trim(), bounds);
+        }
+      }
+      int nestedCount = Math.min(cur.getChildCount(), 6);
+      for (int i = 0; i < nestedCount; i++) {
+        AccessibilityNodeInfoCompat nested = cur.getChild(i);
+        if (nested != null) {
+          queue.addLast(nested);
+        }
+      }
+    }
+    return null;
+  }
+
+  /**
+   * A short English note for the model about the control: its internal view id name (for example
+   * "maintab_timeline") and whether a badge was hidden from the image. Null when there is nothing.
+   */
+  @Nullable
+  public static String buildContextHint(
+      @Nullable AccessibilityNodeInfoCompat node, @Nullable BadgeInfo badge) {
+    StringBuilder hint = new StringBuilder();
+    String id = node == null ? null : node.getViewIdResourceName();
+    if (!TextUtils.isEmpty(id)) {
+      int slash = id.indexOf('/');
+      String entry = slash >= 0 ? id.substring(slash + 1) : id;
+      if (!entry.isEmpty()) {
+        hint.append("the internal name of this control is '").append(entry).append("'");
+      }
+    }
+    if (badge != null) {
+      if (hint.length() > 0) {
+        hint.append("; ");
+      }
+      hint.append("a small badge was hidden from the image");
+    }
+    return hint.length() == 0 ? null : hint.toString();
+  }
+
+  /**
+   * Whether text is only a changing badge and not the name of a control: a count such as "3", "12",
+   * "99+" or "1k", a single letter such as "N", or a short tag such as "Mới", "New", "Hot" or "Sale".
+   * Short words such as "Lưu" or "OK" are names, so they are not matched.
+   */
+  public static boolean isSupplementaryText(@Nullable CharSequence text) {
+    if (text == null) {
+      return false;
+    }
+    String value = text.toString().trim();
+    if (value.isEmpty() || value.length() > 4) {
+      return false;
+    }
+    if (value.codePointCount(0, value.length()) == 1 && Character.isLetter(value.codePointAt(0))) {
+      return true;
+    }
+    if (BADGE_WORDS.contains(value.toLowerCase(java.util.Locale.ROOT))) {
+      return true;
+    }
+    int digits = 0;
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      if (Character.isDigit(c)) {
+        digits++;
+      } else if (c != '+' && c != 'k' && c != 'K' && c != 'm' && c != 'M' && c != '.' && c != ',') {
+        return false;
+      }
+    }
+    return digits > 0;
   }
 
   private static boolean hasNoDescendantText(AccessibilityNodeInfoCompat root) {
@@ -270,7 +413,10 @@ public class ImageCaptionUtils {
     while (!queue.isEmpty() && visited < 12) {
       AccessibilityNodeInfoCompat cur = queue.removeFirst();
       visited++;
-      if (!TextUtils.isEmpty(AccessibilityNodeInfoUtils.getNodeText(cur))
+      // A short changing count (a cart badge "3") does not name the control, so the icon next
+      // to it still needs recognizing.
+      CharSequence curText = AccessibilityNodeInfoUtils.getNodeText(cur);
+      if ((!TextUtils.isEmpty(curText) && !isSupplementaryText(curText))
           || !TextUtils.isEmpty(cur.getStateDescription())
           || !TextUtils.isEmpty(cur.getHintText())) {
         return false;

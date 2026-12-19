@@ -24,6 +24,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** What an icon request asks the model for. */
+enum class IconPromptMode {
+  /** A short label for the control; readable text is returned as it is. */
+  LABEL,
+  /** Only the icon itself is named; badges and counts are ignored. */
+  ICON_ONLY,
+  /** A short description of larger content that has no text, for example a drawn card. */
+  DESCRIBE,
+}
+
 /**
  * Gives a short label to an otherwise unlabeled screen icon.
  *
@@ -50,6 +60,12 @@ object IconAiLabeler {
       "brief Vietnamese name of the icon itself (for example: 'giỏ hàng', 'kính lúp', " +
       "'thông báo'), 2 to 5 words, without guessing an action. If unrecognizable, " +
       "reply exactly UNKNOWN."
+
+  /** Used for larger content with no text of its own, such as a custom-drawn card. */
+  private const val DESCRIBE_PROMPT =
+    "Describe what this screen element shows in one short Vietnamese sentence of at most 20 " +
+      "words. If it contains readable text, summarize it. Do not guess the names of people. If " +
+      "unrecognizable, reply exactly UNKNOWN."
 
   /** Longest label (in characters) that is accepted and stored automatically. */
   const val MAX_LABEL_CHARS = 120
@@ -78,6 +94,8 @@ object IconAiLabeler {
     val callback: (String?) -> Unit,
     /** The local model the user ranked for this request, or null to use the lightest one. */
     val localModelId: String? = null,
+    /** True for a label the user is waiting for; it goes before background work such as scans. */
+    val foreground: Boolean = false,
   )
 
   // LocalGemmaRunner deliberately runs one inference at a time and cancels a replaced request.
@@ -121,8 +139,42 @@ object IconAiLabeler {
     providerId: String,
     iconOnly: Boolean,
     callback: (String?) -> Unit,
+  ) =
+    labelWithProvider(
+      context,
+      image,
+      providerId,
+      if (iconOnly) IconPromptMode.ICON_ONLY else IconPromptMode.LABEL,
+      null,
+      callback,
+    )
+
+  /** The prompt for [mode], with an optional short [hint] about the control (its internal name). */
+  internal fun promptFor(mode: IconPromptMode, hint: String?): String {
+    val base =
+      when (mode) {
+        IconPromptMode.LABEL -> PROMPT
+        IconPromptMode.ICON_ONLY -> ICON_ONLY_PROMPT
+        IconPromptMode.DESCRIBE -> DESCRIBE_PROMPT
+      }
+    val clean = hint?.replace(Regex("[^A-Za-z0-9_.:' -]"), " ")?.trim()?.take(120).orEmpty()
+    return if (clean.isEmpty()) base else "$base Context: $clean."
+  }
+
+  /**
+   * Asks one provider for a label. The [hint] is a short English note about the control, such as
+   * its internal id, which helps a model name a single-letter or count badge correctly.
+   */
+  @JvmStatic
+  fun labelWithProvider(
+    context: Context,
+    image: Bitmap,
+    providerId: String,
+    mode: IconPromptMode,
+    hint: String?,
+    callback: (String?) -> Unit,
   ) {
-    val prompt = if (iconOnly) ICON_ONLY_PROMPT else PROMPT
+    val prompt = promptFor(mode, hint)
     val appContext = context.applicationContext
     val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
     val callbackDelivered = AtomicBoolean(false)
@@ -204,6 +256,7 @@ object IconAiLabeler {
           apiAlreadyTried = true,
           callback = deliver,
           localModelId = providerId.removePrefix("local:").ifEmpty { null },
+          foreground = true,
         )
       )
       return
@@ -390,7 +443,7 @@ object IconAiLabeler {
 
   private fun enqueueLocalRequest(request: LocalLabelRequest) {
     val shouldStart = synchronized(localQueueLock) {
-      localQueue.addLast(request)
+      if (request.foreground) localQueue.addFirst(request) else localQueue.addLast(request)
       if (localRequestInFlight) {
         false
       } else {

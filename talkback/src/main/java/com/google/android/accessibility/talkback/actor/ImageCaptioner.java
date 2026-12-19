@@ -73,7 +73,9 @@ import android.content.SharedPreferences;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
 import android.graphics.Bitmap;
 import android.graphics.Bitmap.Config;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
@@ -94,6 +96,7 @@ import com.google.android.accessibility.talkback.Feedback;
 import com.google.android.accessibility.talkback.Feedback.GeminiRequest;
 import com.google.android.accessibility.talkback.Feedback.TriggerIntent.Action;
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler;
+import com.google.android.accessibility.talkback.actor.gemini.IconPromptMode;
 import com.google.android.accessibility.talkback.Interpretation;
 import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.PrimesController;
@@ -116,6 +119,8 @@ import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFo
 import com.google.android.accessibility.talkback.icondetection.IconAnnotationsDetectorFactory;
 import com.google.android.accessibility.talkback.imagecaption.CaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.CharacterCaptionRequest;
+import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
+import com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils;
 import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
 import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry;
 import com.google.android.accessibility.talkback.imagecaption.IconDetectionRequest;
@@ -125,7 +130,6 @@ import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConsta
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.FeatureSwitchDialogResources;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.ImageCaptionPreferenceKeys;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionStorage;
-import com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils.CaptionType;
 import com.google.android.accessibility.talkback.imagecaption.ImageDescriptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.ImageNode;
@@ -136,6 +140,7 @@ import com.google.android.accessibility.talkback.imagecaption.Result;
 import com.google.android.accessibility.talkback.imagecaption.ScreenshotCaptureRequest;
 import com.google.android.accessibility.talkback.imagedescription.ImageDescriptionProcessor;
 import com.google.android.accessibility.talkback.utils.TalkbackFeatureSupport;
+import com.google.android.accessibility.talkback.virtualscreen.IconLabelCache;
 import com.google.android.accessibility.utils.AccessibilityNode;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
 import com.google.android.accessibility.utils.AccessibilityServiceCompatUtils;
@@ -332,6 +337,7 @@ public class ImageCaptioner extends Handler
       }
     } else {
       LogUtils.v(TAG, "Icon detection is not initialized in ImageCaptioner()");
+      IconModelDownloadManager.deleteObsoleteModel(service);
     }
     if (!initImageDescription()) {
       LogUtils.v(TAG, "Image description is not initialized in ImageCaptioner()");
@@ -1402,12 +1408,19 @@ public class ImageCaptioner extends Handler
     sendResultTimeoutMessage();
 
     CaptionNodeType captionNodeType = getCaptionNodeType(service, node, /* needSizeCheck= */ false);
+    // A badge such as "N" or "3" is read from the node tree, hidden from the icon image, and
+    // read together with the icon's name.
+    ImageCaptionUtils.BadgeInfo badge = ImageCaptionUtils.findBadge(node);
+    captionResult.badgeText = badge != null ? badge.text : null;
+    captionResult.largeContent = ImageCaptionUtils.isLargeContentNode(service, node);
+    captionResult.contextHint = ImageCaptionUtils.buildContextHint(node, badge);
     boolean hasCaptionRequest = false;
     boolean hasOcrRequest = false;
     // Text recognition.
     if (!isUserRequested && !needAutomaticTextRecognition(service, prefs, captionNodeType)) {
-      // Automatic text recognition is disabled.
-      captionResult.setOcrText(null);
+      // Automatic text recognition is disabled; a badge known from the node tree is still read.
+      captionResult.setOcrText(
+          captionResult.badgeText != null ? Result.create(OCR, captionResult.badgeText) : null);
     } else {
       addCaptionRequest(requestId, node, screens.croppedScreenCapture(), isUserRequested);
       hasCaptionRequest = true;
@@ -1420,13 +1433,63 @@ public class ImageCaptioner extends Handler
     if (!wantIconDetection) {
       captionResult.setIconLabel(null);
     } else if (iconAnnotationsDetector == null) {
-      if (IconAiLabeler.isConfigured(service)) {
-        captionResult.iconAiCrop = screens.croppedScreenCapture();
-        if (hasOcrRequest) {
-          captionResult.pendingIconAiFallback = true;
+      boolean canAiFallback =
+          IconModelDownloadManager.isAiFallbackAllowed(service)
+              && IconAiLabeler.isConfigured(service);
+      if (canAiFallback) {
+        Bitmap cropForStore = screens.croppedScreenCapture();
+        if (badge != null && cropForStore != null && !cropForStore.isRecycled()) {
+          Bitmap masked =
+              maskBadge(
+                  node,
+                  cropForStore,
+                  badge,
+                  getTalkBackFocusStrokeWidth(prefs, service.getResources()));
+          if (masked != null) {
+            captionResult.addUsedScreenshot(masked);
+            captionResult.badgeMasked = true;
+            cropForStore = masked;
+          }
+        }
+        String storePackage = node.getPackageName() != null ? node.getPackageName().toString() : "";
+        String storeHash = "";
+        IconLabelCache.LookupResult stored = null;
+        if (!storePackage.isEmpty() && cropForStore != null && !cropForStore.isRecycled()) {
+          storeHash = IconLabelCache.computeAverageHash(cropForStore);
+          if (!isUserRequested) {
+            // A label saved earlier for this exact image is read at once, without calling AI.
+            stored =
+                IconLabelCache.lookupEntry(
+                    service, storePackage, cropForStore, /* checkRefresh= */ true, /* nodeSignature= */ "");
+          }
+        }
+        captionResult.iconStorePackage = storePackage;
+        captionResult.iconStoreHash = storeHash;
+        if (stored != null && !stored.getNeedsRefresh()) {
+          DiagnosticLogger.logEvent(
+              service, "label_store", "hit expired=" + stored.getExpired() + " pkg=" + storePackage);
+          Result storedResult = Result.create(ICON_LABEL, stored.getLabel());
+          if (hasOcrRequest) {
+            captionResult.setIconLabel(storedResult);
+            captionResult.iconFromStore = true;
+          } else {
+            hasCaptionRequest = true;
+            final int storedId = requestId;
+            final AccessibilityNode storedNode = captionResult.node;
+            post(() -> handleResult(storedId, storedNode, storedResult, isUserRequested));
+          }
+          if (stored.getExpired()) {
+            // Older than the refresh interval: read the saved label now, re-recognize quietly.
+            refreshStoredLabelInBackground(cropForStore, storePackage, storeHash);
+          }
         } else {
-          triggerIconAiFallback(requestId, captionResult);
-          hasCaptionRequest = true;
+          captionResult.iconAiCrop = cropForStore;
+          if (hasOcrRequest) {
+            captionResult.pendingIconAiFallback = true;
+          } else {
+            triggerIconAiFallback(requestId, captionResult);
+            hasCaptionRequest = true;
+          }
         }
       } else {
         captionResult.setIconLabel(null);
@@ -1825,13 +1888,27 @@ public class ImageCaptioner extends Handler
     } else {
       switch (result.type()) {
         case OCR -> {
+          if (Result.isEmpty(result) && captionResult.badgeText != null) {
+            result = Result.create(OCR, captionResult.badgeText);
+          }
           captionResult.setOcrText(result);
+          if (captionResult.iconFromStore
+              && !Result.isEmpty(result)
+              && !isSupplementaryText(result.text())) {
+            // Real text on the element is its name; a saved icon label no longer applies.
+            captionResult.setIconLabel(null);
+            captionResult.iconFromStore = false;
+          }
           if (captionResult.pendingIconAiFallback) {
             captionResult.pendingIconAiFallback = false;
             if (captionResult.iconAiCrop != null
                 && (Result.isEmpty(result) || isSupplementaryText(result.text()))) {
               // No text, or only a short badge such as "3" or "99+": recognize the icon too.
-              triggerIconAiFallback(id, captionResult, /* iconOnly= */ !Result.isEmpty(result));
+              // With the badge blanked in the image, the model no longer needs to ignore it.
+              triggerIconAiFallback(
+                  id,
+                  captionResult,
+                  /* iconOnly= */ !Result.isEmpty(result) && !captionResult.badgeMasked);
             } else {
               captionResult.setIconLabel(null);
             }
@@ -2116,23 +2193,7 @@ public class ImageCaptioner extends Handler
    */
   @VisibleForTesting
   static boolean isSupplementaryText(@Nullable CharSequence text) {
-    if (text == null) {
-      return false;
-    }
-    String value = text.toString().trim();
-    if (value.isEmpty() || value.length() > 4) {
-      return false;
-    }
-    int digits = 0;
-    for (int i = 0; i < value.length(); i++) {
-      char c = value.charAt(i);
-      if (Character.isDigit(c)) {
-        digits++;
-      } else if (c != '+' && c != 'k' && c != 'K' && c != 'm' && c != 'M' && c != '.' && c != ',') {
-        return false;
-      }
-    }
-    return digits > 0;
+    return ImageCaptionUtils.isSupplementaryText(text);
   }
 
   private void triggerIconAiFallback(int id, CaptionResult captionResult) {
@@ -2161,14 +2222,48 @@ public class ImageCaptioner extends Handler
       captionResult.setIconLabel(null);
       return;
     }
-    runNextIconProvider(id, targetNode, copy, userRequest, queue, 0, iconOnly);
+    if (captionResult.largeContent) {
+      // Large content (a card, a photo) is described only by on-device models so that it is not
+      // sent to an online service.
+      queue.removeIf(entry -> entry.isRemoteApi());
+      if (queue.isEmpty()) {
+        if (!copy.isRecycled()) {
+          copy.recycle();
+        }
+        captionResult.setIconLabel(null);
+        return;
+      }
+    }
+    IconStoreKey storeKey =
+        !iconOnly && !captionResult.iconStoreHash.isEmpty()
+            ? new IconStoreKey(captionResult.iconStorePackage, captionResult.iconStoreHash)
+            : null;
+    IconPromptMode mode =
+        captionResult.largeContent
+            ? IconPromptMode.DESCRIBE
+            : (iconOnly ? IconPromptMode.ICON_ONLY : IconPromptMode.LABEL);
+    runNextIconProvider(
+        id,
+        targetNode,
+        copy,
+        userRequest,
+        queue,
+        0,
+        new IconRequestOptions(mode, captionResult.contextHint, storeKey));
   }
 
   private List<IconProviderEntry> buildIconProviderQueue() {
-    if (!IconAiLabeler.isConfigured(service)) {
-      return new ArrayList<>();
+    List<IconProviderEntry> all = IconPriorityManager.getAvailableOrderedEntries(service);
+    List<IconProviderEntry> filtered = new ArrayList<>();
+    boolean allowAi =
+        IconModelDownloadManager.isAiFallbackAllowed(service)
+            && IconAiLabeler.isConfigured(service);
+    for (IconProviderEntry entry : all) {
+      if (allowAi) {
+        filtered.add(entry);
+      }
     }
-    return IconPriorityManager.getAvailableOrderedEntries(service);
+    return filtered;
   }
 
   private void runNextIconProvider(
@@ -2178,12 +2273,12 @@ public class ImageCaptioner extends Handler
       boolean userRequest,
       List<IconProviderEntry> queue,
       int index,
-      boolean iconOnly) {
+      IconRequestOptions options) {
     if (index >= queue.size() || captionResults.getCaptionResult(id) == null) {
       if (!copy.isRecycled()) {
         copy.recycle();
       }
-      deliverIconFallbackResult(id, targetNode, null, userRequest);
+      deliverIconFallbackResult(id, targetNode, null, userRequest, options.storeKey);
       return;
     }
 
@@ -2194,25 +2289,143 @@ public class ImageCaptioner extends Handler
         service,
         copy,
         entry.getId(),
-        iconOnly,
+        options.mode,
+        options.hint,
         label -> {
           if (label != null) {
             if (!copy.isRecycled()) copy.recycle();
-            deliverIconFallbackResult(id, targetNode, label, userRequest);
+            deliverIconFallbackResult(id, targetNode, label, userRequest, options.storeKey);
           } else {
-            runNextIconProvider(id, targetNode, copy, userRequest, queue, index + 1, iconOnly);
+            runNextIconProvider(id, targetNode, copy, userRequest, queue, index + 1, options);
+          }
+          return kotlin.Unit.INSTANCE;
+        });
+  }
+
+  /** What one icon request asks for: the prompt mode, a context hint and where to save the label. */
+  private static final class IconRequestOptions {
+    final IconPromptMode mode;
+    @Nullable final String hint;
+    @Nullable final IconStoreKey storeKey;
+
+    IconRequestOptions(
+        IconPromptMode mode, @Nullable String hint, @Nullable IconStoreKey storeKey) {
+      this.mode = mode;
+      this.hint = hint;
+      this.storeKey = storeKey;
+    }
+  }
+
+  /**
+   * Returns a copy of the node's image with the badge area filled in gray, or null if that cannot
+   * be done. The same copy is hashed and sent to the model, so the saved label does not depend on
+   * the badge text, which changes.
+   */
+  @Nullable
+  private static Bitmap maskBadge(
+      AccessibilityNodeInfoCompat node,
+      Bitmap crop,
+      ImageCaptionUtils.BadgeInfo badge,
+      int focusStrokeWidth) {
+    Rect nodeBounds = new Rect();
+    node.getBoundsInScreen(nodeBounds);
+    if (nodeBounds.isEmpty() || badge.boundsInScreen.isEmpty()) {
+      return null;
+    }
+    Bitmap masked = crop.copy(Bitmap.Config.ARGB_8888, /* isMutable= */ true);
+    if (masked == null) {
+      return null;
+    }
+    float scaleX = crop.getWidth() / (float) nodeBounds.width();
+    float scaleY = crop.getHeight() / (float) nodeBounds.height();
+    int pad = focusStrokeWidth + 2;
+    Rect area =
+        new Rect(
+            Math.round((badge.boundsInScreen.left - nodeBounds.left) * scaleX) - pad,
+            Math.round((badge.boundsInScreen.top - nodeBounds.top) * scaleY) - pad,
+            Math.round((badge.boundsInScreen.right - nodeBounds.left) * scaleX) + pad,
+            Math.round((badge.boundsInScreen.bottom - nodeBounds.top) * scaleY) + pad);
+    if (!area.intersect(0, 0, masked.getWidth(), masked.getHeight())) {
+      masked.recycle();
+      return null;
+    }
+    Paint paint = new Paint();
+    paint.setColor(Color.GRAY);
+    new Canvas(masked).drawRect(area, paint);
+    return masked;
+  }
+
+  /** Where a recognized icon label is saved: the app and the hash of the image it was read from. */
+  private static final class IconStoreKey {
+    final String packageName;
+    final String imageHash;
+
+    IconStoreKey(String packageName, String imageHash) {
+      this.packageName = packageName;
+      this.imageHash = imageHash;
+    }
+  }
+
+  /**
+   * Re-recognizes a saved label whose refresh interval has passed. Nothing is read aloud; the saved
+   * label is replaced only when a provider returns a new one, so a failure keeps the old label.
+   */
+  private void refreshStoredLabelInBackground(Bitmap crop, String packageName, String imageHash) {
+    if (crop == null || crop.isRecycled()) {
+      return;
+    }
+    Bitmap copy = crop.copy(Bitmap.Config.ARGB_8888, false);
+    if (copy == null) {
+      return;
+    }
+    List<IconProviderEntry> queue = buildIconProviderQueue();
+    if (queue.isEmpty()) {
+      copy.recycle();
+      return;
+    }
+    runBackgroundRefresh(copy, queue, 0, packageName, imageHash);
+  }
+
+  private void runBackgroundRefresh(
+      Bitmap copy, List<IconProviderEntry> queue, int index, String packageName, String imageHash) {
+    if (index >= queue.size()) {
+      if (!copy.isRecycled()) {
+        copy.recycle();
+      }
+      return;
+    }
+    IconAiLabeler.labelWithProvider(
+        service,
+        copy,
+        queue.get(index).getId(),
+        label -> {
+          if (label != null) {
+            // The bitmap is not recycled here: a provider that answered late may be one of
+            // several still holding it.
+            post(() -> IconLabelCache.putWithHash(service, packageName, imageHash, label, ""));
+          } else {
+            runBackgroundRefresh(copy, queue, index + 1, packageName, imageHash);
           }
           return kotlin.Unit.INSTANCE;
         });
   }
 
   private void deliverIconFallbackResult(
-      int id, AccessibilityNode targetNode, @Nullable String label, boolean userRequest) {
+      int id,
+      AccessibilityNode targetNode,
+      @Nullable String label,
+      boolean userRequest,
+      @Nullable IconStoreKey storeKey) {
     post(
         () -> {
           Result iconResult = Result.create(ICON_LABEL, label);
           if (!Result.isEmpty(iconResult)) {
             imageCaptionStorage.updateDetectedIconLabel(targetNode, iconResult);
+            if (storeKey != null) {
+              // Saved for the next time the focus reaches this icon, even when it arrived late.
+              IconLabelCache.putWithHash(
+                  service, storeKey.packageName, storeKey.imageHash, label, /* nodeSignature= */ "");
+            }
           }
           // A label that arrives after its request ended is still announced when the focus has
           // not moved (handleResult checks that); an empty late result is ignored.
@@ -2410,6 +2623,19 @@ public class ImageCaptioner extends Handler
     private boolean isNetworkError;
     private boolean pendingIconAiFallback;
     @Nullable private Bitmap iconAiCrop;
+    /** The app and image hash that key this icon in the shared label store. */
+    private String iconStorePackage = "";
+    private String iconStoreHash = "";
+    /** True when the icon label was taken from the label store rather than recognized now. */
+    private boolean iconFromStore;
+    /** A short changing badge text found in the node tree (for example "N" or "3"). */
+    @Nullable private String badgeText;
+    /** True when the badge area was blanked in {@link #iconAiCrop}, so the image is badge-free. */
+    private boolean badgeMasked;
+    /** True for larger content with no text, which is described rather than named as an icon. */
+    private boolean largeContent;
+    /** A short English note about the control for the model, or null. */
+    @Nullable private String contextHint;
 
     private CaptionResult(
         ScreenshotCaptureRequest screenshotRequest, AccessibilityNode node, boolean isUserRequest) {
