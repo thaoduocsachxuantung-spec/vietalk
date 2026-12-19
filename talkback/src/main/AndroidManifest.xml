@@ -398,6 +398,15 @@
             android:theme="@style/TalkBackSettings"
             android:taskAffinity="com.google.android.accessibility.talkback.SettingsAffinity" />
 
+        <!-- Automatic labels created by icon recognition -->
+        <activity
+            android:name="com.google.android.accessibility.talkback.labeling.AutoLabelManagerActivity"
+            android:exported="false"
+            android:label="@string/auto_label_manager_title"
+            android:launchMode="singleTop"
+            android:theme="@style/TalkBackSettings"
+            android:taskAffinity="com.google.android.accessibility.talkback.SettingsAffinity" />
+
         <!-- Gesture Change Notification Activity -->
         <activity
             android:name="com.google.android.accessibility.talkback.preference.GestureChangeNotificationActivity"

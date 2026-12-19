@@ -4872,4 +4872,16 @@ Do not use any markdown in your response."</string>
   <string name="manage_models_compat_ram">Not available: this device does not have enough RAM for this model.</string>
   <string name="manage_models_compat_storage">Not available: free storage is insufficient. Make more space and try again.</string>
   <string name="manage_models_compat_android">Not available: this model requires a newer Android version.</string>
+    <!-- Automatic labels: labels the app gave to icons by recognizing them. -->
+    <string name="title_pref_manage_auto_labels">Automatic labels</string>
+    <string name="auto_label_manager_title">Automatic labels</string>
+    <string name="auto_label_manager_empty">There are no automatic labels yet. They are saved when an icon is recognized.</string>
+    <string name="auto_label_source_auto">automatic</string>
+    <string name="auto_label_source_user">edited by you</string>
+    <string name="auto_label_edit_title">Edit label</string>
+    <string name="auto_label_save">Save</string>
+    <string name="auto_label_delete">Delete</string>
+    <string name="auto_label_cancel">Cancel</string>
+    <string name="auto_label_invalid">This label is too short or too long.</string>
+    <string name="auto_label_deleted">Label deleted</string>
 </resources>
