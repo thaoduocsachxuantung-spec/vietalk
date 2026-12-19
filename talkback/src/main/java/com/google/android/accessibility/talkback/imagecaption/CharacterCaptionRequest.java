@@ -23,6 +23,7 @@ import android.graphics.Bitmap;
 import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.utils.Filter;
 import com.google.android.accessibility.utils.StringBuilderUtils;
 import com.google.android.accessibility.utils.ocr.OcrController;
@@ -39,6 +40,7 @@ import java.util.List;
  */
 public class CharacterCaptionRequest extends CaptionRequest implements OcrListener {
 
+  private final AccessibilityService service;
   private final OcrController ocrController;
   private final Bitmap screenCapture;
   private final float threshold = 0.3f;
@@ -53,6 +55,7 @@ public class CharacterCaptionRequest extends CaptionRequest implements OcrListen
       @NonNull OnErrorListener onErrorListener,
       boolean isUserRequested) {
     super(requestId, node, onFinishListener, onErrorListener, isUserRequested);
+    this.service = service;
     ocrController = new OcrController(this, /* needCropScreenshot= */ false);
     this.screenCapture = screenCapture;
   }
@@ -116,6 +119,11 @@ public class CharacterCaptionRequest extends CaptionRequest implements OcrListen
     // list, so normalize it before the quality check rather than dereferencing null.
     String recognizedText = aggregateText == null ? "" : aggregateText.toString();
     if (OcrController.isLowQualityResult(recognizedText, lineConfidences)) {
+      // Only counts are logged, never the recognized text, so thresholds can be tuned from logs.
+      DiagnosticLogger.logEvent(
+          service,
+          "ocr",
+          "discarded chars=" + recognizedText.length() + " lines=" + lineConfidences.size());
       // Report unreliable OCR as a failed OCR result. ImageCaptioner can then finish this
       // component as unavailable while any separately scheduled, consented image-description
       // request continues through its existing path.

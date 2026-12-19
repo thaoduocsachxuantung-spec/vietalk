@@ -39,6 +39,13 @@ object IconLabelCache {
   /** Same limit as labels accepted from recognition, so a saved label is never rejected. */
   const val MAX_LABEL_LENGTH = IconAiLabeler.MAX_LABEL_CHARS
 
+  const val SOURCE_AUTO = "auto"
+  const val SOURCE_USER = "user"
+
+  /** Keys of labels the user deleted; recognition must not create them again. */
+  private const val PREF_DELETED_KEY = "icon_label_deleted_v1"
+  private const val MAX_DELETED = 2000
+
   /** The parsed store, kept in memory so a lookup does not parse all entries again. */
   @Volatile private var memoryJson: JSONObject? = null
   /** Allow small rendering differences while avoiding overly broad icon matches. */
@@ -76,6 +83,8 @@ object IconLabelCache {
      * background and replace it only if that succeeds.
      */
     val expired: Boolean = false,
+    /** [SOURCE_AUTO] or [SOURCE_USER]; a label the user wrote is never refreshed by AI. */
+    val source: String = SOURCE_AUTO,
   )
 
   /**
@@ -146,7 +155,8 @@ object IconLabelCache {
           val label = raw.optString("label", "")
           val validatedAt = raw.optLong("validatedAt", now)
           val lastAttemptHash = raw.optString("lastAttemptHash", "").ifEmpty { null }
-          if (!isValidLabel(label)) null else StoredEntry(label, validatedAt, lastAttemptHash)
+          val source = raw.optString("source", SOURCE_AUTO)
+          if (!isValidLabel(label)) null else StoredEntry(label, validatedAt, lastAttemptHash, source)
         }
         is String -> {
           if (!isValidLabel(raw)) {
@@ -206,14 +216,19 @@ object IconLabelCache {
     if (checkRefresh && fingerprintChanged && entry.lastAttemptHash != targetHex) {
       // Preserve near-match cooldown metadata; the separate attempt registry also covers
       // complete cache misses caused by changed node metadata.
-      json.put(key, entryJson(entry.label, now, targetHex))
+      json.put(key, entryJson(entry.label, now, targetHex, entry.source))
       saveJson(context, json)
     } else if (expired && !fingerprintChanged) {
       // An unchanged image needs no new AI request; renew its validation timestamp.
-      json.put(key, entryJson(entry.label, now, entry.lastAttemptHash))
+      json.put(key, entryJson(entry.label, now, entry.lastAttemptHash, entry.source))
       saveJson(context, json)
     }
-    return LookupResult(entry.label, needsRefresh, expired = expired && !fingerprintChanged)
+    return LookupResult(
+      entry.label,
+      needsRefresh,
+      expired = expired && !fingerprintChanged,
+      source = entry.source,
+    )
   }
 
   /**
@@ -272,17 +287,21 @@ object IconLabelCache {
     val label: String,
     val validatedAt: Long,
     val lastAttemptHash: String?,
+    /** [SOURCE_AUTO] for a recognized label, [SOURCE_USER] when the user edited it. */
+    val source: String = SOURCE_AUTO,
   )
 
   private fun entryJson(
     label: String,
     validatedAt: Long,
     lastAttemptHash: String? = null,
+    source: String = SOURCE_AUTO,
   ): JSONObject =
     JSONObject()
       .put("label", label)
       .put("validatedAt", validatedAt)
       .put("lastAttemptHash", lastAttemptHash.orEmpty())
+      .put("source", source)
 
   @JvmStatic
   @Synchronized
@@ -313,7 +332,12 @@ object IconLabelCache {
     if (packageName.isEmpty() || imageHash.isEmpty()) return
     val keyPrefix = if (nodeSignature.isEmpty()) "$packageName:" else "$packageName:$nodeSignature:"
     val key = keyPrefix + imageHash
+    if (isDeleted(context, key)) return
     val json = loadJson(context)
+    if ((json.opt(key) as? JSONObject)?.optString("source", SOURCE_AUTO) == SOURCE_USER) {
+      // A label the user wrote is never replaced by a recognized one.
+      return
+    }
     json.remove(key)
     json.put(key, entryJson(normalized, System.currentTimeMillis()))
     trimPackage(json, packageName)
@@ -362,6 +386,94 @@ object IconLabelCache {
       excess--
     }
   }
+
+  /** Forgets the in-memory copy so the next call reads saved data again (used by tests). */
+  @JvmStatic
+  @Synchronized
+  fun clearMemoryCache() {
+    memoryJson = null
+  }
+
+  /** One saved label as shown in the label manager. */
+  data class ListedEntry(
+    val key: String,
+    val packageName: String,
+    val label: String,
+    val source: String,
+    val validatedAt: Long,
+  )
+
+  /** All saved labels, newest first. */
+  @JvmStatic
+  @Synchronized
+  fun listEntries(context: Context): List<ListedEntry> {
+    val json = loadJson(context)
+    val result = ArrayList<ListedEntry>()
+    val keys = json.keys()
+    while (keys.hasNext()) {
+      val key = keys.next()
+      val raw = json.opt(key)
+      val label: String
+      val source: String
+      val validatedAt: Long
+      if (raw is JSONObject) {
+        label = raw.optString("label", "")
+        source = raw.optString("source", SOURCE_AUTO)
+        validatedAt = raw.optLong("validatedAt", 0L)
+      } else if (raw is String) {
+        label = raw
+        source = SOURCE_AUTO
+        validatedAt = 0L
+      } else {
+        continue
+      }
+      if (!isValidLabel(label)) continue
+      result.add(ListedEntry(key, key.substringBefore(':'), label, source, validatedAt))
+    }
+    result.sortByDescending { it.validatedAt }
+    return result
+  }
+
+  /** Replaces a label with text the user wrote. It is kept and never overwritten by recognition. */
+  @JvmStatic
+  @Synchronized
+  fun updateLabel(context: Context, key: String, newLabel: String): Boolean {
+    val normalized = normalizeLabel(newLabel) ?: return false
+    val json = loadJson(context)
+    if (!json.has(key)) return false
+    json.put(key, entryJson(normalized, System.currentTimeMillis(), null, SOURCE_USER))
+    saveJson(context, json)
+    return true
+  }
+
+  /** Deletes a label and remembers it, so recognition does not create it again. */
+  @JvmStatic
+  @Synchronized
+  fun deleteEntry(context: Context, key: String) {
+    val json = loadJson(context)
+    if (json.has(key)) {
+      json.remove(key)
+      saveJson(context, json)
+    }
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val deleted = loadDeleted(context)
+    deleted.remove(key)
+    deleted.put(key, System.currentTimeMillis())
+    while (deleted.length() > MAX_DELETED) {
+      val first = deleted.keys()
+      if (!first.hasNext()) break
+      deleted.remove(first.next())
+    }
+    prefs.edit().putString(PREF_DELETED_KEY, deleted.toString()).apply()
+  }
+
+  private fun loadDeleted(context: Context): JSONObject {
+    val raw = SharedPreferencesUtils.getSharedPreferences(context).getString(PREF_DELETED_KEY, null)
+    return if (raw.isNullOrEmpty()) JSONObject()
+    else runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+  }
+
+  private fun isDeleted(context: Context, key: String): Boolean = loadDeleted(context).has(key)
 
   @JvmStatic
   fun normalizeLabel(label: String): String? {

@@ -1478,7 +1478,7 @@ public class ImageCaptioner extends Handler
             final AccessibilityNode storedNode = captionResult.node;
             post(() -> handleResult(storedId, storedNode, storedResult, isUserRequested));
           }
-          if (stored.getExpired()) {
+          if (stored.getExpired() && !IconLabelCache.SOURCE_USER.equals(stored.getSource())) {
             // Older than the refresh interval: read the saved label now, re-recognize quietly.
             refreshStoredLabelInBackground(cropForStore, storePackage, storeHash);
           }
