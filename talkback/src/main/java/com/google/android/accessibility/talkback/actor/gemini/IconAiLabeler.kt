@@ -748,6 +748,12 @@ object IconAiLabeler {
         value.equals("Không rõ", ignoreCase = true) ||
         value.equals("Không xác định", ignoreCase = true)
     ) return null
+    // Models sometimes answer uncertainty in a full sentence instead of exactly UNKNOWN.
+    if (
+      value.contains("không thể xác định", ignoreCase = true) ||
+        value.contains("không xác định được", ignoreCase = true)
+    )
+      return null
     if (value.length > MAX_LABEL_CHARS || value.any { it == '\n' || it == '\r' }) return null
     if (value.split(Regex("\\s+")).size > MAX_LABEL_WORDS) return null
     if (!value.any { it.isLetterOrDigit() }) return null
