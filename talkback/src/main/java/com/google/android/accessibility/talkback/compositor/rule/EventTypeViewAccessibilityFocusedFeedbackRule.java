@@ -177,7 +177,6 @@ public final class EventTypeViewAccessibilityFocusedFeedbackRule {
                   globalVariables,
                   processorPhoneticLetters,
                   treeNodesDescription);
-      ttsOutput = KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, srcNode, ttsOutput);
     } finally {
       globalVariables.setRoleSoundOfFocus(0);
     }
@@ -271,6 +270,7 @@ public final class EventTypeViewAccessibilityFocusedFeedbackRule {
         AccessibilityEventFeedbackUtils.getEventContentDescriptionOrEventAggregateText(
             event, preferredLocale);
     CharSequence contentDescription;
+    boolean nameAlreadyAliased = false;
     if (!TextUtils.isEmpty(nodeUnlabelledState)) {
       CharSequence unlabelledDescription =
           TextUtils.isEmpty(eventDescription) ? nodeUnlabelledState : eventDescription;
@@ -283,6 +283,7 @@ public final class EventTypeViewAccessibilityFocusedFeedbackRule {
           treeNodesDescription.aggregateNodeTreeDescription(node, event);
       if (!TextUtils.isEmpty(nodeTreeDescription)) {
         contentDescription = nodeTreeDescription;
+        nameAlreadyAliased = true;
         logString.append(String.format("\n    nodeTreeDescription={%s}", nodeTreeDescription));
       } else {
         contentDescription = eventDescription;
@@ -321,7 +322,9 @@ public final class EventTypeViewAccessibilityFocusedFeedbackRule {
     } else {
       if (!TextUtils.isEmpty(contentDescription)) {
         outputJoinList.add(
-            KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, node, contentDescription));
+            nameAlreadyAliased
+                ? contentDescription
+                : KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, node, contentDescription));
       }
       Optional<CharSequence> phoneticExample =
           processorPhoneticLetters.getPhoneticLetterForKeyboardFocusEvent(event);
