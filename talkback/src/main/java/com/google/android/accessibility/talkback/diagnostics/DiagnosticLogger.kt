@@ -203,7 +203,7 @@ object DiagnosticLogger {
   fun logEvent(context: Context, feature: String, event: String) {
     val line = record("EVENT", feature, event)
     rememberBreadcrumb(line)
-    enqueue(context, "activity.log", ACTIVITY_RETENTION_DAYS, line)
+    enqueue(context, "activity.log", line)
   }
 
   /**
@@ -392,7 +392,7 @@ object DiagnosticLogger {
 
   @JvmStatic
   fun logWarning(context: Context, feature: String, message: String) {
-    enqueueIncident(context, "warning.log", ACTIVITY_RETENTION_DAYS,
+    enqueueIncident(context, "warning.log",
       record("WARNING", feature, message, UUID.randomUUID().toString()))
   }
 
@@ -400,7 +400,7 @@ object DiagnosticLogger {
   fun logError(context: Context, feature: String, error: Throwable) {
     val detail = "${error.javaClass.name}: ${safe(error.message ?: "")}\n" +
       error.stackTraceToString().take(24000)
-    enqueueIncident(context, "error.log", ERROR_RETENTION_DAYS,
+    enqueueIncident(context, "error.log",
       record("ERROR", feature, detail, UUID.randomUUID().toString()))
   }
 
@@ -682,7 +682,7 @@ object DiagnosticLogger {
       totals
     }
 
-  private fun enqueue(context: Context, fileName: String, retentionDays: Long, line: String) {
+  private fun enqueue(context: Context, fileName: String, line: String) {
     val dir = diagnosticsDir(context.applicationContext)
     try {
       writer.execute {
@@ -702,7 +702,7 @@ object DiagnosticLogger {
    * Persists an incident together with a bounded snapshot of recent activity.
    * Copied context rows keep their original event IDs and are tagged with this incident ID.
    */
-  private fun enqueueIncident(context: Context, fileName: String, retentionDays: Long, line: String) {
+  private fun enqueueIncident(context: Context, fileName: String, line: String) {
     val dir = diagnosticsDir(context.applicationContext)
     val incidentId = line.split('\t').getOrNull(5).orEmpty()
     val contextRows = snapshotBreadcrumbs()
