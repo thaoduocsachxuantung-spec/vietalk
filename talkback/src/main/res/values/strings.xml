@@ -4759,7 +4759,7 @@ Do not use any markdown in your response."</string>
   <string name="title_edittext_delete_to_end">Delete from cursor to end</string>
 
   <!-- Custom keyboard key pronunciation -->
-  <string name="title_pref_keyboard_custom_pronunciation">Custom keyboard key pronunciation (bờ, cờ)</string>
+  <string name="title_pref_keyboard_custom_pronunciation">Change pronunciation of easily confused keys on keyboard</string>
   <string name="summary_pref_keyboard_custom_pronunciation">Pronounce configured keys (such as b as \"bờ\" and c as \"cờ\" for both upper and lowercase) on all on-screen keyboards without affecting normal text reading.</string>
   <string name="title_pref_keyboard_custom_pronunciation_list">Customize key pronunciation list</string>
   <string name="summary_pref_keyboard_custom_pronunciation_list">Add, edit, or remove keys that are easily misheard on the keyboard</string>
