@@ -632,26 +632,39 @@ class AudioDeviceRouter @JvmOverloads constructor(
       object : BroadcastReceiver() {
         override fun onReceive(ctx: Context?, intent: Intent?) {
           val action = intent?.action ?: return
-          Log.i(TAG, "Broadcast received: $action for currentTarget: $currentTarget")
-
-          if (action == TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
-            val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
-            isPhoneCallActive =
-              (state == TelephonyManager.EXTRA_STATE_RINGING ||
-                state == TelephonyManager.EXTRA_STATE_OFFHOOK)
-            Log.i(TAG, "Phone call state changed: $state (isPhoneCallActive: $isPhoneCallActive)")
-            if (isPhoneCallActive) {
-              stopKeepAlive()
-              audioManager?.let { clearDeviceRouting(it) }
-              return
+          val phoneState =
+            if (action == TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
+              intent.getStringExtra(TelephonyManager.EXTRA_STATE)
             } else {
-              applyRouting()
-              return
+              null
             }
-          }
 
-          applyRouting()
-          scheduleReassertion()
+          // Keep BroadcastReceiver work lightweight. AudioManager routing calls can perform IPC,
+          // so process all routing changes on the main handler instead of inside onReceive().
+          mainHandler.post {
+            if (isShutdown) return@post
+            Log.i(TAG, "Broadcast received: $action for currentTarget: $currentTarget")
+
+            if (action == TelephonyManager.ACTION_PHONE_STATE_CHANGED) {
+              isPhoneCallActive =
+                (phoneState == TelephonyManager.EXTRA_STATE_RINGING ||
+                  phoneState == TelephonyManager.EXTRA_STATE_OFFHOOK)
+              Log.i(
+                TAG,
+                "Phone call state changed: $phoneState (isPhoneCallActive: $isPhoneCallActive)",
+              )
+              if (isPhoneCallActive) {
+                stopKeepAlive()
+                audioManager?.let { clearDeviceRouting(it) }
+              } else {
+                applyRouting()
+              }
+              return@post
+            }
+
+            applyRouting()
+            scheduleReassertion()
+          }
         }
       }
     eventReceiver = receiver
