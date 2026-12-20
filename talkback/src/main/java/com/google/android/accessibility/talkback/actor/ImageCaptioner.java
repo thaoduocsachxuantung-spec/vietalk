@@ -122,6 +122,7 @@ import com.google.android.accessibility.talkback.imagecaption.CaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.CharacterCaptionRequest;
 import com.google.android.accessibility.talkback.labeling.CustomLabelManager;
 import com.google.android.accessibility.talkback.labeling.TalkBackLabelManager;
+import com.google.android.accessibility.talkback.imagecaption.CaptionLabelMemory;
 import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils;
 import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
@@ -1888,7 +1889,8 @@ public class ImageCaptioner extends Handler
                   /* isImageDescriptionByGemini= */ false,
                   /* isGeminiFinishedWithError= */ false,
                   /* isNetworkError= */ false);
-          case ICON_LABEL ->
+          case ICON_LABEL -> {
+              CaptionLabelMemory.remember(node.getCompat(), result.text());
               returnCaptionResult(
                   id,
                   /* ocrTextResult= */ null,
@@ -1898,6 +1900,7 @@ public class ImageCaptioner extends Handler
                   /* isImageDescriptionByGemini= */ false,
                   /* isGeminiFinishedWithError= */ false,
                   /* isNetworkError= */ false);
+          }
           case IMAGE_DESCRIPTION ->
               returnCaptionResult(
                   id,
@@ -2067,6 +2070,15 @@ public class ImageCaptioner extends Handler
     Result iconToRead = captionResult.iconLabelResult;
     if (captionResult.ocrSpokenEarly && !captionResult.isUserRequest) {
       ocrToRead = null;
+    }
+    if (!captionResult.isUserRequest && captionResult.node != null) {
+      // Remembered so that translating the focused element can use the label.
+      String plain =
+          ImageCaptionUtils.constructCaptionTextFromCache(
+              captionResult.imageDescriptionResult,
+              iconToRead,
+              captionResult.ocrTextResult);
+      CaptionLabelMemory.remember(captionResult.node.getCompat(), plain);
     }
     if (captionResult.largeImage && !captionResult.isUserRequest) {
       // A large unlabeled element is read as "Hình ảnh", followed by at most 120 OCR characters.

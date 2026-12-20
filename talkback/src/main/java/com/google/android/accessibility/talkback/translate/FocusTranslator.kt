@@ -35,9 +35,12 @@ import com.android.volley.toolbox.Volley
 import com.google.android.accessibility.talkback.BuildConfig
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
+import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse
 import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationKeyPreference
+import com.google.android.accessibility.talkback.imagecaption.CaptionLabelMemory
+import com.google.android.accessibility.talkback.labeling.TalkBackLabelManager
 import com.google.android.accessibility.talkback.actor.gemini.OpenRouterTranslationModel
 import com.google.android.accessibility.talkback.actor.gemini.AiProviderPreferences
 import com.google.android.accessibility.talkback.actor.gemini.AiRequestController
@@ -811,6 +814,16 @@ class FocusTranslator private constructor(context: Context) {
       val direct = AccessibilityNodeInfoUtils.getNodeText(node)?.toString()?.trim()
       if (!direct.isNullOrEmpty()) {
         return direct
+      }
+      // An element with no text is named by its label: one the user wrote (or that the app copied
+      // into the manual labels), or the one recognition last read aloud for it.
+      val label =
+        TalkBackLabelManager.getNodeText(node, TalkBackService.getInstance()?.labelManager)
+          ?.toString()
+          ?.trim()
+          ?: CaptionLabelMemory.recall(node)
+      if (!label.isNullOrEmpty()) {
+        return label
       }
       val parts = ArrayList<String>()
       var visited = 0

@@ -91,6 +91,23 @@ class IconAiLabelerTest {
   }
 
   @Test
+  fun rejectReasonNamesWhyAnAnswerIsRefused() {
+    assertNull(IconAiLabeler.rejectReason("Giỏ hàng"))
+    assertEquals("empty", IconAiLabeler.rejectReason("  "))
+    assertEquals("unknown", IconAiLabeler.rejectReason("UNKNOWN"))
+    assertEquals("multiline", IconAiLabeler.rejectReason("Tải xuống\nMở tệp"))
+    assertEquals("too_long", IconAiLabeler.rejectReason("a".repeat(IconAiLabeler.MAX_LABEL_CHARS + 1)))
+    assertEquals("no_letters", IconAiLabeler.rejectReason("..."))
+  }
+
+  @Test
+  fun vietnameseMarksAreDetected() {
+    assertTrue(IconAiLabeler.hasVietnameseMarks("Giỏ hàng"))
+    assertTrue(IconAiLabeler.hasVietnameseMarks("đi"))
+    assertFalse(IconAiLabeler.hasVietnameseMarks("Shopping cart"))
+  }
+
+  @Test
   fun promptAddsOnlyASafeShortHint() {
     val plain = IconAiLabeler.promptFor(IconPromptMode.LABEL, null)
     assertEquals(plain, IconAiLabeler.promptFor(IconPromptMode.LABEL, "  "))

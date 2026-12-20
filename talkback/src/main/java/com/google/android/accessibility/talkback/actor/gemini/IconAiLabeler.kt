@@ -177,7 +177,9 @@ object IconAiLabeler {
         DiagnosticLogger.logEvent(
           appContext,
           "icon_ai",
-          "provider=$providerId " + if (label != null) "labeled len=${label.length}" else "empty_or_failed",
+          "provider=$providerId " +
+            if (label != null) "labeled len=${label.length} vi=${hasVietnameseMarks(label)}"
+            else "empty_or_failed",
         )
         callback(label)
       } else if (label != null && deliveredEmpty.get() && lateDelivered.compareAndSet(false, true)) {
@@ -186,7 +188,7 @@ object IconAiLabeler {
         DiagnosticLogger.logEvent(
           appContext,
           "icon_ai",
-          "provider=$providerId late_labeled len=${label.length}",
+          "provider=$providerId late_labeled len=${label.length} vi=${hasVietnameseMarks(label)}",
         )
         callback(label)
       }
@@ -483,7 +485,7 @@ object IconAiLabeler {
           }
       val localCallback = object : GeminiRestResponseCallback {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-            val label = cleanLabel(response.text())
+            val label = cleanAndLog(pending.context, "local", response.text())
             if (label != null) {
               finish(label)
             } else if (pending.apiAlreadyTried) {
@@ -620,7 +622,7 @@ object IconAiLabeler {
         requestWithSystemInstruction,
         object : GeminiRestResponseCallback {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-            val label = cleanLabel(response.text())
+            val label = cleanAndLog(context, "gemini", response.text())
             // An empty/uncertain label is not a usable result. Give the next provider one chance.
             callback(label, label == null, false)
           }
@@ -681,7 +683,7 @@ object IconAiLabeler {
       requestWithSystemInstruction,
       object : GeminiRestResponseCallback {
         override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-          callback(cleanLabel(response.text()), false)
+          callback(cleanAndLog(context, "openrouter", response.text()), false)
         }
 
         override fun onFailure(failure: GeminiFailure) {
@@ -729,6 +731,43 @@ object IconAiLabeler {
     kind != GeminiFailure.Kind.ON_DEVICE
 
   /** Rejects uncertain, verbose, or instruction-like answers instead of inventing a label. */
+  /**
+   * Why [cleanLabel] would reject this answer, or null when it is accepted. Only the reason is
+   * logged, never the answer itself.
+   */
+  internal fun rejectReason(answer: String?): String? {
+    val value = answer.orEmpty().trim().trim('"', '\'', '.', ':', ';')
+    return when {
+      value.isEmpty() -> "empty"
+      value.equals("UNKNOWN", ignoreCase = true) ||
+        value.equals("N/A", ignoreCase = true) ||
+        value.equals("UNCLEAR", ignoreCase = true) ||
+        value.equals("Không rõ", ignoreCase = true) ||
+        value.equals("Không xác định", ignoreCase = true) ||
+        value.contains("không thể xác định", ignoreCase = true) ||
+        value.contains("không xác định được", ignoreCase = true) -> "unknown"
+      value.any { it == '\n' || it == '\r' } -> "multiline"
+      value.length > MAX_LABEL_CHARS -> "too_long"
+      value.split(Regex("\\s+")).size > MAX_LABEL_WORDS -> "too_many_words"
+      !value.any { it.isLetterOrDigit() } -> "no_letters"
+      value == PROMPT || value == ICON_ONLY_PROMPT -> "prompt_echo"
+      else -> null
+    }
+  }
+
+  /** True when the text has letters used only in Vietnamese (such as ă, ơ, ư, đ or tone marks). */
+  internal fun hasVietnameseMarks(text: String): Boolean =
+    text.any { it in "ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ" }
+
+  /** Cleans an answer and logs why it was rejected (the reason only, never the text). */
+  private fun cleanAndLog(context: Context, provider: String, answer: String?): String? {
+    val label = cleanLabel(answer)
+    if (label == null) {
+      DiagnosticLogger.logEvent(context, "icon_ai", "provider=$provider rejected reason=${rejectReason(answer)}")
+    }
+    return label
+  }
+
   internal fun cleanLabel(answer: String?): String? {
     val value = answer.orEmpty().trim().trim('"', '\'', '.', ':', ';')
     if (
