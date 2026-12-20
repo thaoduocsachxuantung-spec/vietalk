@@ -37,6 +37,7 @@ import org.json.JSONObject
 object DiagnosticLogger {
   private const val PREFS = "vietalk_diagnostic_usage"
   private const val MAX_LOG_BYTES = 2 * 1024 * 1024L
+  private const val PRUNE_INTERVAL_MS = 30L * 60L * 1000L
   private const val USAGE_RETENTION_DAYS = 30L
   private const val ACTIVITY_RETENTION_DAYS = 7L
   private const val ERROR_RETENTION_DAYS = 30L
@@ -76,6 +77,7 @@ object DiagnosticLogger {
   @Volatile private var mainPingPending = false
 
   @Volatile private var initialized = false
+  @Volatile private var lastPruneAtMs = 0L
   @Volatile private var sessionId: String = UUID.randomUUID().toString()
   @Volatile private var previousHandler: Thread.UncaughtExceptionHandler? = null
 
@@ -688,7 +690,7 @@ object DiagnosticLogger {
           val file = File(dir, fileName)
           rotateIfNeeded(file)
           appendSync(file, line)
-          pruneFile(file, retentionDays)
+          maybePruneLocked(context.applicationContext)
         }
       }
     } catch (_: RejectedExecutionException) {
@@ -710,9 +712,8 @@ object DiagnosticLogger {
           val incidentFile = File(dir, fileName)
           rotateIfNeeded(incidentFile)
           appendSync(incidentFile, line)
-          pruneFile(incidentFile, retentionDays)
           appendIncidentTimeline(dir, incidentId, contextRows, line)
-          pruneFile(File(dir, "incident_timeline.log"), ERROR_RETENTION_DAYS)
+          maybePruneLocked(context.applicationContext)
         }
       }
     } catch (_: RejectedExecutionException) {
@@ -753,6 +754,14 @@ object DiagnosticLogger {
       }
     }
     appendSync(timeline, incidentRecord)
+  }
+
+  /** Called while holding [lock]; preserves the existing 7/30-day retention windows. */
+  private fun maybePruneLocked(context: Context) {
+    val now = System.currentTimeMillis()
+    if (now - lastPruneAtMs < PRUNE_INTERVAL_MS) return
+    prune(context)
+    lastPruneAtMs = now
   }
 
   private fun prune(context: Context) {
