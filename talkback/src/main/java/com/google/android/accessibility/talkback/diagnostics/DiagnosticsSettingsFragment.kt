@@ -63,7 +63,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
   private fun loadActivityLogs() {
     val app = requireContext().applicationContext
     Thread({
-      val activity = DiagnosticLogger.readLogs(app, "activity.log", MAX_VIEWER_CHARS)
+      val activity = DiagnosticLogger.readLogs(app, "activity.log", MAX_VIEWER_CHARS + 1)
       val usage = DiagnosticLogger.getUsageSummary(app)
       val content = buildString {
         appendLine("=== NHẬT KÝ HOẠT ĐỘNG ===")
