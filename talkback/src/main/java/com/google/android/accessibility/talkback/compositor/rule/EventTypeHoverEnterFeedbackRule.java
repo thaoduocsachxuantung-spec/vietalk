@@ -121,8 +121,8 @@ public class EventTypeHoverEnterFeedbackRule {
       CharSequence nodeTreeDescription =
           treeNodesDescription.aggregateNodeTreeDescription(node, event);
       if (!TextUtils.isEmpty(nodeTreeDescription)) {
-        outputJoinList.add(
-            KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, node, nodeTreeDescription));
+        // nodeName inside nodeTreeDescription is already aliased by RoleDescriptionExtractor.
+        outputJoinList.add(nodeTreeDescription);
       } else {
         Locale preferredLocale = globalVariables.getPreferredLocaleByNode(node);
         CharSequence eventDescription =
@@ -136,10 +136,8 @@ public class EventTypeHoverEnterFeedbackRule {
       phoneticExample.ifPresent(outputJoinList::add);
       if (!outputJoinList.isEmpty()) {
         LogUtils.v(TAG, "TtsOutput replaced with key's description and its phonetic.");
-        CharSequence joined =
-            CompositorUtils.joinCharSequences(
-                outputJoinList, CompositorUtils.getSeparator(), PRUNE_EMPTY);
-        return KeyboardKeyAliasHelper.maybeAliasKeyboardKey(context, node, joined);
+        return CompositorUtils.joinCharSequences(
+            outputJoinList, CompositorUtils.getSeparator(), PRUNE_EMPTY);
       }
     }
     CharSequence fallback =
