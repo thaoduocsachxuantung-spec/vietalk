@@ -51,38 +51,57 @@ public final class HelpAndFeedbackUtils {
   private static final int MAX_ACTIVITY_BYTES = 6 * 1024;
   private static final int MAX_USAGE_BYTES = 4 * 1024;
 
-  /** Opens a pre-addressed email with the diagnostic JSON in the message body. */
+  /** Opens a pre-addressed email with diagnostic records from the last 12 hours. */
   public static void launchDiagnosticEmail(Context context) {
+    launchDiagnosticEmailRecent12h(context);
+  }
+
+  /** Builds the compact recent report off the caller thread before opening the email app. */
+  public static void launchDiagnosticEmailRecent12h(Context context) {
     if (context == null) {
       return;
     }
-    try {
-      String json = DiagnosticLogger.buildReportJson(context, /* forEmail= */ true);
-      String subject = "[VieTalk " + getAppVersionLabel(context) + "] Báo cáo chẩn đoán";
-      Intent emailIntent = new Intent(Intent.ACTION_SEND);
-      emailIntent.setType("message/rfc822");
-      emailIntent.putExtra(Intent.EXTRA_EMAIL, new String[] {FEEDBACK_EMAIL});
-      emailIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
-      emailIntent.putExtra(
-          Intent.EXTRA_TEXT,
-          "BÁO CÁO CHẨN ĐOÁN VIETALK\n"
-              + "Dữ liệu bên dưới ở định dạng JSON, gồm nhật ký hoạt động, thống kê 30 ngày, "
-              + "cảnh báo, lỗi, crash và thông tin thiết bị/phiên bản.\n\n"
-              + json);
-      emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-      emailIntent.setPackage("com.google.android.gm");
-      try {
-        context.startActivity(emailIntent);
-      } catch (Exception noGmail) {
-        emailIntent.setPackage(null);
-        context.startActivity(
-            Intent.createChooser(emailIntent, context.getString(R.string.diagnostics_send_title))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-      }
-    } catch (Exception error) {
-      android.widget.Toast.makeText(
-          context, R.string.diagnostics_email_failed, android.widget.Toast.LENGTH_LONG).show();
+    Context appContext = context.getApplicationContext();
+    new Thread(
+        () -> {
+          try {
+            String json = DiagnosticLogger.buildRecentReportJson(appContext);
+            String subject = "[VieTalk " + getAppVersionLabel(appContext) + "] Báo cáo chẩn đoán 12 giờ";
+            Intent emailIntent = new Intent(Intent.ACTION_SEND);
+            emailIntent.setType("message/rfc822");
+            emailIntent.putExtra(Intent.EXTRA_EMAIL, new String[] {FEEDBACK_EMAIL});
+            emailIntent.putExtra(Intent.EXTRA_SUBJECT, subject);
+            emailIntent.putExtra(
+                Intent.EXTRA_TEXT,
+                "BÁO CÁO CHẨN ĐOÁN VIETALK – 12 GIỜ GẦN NHẤT\\n"
+                    + "Báo cáo chỉ chứa các bản ghi chẩn đoán trong 12 giờ gần đây.\\n\\n"
+                    + json);
+            emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            emailIntent.setPackage("com.google.android.gm");
+            try {
+              appContext.startActivity(emailIntent);
+            } catch (Exception noGmail) {
+              emailIntent.setPackage(null);
+              appContext.startActivity(
+                  Intent.createChooser(emailIntent, appContext.getString(R.string.diagnostics_send_title))
+                      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            }
+          } catch (Exception error) {
+            android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+            main.post(() -> android.widget.Toast.makeText(
+                appContext, R.string.diagnostics_email_failed, android.widget.Toast.LENGTH_LONG).show());
+          }
+        },
+        "VieTalk-RecentDiagnosticEmail")
+        .start();
+  }
+
+  /** Opens an email with the complete bounded diagnostic JSON as a FileProvider attachment. */
+  public static void launchDiagnosticEmailFullAttachment(Context context) {
+    if (context == null) {
+      return;
     }
+    launchGmailFeedback(context, true);
   }
 
   public static void launchHelpAndFeedback(Activity activity) {
