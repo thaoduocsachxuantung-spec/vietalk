@@ -769,6 +769,7 @@ object DiagnosticLogger {
     listOf("activity.log", "warning.log", "activity.previous.log", "warning.previous.log").forEach { pruneFile(File(dir, it), ACTIVITY_RETENTION_DAYS) }
     listOf("error.log", "crash.log", "incident_timeline.log", "anr_trace.log", "error.previous.log", "crash.previous.log", "incident_timeline.previous.log", "anr_trace.previous.log").forEach { pruneFile(File(dir, it), ERROR_RETENTION_DAYS) }
     pruneUsage(usagePrefs(context))
+    lastPruneAtMs = System.currentTimeMillis()
   }
 
   private fun pruneFile(file: File, days: Long) {
