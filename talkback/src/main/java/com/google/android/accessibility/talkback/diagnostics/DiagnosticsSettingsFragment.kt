@@ -94,7 +94,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
 
   private fun boundedViewer(value: String, truncatedLabel: String): String =
     if (value.length > MAX_VIEWER_CHARS) {
-      value.take(MAX_VIEWER_CHARS) + "\\n\\n" + truncatedLabel
+      value.take(MAX_VIEWER_CHARS) + "\n\n" + truncatedLabel
     } else {
       value
     }
