@@ -625,7 +625,7 @@ object DiagnosticLogger {
       val recent = readLogs(app, name, 100_000).lineSequence().filter { line ->
         val timestamp = line.substringBefore('\t').toLongOrNull()
         timestamp != null && timestamp >= cutoff
-      }.joinToString("\n")
+      }.toList().asReversed().joinToString("\n")
       logs.put(name.removeSuffix(".log"), recent.takeLast(9_000))
     }
 
