@@ -1903,16 +1903,25 @@ public class ImageCaptioner extends Handler
           captionResult.setOcrText(result);
           if (captionResult.iconFromStore
               && !Result.isEmpty(result)
-              && !isSupplementaryText(result.text())) {
+              && !ImageCaptionUtils.needsIconWithText(result.text())) {
             // Real text on the element is its name; a saved icon label no longer applies.
             captionResult.setIconLabel(null);
             captionResult.iconFromStore = false;
           }
           if (captionResult.pendingIconAiFallback) {
             captionResult.pendingIconAiFallback = false;
-            if (captionResult.iconAiCrop != null
-                && (Result.isEmpty(result) || isSupplementaryText(result.text()))) {
-              // No text, or only a short badge such as "3" or "99+": recognize the icon too.
+            boolean combine =
+                !Result.isEmpty(result) && ImageCaptionUtils.needsIconWithText(result.text());
+            if (captionResult.iconAiCrop != null && (Result.isEmpty(result) || combine)) {
+              // No text, or text too short to name the control ("3", "N", "Tải"): recognize the
+              // icon too. A short text is read at once, so it is heard even if recognition fails.
+              if (combine && !isUserRequested && needFeedbackToUser) {
+                if (captionResult.badgeText == null) {
+                  returnFeedback(result.text());
+                }
+                // A badge read from the node tree was already spoken by the system.
+                captionResult.ocrSpokenEarly = true;
+              }
               // With the badge blanked in the image, the model no longer needs to ignore it.
               triggerIconAiFallback(
                   id,
@@ -2037,6 +2046,9 @@ public class ImageCaptioner extends Handler
   private void returnCaptionResult(int requestId, CaptionResult captionResult) {
     Result ocrToRead = captionResult.ocrTextResult;
     Result iconToRead = captionResult.iconLabelResult;
+    if (captionResult.ocrSpokenEarly && !captionResult.isUserRequest) {
+      ocrToRead = null;
+    }
     if (captionResult.largeImage && !captionResult.isUserRequest) {
       // A large unlabeled element is read as "Hình ảnh", followed by at most 120 OCR characters.
       iconToRead = Result.create(ICON_LABEL, service.getString(R.string.image_node_label));
@@ -2644,6 +2656,8 @@ public class ImageCaptioner extends Handler
     private boolean badgeMasked;
     /** True for an unlabeled interactive element large enough to be read as an image. */
     private boolean largeImage;
+    /** True when the recognized text was already read aloud, so the final text leaves it out. */
+    private boolean ocrSpokenEarly;
     /** A short English note about the control for the model, or null. */
     @Nullable private String contextHint;
 

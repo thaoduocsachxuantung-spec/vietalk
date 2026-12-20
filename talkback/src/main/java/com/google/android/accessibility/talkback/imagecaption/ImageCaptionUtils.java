@@ -438,6 +438,85 @@ public class ImageCaptionUtils {
     return digits > 0;
   }
 
+  /** Common one-word controls, compared without case or Vietnamese marks. */
+  private static final java.util.Set<String> CONTROL_WORDS =
+      new java.util.HashSet<>(
+          java.util.Arrays.asList(
+              // Vietnamese
+              "ok", "huy", "xong", "xoa", "gui", "dan", "cat", "bat", "tat", "luu", "sua", "mo",
+              "dong", "xem", "co", "khong", "tiep", "ve", "them", "mua", "di", "tim",
+              // English
+              "yes", "no", "back", "next", "skip", "save", "edit", "open", "close", "send",
+              "copy", "paste", "cut", "add", "buy", "pay", "go", "menu", "more", "home", "call",
+              "done", "share", "delete", "search", "submit", "reset", "undo", "redo", "on", "off",
+              "cancel", "allow", "deny", "accept",
+              // Chinese (simplified and traditional)
+              "确定", "確定", "取消", "完成", "复制", "複製", "粘贴", "貼上", "剪切", "剪下", "分享",
+              "删除", "刪除", "搜索", "搜尋", "提交", "重置", "重設", "开启", "開啟", "关闭", "關閉",
+              "允许", "允許", "拒绝", "拒絕", "接受", "撤消", "復原", "重做", "是", "否", "好",
+              "保存", "发送", "發送", "返回", "更多", "首页", "首頁", "我的", "购买", "購買",
+              "下一步", "编辑", "編輯"));
+
+  /** Lowercase, without Vietnamese tone and letter marks, for comparing with the word list. */
+  private static String normalizeWord(CharSequence text) {
+    String lower = text.toString().trim().toLowerCase(java.util.Locale.ROOT);
+    String decomposed = java.text.Normalizer.normalize(lower, java.text.Normalizer.Form.NFD);
+    return decomposed.replaceAll("\\p{M}+", "").replace('đ', 'd');
+  }
+
+  /** Whether the whole text is one of the common one-word controls such as OK, Hủy or 取消. */
+  public static boolean isControlWord(@Nullable CharSequence text) {
+    if (text == null || text.toString().trim().isEmpty()) {
+      return false;
+    }
+    return CONTROL_WORDS.contains(normalizeWord(text));
+  }
+
+  private static boolean isCjk(int codePoint) {
+    Character.UnicodeScript script = Character.UnicodeScript.of(codePoint);
+    return script == Character.UnicodeScript.HAN
+        || script == Character.UnicodeScript.HIRAGANA
+        || script == Character.UnicodeScript.KATAKANA
+        || script == Character.UnicodeScript.HANGUL;
+  }
+
+  /**
+   * Whether the text is too short to name a control by itself: fewer than 4 letters or digits, or
+   * a single Chinese, Japanese or Korean character (two such characters are already a word).
+   */
+  public static boolean isShortText(@Nullable CharSequence text) {
+    if (text == null) {
+      return false;
+    }
+    String value = text.toString().trim();
+    if (value.isEmpty()) {
+      return false;
+    }
+    int cjk = 0;
+    int other = 0;
+    for (int i = 0; i < value.length(); ) {
+      int codePoint = value.codePointAt(i);
+      i += Character.charCount(codePoint);
+      if (isCjk(codePoint)) {
+        cjk++;
+      } else if (Character.isLetterOrDigit(codePoint)) {
+        other++;
+      }
+    }
+    if (cjk > 0) {
+      return cjk + other <= 1;
+    }
+    return other < 4;
+  }
+
+  /**
+   * Whether the text read from an element should be combined with recognizing its icon: it is a
+   * changing badge, or it is too short to name a control and is not a common control word.
+   */
+  public static boolean needsIconWithText(@Nullable CharSequence text) {
+    return isSupplementaryText(text) || (isShortText(text) && !isControlWord(text));
+  }
+
   private static boolean hasNoDescendantText(AccessibilityNodeInfoCompat root) {
     java.util.ArrayDeque<AccessibilityNodeInfoCompat> queue = new java.util.ArrayDeque<>();
     int childCount = Math.min(root.getChildCount(), 8);
@@ -454,7 +533,7 @@ public class ImageCaptionUtils {
       // A short changing count (a cart badge "3") does not name the control, so the icon next
       // to it still needs recognizing.
       CharSequence curText = AccessibilityNodeInfoUtils.getNodeText(cur);
-      if ((!TextUtils.isEmpty(curText) && !isSupplementaryText(curText))
+      if ((!TextUtils.isEmpty(curText) && !needsIconWithText(curText))
           || !TextUtils.isEmpty(cur.getStateDescription())
           || !TextUtils.isEmpty(cur.getHintText())) {
         return false;
