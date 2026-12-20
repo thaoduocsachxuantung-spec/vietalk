@@ -71,7 +71,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
         appendLine()
         appendLine("=== THỐNG KÊ SỬ DỤNG TÍNH NĂNG · 30 NGÀY ===")
         append(usage.ifBlank { app.getString(R.string.diagnostics_usage_empty) })
-      }.let { boundedViewer(it) }
+      }.let { boundedViewer(it, app.getString(R.string.diagnostics_viewer_truncated)) }
       mainHandler.post {
         if (isAdded) showText(R.string.diagnostics_activity_title, content, true)
       }
@@ -82,7 +82,7 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
     val app = requireContext().applicationContext
     Thread({
       val content = boundedViewer(
-        DiagnosticLogger.readIncidentLogs(app).take(MAX_VIEWER_CHARS)
+        DiagnosticLogger.readIncidentLogs(app)
           .ifBlank { app.getString(R.string.diagnostics_empty) },
         app.getString(R.string.diagnostics_viewer_truncated)
       )
