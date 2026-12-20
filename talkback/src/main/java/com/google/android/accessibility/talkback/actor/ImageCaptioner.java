@@ -2290,8 +2290,10 @@ public class ImageCaptioner extends Handler
       captionResult.setIconLabel(null);
       return;
     }
+    // Store both full labels and ICON_ONLY labels so short OCR text does not force
+    // the same icon to be recognized again every time accessibility focus returns to it.
     IconStoreKey storeKey =
-        !iconOnly && !captionResult.iconStoreHash.isEmpty()
+        !captionResult.iconStorePackage.isEmpty() && !captionResult.iconStoreHash.isEmpty()
             ? new IconStoreKey(captionResult.iconStorePackage, captionResult.iconStoreHash)
             : null;
     IconPromptMode mode = iconOnly ? IconPromptMode.ICON_ONLY : IconPromptMode.LABEL;
