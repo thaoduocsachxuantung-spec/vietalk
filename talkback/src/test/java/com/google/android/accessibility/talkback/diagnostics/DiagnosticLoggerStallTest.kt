@@ -80,4 +80,29 @@ class DiagnosticLoggerStallTest {
     assertTrue(timeline.contains("main_thread_stall"))
     assertTrue(events.contains("service_unbound"))
   }
+
+  @Test
+  fun shouldAutoKill_onlyAfterThresholdAndOutsideCooldown() {
+    val now = 10_000_000L
+    // Below threshold: never kill, even with no previous kill.
+    assertFalse(DiagnosticLogger.shouldAutoKill(DiagnosticLogger.AUTO_KILL_THRESHOLD_MS - 1, 0L, now))
+    // At threshold with no previous kill: kill.
+    assertTrue(DiagnosticLogger.shouldAutoKill(DiagnosticLogger.AUTO_KILL_THRESHOLD_MS, 0L, now))
+    // Inside cooldown since the last auto-kill: do not kill again.
+    assertFalse(
+      DiagnosticLogger.shouldAutoKill(
+        DiagnosticLogger.AUTO_KILL_THRESHOLD_MS,
+        now - DiagnosticLogger.AUTO_KILL_COOLDOWN_MS + 1,
+        now,
+      )
+    )
+    // Cooldown elapsed: kill again.
+    assertTrue(
+      DiagnosticLogger.shouldAutoKill(
+        DiagnosticLogger.AUTO_KILL_THRESHOLD_MS,
+        now - DiagnosticLogger.AUTO_KILL_COOLDOWN_MS,
+        now,
+      )
+    )
+  }
 }

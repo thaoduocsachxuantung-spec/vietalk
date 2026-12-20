@@ -21,7 +21,8 @@ import com.google.android.accessibility.utils.NodeOverrides;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import com.google.common.collect.Iterables;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 import org.checkerframework.checker.nullness.qual.NonNull;
@@ -63,23 +64,20 @@ public class WorkingTree {
 
   /** Checks whether subTree is a descendant of this WorkingTree node. */
   public boolean hasDescendant(@Nullable WorkingTree tree) {
-
-    if (ancestorsHaveLoop()) {
-      LogUtils.w(TAG, "Looped ancestors line");
-      return false;
-    }
-
-    // For each ancestor of target descendant node...
-    WorkingTree subTree = tree;
-    while (subTree != null) {
-      AccessibilityNodeInfoCompat node = subTree.getNode();
-
-      // If ancestor is this working tree node... target is descendant of this node.
-      if (this.node.equals(node)) {
+    // Compare WorkingTree references, not AccessibilityNodeInfoCompat.equals: within one
+    // traversal tree each node has exactly one WorkingTree, and node.equals() is expensive
+    // enough to stall the main thread on large trees. The visited set bounds the walk when
+    // the target's ancestor chain contains a loop (created by earlier reorder moves), so
+    // this returns false instead of looping forever on the main thread.
+    Set<WorkingTree> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+    for (WorkingTree subTree = tree; subTree != null; subTree = subTree.getParent()) {
+      if (subTree == this) {
         return true;
       }
-
-      subTree = subTree.getParent();
+      if (!visited.add(subTree)) {
+        LogUtils.w(TAG, "Looped ancestors line in hasDescendant target chain");
+        return false;
+      }
     }
 
     return false;
@@ -87,15 +85,13 @@ public class WorkingTree {
 
   /** Checks whether subTree is a descendant of this WorkingTree node. */
   public boolean ancestorsHaveLoop() {
-    Set<AccessibilityNodeInfoCompat> visitedNodes = new HashSet<>();
+    Set<WorkingTree> visitedNodes = Collections.newSetFromMap(new IdentityHashMap<>());
 
     // For each ancestor node...
     for (WorkingTree workNode = this; workNode != null; workNode = workNode.getParent()) {
-      AccessibilityNodeInfoCompat accessNode = workNode.getNode();
-      if (visitedNodes.contains(accessNode)) {
+      if (!visitedNodes.add(workNode)) {
         return true;
       }
-      visitedNodes.add(accessNode);
     }
     return false;
   }

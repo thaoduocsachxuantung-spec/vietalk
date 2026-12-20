@@ -60,6 +60,15 @@ object DiagnosticLogger {
   private const val WATCHDOG_INTERVAL_MS = 1000L
   private const val STALL_THRESHOLD_MS = 2500L
   private const val STALL_REPEAT_MS = 10000L
+
+  // Last-resort recovery: a main-thread stall this long means the accessibility service is
+  // wedged (e.g. an unbounded loop) and cannot process gestures, service binds, or its own
+  // UI until the process dies. Ending the process lets Android rebind the still-enabled
+  // accessibility service, instead of requiring a reboot. The cooldown (persisted across
+  // process deaths) stops a crash loop when the same screen re-triggers the stall.
+  @VisibleForTesting const val AUTO_KILL_THRESHOLD_MS = 30_000L
+  @VisibleForTesting const val AUTO_KILL_COOLDOWN_MS = 5L * 60L * 1000L
+  private const val KEY_LAST_AUTO_KILL_MS = "last_auto_kill_ms"
   private val watchdogLock = Any()
   @Volatile private var watchdogRunning = false
   private var watchdogThread: Thread? = null
@@ -276,11 +285,46 @@ object DiagnosticLogger {
             lastStallLoggedMs = now
             recordMainThreadStallSync(app, stallMs, mainThread.state, stack)
           }
+          if (maybeAutoKillProcess(app, stallMs)) {
+            break
+          }
         }
       }, "VieTalk-MainWatchdog").apply { isDaemon = true }
       watchdogThread = thread
       thread.start()
     }
+  }
+
+  /**
+   * Ends this process when the main thread has been stalled past [AUTO_KILL_THRESHOLD_MS]
+   * and the cooldown since the previous auto-kill has elapsed. Returns true when the process
+   * kill was issued. Runs on the watchdog thread, which stays alive while main is wedged.
+   */
+  @VisibleForTesting
+  internal fun shouldAutoKill(stallMs: Long, lastKillMs: Long, nowMs: Long): Boolean =
+    stallMs >= AUTO_KILL_THRESHOLD_MS && nowMs - lastKillMs >= AUTO_KILL_COOLDOWN_MS
+
+  private fun maybeAutoKillProcess(app: Context, stallMs: Long): Boolean {
+    val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val nowMs = System.currentTimeMillis()
+    val lastKillMs = prefs.getLong(KEY_LAST_AUTO_KILL_MS, 0L)
+    if (!shouldAutoKill(stallMs, lastKillMs, nowMs)) {
+      return false
+    }
+    prefs.edit().putLong(KEY_LAST_AUTO_KILL_MS, nowMs).commit()
+    try {
+      logError(
+        app,
+        IllegalStateException(
+          "main_thread_stall auto-kill after ${stallMs}ms; process ending so Android " +
+            "can rebind the accessibility service instead of requiring a reboot"
+        ),
+      )
+    } catch (_: Exception) {
+      // Logging must never block the recovery kill.
+    }
+    android.os.Process.killProcess(android.os.Process.myPid())
+    return true
   }
 
   @JvmStatic
