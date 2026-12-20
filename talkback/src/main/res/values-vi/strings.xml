@@ -2017,6 +2017,12 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="diagnostics_export_failed">Không thể tạo báo cáo chẩn đoán.</string>
   <string name="diagnostics_download_title">Tải báo cáo</string>
   <string name="diagnostics_send_title">Gửi báo cáo</string>
+  <string name="diagnostics_send_options_message">Chọn gửi báo cáo trong 12 giờ gần đây ở nội dung email hoặc đính kèm toàn bộ báo cáo chẩn đoán dạng JSON.</string>
+  <string name="diagnostics_send_recent">Gửi báo cáo 12 giờ gần đây</string>
+  <string name="diagnostics_send_full_attachment">Đính kèm toàn bộ báo cáo JSON</string>
+  <string name="diagnostics_preparing">Đang chuẩn bị báo cáo chẩn đoán…</string>
+  <string name="diagnostics_too_large">Báo cáo chẩn đoán quá lớn để chia sẻ.</string>
+  <string name="diagnostics_viewer_truncated">[Nhật ký quá dài; chỉ hiển thị 100.000 ký tự đầu tiên.]</string>
   <string name="diagnostics_copy">Sao chép</string>
   <string name="diagnostics_delete">Xóa</string>
   <string name="diagnostics_close">Đóng</string>
