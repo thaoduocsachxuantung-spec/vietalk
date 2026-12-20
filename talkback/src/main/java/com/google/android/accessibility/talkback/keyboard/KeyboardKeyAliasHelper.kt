@@ -17,11 +17,16 @@
 package com.google.android.accessibility.talkback.keyboard
 
 import android.content.Context
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.LocaleSpan
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.SharedPreferencesUtils
+import com.google.android.accessibility.utils.SpannableUtils.SourceTextSpan
+import com.google.android.accessibility.utils.output.CapitalLetterSpan
 import java.util.LinkedHashMap
 import java.util.Locale
 import org.json.JSONObject
@@ -100,16 +105,55 @@ object KeyboardKeyAliasHelper {
     }
     val inKeyboard =
       AccessibilityNodeInfoUtils.isKeyboard(node) ||
-        node.window?.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
+        node.window?.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD ||
+        node.isTextEntryKey
     if (!inKeyboard) {
       return rawText
     }
     val trimmed = rawText.toString().trim()
-    if (trimmed.length != 1) {
-      return rawText
+    val aliasMap = getAliasMap(context)
+    if (trimmed.length == 1) {
+      val replacement = aliasMap[trimmed.lowercase(Locale.ROOT)] ?: return rawText
+      return copySpansToReplacement(rawText, replacement)
     }
-    val replacement = getAliasMap(context)[trimmed.lowercase(Locale.ROOT)] ?: return rawText
-    return replacement
+    // Handle uppercase keys already formatted with template_capital_letter (e.g. "chữ hoa B").
+    val sentinel = "\u0000"
+    val capitalTemplate = context.getString(R.string.template_capital_letter, sentinel)
+    val sentinelIndex = capitalTemplate.indexOf(sentinel)
+    if (sentinelIndex >= 0) {
+      val prefix = capitalTemplate.substring(0, sentinelIndex)
+      val suffix = capitalTemplate.substring(sentinelIndex + sentinel.length)
+      if (
+        trimmed.length >= prefix.length + suffix.length &&
+          trimmed.startsWith(prefix) &&
+          trimmed.endsWith(suffix)
+      ) {
+        val inner = trimmed.substring(prefix.length, trimmed.length - suffix.length).trim()
+        if (inner.length == 1) {
+          val replacement = aliasMap[inner.lowercase(Locale.ROOT)] ?: return rawText
+          val formatted = context.getString(R.string.template_capital_letter, replacement)
+          return copySpansToReplacement(rawText, formatted)
+        }
+      }
+    }
+    return rawText
+  }
+
+  private fun copySpansToReplacement(original: CharSequence, replacement: String): CharSequence {
+    if (original !is Spanned) {
+      return replacement
+    }
+    val spans = original.getSpans(0, original.length, Any::class.java)
+    if (spans.isNullOrEmpty()) {
+      return replacement
+    }
+    val result = SpannableString(replacement)
+    for (span in spans) {
+      if (span is CapitalLetterSpan || span is LocaleSpan || span is SourceTextSpan) {
+        result.setSpan(span, 0, result.length, original.getSpanFlags(span))
+      }
+    }
+    return result
   }
 
   private fun saveMap(context: Context, map: Map<String, String>) {
