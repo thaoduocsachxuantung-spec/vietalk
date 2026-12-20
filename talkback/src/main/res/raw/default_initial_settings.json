@@ -838,7 +838,7 @@
   },
   "pref_smart_browse_mode_key": {
     "t": "bool",
-    "v": true
+    "v": false
   },
   "pref_sound_feedback_menu_setting_key": {
     "t": "bool",
