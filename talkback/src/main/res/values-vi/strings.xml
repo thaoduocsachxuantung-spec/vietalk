@@ -2067,6 +2067,9 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="summary_pref_share_app">Gửi đường link tải trực tiếp VieTalk cho bạn bè</string>
   <string name="share_app_subject">Tải trình đọc màn hình VieTalk</string>
   <string name="share_app_message">Tải trực tiếp trình đọc màn hình VieTalk (tối ưu cho người khiếm thị Việt Nam): https://github.com/thaoduocsachxuantung-spec/vietalk-web/releases/latest/download/VieTalk.apk</string>
+  <string name="title_pref_restart_vietalk">Khởi động lại VietTalk</string>
+  <string name="summary_pref_restart_vietalk">Đóng tiến trình VietTalk và để Android tự khởi động lại, không cần khởi động lại điện thoại</string>
+  <string name="message_restart_vietalk_confirm">VietTalk sẽ đóng lại và tự khởi động. Hãy dùng khi VietTalk treo hoặc không phản hồi. Tiếp tục?</string>
   <string name="edittext_delete_word_turned_on">Đã bật xóa theo từ</string>
   <string name="edittext_delete_word_turned_off">Đã tắt xóa theo từ</string>
   <string name="edittext_delete_sentence_turned_on">Đã bật xóa theo câu</string>

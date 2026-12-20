@@ -327,6 +327,22 @@ object DiagnosticLogger {
     return true
   }
 
+  /**
+   * Manual restart requested from the settings screen ("Restart VietTalk"): records the
+   * request synchronously, then ends this process so Android rebinds the still-enabled
+   * accessibility service. Note this cannot run while the main thread is wedged — in that
+   * case the watchdog auto-kill above is the recovery path.
+   */
+  @JvmStatic
+  fun restartProcess(context: Context) {
+    try {
+      logEventSync(context, "app", "manual_restart_requested")
+    } catch (_: Exception) {
+      // Logging must never block the restart.
+    }
+    android.os.Process.killProcess(android.os.Process.myPid())
+  }
+
   @JvmStatic
   fun stopMainThreadWatchdog() {
     synchronized(watchdogLock) {

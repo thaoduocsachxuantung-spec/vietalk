@@ -4854,6 +4854,9 @@ Do not use any markdown in your response."</string>
   <string name="summary_pref_share_app">Share direct VieTalk APK download link</string>
   <string name="share_app_subject">Download VieTalk screen reader</string>
   <string name="share_app_message">Download VieTalk screen reader directly: https://github.com/thaoduocsachxuantung-spec/vietalk-web/releases/latest/download/VieTalk.apk</string>
+  <string name="title_pref_restart_vietalk">Restart VietTalk</string>
+  <string name="summary_pref_restart_vietalk">End the VietTalk process and let Android start it again, without rebooting the phone</string>
+  <string name="message_restart_vietalk_confirm">VietTalk will close and restart by itself. Use this when VieTalk hangs or stops responding. Continue?</string>
   <string name="edittext_delete_word_turned_on">Delete by word on</string>
   <string name="edittext_delete_word_turned_off">Delete by word off</string>
   <string name="edittext_delete_sentence_turned_on">Delete by sentence on</string>

@@ -2308,4 +2308,5 @@
   <item type="id" name="macro_stop_recording" />
   <item type="id" name="open_edit_menu" />
   <string name="pref_share_app_key" translatable="false">pref_share_app</string>
+  <string name="pref_restart_vietalk_key" translatable="false">pref_restart_vietalk</string>
 </resources>

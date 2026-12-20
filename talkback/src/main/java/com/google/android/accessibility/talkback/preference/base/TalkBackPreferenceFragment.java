@@ -30,6 +30,7 @@ import androidx.preference.Preference;
 import androidx.preference.Preference.OnPreferenceChangeListener;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.TwoStatePreference;
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
 import com.google.android.accessibility.talkback.preference.PreferencesActivityUtils;
 import com.google.android.accessibility.talkback.preference.TalkBackPreferencesActivity.HatsRequesterViewModel;
 import com.google.android.accessibility.talkback.HatsSurveyRequester;
@@ -51,6 +52,7 @@ import com.google.android.accessibility.utils.NetworkUtils;
 import com.google.android.accessibility.utils.PreferenceSettingsUtils;
 import com.google.android.accessibility.utils.SettingsUtils;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
+import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper;
 import com.google.android.accessibility.utils.monitor.InputDeviceMonitor;
 import java.util.Optional;
 
@@ -150,6 +152,27 @@ public class TalkBackPreferenceFragment extends TalkbackBaseFragment {
     }
     updateGeminiPreferenceState();
     Updater.setUpPreferences(this);
+    setUpRestartVietTalkPreference();
+  }
+
+  private void setUpRestartVietTalkPreference() {
+    Preference restartPref = findPreferenceByResId(R.string.pref_restart_vietalk_key);
+    if (restartPref == null) {
+      return;
+    }
+    restartPref.setOnPreferenceClickListener(
+        p -> {
+          A11yAlertDialogWrapper.materialDialogBuilder(getContext())
+              .setTitle(R.string.title_pref_restart_vietalk)
+              .setMessage(R.string.message_restart_vietalk_confirm)
+              .setPositiveButton(
+                  android.R.string.ok,
+                  (dialog, which) -> DiagnosticLogger.restartProcess(requireContext()))
+              .setNegativeButton(android.R.string.cancel, null)
+              .create()
+              .show();
+          return true;
+        });
   }
 
   private void updateGeminiPreferenceState() {
