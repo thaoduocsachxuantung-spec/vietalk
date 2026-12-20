@@ -621,9 +621,9 @@ object DiagnosticLogger {
     val names = listOf("crash.log", "error.log", "warning.log", "incident_timeline.log", "activity.log")
     names.forEach { name ->
       val recent = readLogs(app, name, 100_000).lineSequence().filter { line ->
-        val timestamp = line.substringBefore('\\t').toLongOrNull()
+        val timestamp = line.substringBefore('\t').toLongOrNull()
         timestamp != null && timestamp >= cutoff
-      }.joinToString("\\n")
+      }.joinToString("\n")
       logs.put(name.removeSuffix(".log"), recent.takeLast(9_000))
     }
 
@@ -631,11 +631,11 @@ object DiagnosticLogger {
     var includeTrace = false
     val recentTrace = trace.lineSequence().mapNotNull { line ->
       if (line.startsWith("===")) {
-        val timestamp = Regex("""timestamp=(\\d+)""").find(line)?.groupValues?.getOrNull(1)?.toLongOrNull()
+        val timestamp = Regex("""timestamp=(\d+)""").find(line)?.groupValues?.getOrNull(1)?.toLongOrNull()
         includeTrace = timestamp != null && timestamp >= cutoff
       }
       if (includeTrace) line else null
-    }.joinToString("\\n")
+    }.joinToString("\n")
     logs.put("anr_traces", recentTrace.takeLast(5_000))
     report.put("logs", logs)
 
@@ -859,7 +859,7 @@ object DiagnosticLogger {
   }
 
   private fun safe(value: String): String =
-    redactSecrets(value).replace(Regex("[\\r\\n\\t]+"), " ").take(24000)
+    redactSecrets(value).replace(Regex("[\\r\n\t]+"), " ").take(24000)
 
   private fun usagePrefs(context: Context) =
     context.createDeviceProtectedStorageContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
