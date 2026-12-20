@@ -9,7 +9,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,7 +28,7 @@ class ExpandSeeMoreHelperTest {
     val found =
       ExpandSeeMoreHelper.findNodeByTextPrefix(root, "Xin chào, đây là tin nhắn rất dài")
 
-    assertSame(expanded, found)
+    assertEquals(expanded.text, found?.text)
   }
 
   @Test

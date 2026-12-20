@@ -736,9 +736,10 @@ object IconAiLabeler {
    * logged, never the answer itself.
    */
   internal fun rejectReason(answer: String?): String? {
-    val value = answer.orEmpty().trim().trim('"', '\'', '.', ':', ';')
+    val spaced = answer.orEmpty().trim()
+    val value = spaced.trim('"', '\'', '.', ':', ';')
     return when {
-      value.isEmpty() -> "empty"
+      spaced.isEmpty() -> "empty"
       value.equals("UNKNOWN", ignoreCase = true) ||
         value.equals("N/A", ignoreCase = true) ||
         value.equals("UNCLEAR", ignoreCase = true) ||
@@ -749,7 +750,7 @@ object IconAiLabeler {
       value.any { it == '\n' || it == '\r' } -> "multiline"
       value.length > MAX_LABEL_CHARS -> "too_long"
       value.split(Regex("\\s+")).size > MAX_LABEL_WORDS -> "too_many_words"
-      !value.any { it.isLetterOrDigit() } -> "no_letters"
+      value.isEmpty() || !value.any { it.isLetterOrDigit() } -> "no_letters"
       value == PROMPT || value == ICON_ONLY_PROMPT -> "prompt_echo"
       else -> null
     }
