@@ -628,11 +628,15 @@ object DiagnosticLogger {
     }
 
     val trace = readLogs(app, "anr_trace.log", 100_000)
-    val recentTrace = trace.lineSequence().filter { line ->
-      val timestamp = Regex("""timestamp=(\\d+)""").find(line)?.groupValues?.getOrNull(1)?.toLongOrNull()
-      timestamp != null && timestamp >= cutoff
+    var includeTrace = false
+    val recentTrace = trace.lineSequence().mapNotNull { line ->
+      if (line.startsWith("===")) {
+        val timestamp = Regex("""timestamp=(\\d+)""").find(line)?.groupValues?.getOrNull(1)?.toLongOrNull()
+        includeTrace = timestamp != null && timestamp >= cutoff
+      }
+      if (includeTrace) line else null
     }.joinToString("\\n")
-    logs.put("anr_trace_headers", recentTrace.takeLast(2_000))
+    logs.put("anr_traces", recentTrace.takeLast(5_000))
     report.put("logs", logs)
 
     var json = report.toString(2)
@@ -642,9 +646,15 @@ object DiagnosticLogger {
         val value = logs.optString(key, "")
         if (value.length > 2_000) logs.put(key, value.takeLast(2_000))
       }
+      logs.put("anr_traces", logs.optString("anr_traces", "").takeLast(1_000))
       json = report.toString(2)
     }
-    return json.take(50_000)
+    if (json.length > 50_000) {
+      names.forEach { name -> logs.put(name.removeSuffix(".log"), "") }
+      logs.put("anr_traces", "")
+      json = report.toString(2)
+    }
+    return json
   }
 
   private fun buildUsageSummary(context: Context): String {
