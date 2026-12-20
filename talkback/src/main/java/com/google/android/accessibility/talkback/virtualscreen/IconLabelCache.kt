@@ -21,6 +21,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
+import androidx.core.content.pm.PackageInfoCompat
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import java.security.MessageDigest
 import org.json.JSONObject
@@ -156,7 +157,10 @@ object IconLabelCache {
           val validatedAt = raw.optLong("validatedAt", now)
           val lastAttemptHash = raw.optString("lastAttemptHash", "").ifEmpty { null }
           val source = raw.optString("source", SOURCE_AUTO)
-          if (!isValidLabel(label)) null else StoredEntry(label, validatedAt, lastAttemptHash, source)
+          val appVersion = raw.optLong("appVersion", 0L)
+          val promoted = raw.optBoolean("promoted", false)
+          if (!isValidLabel(label)) null
+          else StoredEntry(label, validatedAt, lastAttemptHash, source, appVersion, promoted)
         }
         is String -> {
           if (!isValidLabel(raw)) {
@@ -204,9 +208,17 @@ object IconLabelCache {
     val key = matchedKey ?: return null
     val autoRefresh =
       checkRefresh && VirtualScreenSettings.isAutoRefreshRecognitionEnabled(context)
+    val currentVersion = appVersionOf(context, packageName)
+    // The app was updated since the label was saved: its buttons may do something else now.
+    val versionChanged =
+      checkRefresh &&
+        entry.appVersion != 0L &&
+        currentVersion != 0L &&
+        entry.appVersion != currentVersion
     val expired =
-      autoRefresh &&
-        now - entry.validatedAt >= VirtualScreenSettings.getAutoRefreshIntervalMs(context)
+      versionChanged ||
+        (autoRefresh &&
+          now - entry.validatedAt >= VirtualScreenSettings.getAutoRefreshIntervalMs(context))
     val fingerprintChanged = key != exactKey
 
     // A near-match label is stale whenever the current pixels differ, even if a previous
@@ -216,11 +228,24 @@ object IconLabelCache {
     if (checkRefresh && fingerprintChanged && entry.lastAttemptHash != targetHex) {
       // Preserve near-match cooldown metadata; the separate attempt registry also covers
       // complete cache misses caused by changed node metadata.
-      json.put(key, entryJson(entry.label, now, targetHex, entry.source))
+      json.put(
+        key,
+        entryJson(entry.label, now, targetHex, entry.source, entry.appVersion, entry.promoted),
+      )
       saveJson(context, json)
     } else if (expired && !fingerprintChanged) {
       // An unchanged image needs no new AI request; renew its validation timestamp.
-      json.put(key, entryJson(entry.label, now, entry.lastAttemptHash, entry.source))
+      json.put(
+        key,
+        entryJson(
+          entry.label,
+          now,
+          entry.lastAttemptHash,
+          entry.source,
+          if (currentVersion != 0L) currentVersion else entry.appVersion,
+          entry.promoted,
+        ),
+      )
       saveJson(context, json)
     }
     return LookupResult(
@@ -289,6 +314,10 @@ object IconLabelCache {
     val lastAttemptHash: String?,
     /** [SOURCE_AUTO] for a recognized label, [SOURCE_USER] when the user edited it. */
     val source: String = SOURCE_AUTO,
+    /** Version code of the app when the label was saved; 0 when unknown. */
+    val appVersion: Long = 0L,
+    /** True once the label was copied into the user's manual labels. */
+    val promoted: Boolean = false,
   )
 
   private fun entryJson(
@@ -296,12 +325,16 @@ object IconLabelCache {
     validatedAt: Long,
     lastAttemptHash: String? = null,
     source: String = SOURCE_AUTO,
+    appVersion: Long = 0L,
+    promoted: Boolean = false,
   ): JSONObject =
     JSONObject()
       .put("label", label)
       .put("validatedAt", validatedAt)
       .put("lastAttemptHash", lastAttemptHash.orEmpty())
       .put("source", source)
+      .put("appVersion", appVersion)
+      .put("promoted", promoted)
 
   @JvmStatic
   @Synchronized
@@ -338,8 +371,20 @@ object IconLabelCache {
       // A label the user wrote is never replaced by a recognized one.
       return
     }
+    val wasPromoted = (json.opt(key) as? JSONObject)?.optBoolean("promoted", false) ?: false
     json.remove(key)
-    json.put(key, entryJson(normalized, System.currentTimeMillis()))
+    json.put(
+      key,
+      entryJson(
+        normalized,
+        System.currentTimeMillis(),
+        null,
+        SOURCE_AUTO,
+        appVersionOf(context, packageName),
+        wasPromoted,
+      ),
+    )
+    recentFailures.remove("$packageName:$imageHash")
     trimPackage(json, packageName)
     if (nodeSignature.isNotEmpty()) {
       val identity = "${packageName}|${nodeSignature}|${imageHash}"
@@ -394,6 +439,106 @@ object IconLabelCache {
     memoryJson = null
   }
 
+  private val versionCache = HashMap<String, Pair<Long, Long>>()
+  private const val VERSION_CACHE_MS = 10 * 60 * 1000L
+
+  /** The installed version code of an app, or 0 when it cannot be read. Cached for a while. */
+  private fun appVersionOf(context: Context, packageName: String): Long {
+    val now = System.currentTimeMillis()
+    synchronized(versionCache) {
+      val cached = versionCache[packageName]
+      if (cached != null && now - cached.second < VERSION_CACHE_MS) return cached.first
+    }
+    val version =
+      try {
+        PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(packageName, 0))
+      } catch (e: Exception) {
+        0L
+      }
+    synchronized(versionCache) {
+      if (versionCache.size > 64) versionCache.clear()
+      versionCache[packageName] = Pair(version, now)
+    }
+    return version
+  }
+
+  private const val FAILURE_MEMORY_MS = 60 * 60 * 1000L
+  private const val MAX_FAILURES = 500
+
+  /** Images whose recognition failed recently, so a failing icon is not sent to AI at every focus. */
+  private val recentFailures =
+    object : LinkedHashMap<String, Long>(16, 0.75f, true) {
+      override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?): Boolean =
+        size > MAX_FAILURES
+    }
+
+  /** Remembers, in memory only, that recognition of this image just failed. */
+  @JvmStatic
+  @Synchronized
+  fun markFailed(packageName: String, imageHash: String) {
+    if (packageName.isEmpty() || imageHash.isEmpty()) return
+    recentFailures["$packageName:$imageHash"] = System.currentTimeMillis()
+  }
+
+  /** Whether recognition of this image failed within the last hour. */
+  @JvmStatic
+  @Synchronized
+  fun recentlyFailed(packageName: String, imageHash: String): Boolean {
+    val at = recentFailures["$packageName:$imageHash"] ?: return false
+    if (System.currentTimeMillis() - at >= FAILURE_MEMORY_MS) {
+      recentFailures.remove("$packageName:$imageHash")
+      return false
+    }
+    return true
+  }
+
+  /** Whether the label for this image was already copied into the manual labels. */
+  @JvmStatic
+  @Synchronized
+  fun isPromoted(context: Context, packageName: String, imageHash: String): Boolean =
+    (loadJson(context).opt("$packageName:$imageHash") as? JSONObject)
+      ?.optBoolean("promoted", false) ?: false
+
+  /** Records that the label was copied into the manual labels. */
+  @JvmStatic
+  @Synchronized
+  fun markPromoted(context: Context, packageName: String, imageHash: String) {
+    val key = "$packageName:$imageHash"
+    val json = loadJson(context)
+    val raw = json.opt(key) as? JSONObject ?: return
+    raw.put("promoted", true)
+    saveJson(context, json)
+  }
+
+  /**
+   * Once, deletes the labels that recognition saved on its own before this version (some were
+   * long descriptions of large images). Labels the user edited are kept.
+   */
+  @JvmStatic
+  @Synchronized
+  fun purgeAutoEntriesOnce(context: Context) {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    if (prefs.getBoolean(PREF_PURGE_DONE, false)) return
+    val json = loadJson(context)
+    val remove = ArrayList<String>()
+    val keys = json.keys()
+    while (keys.hasNext()) {
+      val key = keys.next()
+      val raw = json.opt(key)
+      val source = if (raw is JSONObject) raw.optString("source", SOURCE_AUTO) else SOURCE_AUTO
+      if (source != SOURCE_USER) remove.add(key)
+    }
+    for (key in remove) json.remove(key)
+    memoryJson = json
+    prefs
+      .edit()
+      .putString(PREF_KEY, json.toString())
+      .putBoolean(PREF_PURGE_DONE, true)
+      .apply()
+  }
+
+  private const val PREF_PURGE_DONE = "icon_label_purge_v5_done"
+
   /** One saved label as shown in the label manager. */
   data class ListedEntry(
     val key: String,
@@ -401,6 +546,7 @@ object IconLabelCache {
     val label: String,
     val source: String,
     val validatedAt: Long,
+    val promoted: Boolean = false,
   )
 
   /** All saved labels, newest first. */
@@ -416,7 +562,9 @@ object IconLabelCache {
       val label: String
       val source: String
       val validatedAt: Long
+      var promoted = false
       if (raw is JSONObject) {
+        promoted = raw.optBoolean("promoted", false)
         label = raw.optString("label", "")
         source = raw.optString("source", SOURCE_AUTO)
         validatedAt = raw.optLong("validatedAt", 0L)
@@ -428,7 +576,7 @@ object IconLabelCache {
         continue
       }
       if (!isValidLabel(label)) continue
-      result.add(ListedEntry(key, key.substringBefore(':'), label, source, validatedAt))
+      result.add(ListedEntry(key, key.substringBefore(':'), label, source, validatedAt, promoted))
     }
     result.sortByDescending { it.validatedAt }
     return result
@@ -441,7 +589,18 @@ object IconLabelCache {
     val normalized = normalizeLabel(newLabel) ?: return false
     val json = loadJson(context)
     if (!json.has(key)) return false
-    json.put(key, entryJson(normalized, System.currentTimeMillis(), null, SOURCE_USER))
+    val previous = json.opt(key) as? JSONObject
+    json.put(
+      key,
+      entryJson(
+        normalized,
+        System.currentTimeMillis(),
+        null,
+        SOURCE_USER,
+        previous?.optLong("appVersion", 0L) ?: 0L,
+        previous?.optBoolean("promoted", false) ?: false,
+      ),
+    )
     saveJson(context, json)
     return true
   }

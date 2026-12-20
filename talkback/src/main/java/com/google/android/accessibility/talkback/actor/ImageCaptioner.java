@@ -339,6 +339,8 @@ public class ImageCaptioner extends Handler
       LogUtils.v(TAG, "Icon detection is not initialized in ImageCaptioner()");
       IconModelDownloadManager.deleteObsoleteModel(service);
     }
+    // Once, drop the labels saved automatically by earlier versions (labels you edited stay).
+    IconLabelCache.purgeAutoEntriesOnce(service);
     if (!initImageDescription()) {
       LogUtils.v(TAG, "Image description is not initialized in ImageCaptioner()");
     }
@@ -1490,6 +1492,12 @@ public class ImageCaptioner extends Handler
             // Older than the refresh interval: read the saved label now, re-recognize quietly.
             refreshStoredLabelInBackground(cropForStore, storePackage, storeHash);
           }
+        } else if (!storePackage.isEmpty()
+            && !storeHash.isEmpty()
+            && IconLabelCache.recentlyFailed(storePackage, storeHash)) {
+          // Recognition of this exact image failed within the last hour; do not ask again at every
+          // focus. Any text found by OCR is still read.
+          captionResult.setIconLabel(null);
         } else {
           captionResult.iconAiCrop = cropForStore;
           if (hasOcrRequest) {
@@ -2299,6 +2307,10 @@ public class ImageCaptioner extends Handler
     if (index >= queue.size() || captionResults.getCaptionResult(id) == null) {
       if (!copy.isRecycled()) {
         copy.recycle();
+      }
+      if (index >= queue.size() && options.storeKey != null) {
+        // Every provider failed (the request was not merely left by moving the focus).
+        IconLabelCache.markFailed(options.storeKey.packageName, options.storeKey.imageHash);
       }
       deliverIconFallbackResult(id, targetNode, null, userRequest, options.storeKey);
       return;

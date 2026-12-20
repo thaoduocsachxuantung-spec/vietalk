@@ -59,6 +59,47 @@ class AutoLabelManagementTest {
   }
 
   @Test
+  fun failureIsRememberedUntilALabelIsSaved() {
+    val failPkg = "com.example.failing"
+    val failHash = "0000000000000f0f"
+    assertFalse(IconLabelCache.recentlyFailed(failPkg, failHash))
+    IconLabelCache.markFailed(failPkg, failHash)
+    assertTrue(IconLabelCache.recentlyFailed(failPkg, failHash))
+    IconLabelCache.putWithHash(context, failPkg, failHash, "Chia sẻ")
+    assertFalse(IconLabelCache.recentlyFailed(failPkg, failHash))
+  }
+
+  @Test
+  fun purgeRemovesAutomaticLabelsOnceAndKeepsEditedOnes() {
+    val purgePkg = "com.example.purge"
+    val autoKey = "$purgePkg:00000000000000a1"
+    val userKey = "$purgePkg:00000000000000a2"
+    IconLabelCache.putWithHash(context, purgePkg, "00000000000000a1", "Tìm kiếm")
+    IconLabelCache.putWithHash(context, purgePkg, "00000000000000a2", "Cài đặt")
+    assertTrue(IconLabelCache.updateLabel(context, userKey, "Cài đặt của tôi"))
+    IconLabelCache.purgeAutoEntriesOnce(context)
+    val keys = IconLabelCache.listEntries(context).map { it.key }
+    assertFalse(keys.contains(autoKey))
+    assertTrue(keys.contains(userKey))
+    // The purge runs only once: a label saved afterwards stays.
+    IconLabelCache.putWithHash(context, purgePkg, "00000000000000a1", "Tìm kiếm")
+    IconLabelCache.purgeAutoEntriesOnce(context)
+    assertTrue(IconLabelCache.listEntries(context).map { it.key }.contains(autoKey))
+  }
+
+  @Test
+  fun promotedFlagIsKeptWhenTheLabelIsRefreshed() {
+    val promotePkg = "com.example.promote"
+    val promoteHash = "00000000000000b1"
+    IconLabelCache.putWithHash(context, promotePkg, promoteHash, "Giỏ hàng")
+    assertFalse(IconLabelCache.isPromoted(context, promotePkg, promoteHash))
+    IconLabelCache.markPromoted(context, promotePkg, promoteHash)
+    assertTrue(IconLabelCache.isPromoted(context, promotePkg, promoteHash))
+    IconLabelCache.putWithHash(context, promotePkg, promoteHash, "Giỏ hàng")
+    assertTrue(IconLabelCache.isPromoted(context, promotePkg, promoteHash))
+  }
+
+  @Test
   fun tooShortLabelIsRejectedOnEdit() {
     IconLabelCache.putWithHash(context, pkg, hash, "Giỏ hàng")
     assertFalse(IconLabelCache.updateLabel(context, key, "a"))
