@@ -2094,4 +2094,6 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="auto_label_invalid">Nhãn này quá ngắn hoặc quá dài.</string>
   <string name="auto_label_deleted">Đã xóa nhãn</string>
   <string name="image_node_label">Hình ảnh</string>
+  <string name="auto_label_source_promoted">đã chuyển thành nhãn thủ công</string>
+  <string name="auto_label_promoted_hint">Nhãn %1$s đã được chuyển vào Nhãn tùy chỉnh. Hãy sửa ở đó.</string>
 </resources>

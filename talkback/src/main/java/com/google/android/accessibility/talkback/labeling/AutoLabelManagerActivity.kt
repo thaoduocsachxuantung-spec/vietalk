@@ -85,8 +85,11 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
   private fun describe(entry: IconLabelCache.ListedEntry): String {
     val source =
       getString(
-        if (entry.source == IconLabelCache.SOURCE_USER) R.string.auto_label_source_user
-        else R.string.auto_label_source_auto
+        when {
+          entry.source == IconLabelCache.SOURCE_USER -> R.string.auto_label_source_user
+          entry.promoted -> R.string.auto_label_source_promoted
+          else -> R.string.auto_label_source_auto
+        }
       )
     return "${entry.label}, ${appName(entry.packageName)}, $source"
   }
@@ -100,6 +103,20 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
     }
 
   private fun showEditDialog(entry: IconLabelCache.ListedEntry) {
+    if (entry.promoted && entry.source != IconLabelCache.SOURCE_USER) {
+      // The label now lives in the manual labels; edit it there.
+      AlertDialog.Builder(this)
+        .setTitle(appName(entry.packageName))
+        .setMessage(getString(R.string.auto_label_promoted_hint, entry.label))
+        .setPositiveButton(android.R.string.ok, null)
+        .setNeutralButton(R.string.auto_label_delete) { _, _ ->
+          IconLabelCache.deleteEntry(this, entry.key)
+          Toast.makeText(this, R.string.auto_label_deleted, Toast.LENGTH_SHORT).show()
+          refresh()
+        }
+        .show()
+      return
+    }
     val input = EditText(this).apply { setText(entry.label) }
     AlertDialog.Builder(this)
       .setTitle(getString(R.string.auto_label_edit_title) + ": " + appName(entry.packageName))

@@ -100,6 +100,17 @@ class AutoLabelManagementTest {
   }
 
   @Test
+  fun listedEntryShowsThePromotedState() {
+    val listPkg = "com.example.listed"
+    IconLabelCache.putWithHash(context, listPkg, "00000000000000c1", "Thông báo")
+    val before = IconLabelCache.listEntries(context).first { it.packageName == listPkg }
+    assertFalse(before.promoted)
+    IconLabelCache.markPromoted(context, listPkg, "00000000000000c1")
+    val after = IconLabelCache.listEntries(context).first { it.packageName == listPkg }
+    assertTrue(after.promoted)
+  }
+
+  @Test
   fun tooShortLabelIsRejectedOnEdit() {
     IconLabelCache.putWithHash(context, pkg, hash, "Giỏ hàng")
     assertFalse(IconLabelCache.updateLabel(context, key, "a"))

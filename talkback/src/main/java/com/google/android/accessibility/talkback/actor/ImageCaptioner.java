@@ -95,6 +95,7 @@ import com.google.android.accessibility.talkback.ActorState;
 import com.google.android.accessibility.talkback.Feedback;
 import com.google.android.accessibility.talkback.Feedback.GeminiRequest;
 import com.google.android.accessibility.talkback.Feedback.TriggerIntent.Action;
+import com.google.android.accessibility.talkback.TalkBackService;
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler;
 import com.google.android.accessibility.talkback.actor.gemini.IconPromptMode;
 import com.google.android.accessibility.talkback.Interpretation;
@@ -119,6 +120,8 @@ import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFo
 import com.google.android.accessibility.talkback.icondetection.IconAnnotationsDetectorFactory;
 import com.google.android.accessibility.talkback.imagecaption.CaptionRequest;
 import com.google.android.accessibility.talkback.imagecaption.CharacterCaptionRequest;
+import com.google.android.accessibility.talkback.labeling.CustomLabelManager;
+import com.google.android.accessibility.talkback.labeling.TalkBackLabelManager;
 import com.google.android.accessibility.talkback.imagecaption.IconModelDownloadManager;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils;
 import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
@@ -1489,8 +1492,16 @@ public class ImageCaptioner extends Handler
             post(() -> handleResult(storedId, storedNode, storedResult, isUserRequested));
           }
           if (stored.getExpired() && !IconLabelCache.SOURCE_USER.equals(stored.getSource())) {
-            // Older than the refresh interval: read the saved label now, re-recognize quietly.
-            refreshStoredLabelInBackground(cropForStore, storePackage, storeHash);
+            // Older than the refresh interval, or the app was updated: read the saved label now and
+            // re-recognize quietly. If the new result is the same, the label may become a manual
+            // label (when the button has an ID and is not in a list).
+            refreshStoredLabelInBackground(
+                cropForStore,
+                new RefreshTarget(
+                    storePackage,
+                    storeHash,
+                    stored.getLabel(),
+                    promotableResourceName(node, captionResult.node)));
           }
         } else if (!storePackage.isEmpty()
             && !storeHash.isEmpty()
@@ -2400,11 +2411,70 @@ public class ImageCaptioner extends Handler
     }
   }
 
+  /** The saved label being re-checked, and the view ID it may be promoted under, or null. */
+  private static final class RefreshTarget {
+    final String packageName;
+    final String imageHash;
+    final String oldLabel;
+    @Nullable final String promoteResourceName;
+
+    RefreshTarget(
+        String packageName,
+        String imageHash,
+        String oldLabel,
+        @Nullable String promoteResourceName) {
+      this.packageName = packageName;
+      this.imageHash = imageHash;
+      this.oldLabel = oldLabel;
+      this.promoteResourceName = promoteResourceName;
+    }
+  }
+
+  /**
+   * The view ID under which a label for this node may be written to the manual labels, or null.
+   * Only a button with an ID that is not part of a list qualifies, because a manual label applies
+   * to every view with that ID, and the label manager must accept it.
+   */
+  @Nullable
+  private static String promotableResourceName(
+      AccessibilityNodeInfoCompat node, @Nullable AccessibilityNode wrapper) {
+    String id = node.getViewIdResourceName();
+    if (TextUtils.isEmpty(id) || (wrapper != null && wrapper.isInCollection())) {
+      return null;
+    }
+    TalkBackService talkBack = TalkBackService.getInstance();
+    TalkBackLabelManager labelManager = talkBack == null ? null : talkBack.getLabelManager();
+    if (!(labelManager instanceof CustomLabelManager) || !labelManager.canAddLabel(node)) {
+      return null;
+    }
+    return id;
+  }
+
+  /**
+   * Copies a confirmed label into the manual labels: the label manager then speaks it like a label
+   * the user wrote, and can be edited in "Nhãn tùy chỉnh".
+   */
+  private void promoteIfConfirmed(RefreshTarget target, String newLabel) {
+    if (target.promoteResourceName == null
+        || !target.oldLabel.equalsIgnoreCase(newLabel.trim())
+        || IconLabelCache.isPromoted(service, target.packageName, target.imageHash)) {
+      return;
+    }
+    TalkBackService talkBack = TalkBackService.getInstance();
+    TalkBackLabelManager labelManager = talkBack == null ? null : talkBack.getLabelManager();
+    if (!(labelManager instanceof CustomLabelManager)) {
+      return;
+    }
+    ((CustomLabelManager) labelManager).addLabel(target.promoteResourceName, target.oldLabel);
+    IconLabelCache.markPromoted(service, target.packageName, target.imageHash);
+    DiagnosticLogger.logEvent(service, "label_store", "promoted pkg=" + target.packageName);
+  }
+
   /**
    * Re-recognizes a saved label whose refresh interval has passed. Nothing is read aloud; the saved
    * label is replaced only when a provider returns a new one, so a failure keeps the old label.
    */
-  private void refreshStoredLabelInBackground(Bitmap crop, String packageName, String imageHash) {
+  private void refreshStoredLabelInBackground(Bitmap crop, RefreshTarget target) {
     if (crop == null || crop.isRecycled()) {
       return;
     }
@@ -2417,11 +2487,11 @@ public class ImageCaptioner extends Handler
       copy.recycle();
       return;
     }
-    runBackgroundRefresh(copy, queue, 0, packageName, imageHash);
+    runBackgroundRefresh(copy, queue, 0, target);
   }
 
   private void runBackgroundRefresh(
-      Bitmap copy, List<IconProviderEntry> queue, int index, String packageName, String imageHash) {
+      Bitmap copy, List<IconProviderEntry> queue, int index, RefreshTarget target) {
     if (index >= queue.size()) {
       if (!copy.isRecycled()) {
         copy.recycle();
@@ -2436,9 +2506,14 @@ public class ImageCaptioner extends Handler
           if (label != null) {
             // The bitmap is not recycled here: a provider that answered late may be one of
             // several still holding it.
-            post(() -> IconLabelCache.putWithHash(service, packageName, imageHash, label, ""));
+            post(
+                () -> {
+                  IconLabelCache.putWithHash(
+                      service, target.packageName, target.imageHash, label, "");
+                  promoteIfConfirmed(target, label);
+                });
           } else {
-            runBackgroundRefresh(copy, queue, index + 1, packageName, imageHash);
+            runBackgroundRefresh(copy, queue, index + 1, target);
           }
           return kotlin.Unit.INSTANCE;
         });
