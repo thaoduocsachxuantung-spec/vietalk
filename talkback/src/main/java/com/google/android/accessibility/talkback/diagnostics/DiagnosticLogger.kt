@@ -315,6 +315,7 @@ object DiagnosticLogger {
     try {
       logError(
         app,
+        "main_thread_stall",
         IllegalStateException(
           "main_thread_stall auto-kill after ${stallMs}ms; process ending so Android " +
             "can rebind the accessibility service instead of requiring a reboot"

@@ -58,11 +58,18 @@ public class WorkingTreeTest {
     WorkingTree root = tree("root");
     WorkingTree a = childOf(root, "a");
     WorkingTree b = childOf(a, "b");
-    // Simulate a cycle created by earlier reorder moves: b's ancestor chain loops.
+    // Simulate a cycle created by earlier reorder moves: b's ancestor chain loops
+    // (b -> a -> root -> b). The receiver is found before the chain repeats.
     root.setParent(b);
 
-    assertFalse(a.hasDescendant(b));
+    assertTrue(a.hasDescendant(b));
     assertTrue(b.ancestorsHaveLoop());
+
+    // A separate looped chain not containing the receiver terminates with false.
+    WorkingTree x = tree("x");
+    WorkingTree y = childOf(x, "y");
+    x.setParent(y);
+    assertFalse(a.hasDescendant(x));
   }
 
   @Test
@@ -72,6 +79,6 @@ public class WorkingTreeTest {
     root.setParent(a);
 
     assertTrue(a.ancestorsHaveLoop());
-    assertFalse(a.hasDescendant(root));
+    assertTrue(a.hasDescendant(root));
   }
 }
