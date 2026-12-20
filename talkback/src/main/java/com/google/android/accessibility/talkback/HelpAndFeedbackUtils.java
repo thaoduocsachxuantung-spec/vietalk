@@ -101,7 +101,11 @@ public final class HelpAndFeedbackUtils {
     if (context == null) {
       return;
     }
-    launchGmailFeedback(context, true);
+    Context appContext = context.getApplicationContext();
+    new Thread(
+        () -> launchGmailFeedback(appContext, true),
+        "VieTalk-FullDiagnosticEmail")
+        .start();
   }
 
   public static void launchHelpAndFeedback(Activity activity) {
