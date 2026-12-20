@@ -1977,7 +1977,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="title_edittext_delete_to_end">Xóa từ vị trí con trỏ đến cuối</string>
 
   <!-- Đọc phím tùy chỉnh trên bàn phím -->
-  <string name="title_pref_keyboard_custom_pronunciation">Đọc phím \"bờ, cờ\" trên bàn phím</string>
+  <string name="title_pref_keyboard_custom_pronunciation">Thay đổi cách phát âm các phím dễ nghe nhầm trên bàn phím</string>
   <string name="summary_pref_keyboard_custom_pronunciation">Thay đổi cách phát âm các phím dễ nhầm (như b đọc là \"bờ\", c đọc là \"cờ\" cho cả chữ hoa và chữ thường) trên mọi bàn phím ảo mà không ảnh hưởng việc đọc văn bản.</string>
   <string name="title_pref_keyboard_custom_pronunciation_list">Tùy chỉnh danh sách phím đọc riêng</string>
   <string name="summary_pref_keyboard_custom_pronunciation_list">Thêm, sửa hoặc xóa các phím bạn hay nghe nhầm trên bàn phím</string>
