@@ -626,7 +626,7 @@ object DiagnosticLogger {
         val timestamp = line.substringBefore('\t').toLongOrNull()
         timestamp != null && timestamp >= cutoff
       }.toList().asReversed().joinToString("\n")
-      logs.put(name.removeSuffix(".log"), recent.takeLast(9_000))
+      logs.put(name.removeSuffix(".log"), recent.take(9_000))
     }
 
     val trace = readLogs(app, "anr_trace.log", 100_000)
@@ -646,7 +646,7 @@ object DiagnosticLogger {
       names.forEach { name ->
         val key = name.removeSuffix(".log")
         val value = logs.optString(key, "")
-        if (value.length > 2_000) logs.put(key, value.takeLast(2_000))
+        if (value.length > 2_000) logs.put(key, value.take(2_000))
       }
       logs.put("anr_traces", logs.optString("anr_traces", "").takeLast(1_000))
       json = report.toString(2)
