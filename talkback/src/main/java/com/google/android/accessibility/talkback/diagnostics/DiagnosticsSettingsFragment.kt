@@ -82,8 +82,9 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
     val app = requireContext().applicationContext
     Thread({
       val content = boundedViewer(
-        DiagnosticLogger.readIncidentLogs(app, MAX_VIEWER_CHARS)
-          .ifBlank { app.getString(R.string.diagnostics_empty) }
+        DiagnosticLogger.readIncidentLogs(app).take(MAX_VIEWER_CHARS)
+          .ifBlank { app.getString(R.string.diagnostics_empty) },
+        app.getString(R.string.diagnostics_viewer_truncated)
       )
       mainHandler.post {
         if (isAdded) showText(R.string.diagnostics_incident_title, content, false)
@@ -91,9 +92,9 @@ class DiagnosticsSettingsFragment : TalkbackBaseFragment() {
     }, "VieTalk-IncidentLogViewer").start()
   }
 
-  private fun boundedViewer(value: String): String =
+  private fun boundedViewer(value: String, truncatedLabel: String): String =
     if (value.length > MAX_VIEWER_CHARS) {
-      value.take(MAX_VIEWER_CHARS) + "\\n\\n" + getString(R.string.diagnostics_viewer_truncated)
+      value.take(MAX_VIEWER_CHARS) + "\\n\\n" + truncatedLabel
     } else {
       value
     }
