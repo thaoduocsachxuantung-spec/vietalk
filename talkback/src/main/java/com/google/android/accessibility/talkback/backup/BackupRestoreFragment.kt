@@ -176,7 +176,7 @@ class BackupRestoreFragment : TalkbackBaseFragment() {
       toast(R.string.settings_backup_export_failed)
       return
     }
-    val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+    val uri = FileProvider.getUriForFile(context, context.packageName + ".providers.FileProvider", file)
     val shareIntent =
       Intent(Intent.ACTION_SEND).apply {
         type = "application/json"
