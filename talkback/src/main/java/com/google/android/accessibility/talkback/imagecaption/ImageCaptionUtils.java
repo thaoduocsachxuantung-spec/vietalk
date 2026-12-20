@@ -229,7 +229,9 @@ public class ImageCaptionUtils {
    * <p>Both images and small leaf views can be captioned.
    */
   public static boolean isCaptionable(Context context, @Nullable AccessibilityNodeInfoCompat node) {
-    if (node == null || !FeatureSupport.canTakeScreenShotByAccessibilityService()) {
+    if (node == null
+        || !FeatureSupport.canTakeScreenShotByAccessibilityService()
+        || isMediaOrVideoSurface(node)) {
       return false;
     }
 
@@ -253,6 +255,7 @@ public class ImageCaptionUtils {
   /** A clickable or focusable view with no text of its own or in its children. */
   private static boolean isLargeEmptyLeaf(Context context, AccessibilityNodeInfoCompat node) {
     if (!ENABLE_CAPTION_FOR_LEAF_VIEW
+        || isMediaOrVideoSurface(node)
         || (node.getChildCount() != 0 && !hasNoDescendantText(node))) {
       return false;
     }
@@ -264,6 +267,57 @@ public class ImageCaptionUtils {
     Rect rect = new Rect();
     node.getBoundsInScreen(rect);
     return !rect.isEmpty() && TextUtils.isEmpty(AccessibilityNodeInfoUtils.getNodeText(node));
+  }
+
+  /**
+   * Avoid treating video renderers and media-caption surfaces as unlabeled images or icons.
+   *
+   * <p>Some players expose a large, empty accessibility node around a SurfaceView or TextureView.
+   * A small bounded traversal catches those surfaces without treating unrelated background audio
+   * playback as evidence that the currently focused view is media.
+   */
+  private static boolean isMediaOrVideoSurface(@Nullable AccessibilityNodeInfoCompat root) {
+    if (root == null) {
+      return false;
+    }
+    java.util.ArrayDeque<AccessibilityNodeInfoCompat> queue = new java.util.ArrayDeque<>();
+    queue.add(root);
+    int visited = 0;
+    while (!queue.isEmpty() && visited < 24) {
+      AccessibilityNodeInfoCompat current = queue.removeFirst();
+      visited++;
+      if (Role.getRole(current) == Role.ROLE_AUDIO_CAPTION) {
+        return true;
+      }
+      CharSequence className = current.getClassName();
+      String classValue = className == null ? "" : className.toString();
+      if (classValue.contains("SurfaceView")
+          || classValue.contains("TextureView")
+          || classValue.contains("VideoView")
+          || classValue.contains("PlayerView")
+          || classValue.contains("SubtitleView")) {
+        return true;
+      }
+      String viewId = current.getViewIdResourceName();
+      if (viewId != null) {
+        String id = viewId.toLowerCase(java.util.Locale.ROOT);
+        if (id.contains("video")
+            || id.contains("player")
+            || id.contains("media_surface")
+            || id.contains("surface_view")
+            || id.contains("subtitle")) {
+          return true;
+        }
+      }
+      int childCount = Math.min(current.getChildCount(), 24 - visited);
+      for (int i = 0; i < childCount; i++) {
+        AccessibilityNodeInfoCompat child = current.getChild(i);
+        if (child != null) {
+          queue.addLast(child);
+        }
+      }
+    }
+    return false;
   }
 
   /** Longest side, in dp, above which an unlabeled interactive element is an image, not an icon. */
