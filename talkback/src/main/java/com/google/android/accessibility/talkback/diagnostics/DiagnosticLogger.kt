@@ -587,12 +587,64 @@ object DiagnosticLogger {
   @JvmOverloads
   fun readLogs(context: Context, name: String, maxChars: Int = 600000): String {
     if (name !in setOf("activity.log", "warning.log", "error.log", "crash.log", "incident_timeline.log", "anr_trace.log")) return ""
+    if (maxChars <= 0) return ""
     return synchronized(lock) {
       val file = File(diagnosticsDir(context.applicationContext), name)
-      val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
-      val text = (if (previous.isFile) previous.readText() else "") + (if (file.isFile) file.readText() else "")
-      text.takeLast(maxChars)
+      val current = if (file.isFile) file.readText() else ""
+      if (current.length >= maxChars) {
+        current.takeLast(maxChars)
+      } else {
+        val previous = File(file.parentFile, file.nameWithoutExtension + ".previous.log")
+        val remaining = maxChars - current.length
+        (if (previous.isFile && remaining > 0) previous.readText().takeLast(remaining) else "") + current
+      }
     }
+  }
+
+  /** Builds a compact report containing only diagnostic records from the last 12 hours. */
+  @JvmStatic
+  fun buildRecentReportJson(context: Context): String {
+    val app = context.applicationContext
+    val cutoff = System.currentTimeMillis() - 12L * 60L * 60L * 1000L
+    val report = JSONObject()
+    report.put("report_type", "vietalk_recent_diagnostic_report")
+    report.put("window_hours", 12)
+    report.put("created_at", synchronized(formatter) { formatter.format(Date()) })
+    report.put("app_version", runCatching {
+      val info = app.packageManager.getPackageInfo(app.packageName, 0)
+      val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode else info.versionCode.toLong()
+      "${info.versionName ?: "unknown"} (build $code)"
+    }.getOrDefault("unknown"))
+    report.put("device", "${Build.MANUFACTURER} ${Build.MODEL}".trim())
+
+    val logs = JSONObject()
+    val names = listOf("crash.log", "error.log", "warning.log", "incident_timeline.log", "activity.log")
+    names.forEach { name ->
+      val recent = readLogs(app, name, 100_000).lineSequence().filter { line ->
+        val timestamp = line.substringBefore('\\t').toLongOrNull()
+        timestamp != null && timestamp >= cutoff
+      }.joinToString("\\n")
+      logs.put(name.removeSuffix(".log"), recent.takeLast(9_000))
+    }
+
+    val trace = readLogs(app, "anr_trace.log", 100_000)
+    val recentTrace = trace.lineSequence().filter { line ->
+      val timestamp = Regex("""timestamp=(\\d+)""").find(line)?.groupValues?.getOrNull(1)?.toLongOrNull()
+      timestamp != null && timestamp >= cutoff
+    }.joinToString("\\n")
+    logs.put("anr_trace_headers", recentTrace.takeLast(2_000))
+    report.put("logs", logs)
+
+    var json = report.toString(2)
+    if (json.length > 50_000) {
+      names.forEach { name ->
+        val key = name.removeSuffix(".log")
+        val value = logs.optString(key, "")
+        if (value.length > 2_000) logs.put(key, value.takeLast(2_000))
+      }
+      json = report.toString(2)
+    }
+    return json.take(50_000)
   }
 
   private fun buildUsageSummary(context: Context): String {
