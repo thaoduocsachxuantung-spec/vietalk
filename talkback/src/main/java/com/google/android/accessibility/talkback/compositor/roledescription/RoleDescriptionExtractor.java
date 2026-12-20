@@ -25,6 +25,7 @@ import com.google.android.accessibility.talkback.compositor.AccessibilityNodeFee
 import com.google.android.accessibility.talkback.compositor.CompositorUtils;
 import com.google.android.accessibility.talkback.compositor.GlobalVariables;
 import com.google.android.accessibility.talkback.imagecaption.ImageContents;
+import com.google.android.accessibility.talkback.keyboard.KeyboardKeyAliasHelper;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
 import com.google.android.accessibility.utils.Role;
 import java.lang.annotation.Retention;
@@ -140,7 +141,8 @@ public class RoleDescriptionExtractor {
     }
     return joinInOrder(
         descriptionOrder,
-        roleDescription.nodeName(node, context, globalVariables),
+        KeyboardKeyAliasHelper.maybeAliasKeyboardKey(
+            context, node, roleDescription.nodeName(node, context, globalVariables)),
         roleDescription.nodeRole(node, context, globalVariables),
         roleDescription.nodeState(event, node, context, globalVariables));
   }
