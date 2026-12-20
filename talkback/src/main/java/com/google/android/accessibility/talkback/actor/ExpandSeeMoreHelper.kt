@@ -73,6 +73,9 @@ object ExpandSeeMoreHelper {
   private const val BOTTOM_SAFE_MARGIN_DP = 108f
   private const val SCROLL_SETTLE_DELAY_MS = 280L
   private const val TAP_VERIFY_DELAY_MS = 600L
+  private const val REFOCUS_DELAY_MS = 500L
+  private const val TEXT_PREFIX_LEN = 40
+  private const val MAX_REFOCUS_SEARCH_NODES = 600
   private const val REGION_APPLY_DELAY_MS = 150L
   private const val REGION_CLEAR_DELAY_MS = 80L
   private const val REGION_HALF_SIZE_DP = 24f
@@ -117,7 +120,14 @@ object ExpandSeeMoreHelper {
       return
     }
 
+    val textPrefix = AccessibilityNodeInfoUtils.getText(node)?.toString().orEmpty()
     if (tryClickNodeOrSpan(service, node)) {
+      // The click itself gives no feedback; once the app has expanded the text, put
+      // accessibility focus back on this message so its full text is read aloud.
+      mainHandler.postDelayed(
+        { refocusAndSpeak(service, pipeline, node, textPrefix) },
+        REFOCUS_DELAY_MS,
+      )
       return
     }
 
@@ -299,7 +309,11 @@ object ExpandSeeMoreHelper {
             }
             mainHandler.postDelayed(
               {
-                if (!didExpandSucceed(node, bounds, initialTextLen)) {
+                if (didExpandSucceed(node, bounds, initialTextLen)) {
+                  val textPrefix =
+                    AccessibilityNodeInfoUtils.getText(node)?.toString().orEmpty()
+                  refocusAndSpeak(service, pipeline, node, textPrefix)
+                } else {
                   fail("tap_no_effect")
                 }
               },
@@ -365,6 +379,90 @@ object ExpandSeeMoreHelper {
       },
       REGION_APPLY_DELAY_MS,
     )
+  }
+
+  /**
+   * After a successful expansion, move accessibility focus back to the expanded message and
+   * make sure its full text is spoken. The node object may be stale after the app rebuilds
+   * its tree, so fall back to searching the active window for a node starting with the same
+   * text. If the node is already focused, no focus event fires, so speak the text directly;
+   * otherwise the focus action makes TalkBack announce the node through the normal pipeline.
+   */
+  private fun refocusAndSpeak(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    originalNode: AccessibilityNodeInfoCompat,
+    rawTextPrefix: String,
+  ) {
+    val target = locateExpandedNode(service, originalNode, rawTextPrefix)
+    if (target == null) {
+      logUnavailable(service, originalNode, "refocus_target_not_found")
+      return
+    }
+    val text = AccessibilityNodeInfoUtils.getText(target)?.toString()?.takeIf { it.isNotBlank() }
+    if (!target.isAccessibilityFocused) {
+      val focused =
+        pipeline.returnFeedback(
+          EVENT_ID_UNTRACKED,
+          Feedback.nodeAction(target, AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS),
+        )
+      if (!focused && text != null) {
+        speak(service, pipeline, text)
+      }
+    } else if (text != null) {
+      speak(service, pipeline, text)
+    }
+    DiagnosticLogger.logEventSync(service, "expand_see_more", "refocused_after_expand")
+  }
+
+  private fun locateExpandedNode(
+    service: TalkBackService,
+    originalNode: AccessibilityNodeInfoCompat,
+    rawTextPrefix: String,
+  ): AccessibilityNodeInfoCompat? {
+    if (originalNode.refresh()) {
+      return originalNode
+    }
+    val root =
+      AccessibilityNodeInfoUtils.getRoot(originalNode)
+        ?: service.rootInActiveWindow?.let { AccessibilityNodeInfoCompat.wrap(it) }
+        ?: return null
+    return findNodeByTextPrefix(root, rawTextPrefix)
+  }
+
+  /** Bounded breadth-first search for a node whose normalized text starts with [rawPrefix]. */
+  @androidx.annotation.VisibleForTesting
+  internal fun findNodeByTextPrefix(
+    root: AccessibilityNodeInfoCompat,
+    rawPrefix: String,
+  ): AccessibilityNodeInfoCompat? {
+    val prefix = normalize(rawPrefix).take(TEXT_PREFIX_LEN)
+    if (prefix.isEmpty()) {
+      return null
+    }
+    val queue = ArrayDeque<AccessibilityNodeInfoCompat>()
+    queue.add(root)
+    var inspected = 0
+    while (queue.isNotEmpty() && inspected < MAX_REFOCUS_SEARCH_NODES) {
+      val cur = queue.removeFirst()
+      inspected++
+      val text = AccessibilityNodeInfoUtils.getText(cur)?.toString().orEmpty()
+      if (text.isNotEmpty() && normalize(text).startsWith(prefix)) {
+        return cur
+      }
+      for (i in 0 until cur.childCount) {
+        cur.getChild(i)?.let(queue::addLast)
+      }
+    }
+    return null
+  }
+
+  private fun speak(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    text: String,
+  ) {
+    pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(text))
   }
 
   private fun didExpandSucceed(
