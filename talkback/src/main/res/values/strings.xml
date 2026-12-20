@@ -4799,6 +4799,12 @@ Do not use any markdown in your response."</string>
   <string name="diagnostics_export_failed">Could not create the diagnostic report.</string>
   <string name="diagnostics_download_title">Download report</string>
   <string name="diagnostics_send_title">Send report</string>
+  <string name="diagnostics_send_options_message">Choose a recent 12-hour report in the email body or attach the complete diagnostic JSON report.</string>
+  <string name="diagnostics_send_recent">Send recent 12-hour report</string>
+  <string name="diagnostics_send_full_attachment">Attach full JSON report</string>
+  <string name="diagnostics_preparing">Preparing diagnostic report…</string>
+  <string name="diagnostics_too_large">The diagnostic report is too large to share.</string>
+  <string name="diagnostics_viewer_truncated">[The log is long; only the first 100,000 characters are shown.]</string>
   <string name="diagnostics_copy">Copy</string>
   <string name="diagnostics_delete">Delete</string>
   <string name="diagnostics_close">Close</string>
