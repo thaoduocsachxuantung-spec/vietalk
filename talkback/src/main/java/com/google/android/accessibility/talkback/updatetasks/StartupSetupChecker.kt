@@ -89,25 +89,10 @@ object StartupSetupChecker {
     context: Context,
     pipeline: Pipeline.FeedbackReturner?,
   ): Boolean {
-    val am =
-      context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
-        ?: return false
-    val active = am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_SPOKEN)
-    val others =
-      active.filter { info ->
-        val pkg = info.resolveInfo?.serviceInfo?.packageName
-        pkg != null && pkg != context.packageName
-      }
+    val others = ConflictReaderFinder.findOtherScreenReaders(context)
     if (others.isEmpty()) return false
 
-    val otherNames =
-      others
-        .mapNotNull { it.resolveInfo?.loadLabel(context.packageManager)?.toString() }
-        .distinct()
-        .joinToString(", ")
-        .ifEmpty { context.getString(R.string.startup_other_screen_reader_fallback) }
-
-    val warning = context.getString(R.string.startup_conflict_warning, otherNames)
+    val warning = ConflictReaderFinder.buildGuidanceMessage(context, others)
     if (pipeline != null) {
       val spoken =
         SpannableString(warning).apply {
@@ -121,15 +106,53 @@ object StartupSetupChecker {
       pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(spoken))
     }
 
+    val pad = (16 * context.resources.displayMetrics.density).toInt()
+    val container =
+      LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(pad, pad / 2, pad, pad / 2)
+      }
+    container.addView(
+      TextView(context).apply {
+        text = warning
+        textSize = 15f
+        setPadding(0, 0, 0, pad)
+      }
+    )
+
     val dialog =
       A11yAlertDialogWrapper.materialDialogBuilder(context)
         .setTitle(R.string.startup_conflict_title)
-        .setMessage(warning)
-        .setPositiveButton(R.string.startup_open_accessibility) { _, _ ->
-          openAccessibilitySettings(context, newTask = true)
-        }
-        .setNegativeButton(android.R.string.ok, null)
+        .setView(ScrollView(context).apply { addView(container) })
         .create()
+
+    fun addActionButton(label: String, action: () -> Unit) {
+      container.addView(
+        Button(context).apply {
+          text = label
+          isAllCaps = false
+          setOnClickListener {
+            dialog.dismiss()
+            action()
+          }
+        },
+        LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = pad / 3 },
+      )
+    }
+
+    addActionButton(context.getString(R.string.conflict_action_disable_vietalk)) {
+      ScreenReaderConflictHelper.turnOffVieTalk(context)
+    }
+    addActionButton(ConflictReaderFinder.formatDisableOtherButton(context, others)) {
+      ScreenReaderConflictHelper.turnOffOtherReaders(context, others, pipeline)
+    }
+    addActionButton(context.getString(R.string.conflict_action_open_settings)) {
+      openAccessibilitySettings(context, newTask = true)
+    }
+    addActionButton(context.getString(android.R.string.ok)) {}
     dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
     runCatching { dialog.show() }
     return true

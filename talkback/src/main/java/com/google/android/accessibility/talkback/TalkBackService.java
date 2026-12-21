@@ -266,6 +266,7 @@ import com.google.android.accessibility.talkback.utils.TalkbackFeatureSupport;
 import com.google.android.accessibility.talkback.focusmanagement.PopupFocusHelper;
 import com.google.android.accessibility.talkback.menurules.DeleteModeHelper;
 import com.google.android.accessibility.talkback.update.NoticeChecker;
+import com.google.android.accessibility.talkback.updatetasks.ScreenReaderConflictHelper;
 import com.google.android.accessibility.talkback.updatetasks.StartupSetupChecker;
 import com.google.android.accessibility.talkback.utils.VerbosityPreferences;
 import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenManager;
@@ -1238,6 +1239,7 @@ public class TalkBackService extends AccessibilityServiceCompat
     int eventType = event.getEventType();
     TraversalTreeCache.onAccessibilityEvent(event);
     PreparedFocusSpeech.onAccessibilityEvent(event);
+    ScreenReaderConflictHelper.onAccessibilityEvent(this, event);
     if (directTouchController != null) {
       directTouchController.onAccessibilityEvent(event);
     }
@@ -3679,6 +3681,7 @@ public class TalkBackService extends AccessibilityServiceCompat
       feedbackController.shutdown();
     }
     EmojiSpeech.release();
+    ScreenReaderConflictHelper.cancel();
     if (audioDeviceRouter != null) {
       audioDeviceRouter.shutdown();
       audioDeviceRouter = null;
