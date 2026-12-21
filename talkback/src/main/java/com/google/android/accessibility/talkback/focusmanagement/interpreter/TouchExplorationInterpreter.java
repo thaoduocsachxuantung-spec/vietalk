@@ -30,6 +30,7 @@ import com.google.android.accessibility.utils.AccessibilityEventListener;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
 import com.google.android.accessibility.utils.FeatureSupport;
 import com.google.android.accessibility.utils.Performance.EventId;
+import com.google.android.accessibility.utils.Role;
 import com.google.android.accessibility.utils.WeakReferenceHandler;
 import com.google.android.accessibility.utils.monitor.InputModeTracker;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
@@ -79,6 +80,79 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
    * is unchanged.
    */
   private static final long LATE_HOVER_MS = 100;
+  private static final long TOUCH_POINT_MAX_AGE_MS = 1500;
+  private static final long CHROME_FALLBACK_DEDUP_MS = 600;
+  private static final long SCROLL_SETTLE_GUARD_MS = 250;
+  private static final int WEB_VIEW_RECHECK_SLOP_PX = 16;
+
+  private static volatile boolean fastWebTouchFocusEnabled = true;
+  private static volatile long lastScrollEventTimeMs;
+
+  private boolean hasHoveredThisTouch;
+  private int lastTouchX;
+  private int lastTouchY;
+  private long lastTouchTimeMs;
+  private boolean hasTouchPoint;
+  private int lastWebViewHoverX = Integer.MIN_VALUE;
+  private int lastWebViewHoverY = Integer.MIN_VALUE;
+  private @Nullable AccessibilityNodeInfoCompat lastFallbackFocusedNode;
+  private long lastFallbackFocusedTimeMs;
+
+  public static void setFastWebTouchFocusEnabled(boolean enabled) {
+    fastWebTouchFocusEnabled = enabled;
+  }
+
+  public static boolean isFastWebTouchFocusEnabled() {
+    return fastWebTouchFocusEnabled;
+  }
+
+  /** Notes a scroll event so coordinate-based web fallback waits for bounds to settle. */
+  public static void notifyScrollEvent() {
+    lastScrollEventTimeMs = SystemClock.uptimeMillis();
+  }
+
+  private static boolean isRecentlyScrolled() {
+    long lastScroll = lastScrollEventTimeMs;
+    return lastScroll > 0L && (SystemClock.uptimeMillis() - lastScroll) < SCROLL_SETTLE_GUARD_MS;
+  }
+
+  /** Records the latest single-finger screen coordinate for WebView fallback hit-testing. */
+  public void updateTouchPoint(float rawX, float rawY) {
+    lastTouchX = Math.round(rawX);
+    lastTouchY = Math.round(rawY);
+    lastTouchTimeMs = SystemClock.uptimeMillis();
+    hasTouchPoint = true;
+  }
+
+  /**
+   * Attempts to focus the best web element under {@code (x, y)} when the browser has not delivered
+   * a hover-enter event in time. Skips while scrolling recently so stale bounds are not used.
+   */
+  public boolean tryFallbackWebFocus(
+      @Nullable AccessibilityNodeInfoCompat root, int x, int y) {
+    if (!fastWebTouchFocusEnabled || root == null || isRecentlyScrolled()) {
+      return false;
+    }
+    AccessibilityNodeInfoCompat target = WebTouchFocusHelper.findBestWebNodeAt(root, x, y);
+    if (target == null) {
+      return false;
+    }
+    lastFallbackFocusedNode = target;
+    lastFallbackFocusedTimeMs = SystemClock.uptimeMillis();
+    hasHoveredThisTouch = true;
+    lastWebViewHoverX = x;
+    lastWebViewHoverY = y;
+    postDelayHandler.cancelPendingEmptyTouchAction(/* dispatchPendingActionImmediately= */ false);
+    LogUtils.v(TAG, "tryFallbackWebFocus: HOVER_ENTER, target=%s", target);
+    boolean result =
+        dispatchTouchExplorationAction(
+            new TouchExplorationAction(TouchExplorationAction.HOVER_ENTER, target),
+            /* eventId= */ null);
+    if (result) {
+      setInputTouchMode();
+    }
+    return result;
+  }
 
   /**
    * The newest hover that came too late to handle, or null. While dragging fast, hovers can come
@@ -134,7 +208,15 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
         }
       }
       default -> {
-        if (SystemClock.uptimeMillis() - event.getEventTime() > LATE_HOVER_MS) {
+        boolean isLateHover =
+            SystemClock.uptimeMillis() - event.getEventTime() > LATE_HOVER_MS;
+        boolean handleFirstWebHoverNow =
+            isLateHover
+                && fastWebTouchFocusEnabled
+                && !hasHoveredThisTouch
+                && WebTouchFocusHelper.isWebNode(
+                    AccessibilityNodeInfoUtils.toCompat(event.getSource()));
+        if (isLateHover && !handleFirstWebHoverNow) {
           setHoverAside(event, eventId);
           result = false;
         } else {
@@ -175,6 +257,11 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
   /** @return {@code true} if any accessibility action is successfully performed. */
   private boolean handleTouchInteractionStartEvent(EventId eventId) {
     pendingHover = null;
+    hasHoveredThisTouch = false;
+    lastFallbackFocusedNode = null;
+    lastFallbackFocusedTimeMs = 0L;
+    lastWebViewHoverX = Integer.MIN_VALUE;
+    lastWebViewHoverY = Integer.MIN_VALUE;
     postDelayHandler.executePendingTouchEndAction();
     setLastTouchedNode(/*touchedNode= */ null);
     postDelayHandler.cancelPendingEmptyTouchAction(/* dispatchPendingActionImmediately= */ false);
@@ -192,6 +279,9 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
   private boolean handleTouchInteractionEndEvent(EventId eventId) {
     // The node under the finger as it lifted is handled before the touch ends.
     handlePendingHover();
+    hasHoveredThisTouch = false;
+    lastWebViewHoverX = Integer.MIN_VALUE;
+    lastWebViewHoverY = Integer.MIN_VALUE;
     setLastTouchedNode(/*touchedNode= */ null);
     // Dispatch pending empty touch action immediately.
     postDelayHandler.cancelPendingEmptyTouchAction(/* dispatchPendingActionImmediately= */ true);
@@ -212,7 +302,25 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
       // Invalid event.
       return false;
     }
-    if (touchedNode.equals(lastTouchedNode)) {
+    boolean isFallbackDedupActive =
+        fastWebTouchFocusEnabled
+            && lastFallbackFocusedNode != null
+            && (SystemClock.uptimeMillis() - lastFallbackFocusedTimeMs)
+                < CHROME_FALLBACK_DEDUP_MS;
+    if (isFallbackDedupActive && touchedNode.equals(lastFallbackFocusedNode)) {
+      return false;
+    }
+
+    boolean isWebViewNode = Role.getRole(touchedNode) == Role.ROLE_WEB_VIEW;
+    boolean allowWebViewRecheck =
+        fastWebTouchFocusEnabled
+            && isWebViewNode
+            && !isRecentlyScrolled()
+            && hasRecentTouchPoint()
+            && Math.hypot(lastTouchX - lastWebViewHoverX, lastTouchY - lastWebViewHoverY)
+                >= WEB_VIEW_RECHECK_SLOP_PX;
+
+    if (touchedNode.equals(lastTouchedNode) && !allowWebViewRecheck) {
       // If two consecutive Hover_Enter events have the same source node, we won't dispatch it
       // because it doesn't change anything.
       return false;
@@ -220,8 +328,28 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
 
     setLastTouchedNode(touchedNode);
 
-    final AccessibilityNodeInfoCompat touchedFocusableNode =
+    AccessibilityNodeInfoCompat touchedFocusableNode =
         AccessibilityNodeInfoUtils.findFocusFromHover(touchedNode);
+    if (touchedFocusableNode == null
+        && fastWebTouchFocusEnabled
+        && !isRecentlyScrolled()
+        && WebTouchFocusHelper.isWebNode(touchedNode)
+        && hasRecentTouchPoint()) {
+      lastWebViewHoverX = lastTouchX;
+      lastWebViewHoverY = lastTouchY;
+      touchedFocusableNode =
+          WebTouchFocusHelper.findBestWebNodeAt(touchedNode, lastTouchX, lastTouchY);
+      if (touchedFocusableNode != null) {
+        lastFallbackFocusedNode = touchedFocusableNode;
+        lastFallbackFocusedTimeMs = SystemClock.uptimeMillis();
+      }
+    } else if (isFallbackDedupActive && touchedFocusableNode != null) {
+      if (touchedFocusableNode.equals(lastFallbackFocusedNode)) {
+        return false;
+      }
+      lastFallbackFocusedNode = null;
+      lastFallbackFocusedTimeMs = 0L;
+    }
     LogUtils.v(
         TAG,
         "handleHoverEnterEvent: touchedNode=%s, touchedFocusableNode=%s",
@@ -234,6 +362,7 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
       // from other node before timeout, we cancel this post-delayed action.
       postDelayHandler.postDelayEmptyTouchAction(eventId);
     } else {
+      hasHoveredThisTouch = true;
       postDelayHandler.cancelPendingEmptyTouchAction(/* dispatchPendingActionImmediately= */ false);
       LogUtils.v(
           TAG, "handleHoverEnterEvent: HOVER_ENTER, touchedFocusableNode=%s", touchedFocusableNode);
@@ -255,6 +384,10 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
 
   private void setInputTouchMode() {
     inputModeTracker.setInputMode(INPUT_MODE_TOUCH);
+  }
+
+  private boolean hasRecentTouchPoint() {
+    return hasTouchPoint && (SystemClock.uptimeMillis() - lastTouchTimeMs) <= TOUCH_POINT_MAX_AGE_MS;
   }
 
   /** Saves the last touched node. */

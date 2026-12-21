@@ -249,6 +249,7 @@
     <string name="pref_volume_keys_move_cursor_key" translatable="false">pref_volume_keys_move_cursor_key</string>
     <string name="pref_swipe_before_lift_key" translatable="false">pref_swipe_before_lift</string>
     <string name="pref_speak_items_before_scroll_key" translatable="false">pref_speak_items_before_scroll_key</string>
+    <string name="pref_fast_web_touch_focus_key" translatable="false">pref_fast_web_touch_focus_key</string>
     <string name="pref_first_item_interrupts_window_name_key" translatable="false">pref_first_item_interrupts_window_name_key</string>
     <string name="pref_selector_tablet_held_up_faces_away_key" translatable="false">pref_selector_tablet_held_up_faces_away_key</string>
     <string name="pref_lift_to_activate_default" translatable="false">0</string>
@@ -1611,6 +1612,7 @@
     <bool name="pref_volume_keys_move_cursor_default">false</bool>
     <bool name="pref_swipe_before_lift_default">false</bool>
     <bool name="pref_speak_items_before_scroll_default">false</bool>
+    <bool name="pref_fast_web_touch_focus_default">true</bool>
     <bool name="pref_first_item_interrupts_window_name_default">false</bool>
     <bool name="pref_auto_enter_table_navigation_default">false</bool>
     <bool name="pref_preserve_web_reading_control_default">false</bool>

@@ -215,6 +215,7 @@ public class TalkBackLatencyReductionPreferenceFragment extends TalkbackBaseFrag
             context.getString(R.string.pref_cache_keyboard_keys),
             context.getString(R.string.pref_swipe_before_lift_key),
             context.getString(R.string.pref_speak_items_before_scroll_key),
+            context.getString(R.string.pref_fast_web_touch_focus_key),
             context.getString(R.string.pref_first_item_interrupts_window_name_key));
         dialogInterface.dismiss();
         updatePreference(true);
@@ -292,6 +293,12 @@ public class TalkBackLatencyReductionPreferenceFragment extends TalkbackBaseFrag
             context.getResources().getBoolean(R.bool.pref_speak_items_before_scroll_default));
       }
 
+      TwoStatePreference fastWebTouchFocusPreference =
+          findPreference(getString(R.string.pref_fast_web_touch_focus_key));
+      if (fastWebTouchFocusPreference != null) {
+        fastWebTouchFocusPreference.setChecked(
+            context.getResources().getBoolean(R.bool.pref_fast_web_touch_focus_default));
+      }
       TwoStatePreference firstItemInterruptsWindowNamePreference =
           findPreference(getString(R.string.pref_first_item_interrupts_window_name_key));
       if (firstItemInterruptsWindowNamePreference != null) {

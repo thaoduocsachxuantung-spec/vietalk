@@ -67,6 +67,7 @@ import androidx.annotation.RequiresApi;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.talkback.PrimesController.TimerAction;
+import com.google.android.accessibility.talkback.focusmanagement.interpreter.TouchExplorationInterpreter;
 import com.google.android.accessibility.talkback.actor.DirectClick;
 import com.google.android.accessibility.talkback.contextmenu.ListMenuManager;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
@@ -126,6 +127,7 @@ public class TouchInteractionMonitor
   private static final int MAX_CHANGE_REQUEST_SIZE = 5;
   /** Time after a swipe's start limit for its last motion event to arrive. */
   private static final int SWIPE_START_MARGIN_MS = 10;
+  private static final long WEB_TOUCH_FALLBACK_DELAY_MS = 160L;
 
   private static final ImmutableSet<Integer> TOUCH_EXPLORE_GATE =
       ImmutableSet.of(
@@ -234,6 +236,22 @@ public class TouchInteractionMonitor
   private int touchFocusUserIntentTimeout;
 
   private final RequestTouchExplorationDelayed requestTouchExplorationDelayed;
+  private boolean hoverReceivedThisTouch;
+  private boolean lastTouchPointValid;
+  private float lastTouchRawX;
+  private float lastTouchRawY;
+  private final Runnable webTouchFallbackRunnable =
+      () -> {
+        if (state == STATE_TOUCH_EXPLORING
+            && fingerDown
+            && !hoverReceivedThisTouch
+            && !gestureStarted
+            && lastTouchPointValid
+            && !isLiftToType
+            && TouchExplorationInterpreter.isFastWebTouchFocusEnabled()) {
+          service.tryFallbackWebTouchFocus(lastTouchRawX, lastTouchRawY);
+        }
+      };
   // A list of motion events that should be queued until a pending transition has taken place.
   private final Queue<MotionEvent> queuedMotionEvents = new LinkedList<>();
   // Whether this monitor is waiting for a state transition.
@@ -310,6 +328,8 @@ public class TouchInteractionMonitor
   public void onLowMemory() {}
 
   public void onHoverEntered() {
+    hoverReceivedThisTouch = true;
+    mainHandler.removeCallbacks(webTouchFallbackRunnable);
     touchExplorationModeFailureReporter.onHoverEntered();
   }
 
@@ -500,6 +520,7 @@ public class TouchInteractionMonitor
 
   public void stop() {
     stateInActive = false;
+    mainHandler.removeCallbacks(webTouchFallbackRunnable);
     context.unregisterComponentCallbacks(this);
     if (typingFocusTimeout || touchFocusTimeout) {
       sharedPreferences.unregisterOnSharedPreferenceChangeListener(sharedPreferenceChangeListener);
@@ -569,8 +590,34 @@ public class TouchInteractionMonitor
       int action = event.getActionMasked();
       if (action == ACTION_DOWN) {
         fingerDown = true;
+        hoverReceivedThisTouch = false;
+        mainHandler.removeCallbacks(webTouchFallbackRunnable);
+        if (displayId == Display.DEFAULT_DISPLAY
+            && TouchExplorationInterpreter.isFastWebTouchFocusEnabled()) {
+          lastTouchRawX = event.getRawX();
+          lastTouchRawY = event.getRawY();
+          lastTouchPointValid = true;
+          service.updateWebTouchPoint(lastTouchRawX, lastTouchRawY);
+        } else {
+          lastTouchPointValid = false;
+        }
+      } else if (action == ACTION_MOVE && event.getPointerCount() == 1) {
+        if (displayId == Display.DEFAULT_DISPLAY
+            && TouchExplorationInterpreter.isFastWebTouchFocusEnabled()) {
+          lastTouchRawX = event.getRawX();
+          lastTouchRawY = event.getRawY();
+          lastTouchPointValid = true;
+          service.updateWebTouchPoint(lastTouchRawX, lastTouchRawY);
+        }
+      } else if (action == ACTION_POINTER_DOWN) {
+        lastTouchPointValid = false;
+        mainHandler.removeCallbacks(webTouchFallbackRunnable);
       } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
         fingerDown = false;
+        mainHandler.removeCallbacks(webTouchFallbackRunnable);
+        if (action == MotionEvent.ACTION_CANCEL) {
+          lastTouchPointValid = false;
+        }
       }
     }
     if (event != null) {
@@ -785,6 +832,15 @@ public class TouchInteractionMonitor
       // current time minus lastMotionEventTransmissionLatency
       Performance.getInstance().onGestureRecognized(eventId, GESTURE_TOUCH_EXPLORE);
       waitFirstMotionEvent = true;
+      if (displayId == Display.DEFAULT_DISPLAY
+          && TouchExplorationInterpreter.isFastWebTouchFocusEnabled()
+          && !isLiftToType
+          && fingerDown
+          && !hoverReceivedThisTouch
+          && lastTouchPointValid) {
+        mainHandler.removeCallbacks(webTouchFallbackRunnable);
+        mainHandler.postDelayed(webTouchFallbackRunnable, WEB_TOUCH_FALLBACK_DELAY_MS);
+      }
     } else if (state == STATE_CLEAR) {
       // No finger is down once the touch has ended. A touch that Android hands straight to the
       // app, such as one in direct touch's pass-through region, reaches the service as a down
@@ -802,6 +858,9 @@ public class TouchInteractionMonitor
     }
     previousState = this.state;
     this.state = state;
+    if (state != STATE_TOUCH_EXPLORING) {
+      mainHandler.removeCallbacks(webTouchFallbackRunnable);
+    }
     requestTouchExplorationDelayed.cancel();
     stateChangeRequested = false;
     if (shouldReceiveQueuedMotionEvents()) {
@@ -828,6 +887,9 @@ public class TouchInteractionMonitor
     stateChangeRequested = false;
     gestureDetector.clear();
     receivedPointerTracker.clear();
+    mainHandler.removeCallbacks(webTouchFallbackRunnable);
+    hoverReceivedThisTouch = false;
+    lastTouchPointValid = false;
     requestTouchExplorationDelayed.cancel();
     queuedMotionEvents.clear();
     touchExploreGate.addAll(TOUCH_EXPLORE_GATE);
@@ -1335,6 +1397,7 @@ public class TouchInteractionMonitor
   @Override
   public void onGestureStarted(int gestureId) {
     gestureStarted = true;
+    mainHandler.removeCallbacks(webTouchFallbackRunnable);
     requestTouchExplorationDelayed.cancel();
     // The system will NOT send AccessibilityEvent TYPE_GESTURE_DETECTION_START and
     // TYPE_GESTURE_DETECTION_END when using TalkBack gesture detection. So the module has to

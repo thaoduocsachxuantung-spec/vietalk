@@ -1748,6 +1748,8 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="media_action_fast_forward">Tua đi</string>
   <string name="media_action_next">Bản nhạc tiếp theo</string>
   <string name="title_pref_speak_items_before_scroll">Đọc các mục trước khi cuộn vào vùng hiển thị</string>
+  <string name="title_pref_fast_web_touch_focus">Tăng tốc bắt tiêu điểm khi duyệt web</string>
+  <string name="summary_pref_fast_web_touch_focus">Ưu tiên ổn định: hỗ trợ bắt tiêu điểm nhanh hơn khi trình duyệt phản hồi chậm hoặc chỉ trả về khung trang web, bỏ qua khi mở bàn phím hoặc vừa cuộn. Tắt để dùng cách gốc.</string>
   <string name="title_pref_first_item_interrupts_window_name">Đọc mục đầu tiên mà không cần chờ tên cửa sổ</string>
   <string name="gemini_error_api_key">Gemini không chấp nhận API key này.</string>
   <string name="gemini_error_quota">API key Gemini của bạn đã đạt giới hạn sử dụng. Vui lòng thử lại sau.</string>

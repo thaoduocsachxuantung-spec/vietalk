@@ -184,6 +184,7 @@ import com.google.android.accessibility.talkback.focusmanagement.ScreenFocusRest
 import com.google.android.accessibility.talkback.focusmanagement.TraversalTreeCache;
 import com.google.android.accessibility.talkback.focusmanagement.interpreter.ScreenStateMonitor;
 import com.google.android.accessibility.talkback.focusmanagement.interpreter.TouchExplorationInterpreter;
+import com.google.android.accessibility.talkback.focusmanagement.interpreter.WebTouchFocusHelper;
 import com.google.android.accessibility.talkback.focusmanagement.record.AccessibilityFocusActionHistory;
 import com.google.android.accessibility.talkback.focusmanagement.record.FocusActionInfo;
 import com.google.android.accessibility.talkback.gesture.EarlySwipePolicy;
@@ -1247,6 +1248,10 @@ public class TalkBackService extends AccessibilityServiceCompat
           .returnFeedback(
               Performance.EVENT_ID_UNTRACKED,
               Feedback.speech(INVALIDATE_FREQUENT_CONTENT_CHANGE_CACHE));
+    } else if (eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) {
+      if (TouchExplorationInterpreter.isFastWebTouchFocusEnabled()) {
+        TouchExplorationInterpreter.notifyScrollEvent();
+      }
     } else if (eventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_END) {
       isTouchInteracting = false;
     } else if (eventType == AccessibilityEvent.TYPE_VIEW_HOVER_ENTER) {
@@ -1723,6 +1728,41 @@ public class TalkBackService extends AccessibilityServiceCompat
       return true;
     }
     return false;
+  }
+
+  private static final int IME_TOUCH_GUARD_PADDING_PX = 16;
+
+  private @Nullable TouchExplorationInterpreter touchExplorationInterpreter;
+
+  void updateWebTouchPoint(float rawX, float rawY) {
+    if (touchExplorationInterpreter != null) {
+      touchExplorationInterpreter.updateTouchPoint(rawX, rawY);
+    }
+  }
+
+  void tryFallbackWebTouchFocus(float rawX, float rawY) {
+    if (!isServiceActive()
+        || PauseController.isPaused()
+        || touchExplorationInterpreter == null
+        || (menuManager != null && menuManager.isMenuShowing())) {
+      return;
+    }
+    int x = Math.round(rawX);
+    int y = Math.round(rawY);
+    // Never probe behind an active software keyboard, even in double-tap typing mode.
+    if (inputMethodMonitor != null) {
+      AccessibilityNodeInfo imeRoot = inputMethodMonitor.getRootInActiveInputWindow();
+      if (WebTouchFocusHelper.isPointInNodeBounds(
+          AccessibilityNodeInfoUtils.toCompat(imeRoot), x, y, IME_TOUCH_GUARD_PADDING_PX)) {
+        return;
+      }
+    }
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root == null) {
+      return;
+    }
+    touchExplorationInterpreter.tryFallbackWebFocus(
+        AccessibilityNodeInfoUtils.toCompat(root), x, y);
   }
 
   // Where accessibility focus was before the swipe that was performed before its finger lifted.
@@ -2752,8 +2792,7 @@ public class TalkBackService extends AccessibilityServiceCompat
 
     compositor.setSpeaker(pipeline.getSpeaker());
 
-    TouchExplorationInterpreter touchExplorationInterpreter =
-        new TouchExplorationInterpreter(inputModeTracker);
+    touchExplorationInterpreter = new TouchExplorationInterpreter(inputModeTracker);
 
     if (FeatureSupport.supportMagnificationController()) {
       processorMagnification =
@@ -3780,6 +3819,10 @@ public class TalkBackService extends AccessibilityServiceCompat
         getBooleanPref(
             R.string.pref_speak_items_before_scroll_key,
             R.bool.pref_speak_items_before_scroll_default));
+    TouchExplorationInterpreter.setFastWebTouchFocusEnabled(
+        getBooleanPref(
+            R.string.pref_fast_web_touch_focus_key,
+            R.bool.pref_fast_web_touch_focus_default));
 
     // If performance statistics changing enabled setting... clear collected stats.
     boolean performanceEnabled =

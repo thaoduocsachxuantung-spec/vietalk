@@ -17,6 +17,11 @@
         app:summary="%s"
         android:title="@string/title_pref_touch_focus_timeout" />
     <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+        android:defaultValue="@bool/pref_fast_web_touch_focus_default"
+        android:key="@string/pref_fast_web_touch_focus_key"
+        android:summary="@string/summary_pref_fast_web_touch_focus"
+        android:title="@string/title_pref_fast_web_touch_focus" />
+    <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
         android:defaultValue="@bool/pref_reduce_window_delay_default"
         android:key="@string/pref_reduce_window_delay_key"
         android:summary="@string/pref_reduce_window_delay_summary"
