@@ -452,7 +452,7 @@ object MacroRunner {
       if (runId != activeRunId) return
       val match = findNodeByLabels(service, labels, step.exactMatchOnly)
       if (match != null) {
-        val switchNode = findSwitchForMatch(match)
+        val switchNode = findSwitchForMatch(service, match)
         if (switchNode != null) {
           if (isSwitchOn(switchNode)) {
             if (closeSheetIfAlreadyOn) {
@@ -490,15 +490,26 @@ object MacroRunner {
     attempt(scrollsDone = 0)
   }
 
-  private fun findSwitchForMatch(match: AccessibilityNodeInfoCompat): AccessibilityNodeInfoCompat? {
+  private fun findSwitchForMatch(
+    service: TalkBackService,
+    match: AccessibilityNodeInfoCompat,
+  ): AccessibilityNodeInfoCompat? {
     if (isSwitchOrCheckable(match)) return match
     findSwitchInSubtree(match, depth = 0)?.let { return it }
-    var parent = match.parent
-    var up = 0
-    while (parent != null && up < 2) {
-      findSwitchInSubtree(parent, depth = 0)?.let { return it }
-      parent = parent.parent
-      up++
+    // When label and switch are separate nodes (swipe right once from label reaches switch),
+    // find the first switch/checkable node immediately following `match` in traversal order.
+    val allNodes = ArrayList<AccessibilityNodeInfoCompat>()
+    for (root in collectRoots(service)) {
+      collectVisibleNodes(root, allNodes)
+    }
+    val matchIndex = allNodes.indexOfFirst { it == match }
+    if (matchIndex >= 0) {
+      for (i in (matchIndex + 1) until allNodes.size) {
+        val candidate = allNodes[i]
+        if (isSwitchOrCheckable(candidate)) {
+          return candidate
+        }
+      }
     }
     return null
   }
