@@ -252,6 +252,7 @@ import com.google.android.accessibility.talkback.training.TutorialInitiator;
 import com.google.android.accessibility.talkback.trainingcommon.PageConfig;
 import com.google.android.accessibility.talkback.trainingcommon.PageConfig.PageId;
 import com.google.android.accessibility.talkback.trainingcommon.TutorialShortcuts;
+import com.google.android.accessibility.talkback.actor.gemini.local.AutoLocalModelDownloader;
 import com.google.android.accessibility.talkback.update.Updater;
 import com.google.android.accessibility.talkback.updatetasks.TalkBackUpdateHelper;
 import com.google.android.accessibility.talkback.utils.DiagnosticOverlayControllerImpl;
@@ -1083,6 +1084,7 @@ public class TalkBackService extends AccessibilityServiceCompat
     com.google.android.accessibility.utils.output.FailoverTextToSpeech.setDiagnosticListener(null);
     com.google.android.accessibility.utils.output.LowLatencyAudio.setDiagnosticListener(null);
     Updater.stopAutomaticChecks();
+    AutoLocalModelDownloader.stop();
     instance = null;
     // Shutdown and unregister all components.
     shutdownInfrastructure();
@@ -2217,6 +2219,7 @@ public class TalkBackService extends AccessibilityServiceCompat
     helper = new TalkBackUpdateHelper(this);
     helper.checkUpdate();
     Updater.startAutomaticChecks(this);
+    AutoLocalModelDownloader.start(this);
     // Turns Backtalk under its old app ID off, before this one says it is on.
     AppIdHandOver.onServiceConnected(this, this::refreshGestureDetection);
 
