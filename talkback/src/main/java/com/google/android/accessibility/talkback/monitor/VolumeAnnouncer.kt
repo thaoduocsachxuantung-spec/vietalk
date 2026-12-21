@@ -16,6 +16,7 @@
 
 package com.google.android.accessibility.talkback.monitor
 
+import android.accessibilityservice.AccessibilityService
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -26,6 +27,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.content.ContextCompat
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline.FeedbackReturner
@@ -186,6 +188,7 @@ class VolumeAnnouncer(
     if (event.action == KeyEvent.ACTION_DOWN) {
       lastVolumeKeyDownTime = SystemClock.uptimeMillis()
       if (event.repeatCount == 0) {
+        editingWhenVolumeKeyPressed = isInputFocusEditable()
         // A new press says its own change, which replaces anything a hold had left to say.
         forgetHold()
       } else {
@@ -195,6 +198,15 @@ class VolumeAnnouncer(
       // The volume broadcast for the last repeat can still be on its way, so wait for it.
       handler.removeCallbacks(announceAfterHold)
       handler.postDelayed(announceAfterHold, HOLD_RELEASE_SETTLE_MS)
+    }
+  }
+
+  private fun isInputFocusEditable(): Boolean {
+    val service = context as? AccessibilityService ?: return false
+    return try {
+      service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isEditable == true
+    } catch (_: Exception) {
+      false
     }
   }
 
@@ -220,11 +232,11 @@ class VolumeAnnouncer(
   ) {
     val percent = monitor.getStreamVolume(streamType)
     val now = SystemClock.uptimeMillis()
+    val duplicateWindowMs = if (byKey) KEY_DUPLICATE_SPEECH_WINDOW_MS else DUPLICATE_SPEECH_WINDOW_MS
     if (
-      !byKey &&
-        streamType == lastSpokenStream &&
+      streamType == lastSpokenStream &&
         percent == lastSpokenPercent &&
-        now - lastSpokenTimeMs < DUPLICATE_SPEECH_WINDOW_MS
+        now - lastSpokenTimeMs < duplicateWindowMs
     ) {
       return
     }
@@ -281,6 +293,7 @@ class VolumeAnnouncer(
 
   companion object {
     private val lastVolumeInteractionMs = AtomicLong(0L)
+    @Volatile private var editingWhenVolumeKeyPressed = false
 
     /** Returns true shortly after a volume key press or volume change broadcast. */
     @JvmStatic
@@ -289,14 +302,26 @@ class VolumeAnnouncer(
       return last > 0L && SystemClock.uptimeMillis() - last < RECENT_VOLUME_WINDOW_MS
     }
 
+    /**
+     * Returns true when spurious volume-overlay speech (e.g., "Keyboard hidden" or re-announcing
+     * the current app window) should be suppressed. Always returns false while editing text or if
+     * the user was editing text when pressing the volume key.
+     */
+    @JvmStatic
+    fun shouldSuppressVolumeSideEffects(editingNow: Boolean): Boolean =
+      isRecentVolumeInteraction() && !editingNow && !editingWhenVolumeKeyPressed
+
     /** How long to wait after a held volume key is released before saying the volume. */
     private const val HOLD_RELEASE_SETTLE_MS = 100L
 
     /** Window to suppress duplicate announcements of the same stream and percentage. */
     private const val DUPLICATE_SPEECH_WINDOW_MS = 3500L
 
-    /** Window after volume activity during which spurious IME-hide cues are ignored. */
-    private const val RECENT_VOLUME_WINDOW_MS = 3500L
+    /** Shorter window to suppress duplicate key/broadcast bounces of the exact same percentage. */
+    private const val KEY_DUPLICATE_SPEECH_WINDOW_MS = 2500L
+
+    /** Window after volume activity during which spurious overlay/IME-hide cues are ignored. */
+    private const val RECENT_VOLUME_WINDOW_MS = 6000L
 
     /** How soon a change has to follow a volume key press to count as caused by it. */
     private const val KEY_CHANGE_WINDOW_MS = 1000L

@@ -653,6 +653,10 @@ public class Compositor {
     if (scripted != null) {
       ttsOutput = scripted;
     }
+    if (wakeSuppression != null && !TextUtils.isEmpty(ttsOutput)) {
+      CharSequence replaced = wakeSuppression.replaceBluetoothConnectedOnWake(ttsOutput);
+      ttsOutput = replaced != null ? replaced : "";
+    }
     if (!TextUtils.isEmpty(ttsOutput)) {
       // Cleans up the TTS output if it is just 1 character long. This will announce single
       // symbols correctly.

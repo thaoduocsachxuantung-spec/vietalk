@@ -132,6 +132,65 @@ public class ScreenFeedbackManager
     return firstItemInterruptsWindowName;
   }
 
+  private static volatile String lastMainWindowPackage = "";
+
+  private static boolean isInputFocusEditable(AccessibilityService service) {
+    try {
+      AccessibilityNodeInfo focused = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+      return focused != null && focused.isEditable();
+    } catch (Exception ignored) {
+      return false;
+    }
+  }
+
+  private static @Nullable CharSequence resolveWindowPackage(
+      AccessibilityService service, int windowId) {
+    if (windowId == WINDOW_ID_NONE) {
+      return null;
+    }
+    try {
+      List<AccessibilityWindowInfo> windows = service.getWindows();
+      if (windows == null) {
+        return null;
+      }
+      for (AccessibilityWindowInfo window : windows) {
+        if (window != null && window.getId() == windowId) {
+          AccessibilityNodeInfo root = window.getRoot();
+          return root != null ? root.getPackageName() : null;
+        }
+      }
+    } catch (Exception ignored) {
+      return null;
+    }
+    return null;
+  }
+
+  private static void recordActiveWindowPackage(AccessibilityService service) {
+    try {
+      AccessibilityNodeInfo root = service.getRootInActiveWindow();
+      CharSequence pkg = root != null ? root.getPackageName() : null;
+      if (!TextUtils.isEmpty(pkg) && !"com.android.systemui".contentEquals(pkg)) {
+        lastMainWindowPackage = pkg.toString();
+      }
+    } catch (Exception ignored) {
+      // Ignore transient window state errors.
+    }
+  }
+
+  private static boolean shouldSuppressMainWindowForVolume(
+      AccessibilityService service, WindowEventInterpreter.EventInterpretation interpretation) {
+    int targetId =
+        interpretation.getOtherActiveWindow().getId() != WINDOW_ID_NONE
+            ? interpretation.getOtherActiveWindow().getId()
+            : interpretation.getWindowA().getId();
+    CharSequence pkg = resolveWindowPackage(service, targetId);
+    if (TextUtils.isEmpty(pkg) || "com.android.systemui".contentEquals(pkg)) {
+      return true;
+    }
+    return !TextUtils.isEmpty(lastMainWindowPackage)
+        && lastMainWindowPackage.contentEquals(pkg);
+  }
+
   public ScreenFeedbackManager(
       AccessibilityService service,
       @NonNull WindowEventInterpreter windowEventInterpreter,
@@ -251,14 +310,19 @@ public class ScreenFeedbackManager
     }
 
     // Only a sound theme gives these sounds, so they play nothing otherwise.
+    boolean suppressVolumeSideEffects =
+        VolumeAnnouncer.shouldSuppressVolumeSideEffects(isInputFocusEditable(service));
     if (interpretation.getShouldAnnounceInputMethodChange()) {
       boolean isHide = interpretation.getInputMethod().getId() == WINDOW_ID_NONE;
-      if (!isHide || !VolumeAnnouncer.isRecentVolumeInteraction()) {
+      if (!isHide || !suppressVolumeSideEffects) {
         pipeline.returnFeedback(
             eventId,
             com.google.android.accessibility.talkback.Feedback.sound(
                 isHide ? R.id.keyboard_hide : R.id.keyboard_show));
       }
+    }
+    if (!suppressVolumeSideEffects && interpretation.getMainWindowsChanged()) {
+      recordActiveWindowPackage(service);
     }
 
     // This will throw exception if has no any speaker.
@@ -316,6 +380,9 @@ public class ScreenFeedbackManager
       allowAnnounce = false;
     }
 
+    if (allowAnnounce && !VolumeAnnouncer.isRecentVolumeInteraction()) {
+      recordActiveWindowPackage(service);
+    }
     return allowAnnounce;
   }
 
@@ -396,22 +463,39 @@ public class ScreenFeedbackManager
         return feedback;
       }
 
+      boolean suppressVolumeSideEffects =
+          VolumeAnnouncer.shouldSuppressVolumeSideEffects(isInputFocusEditable(service));
+
       // Compose feedback for announcement.
       Announcement announcement = interpretation.getAnnouncement();
       if (announcement != null) {
-        logCompose(logDepth, "composeFeedback", "announcement");
-        feedback.addPart(
-            new FeedbackPart(announcement.text())
-                .forceFeedbackEvenIfAudioPlaybackActive(!announcement.isFromVolumeControlPanel())
-                .forceFeedbackEvenIfMicrophoneActive(!announcement.isFromVolumeControlPanel())
-                .forceFeedbackEvenIfSsbActive(announcement.isFromInputMethodEditor()));
+        boolean skipVolumeAnnouncement =
+            suppressVolumeSideEffects
+                && (announcement.isFromVolumeControlPanel()
+                    || announcement.isFromInputMethodEditor());
+        if (!skipVolumeAnnouncement) {
+          CharSequence announcementText = announcement.text();
+          if (wakeSuppression != null) {
+            announcementText = wakeSuppression.replaceBluetoothConnectedOnWake(announcementText);
+          }
+          if (!TextUtils.isEmpty(announcementText)) {
+            logCompose(logDepth, "composeFeedback", "announcement");
+            feedback.addPart(
+                new FeedbackPart(announcementText)
+                    .forceFeedbackEvenIfAudioPlaybackActive(!announcement.isFromVolumeControlPanel())
+                    .forceFeedbackEvenIfMicrophoneActive(!announcement.isFromVolumeControlPanel())
+                    .forceFeedbackEvenIfSsbActive(announcement.isFromInputMethodEditor()));
+          }
+        }
       }
 
       // Compose feedback for IME window
-      if (interpretation.getShouldAnnounceInputMethodChange()) {
+      boolean isImeHide = interpretation.getInputMethod().getId() == WINDOW_ID_NONE;
+      if (interpretation.getShouldAnnounceInputMethodChange()
+          && !(isImeHide && suppressVolumeSideEffects)) {
         logCompose(logDepth, "composeFeedback", "input method");
         CharSequence inputMethodFeedback;
-        if (interpretation.getInputMethod().getId() == WINDOW_ID_NONE) {
+        if (isImeHide) {
           inputMethodFeedback = service.getString(R.string.hide_keyboard_window);
         } else {
           // Keyboard title may contain LocaleSpan. Try to get the whole string in the same language
@@ -448,7 +532,9 @@ public class ScreenFeedbackManager
         // separate if-statement block to ensure that the dialog title is not announced again if the
         // dialog content is already being announced.
         utterance = getPaneDialogUtterance(interpretation);
-      } else if (interpretation.getMainWindowsChanged()) {
+      } else if (interpretation.getMainWindowsChanged()
+          && !(suppressVolumeSideEffects
+              && shouldSuppressMainWindowForVolume(service, interpretation))) {
         if (interpretation.getOtherActiveWindow().getId() != WINDOW_ID_NONE) {
           logCompose(logDepth, "composeFeedback", "other active window");
           utterance = interpretation.getOtherActiveWindow().getTitleForFeedback();

@@ -23,6 +23,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.res.Resources
+import android.os.BatteryManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
@@ -53,11 +54,14 @@ class ScreenOnSpeechSuppression(
   private val activePackage: () -> CharSequence? = { null },
   private val windowPackage: (Int) -> CharSequence? = { null },
   private val emergencyPackage: () -> String? = { null },
+  private val batteryLevelProvider: () -> Int = { -1 },
   private val now: () -> Long = { SystemClock.uptimeMillis() },
 ) : DisplayStateChangedListener, RingerModeAndScreenMonitor.ScreenChangedListener,
   UserInputEventListener {
   private var screenOn = initiallyScreenOn
   private var suppressUntil: Long? = null
+  private var wakeTimeMs = 0L
+  private var batteryReplacedForWake = false
   private var receiverContext: Context? = null
   private val unlockReceiver = object : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
@@ -81,7 +85,10 @@ class ScreenOnSpeechSuppression(
   override fun onDisplayStateChanged(displayOn: Boolean) {
     if (displayOn != screenOn) {
       screenOn = displayOn
-      suppressUntil = if (displayOn && !isWear && isLocked() && !isCallActive() &&
+      val lockedWake = displayOn && !isWear && isLocked() && !isCallActive()
+      wakeTimeMs = if (lockedWake) now() else 0L
+      batteryReplacedForWake = false
+      suppressUntil = if (lockedWake &&
         ScreenAnnouncementSettings.isOn(prefs, ScreenAnnouncementSettings.SUPPRESS_EXTRA_SCREEN_ON_SPEECH)) {
         now() + WAKE_SUPPRESSION_MS
       } else null
@@ -102,6 +109,33 @@ class ScreenOnSpeechSuppression(
     return isEligiblePackage(activePackage())
   }
 
+  /**
+   * When waking the locked screen (not unlocking), replaces a "Bluetooth connected" status phrase
+   * with the current battery percentage (e.g. "80% pin") once per wake. All other speech is left
+   * untouched.
+   */
+  fun replaceBluetoothConnectedOnWake(text: CharSequence?): CharSequence? {
+    if (text.isNullOrBlank()) return text
+    if (wakeTimeMs <= 0L || isWear || !isLocked() || isCallActive() ||
+      now() - wakeTimeMs >= WAKE_SUPPRESSION_MS) {
+      return text
+    }
+    val raw = text.toString().trim()
+    if (raw.length > MAX_BT_STATUS_CHARS) return text
+    val lower = raw.lowercase()
+    val hasBluetooth = lower.contains("bluetooth")
+    val hasConnected = lower.contains("kết nối") || lower.contains("ket noi") || lower.contains("connected")
+    val isNegative = lower.contains("ngắt") || lower.contains("ngat") ||
+      lower.contains("disconnect") || lower.contains("không") || lower.contains("khong") ||
+      lower.contains("chưa") || lower.contains("chua") || lower.contains("tắt") || lower.contains("off")
+    if (!hasBluetooth || !hasConnected || isNegative) return text
+    if (batteryReplacedForWake) return ""
+    val level = batteryLevelProvider()
+    if (level !in 0..100) return text
+    batteryReplacedForWake = true
+    return "$level% pin"
+  }
+
   private fun isEligiblePackage(packageName: CharSequence?): Boolean =
     packageName?.toString() in systemUiPackages && packageName.toString() != emergencyPackage()
 
@@ -109,6 +143,8 @@ class ScreenOnSpeechSuppression(
 
   fun onUserInteraction() {
     suppressUntil = null
+    wakeTimeMs = 0L
+    batteryReplacedForWake = false
   }
 
   override fun touchInteractionState(active: Boolean) {
@@ -208,12 +244,23 @@ class ScreenOnSpeechSuppression(
   }
   companion object {
     const val WAKE_SUPPRESSION_MS = 3_000L
+    private const val MAX_BT_STATUS_CHARS = 50
     /** Android's OEM-overridable configuration identifies the UI/keyguard, not package guesses. */
     internal fun systemUiPackagesFromConfig(read: (String) -> String?): Set<String> = buildSet {
       read("config_systemUi")?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it) }
       for (name in listOf("config_systemUIServiceComponent", "config_keyguardComponent")) {
         read(name)?.trim()?.let { ComponentName.unflattenFromString(it)?.packageName }?.let { add(it) }
       }
+    }
+
+    private fun readBatteryPercent(context: Context): Int {
+      val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+      val prop = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+      if (prop in 0..100) return prop
+      val sticky = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+      val level = sticky?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+      val scale = sticky?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+      return if (level >= 0 && scale > 0) Math.round(level * 100f / scale) else -1
     }
 
     @JvmStatic
@@ -233,6 +280,7 @@ class ScreenOnSpeechSuppression(
       activePackage = { service.rootInActiveWindow?.packageName },
       windowPackage = { id -> service.windows.firstOrNull { it.id == id }?.root?.packageName },
       emergencyPackage = { PackageNameProvider.getCellBroadcastReceiverPackageName() },
+      batteryLevelProvider = { readBatteryPercent(service) },
     )
     /** All speech paths share the service's wake state, rather than independent one-shot flags. */
     @JvmStatic
