@@ -88,6 +88,7 @@ object MenuOrderManager {
       MenuOrderEntry("inspect_item", R.id.inspect_item, R.string.shortcut_inspect_item, R.string.pref_show_context_menu_inspect_item_setting_key, R.bool.pref_show_context_menu_inspect_item_default),
       MenuOrderEntry("copy_screen_tree", R.id.copy_screen_tree, R.string.shortcut_copy_screen_tree, R.string.pref_show_context_menu_copy_screen_tree_setting_key, R.bool.pref_show_context_menu_copy_screen_tree_default),
       MenuOrderEntry("tell_time", R.id.enable_telling_time, R.string.shortcut_control_speak_time),
+      MenuOrderEntry("switch_to_talkback", R.id.switch_to_talkback, R.string.title_switch_to_talkback, R.string.pref_show_context_menu_switch_to_talkback_setting_key, R.bool.pref_show_context_menu_switch_to_talkback_default),
     )
 
   @JvmStatic

@@ -48,6 +48,7 @@ import com.google.android.accessibility.talkback.utils.BackgroundActivityLaunche
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics;
 import com.google.android.accessibility.talkback.menurules.CustomActionMenu;
 import com.google.android.accessibility.talkback.preference.base.TextToSpeechSettingsFragment;
+import com.google.android.accessibility.talkback.migration.TalkBackSwitcher;
 import com.google.android.accessibility.talkback.preference.base.VerbosityPrefFragment;
 import com.google.android.accessibility.utils.Performance.EventId;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
@@ -109,7 +110,8 @@ public class ContextMenuItemClickProcessor {
         || (itemId == R.id.screen_search)
         || (itemId == R.id.voice_commands)
         || (itemId == R.id.braille_display_settings)
-        || (itemId == R.id.show_keyboard_shortcuts);
+        || (itemId == R.id.show_keyboard_shortcuts)
+        || (itemId == R.id.switch_to_talkback);
   }
 
   public boolean onMenuItemClicked(MenuItem menuItem) {
@@ -197,6 +199,8 @@ public class ContextMenuItemClickProcessor {
           prefs, service.getResources(), R.string.pref_speak_time_key, false);
     } else if (itemId == R.id.show_keyboard_shortcuts) {
       pipeline.returnFeedback(eventId, Feedback.keyboard(SHOW_KEYBOARD_SHORTCUTS_DIALOG));
+    } else if (itemId == R.id.switch_to_talkback) {
+      TalkBackSwitcher.start(service, pipeline);
     }
 
       return true;

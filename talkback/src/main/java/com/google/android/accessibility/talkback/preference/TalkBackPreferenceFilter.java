@@ -210,6 +210,9 @@ public class TalkBackPreferenceFilter {
     // A TV has no notification shade for Backtalk's list to replace.
     NOTIFICATION_LIST(R.string.pref_notification_list_key, HIDDEN_ON_TV),
     NOTIFICATION_PARTS(R.string.pref_notification_parts_key, HIDDEN_ON_TV),
+    SWITCH_TO_TALKBACK_MENU_ITEM(
+        R.string.pref_show_context_menu_switch_to_talkback_setting_key,
+        HIDDEN_ON_WATCH | HIDDEN_ON_TV),
     RESTORE_FOCUS(
         R.string.pref_restore_focus_on_back_key, HIDDEN_ON_TV | HIDDEN_ON_WATCH),
     RESTORE_FOCUS_SCROLL(

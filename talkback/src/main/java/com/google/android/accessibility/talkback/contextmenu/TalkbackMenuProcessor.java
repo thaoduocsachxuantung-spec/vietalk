@@ -103,6 +103,7 @@ public class TalkbackMenuProcessor {
   private static final int ORDER_INSPECT_ITEM = 26;
   private static final int ORDER_COPY_SCREEN_TREE = ORDER_INSPECT_ITEM;
   private static final int ORDER_TELL_TIME = 27;
+  private static final int ORDER_SWITCH_TO_TALKBACK = 28;
 
   private final TalkBackService service;
   private final ActorState actorState;
@@ -179,6 +180,8 @@ public class TalkbackMenuProcessor {
     addPauseBacktalk(menu);
     // Tell time
     addTellingTimeActionMenu(menu, prefs);
+    // Switch to system TalkBack (always placed at the end of the main menu)
+    addSwitchToTalkBack(menu);
     // Language
     addLanguageMenuIfValid(menu);
     addEmojiMenuIfValid(menu);
@@ -250,6 +253,8 @@ public class TalkbackMenuProcessor {
     setMenuItemDeferredType(
         menu, R.id.read_from_current, DeferredType.ACCESSIBILITY_FOCUS_RECEIVED);
     setSkipRefocusAndWindowAnnounce(menu, R.id.read_from_current, true);
+    setMenuItemDeferredType(menu, R.id.switch_to_talkback, DeferredType.WINDOWS_STABLE);
+    setSkipRefocusAndWindowAnnounce(menu, R.id.switch_to_talkback, true);
 
     setSkipRefocusAndWindowAnnounce(menu, R.id.spell_last_utterance, true);
     setSkipRefocusAndWindowAnnounce(menu, R.id.repeat_last_utterance, true);
@@ -620,6 +625,26 @@ public class TalkbackMenuProcessor {
           ORDER_SHOW_HIDE_SCREEN,
           R.string.shortcut_enable_dimming);
     }
+  }
+
+  private void addSwitchToTalkBack(ContextMenu menu) {
+    menu.removeItem(R.id.switch_to_talkback);
+
+    if (FormFactorUtils.isAndroidWear() || FormFactorUtils.isAndroidTv()) {
+      return;
+    }
+
+    if (!showMenuItem(
+        R.string.pref_show_context_menu_switch_to_talkback_setting_key,
+        R.bool.pref_show_context_menu_switch_to_talkback_default)) {
+      return;
+    }
+
+    menu.add(
+        /* groupId= */ 0,
+        R.id.switch_to_talkback,
+        ORDER_SWITCH_TO_TALKBACK,
+        R.string.title_switch_to_talkback);
   }
 
   private void addPauseBacktalk(ContextMenu menu) {
