@@ -22,6 +22,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.compositor.AccessibilityNodeFeedbackUtils;
 import com.google.android.accessibility.talkback.compositor.GlobalVariables;
+import com.google.android.accessibility.talkback.imagecaption.CaptionLabelMemory;
 import com.google.android.accessibility.talkback.imagecaption.ImageContents;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
 import com.google.android.accessibility.utils.Role;
@@ -84,7 +85,7 @@ public final class NonTextViewsDescription implements RoleDescription {
     CharSequence nodeTextOrLabelOrId =
         AccessibilityNodeFeedbackUtils.getNodeTextOrLabelOrIdDescription(
             node, context, imageContents, globalVariables);
-    if (TextUtils.isEmpty(nodeTextOrLabelOrId)) {
+    if (TextUtils.isEmpty(nodeTextOrLabelOrId) && !CaptionLabelMemory.hasLabel(node)) {
       return context.getString(R.string.value_unlabelled);
     }
     return "";

@@ -19,6 +19,7 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.imagecaption.CaptionLabelMemory
 import com.google.android.accessibility.talkback.virtualscreen.IconLabelCache
 import com.google.android.accessibility.utils.preference.BasePreferencesActivity
 
@@ -111,6 +112,7 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
         .setPositiveButton(android.R.string.ok, null)
         .setNeutralButton(R.string.auto_label_delete) { _, _ ->
           IconLabelCache.deleteEntry(this, entry.key)
+          CaptionLabelMemory.clear()
           Toast.makeText(this, R.string.auto_label_deleted, Toast.LENGTH_SHORT).show()
           refresh()
         }
@@ -130,6 +132,7 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
       }
       .setNeutralButton(R.string.auto_label_delete) { _, _ ->
         IconLabelCache.deleteEntry(this, entry.key)
+        CaptionLabelMemory.clear()
         Toast.makeText(this, R.string.auto_label_deleted, Toast.LENGTH_SHORT).show()
         refresh()
       }

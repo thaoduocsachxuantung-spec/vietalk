@@ -1482,6 +1482,7 @@ public class ImageCaptioner extends Handler
         if (stored != null && !stored.getNeedsRefresh()) {
           DiagnosticLogger.logEvent(
               service, "label_store", "hit expired=" + stored.getExpired() + " pkg=" + storePackage);
+          CaptionLabelMemory.remember(node, stored.getLabel());
           Result storedResult = Result.create(ICON_LABEL, stored.getLabel());
           if (hasOcrRequest) {
             captionResult.setIconLabel(storedResult);
@@ -2548,6 +2549,7 @@ public class ImageCaptioner extends Handler
               // Saved for the next time the focus reaches this icon, even when it arrived late.
               IconLabelCache.putWithHash(
                   service, storeKey.packageName, storeKey.imageHash, label, /* nodeSignature= */ "");
+              CaptionLabelMemory.remember(targetNode.getCompat(), label);
             }
           }
           // A label that arrives after its request ended is still announced when the focus has

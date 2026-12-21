@@ -32,6 +32,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.compositor.Compositor.HandleEventOptions;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
+import com.google.android.accessibility.talkback.imagecaption.CaptionLabelMemory;
 import com.google.android.accessibility.talkback.imagecaption.ImageContents;
 import com.google.android.accessibility.talkback.imagecaption.Result;
 import com.google.android.accessibility.talkback.scripting.Scripts;
@@ -368,7 +369,8 @@ public class AccessibilityNodeFeedbackUtils {
             StringBuilderUtils.optionalText("role", Role.roleToString(role))));
     if (!needsLabel
         || srcIsCheckable
-        || (role == Role.ROLE_SEEK_CONTROL || role == Role.ROLE_PROGRESS_BAR)) {
+        || (role == Role.ROLE_SEEK_CONTROL || role == Role.ROLE_PROGRESS_BAR)
+        || CaptionLabelMemory.hasLabel(node)) {
       return "";
     }
 
