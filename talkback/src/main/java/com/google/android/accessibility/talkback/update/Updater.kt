@@ -17,6 +17,7 @@
 package com.google.android.accessibility.talkback.update
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
@@ -41,6 +42,7 @@ import androidx.core.content.IntentCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.google.android.accessibility.talkback.BuildConfig
+import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.migration.AppIdMove
@@ -766,11 +768,29 @@ object Updater {
           toast(appContext, R.string.update_install_failed)
           return
         }
+        val launchIntent = confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Prefer active TalkBackService (AccessibilityService) so Android 10–14+ background
+        // activity launch restrictions do not silently block the install prompt after download.
+        val launchContext: Context = TalkBackService.getInstance() ?: appContext
         try {
-          appContext.startActivity(confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (e: ActivityNotFoundException) {
-          LogUtils.e(TAG, "Cannot open the install prompt: %s", e)
-          toast(appContext, R.string.update_install_failed)
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val options =
+              ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                  ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                )
+            launchContext.startActivity(launchIntent, options.toBundle())
+          } else {
+            launchContext.startActivity(launchIntent)
+          }
+        } catch (e: RuntimeException) {
+          LogUtils.w(TAG, "Cannot open the install prompt via %s: %s", launchContext.javaClass.simpleName, e)
+          try {
+            appContext.startActivity(launchIntent)
+          } catch (fallbackEx: RuntimeException) {
+            LogUtils.e(TAG, "Cannot open the install prompt: %s", fallbackEx)
+            toast(appContext, R.string.update_install_failed)
+          }
         }
       }
       // For an update, the system stops Backtalk to replace it, and restarts the service if it

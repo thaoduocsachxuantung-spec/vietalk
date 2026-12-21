@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.view.MenuItem
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ListView
@@ -32,6 +33,7 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
 
   private lateinit var listView: ListView
   private lateinit var emptyView: TextView
+  private lateinit var deleteAllButton: Button
   private lateinit var adapter: ArrayAdapter<String>
   private var entries: List<IconLabelCache.ListedEntry> = emptyList()
 
@@ -51,6 +53,18 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
     listView.setOnItemClickListener { _, _, position, _ ->
       entries.getOrNull(position)?.let { showEditDialog(it) }
     }
+    deleteAllButton =
+      Button(this).apply {
+        setText(R.string.auto_label_delete_all)
+        setOnClickListener { confirmDeleteAllAutoLabels() }
+      }
+    root.addView(
+      deleteAllButton,
+      LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+      ),
+    )
     root.addView(emptyView)
     root.addView(
       listView,
@@ -78,8 +92,28 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
     adapter.clear()
     adapter.addAll(entries.map { describe(it) })
     adapter.notifyDataSetChanged()
+    val hasAutoLabels = entries.any { it.source != IconLabelCache.SOURCE_USER }
+    deleteAllButton.visibility =
+      if (hasAutoLabels) android.view.View.VISIBLE else android.view.View.GONE
     emptyView.visibility = if (entries.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
     listView.visibility = if (entries.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+  }
+
+  private fun confirmDeleteAllAutoLabels() {
+    AlertDialog.Builder(this)
+      .setTitle(R.string.auto_label_delete_all)
+      .setMessage(R.string.auto_label_delete_all_confirm)
+      .setPositiveButton(R.string.auto_label_delete_all) { _, _ ->
+        val deletedCount = IconLabelCache.deleteAllAutoEntries(this)
+        CaptionLabelMemory.clear()
+        val msg =
+          if (deletedCount > 0) getString(R.string.auto_label_deleted_all, deletedCount)
+          else getString(R.string.auto_label_none_to_delete)
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        refresh()
+      }
+      .setNegativeButton(R.string.auto_label_cancel, null)
+      .show()
   }
 
   /** One line for a screen reader: the label, the app, and where the label came from. */

@@ -2109,6 +2109,10 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="auto_label_cancel">Hủy</string>
   <string name="auto_label_invalid">Nhãn này quá ngắn hoặc quá dài.</string>
   <string name="auto_label_deleted">Đã xóa nhãn</string>
+  <string name="auto_label_delete_all">Xóa tất cả nhãn tự động</string>
+  <string name="auto_label_delete_all_confirm">Xóa tất cả nhãn tự động? Các nhãn thủ công do bạn tự đặt sẽ được giữ nguyên.</string>
+  <string name="auto_label_deleted_all">Đã xóa %1$d nhãn tự động</string>
+  <string name="auto_label_none_to_delete">Không có nhãn tự động nào để xóa</string>
   <string name="image_node_label">Hình ảnh</string>
   <string name="auto_label_source_promoted">đã chuyển thành nhãn thủ công</string>
   <string name="auto_label_promoted_hint">Nhãn %1$s đã được chuyển vào Nhãn tùy chỉnh. Hãy sửa ở đó.</string>

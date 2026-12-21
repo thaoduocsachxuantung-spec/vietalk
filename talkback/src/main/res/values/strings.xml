@@ -4902,6 +4902,10 @@ Do not use any markdown in your response."</string>
     <string name="auto_label_cancel">Cancel</string>
     <string name="auto_label_invalid">This label is too short or too long.</string>
     <string name="auto_label_deleted">Label deleted</string>
+    <string name="auto_label_delete_all">Delete all auto labels</string>
+    <string name="auto_label_delete_all_confirm">Delete all automatically recognized labels? Manual labels you wrote will be kept.</string>
+    <string name="auto_label_deleted_all">Deleted %1$d auto labels</string>
+    <string name="auto_label_none_to_delete">No auto labels to delete</string>
     <string name="image_node_label">Image</string>
     <string name="auto_label_source_promoted">copied to your labels</string>
     <string name="auto_label_promoted_hint">The label %1$s was copied to your custom labels. Edit it there.</string>

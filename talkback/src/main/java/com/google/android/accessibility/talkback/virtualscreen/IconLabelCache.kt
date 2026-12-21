@@ -626,6 +626,31 @@ object IconLabelCache {
     prefs.edit().putString(PREF_DELETED_KEY, deleted.toString()).apply()
   }
 
+  /**
+   * Deletes all automatically generated labels while preserving user-edited ([SOURCE_USER])
+   * manual labels. Returns the number of deleted auto entries.
+   */
+  @JvmStatic
+  @Synchronized
+  fun deleteAllAutoEntries(context: Context): Int {
+    val json = loadJson(context)
+    val toRemove = ArrayList<String>()
+    val iter = json.keys()
+    while (iter.hasNext()) {
+      val key = iter.next()
+      val source = (json.opt(key) as? JSONObject)?.optString("source", SOURCE_AUTO) ?: SOURCE_AUTO
+      if (source != SOURCE_USER) {
+        toRemove.add(key)
+      }
+    }
+    if (toRemove.isEmpty()) return 0
+    for (key in toRemove) {
+      json.remove(key)
+    }
+    saveJson(context, json)
+    return toRemove.size
+  }
+
   private fun loadDeleted(context: Context): JSONObject {
     val raw = SharedPreferencesUtils.getSharedPreferences(context).getString(PREF_DELETED_KEY, null)
     return if (raw.isNullOrEmpty()) JSONObject()

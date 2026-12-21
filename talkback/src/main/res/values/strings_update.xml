@@ -24,13 +24,13 @@
     <!-- Title of the dialog that offers to install a new build. [CHAR LIMIT=NONE] -->
     <string name="update_dialog_title">VieTalk build <xliff:g id="build" example="97">%1$d</xliff:g> is available</string>
     <!-- Localized body shown in the update dialog when release notes are raw English commits. [CHAR LIMIT=NONE] -->
-    <string name="update_dialog_localized_message">A new version (build <xliff:g id="build" example="97">%1$d</xliff:g>) is ready with the latest fixes and improvements.\n\nTap Install to download and update VieTalk directly.\n\nNote:\n• Updating directly here does not require re-enabling permissions.\n• Installing fresh or updating via an external APK file requires re-enabling \"Allow restricted settings\" in App settings afterward, even if enabled in the previous version.</string>
+    <string name="update_dialog_localized_message">A new version (build <xliff:g id="build" example="97">%1$d</xliff:g>) is ready with the latest fixes and improvements.\n\nTap Download to download and update VieTalk directly.\n\nNote:\n• Updating directly here does not require re-enabling permissions.\n• Installing fresh or updating via an external APK file requires re-enabling \"Allow restricted settings\" in App settings afterward, even if enabled in the previous version.</string>
     <!-- Title of the install/update permission note in update settings. [CHAR LIMIT=NONE] -->
     <string name="title_pref_update_install_note">Install and update note</string>
     <!-- Summary of the install/update permission note in update settings. [CHAR LIMIT=NONE] -->
     <string name="summary_pref_update_install_note">• Direct update here: No need to re-enable install permission.\n• Fresh install or external APK update: After completion, re-enable \"Allow restricted settings\" in App settings, even if it was enabled in the previous version.</string>
     <!-- Button in the update dialog that downloads and installs the new build. [CHAR LIMIT=20] -->
-    <string name="update_dialog_install">Install</string>
+    <string name="update_dialog_install">Download</string>
 
     <!-- Toast shown when a manual update check starts. [CHAR LIMIT=NONE] -->
     <string name="update_checking">Checking for updates</string>
