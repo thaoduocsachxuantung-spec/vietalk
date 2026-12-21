@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="conflict_action_disable_vietalk">Tắt VieTalk</string>
+  <string name="conflict_action_disable_talkback">Tắt TalkBack</string>
+  <string name="conflict_action_disable_named">Tắt %1$s</string>
+  <string name="conflict_action_disable_others">Tắt các trình đọc khác</string>
+  <string name="conflict_action_open_settings">Mở Cài đặt Hỗ trợ tiếp cận</string>
+  <string name="conflict_guidance_intro">%1$s hiện đang bật cùng lúc với VieTalk, có thể gây đọc chồng chéo hoặc loạn cử chỉ.</string>
+  <string name="conflict_guidance_direct">• Máy đã cấp quyền cài đặt bảo mật (ADB/Shizuku): nhấn &quot;%1$s&quot; để tắt ngay 1 chạm, không cần mở Cài đặt.</string>
+  <string name="conflict_guidance_shortcut">• Chưa cấp quyền cài đặt bảo mật: nhấn &quot;%1$s&quot; để thử tắt nhanh qua menu lối tắt Hỗ trợ tiếp cận; nếu không được, VieTalk sẽ mở Cài đặt và tự bấm Dừng/Tắt (có thể cần xác nhận tay tùy dòng máy).</string>
+  <string name="conflict_guidance_settings">• Chưa cấp quyền cài đặt bảo mật: nhấn &quot;%1$s&quot; để VieTalk mở Cài đặt Hỗ trợ tiếp cận, tự tìm %2$s, tắt công tắc và bấm Dừng/Tắt (nếu máy chặn bước cuối, bạn chỉ cần xác nhận tắt thủ công).</string>
+  <string name="conflict_guidance_footer">• &quot;Tắt VieTalk&quot; luôn tắt ngay trên mọi máy (không cần quyền đặc biệt).\n• &quot;OK&quot; giữ nguyên cả hai và đóng hộp thoại này.</string>
+  <string name="conflict_disable_starting">Đang tìm cách tắt %1$s...</string>
+  <string name="conflict_disable_done">Đã tắt %1$s.</string>
+  <string name="conflict_disable_manual_fallback">Chưa thể tự tắt %1$s trên máy này. VieTalk vẫn đang bật; vui lòng tắt công tắc của %1$s trong màn hình Cài đặt vừa mở.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="conflict_action_disable_vietalk">Turn off VieTalk</string>
+  <string name="conflict_action_disable_talkback">Turn off TalkBack</string>
+  <string name="conflict_action_disable_named">Turn off %1$s</string>
+  <string name="conflict_action_disable_others">Turn off other screen readers</string>
+  <string name="conflict_action_open_settings">Open Accessibility settings</string>
+  <string name="conflict_guidance_intro">%1$s is currently running alongside VieTalk, which may cause overlapping speech or gesture conflicts.</string>
+  <string name="conflict_guidance_direct">• Secure settings permission is granted: tap &quot;%1$s&quot; to turn it off instantly with one tap.</string>
+  <string name="conflict_guidance_shortcut">• Secure settings permission is not granted: tap &quot;%1$s&quot; to try the Accessibility shortcut menu first, then Accessibility settings to toggle it off automatically (manual confirmation may be needed on some devices).</string>
+  <string name="conflict_guidance_settings">• Secure settings permission is not granted: tap &quot;%1$s&quot; to open Accessibility settings, find %2$s, turn off its switch, and tap Stop/Turn off (manual confirmation may be needed if blocked).</string>
+  <string name="conflict_guidance_footer">• &quot;Turn off VieTalk&quot; always works instantly on every device.\n• &quot;OK&quot; keeps both active and closes this dialog.</string>
+  <string name="conflict_disable_starting">Turning off %1$s...</string>
+  <string name="conflict_disable_done">Turned off %1$s.</string>
+  <string name="conflict_disable_manual_fallback">Could not automatically turn off %1$s on this device. VieTalk is still active; please turn off %1$s in the Settings screen just opened.</string>
+</resources>
