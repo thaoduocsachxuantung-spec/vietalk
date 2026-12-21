@@ -76,6 +76,7 @@ object MenuOrderManager {
       MenuOrderEntry("sound_feedback", R.id.sound_feedback, R.string.title_pref_soundback, R.string.pref_show_context_menu_sound_feedback_setting_key, R.bool.pref_show_context_menu_sound_feedback_default),
       MenuOrderEntry("vibration_feedback", R.id.vibration_feedback, R.string.title_pref_vibration, R.string.pref_show_context_menu_vibration_feedback_setting_key, R.bool.pref_show_context_menu_vibration_feedback_default),
       MenuOrderEntry("screen_search", R.id.screen_search, R.string.title_show_screen_search, R.string.pref_show_context_menu_find_on_screen_setting_key, R.bool.pref_show_context_menu_find_on_screen_default),
+      MenuOrderEntry("simulated_screen_lock", R.id.simulated_screen_lock, R.string.title_simulated_screen_lock, R.string.pref_show_context_menu_simulated_screen_lock_setting_key, R.bool.pref_show_context_menu_simulated_screen_lock_default),
       MenuOrderEntry("dim_screen", R.id.enable_dimming, R.string.shortcut_enable_dimming, R.string.pref_show_context_menu_dim_or_brighten_setting_key, R.bool.pref_show_context_menu_dim_or_brighten_default),
       MenuOrderEntry("pause_backtalk", R.id.pause_backtalk, R.string.title_pause_backtalk, R.string.pref_show_context_menu_pause_backtalk_setting_key, R.bool.pref_show_context_menu_pause_backtalk_default),
       MenuOrderEntry("voice_commands", R.id.voice_commands, R.string.title_show_voice_commands, R.string.pref_show_context_menu_voice_commands_setting_key, R.bool.pref_show_context_menu_voice_commands_default),

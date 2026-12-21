@@ -292,6 +292,12 @@ public class GestureController {
       analytics.onShortcutActionEvent(actionEvent);
     }
 
+    String simulatedLockAction = service.getString(R.string.shortcut_value_simulated_screen_lock);
+    if (service.getSimulatedScreenLockActor() != null
+        && service.getSimulatedScreenLockActor().isLocked()
+        && !action.equals(simulatedLockAction)) {
+      return;
+    }
     maybeInterruptAllFeedback(action);
     boolean result = true;
     if (action.equals(service.getString(R.string.switch_gesture_set))) {
@@ -536,6 +542,10 @@ public class GestureController {
       result = pipeline.returnFeedback(eventId, Feedback.focus(DOUBLE_CLICK_CURRENT));
     } else if (action.equals(service.getString(R.string.shortcut_value_screen_search))) {
       result = pipeline.returnFeedback(eventId, Feedback.universalSearch(TOGGLE_SEARCH));
+    } else if (action.equals(simulatedLockAction)) {
+      if (service.getSimulatedScreenLockActor() != null) {
+        service.getSimulatedScreenLockActor().toggleFromUser();
+      }
     } else if (action.equals(service.getString(R.string.shortcut_value_show_hide_screen))) {
       if (actorState.getDimScreen().isDimmingEnabled()) {
         result = pipeline.returnFeedback(eventId, Feedback.dimScreen(BRIGHTEN));

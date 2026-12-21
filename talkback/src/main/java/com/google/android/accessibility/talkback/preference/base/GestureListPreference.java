@@ -574,6 +574,14 @@ public final class GestureListPreference extends AccessibilitySuiteDialogPrefere
               TYPE_ACTION_ITEM));
     }
 
+    if (!FormFactorUtils.isAndroidWear() && !FormFactorUtils.isAndroidTv()) {
+      builder.add(
+          new ActionItem(
+              resources.getString(R.string.title_simulated_screen_lock),
+              resources.getString(R.string.shortcut_value_simulated_screen_lock),
+              TYPE_ACTION_ITEM));
+    }
+
     builder.add(
         new ActionItem(
             resources.getString(R.string.title_show_hide_screen),

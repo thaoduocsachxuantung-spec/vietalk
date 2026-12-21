@@ -30,6 +30,7 @@ import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.TalkBackService;
 import com.google.android.accessibility.talkback.actor.DimScreenActor;
+import com.google.android.accessibility.talkback.actor.SimulatedScreenLockActor;
 import com.google.android.accessibility.talkback.actor.gemini.GeminiConfiguration;
 import com.google.android.accessibility.talkback.aiassistant.AiAssistantActivity;
 import com.google.android.accessibility.talkback.aiassistant.AiAssistantSession;
@@ -95,6 +96,7 @@ public class TalkbackMenuProcessor {
   // ORDER_IMAGE_CAPTION share theirs. The menu keeps items with the same order in the order they're
   // added, and the menu settings sort them by title, so Emoji is added first to match.
   private static final int ORDER_VOICE_PROFILES = 15;
+  private static final int ORDER_SIMULATED_SCREEN_LOCK = 20;
   private static final int ORDER_SHOW_HIDE_SCREEN = 20;
   private static final int ORDER_PAUSE_BACKTALK = 21;
   private static final int ORDER_SYSTEM_ACTIONS = 24;
@@ -169,6 +171,8 @@ public class TalkbackMenuProcessor {
     // Read From & Last Phrase Spoken & screen search at context_menu.xml
     addContextMenuXmlMenu(menu);
 
+    // Simulated screen lock (placed directly above Hide/show screen)
+    addSimulatedScreenLock(menu);
     // Show/hide screen
     addDimOrBrightenScreen(menu);
     // Pause Backtalk
@@ -222,6 +226,9 @@ public class TalkbackMenuProcessor {
     // Pause once the menu has closed, so closing it does not move focus or speak after the pause.
     setMenuItemDeferredType(menu, R.id.pause_backtalk, DeferredType.WINDOWS_STABLE);
     setSkipRefocusAndWindowAnnounce(menu, R.id.pause_backtalk, true);
+    // Activate once the menu has closed, so closing it does not announce the app behind the lock.
+    setMenuItemDeferredType(menu, R.id.simulated_screen_lock, DeferredType.WINDOWS_STABLE);
+    setSkipRefocusAndWindowAnnounce(menu, R.id.simulated_screen_lock, true);
 
     setMenuItemShowsDialog(
         menu,
@@ -558,6 +565,26 @@ public class TalkbackMenuProcessor {
               });
       subMenu.add(item);
     }
+  }
+
+  private void addSimulatedScreenLock(ContextMenu menu) {
+    menu.removeItem(R.id.simulated_screen_lock);
+
+    if (!SimulatedScreenLockActor.isSupportedByPlatform(service)) {
+      return;
+    }
+
+    if (!showMenuItem(
+        R.string.pref_show_context_menu_simulated_screen_lock_setting_key,
+        R.bool.pref_show_context_menu_simulated_screen_lock_default)) {
+      return;
+    }
+
+    menu.add(
+        /* groupId= */ 0,
+        R.id.simulated_screen_lock,
+        ORDER_SIMULATED_SCREEN_LOCK,
+        R.string.title_simulated_screen_lock);
   }
 
   private void addDimOrBrightenScreen(ContextMenu menu) {

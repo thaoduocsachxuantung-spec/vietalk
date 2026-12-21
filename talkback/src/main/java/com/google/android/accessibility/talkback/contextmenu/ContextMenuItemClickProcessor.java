@@ -100,6 +100,7 @@ public class ContextMenuItemClickProcessor {
         || (itemId == R.id.vibration_feedback)
         || (itemId == R.id.talkback_settings)
         || (itemId == R.id.tts_settings)
+        || (itemId == R.id.simulated_screen_lock)
         || (itemId == R.id.enable_dimming)
         || (itemId == R.id.disable_dimming)
         || (itemId == R.id.pause_backtalk)
@@ -166,6 +167,10 @@ public class ContextMenuItemClickProcessor {
       Intent intent = createSettingsIntent();
       intent.putExtra(FRAGMENT_NAME, TextToSpeechSettingsFragment.class.getName());
       launchSettingsActivity(intent, feature);
+    } else if (itemId == R.id.simulated_screen_lock) {
+      if (service.getSimulatedScreenLockActor() != null) {
+        service.getSimulatedScreenLockActor().toggleFromUser();
+      }
     } else if (itemId == R.id.enable_dimming) {
       pipeline.returnFeedback(eventId, Feedback.dimScreen(DIM));
     } else if (itemId == R.id.disable_dimming) {
