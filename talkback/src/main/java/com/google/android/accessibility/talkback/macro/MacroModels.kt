@@ -91,6 +91,7 @@ data class MacroStep(
   val delayAfterMs: Long = DEFAULT_DELAY_MS,
   val onSuccess: MacroSuccessAction = MacroSuccessAction.NEXT,
   val onFailure: MacroFailureAction = MacroFailureAction.STOP_UNAVAILABLE,
+  val appPackages: List<String> = emptyList(),
 ) {
   fun toJson(): JSONObject =
     JSONObject().apply {
@@ -102,6 +103,9 @@ data class MacroStep(
       put("delayAfterMs", delayAfterMs)
       put("onSuccess", onSuccess.name)
       put("onFailure", onFailure.name)
+      if (appPackages.isNotEmpty()) {
+        put("appPackages", JSONArray(appPackages))
+      }
     }
 
   companion object {
@@ -126,6 +130,14 @@ data class MacroStep(
         delayAfterMs = obj.optLong("delayAfterMs", DEFAULT_DELAY_MS).coerceAtLeast(0L),
         onSuccess = onSuccess,
         onFailure = onFailure,
+        appPackages =
+          obj.optJSONArray("appPackages")?.let { arr ->
+            buildList {
+              for (i in 0 until arr.length()) {
+                arr.optString(i).trim().takeIf { it.isNotEmpty() }?.let(::add)
+              }
+            }
+          } ?: emptyList(),
       )
     }
   }
@@ -192,6 +204,7 @@ object MacroStore {
   private const val PREF_TIKTOK_SPEED_V6_MIGRATED = "pref_macro_tiktok_speed_v6_migrated"
   private const val PREF_TIKTOK_SPEED_V7_MIGRATED = "pref_macro_tiktok_speed_v7_migrated"
   private const val PREF_TIKTOK_SPEED_V8_MIGRATED = "pref_macro_tiktok_speed_v8_migrated"
+  private const val PREF_TIKTOK_SPEED_V9_MIGRATED = "pref_macro_tiktok_speed_v9_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
   private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED = "pref_macro_tiktok_play_pause_v3_migrated"
@@ -260,6 +273,7 @@ object MacroStore {
         .putBoolean(PREF_TIKTOK_SPEED_V4_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V5_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_V8_MIGRATED, true)
+        .putBoolean(PREF_TIKTOK_SPEED_V9_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, true)
@@ -270,6 +284,9 @@ object MacroStore {
     }
     if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V8_MIGRATED, false)) {
       migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V8_MIGRATED)
+    }
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_V9_MIGRATED, false)) {
+      migrateDefaultMacroSteps(context, prefs, "default_tiktok_speed", PREF_TIKTOK_SPEED_V9_MIGRATED)
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, false)) {
       seedTikTokPlayPauseMacro(context, prefs)
@@ -300,7 +317,14 @@ object MacroStore {
             val obj = arr.optJSONObject(i) ?: continue
             if (obj.optString("id") == macroId) {
               val existing = Macro.fromJson(obj)
-              arr.put(i, existing.copy(name = updated.name, steps = updated.steps).toJson())
+              arr.put(
+                i,
+                existing.copy(
+                  name = updated.name,
+                  appPackages = updated.appPackages,
+                  steps = updated.steps,
+                ).toJson(),
+              )
               changed = true
               found = true
               break
@@ -400,9 +424,11 @@ object MacroStore {
       Macro(
         id = "default_tiktok_speed",
         name = context.getString(R.string.macro_default_tiktok_speed_name),
-        appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
+        appPackages =
+          listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically", "com.facebook.katana"),
         steps =
           listOf(
+            // TikTok 1.5x (fallback 2.0x)
             MacroStep(
               type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
               targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
@@ -410,6 +436,7 @@ object MacroStore {
               delayAfterMs = 300L,
               onSuccess = MacroSuccessAction.NEXT,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+              appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
             ),
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
@@ -418,6 +445,7 @@ object MacroStore {
               delayAfterMs = 300L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.CONTINUE,
+              appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
             ),
             MacroStep(
               type = MacroStepType.CLICK_LABEL,
@@ -426,6 +454,36 @@ object MacroStore {
               delayAfterMs = 300L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+              appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
+            ),
+            // Facebook 1.5x
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "Lựa chọn khác | More options",
+              exactMatchOnly = true,
+              delayAfterMs = 400L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+              appPackages = listOf("com.facebook.katana"),
+            ),
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "Tốc độ phát lại | Playback speed",
+              autoScroll = true,
+              exactMatchOnly = false,
+              delayAfterMs = 400L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+              appPackages = listOf("com.facebook.katana"),
+            ),
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "1,5 | 1.5 | 1,5× | 1.5× | 1,5x | 1.5x",
+              exactMatchOnly = true,
+              delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+              appPackages = listOf("com.facebook.katana"),
             ),
           ),
       ),

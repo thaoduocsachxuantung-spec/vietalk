@@ -112,6 +112,25 @@ object MacroRunner {
   ) {
     if (runId != activeRunId || index >= macro.steps.size) return
     val step = macro.steps[index]
+    if (step.appPackages.isNotEmpty()) {
+      val currentPkg = service.rootInActiveWindow?.packageName?.toString()
+      if (currentPkg == null || step.appPackages.none { it.equals(currentPkg, ignoreCase = true) }) {
+        if (index + 1 < macro.steps.size) {
+          runStep(
+            service,
+            pipeline,
+            focusMonitor,
+            macro,
+            index + 1,
+            runId,
+            anyActionableStepSucceeded,
+          )
+        } else if (!anyActionableStepSucceeded) {
+          speak(pipeline, service.getString(R.string.macro_unavailable))
+        }
+        return
+      }
+    }
     LogUtils.d(TAG, "Macro '%s' step %d: %s", macro.name, index + 1, step.type)
 
     val onDone: (Boolean) -> Unit = { success ->
