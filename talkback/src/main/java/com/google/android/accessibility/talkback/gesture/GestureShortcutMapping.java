@@ -668,6 +668,12 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
         R.string.shortcut_value_media_fast_forward, R.string.shortcut_media_fast_forward),
     INCREASE_VOLUME(R.string.shortcut_value_increase_volume, R.string.shortcut_increase_volume),
     DECREASE_VOLUME(R.string.shortcut_value_decrease_volume, R.string.shortcut_decrease_volume),
+    INCREASE_VOLUME_OR_ANSWER_CALL(
+        R.string.shortcut_value_increase_volume_or_answer_call,
+        R.string.shortcut_increase_volume_or_answer_call),
+    DECREASE_VOLUME_OR_END_CALL(
+        R.string.shortcut_value_decrease_volume_or_end_call,
+        R.string.shortcut_decrease_volume_or_end_call),
     VOICE_COMMANDS(R.string.shortcut_value_voice_commands, R.string.shortcut_voice_commands),
     SCREEN_SEARCH(R.string.shortcut_value_screen_search, R.string.title_show_screen_search),
     SIMULATED_SCREEN_LOCK(

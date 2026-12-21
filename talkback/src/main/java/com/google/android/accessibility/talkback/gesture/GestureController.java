@@ -394,6 +394,30 @@ public class GestureController {
       changeAccessibilityVolume(eventId, /* decrease= */ false);
     } else if (action.equals(service.getString(R.string.shortcut_value_decrease_volume))) {
       changeAccessibilityVolume(eventId, /* decrease= */ true);
+    } else if (action.equals(
+        service.getString(R.string.shortcut_value_increase_volume_or_answer_call))) {
+      if (isCallRingingOrActive()) {
+        Macro answerMacro = MacroStore.getById(service, "default_answer_call");
+        if (answerMacro != null) {
+          MacroRunner.run(service, pipeline, accessibilityFocusMonitor, answerMacro);
+        } else {
+          changeAccessibilityVolume(eventId, /* decrease= */ false);
+        }
+      } else {
+        changeAccessibilityVolume(eventId, /* decrease= */ false);
+      }
+    } else if (action.equals(
+        service.getString(R.string.shortcut_value_decrease_volume_or_end_call))) {
+      if (isCallRingingOrActive()) {
+        Macro endMacro = MacroStore.getById(service, "default_end_call");
+        if (endMacro != null) {
+          MacroRunner.run(service, pipeline, accessibilityFocusMonitor, endMacro);
+        } else {
+          changeAccessibilityVolume(eventId, /* decrease= */ true);
+        }
+      } else {
+        changeAccessibilityVolume(eventId, /* decrease= */ true);
+      }
     } else if (action.equals(service.getString(R.string.shortcut_value_media_stop))) {
       result = MediaControls.dispatch(service, MediaAction.MEDIA_STOP);
     } else if (action.equals(service.getString(R.string.shortcut_value_media_previous))) {
@@ -1165,6 +1189,21 @@ public class GestureController {
           handler.post(() -> volumeMonitor.removeVolumeChangedListener(a11yVolumeChangedListener));
         }
       };
+
+  private boolean isCallRingingOrActive() {
+    if (service.isPhoneCallActive()) {
+      return true;
+    }
+    android.media.AudioManager audioManager =
+        (android.media.AudioManager) service.getSystemService(Context.AUDIO_SERVICE);
+    if (audioManager == null) {
+      return false;
+    }
+    int mode = audioManager.getMode();
+    return mode == android.media.AudioManager.MODE_RINGTONE
+        || mode == android.media.AudioManager.MODE_IN_CALL
+        || mode == android.media.AudioManager.MODE_IN_COMMUNICATION;
+  }
 
   private void changeAccessibilityVolume(EventId eventId, boolean decrease) {
     boolean result =

@@ -75,6 +75,9 @@ public class TalkBackUpdateHelper {
   /** Whether {@link #moveToFasterDefaults} has run. */
   private static final String PREF_FASTER_DEFAULTS_DONE = "faster_defaults_done";
 
+  /** Whether 3-finger swipe up/down volume+call default migration has been evaluated. */
+  private static final String PREF_3FINGER_VOLUME_CALL_MIGRATED = "pref_3finger_volume_call_migrated";
+
   /** The undefined previous version indicating that a user haven't upgraded TalkBack yet. */
   public static final int VERSION_CODE_UNKNOWN = -1;
 
@@ -100,6 +103,24 @@ public class TalkBackUpdateHelper {
     sharedPreferences = SharedPreferencesUtils.getSharedPreferences(this.service);
   }
 
+  private void preserveOldThreeFingerVolumeCallDefaults(int previousVersion) {
+    if (sharedPreferences.getBoolean(PREF_3FINGER_VOLUME_CALL_MIGRATED, false)) {
+      return;
+    }
+    Editor editor = sharedPreferences.edit().putBoolean(PREF_3FINGER_VOLUME_CALL_MIGRATED, true);
+    if (previousVersion != VERSION_CODE_UNKNOWN) {
+      String upKey = service.getString(R.string.pref_shortcut_3finger_swipe_up_key);
+      String downKey = service.getString(R.string.pref_shortcut_3finger_swipe_down_key);
+      if (!sharedPreferences.contains(upKey)) {
+        editor.putString(upKey, "MACRO:default_answer_call");
+      }
+      if (!sharedPreferences.contains(downKey)) {
+        editor.putString(downKey, "MACRO:default_end_call");
+      }
+    }
+    editor.apply();
+  }
+
   public void checkUpdate() {
 
     showPendingNotifications();
@@ -109,6 +130,7 @@ public class TalkBackUpdateHelper {
     PhoneticLetterMode.migrate(sharedPreferences, service.getResources());
 
     final int previousVersion = sharedPreferences.getInt(PREF_APP_VERSION, VERSION_CODE_UNKNOWN);
+    preserveOldThreeFingerVolumeCallDefaults(previousVersion);
     String previousVersionName =
         sharedPreferences.getString(PREF_APP_PREV_VERSION_NAME, /* defValue= */ null);
 

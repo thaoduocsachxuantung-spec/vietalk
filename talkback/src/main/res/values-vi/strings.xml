@@ -486,6 +486,8 @@ Nếu độ trễ ở mức dưới 0,3 giây, thao tác nhấn đúp để kíc
   <string name="shortcut_media_control_or_voice_input">Phát/tạm dừng nội dung nghe nhìn, bắt đầu hoặc kết thúc phương thức nhập bằng giọng nói</string>
   <string name="shortcut_increase_volume">Tăng âm lượng hỗ trợ tiếp cận</string>
   <string name="shortcut_decrease_volume">Giảm âm lượng hỗ trợ tiếp cận</string>
+  <string name="shortcut_increase_volume_or_answer_call">Tăng âm lượng hỗ trợ tiếp cận / Trả lời cuộc gọi</string>
+  <string name="shortcut_decrease_volume_or_end_call">Giảm âm lượng hỗ trợ tiếp cận / Kết thúc cuộc gọi</string>
   <string name="shortcut_all_apps">Tất cả ứng dụng</string>
   <string name="shortcut_braille_keyboard">Chuyển sang bàn phím chữ nổi</string>
   <string name="shortcut_braille_display_settings">Chuyển đến phần cài đặt màn hình chữ nổi</string>
