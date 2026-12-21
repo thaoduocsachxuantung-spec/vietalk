@@ -143,6 +143,7 @@ import com.google.android.accessibility.talkback.imagecaption.RequestList;
 import com.google.android.accessibility.talkback.imagecaption.Result;
 import com.google.android.accessibility.talkback.imagecaption.ScreenshotCaptureRequest;
 import com.google.android.accessibility.talkback.imagedescription.ImageDescriptionProcessor;
+import com.google.android.accessibility.talkback.translate.LabelTranslator;
 import com.google.android.accessibility.talkback.utils.TalkbackFeatureSupport;
 import com.google.android.accessibility.talkback.virtualscreen.IconLabelCache;
 import com.google.android.accessibility.utils.AccessibilityNode;
@@ -1482,16 +1483,46 @@ public class ImageCaptioner extends Handler
         if (stored != null && !stored.getNeedsRefresh()) {
           DiagnosticLogger.logEvent(
               service, "label_store", "hit expired=" + stored.getExpired() + " pkg=" + storePackage);
-          CaptionLabelMemory.remember(node, stored.getLabel());
-          Result storedResult = Result.create(ICON_LABEL, stored.getLabel());
-          if (hasOcrRequest) {
-            captionResult.setIconLabel(storedResult);
-            captionResult.iconFromStore = true;
+          captionResult.iconFromStore = true;
+          final String storedLabel = stored.getLabel();
+          if (LabelTranslator.isVietnameseReady(storedLabel)) {
+            CaptionLabelMemory.remember(node, storedLabel);
+            Result storedResult = Result.create(ICON_LABEL, storedLabel);
+            if (hasOcrRequest) {
+              captionResult.setIconLabel(storedResult);
+            } else {
+              hasCaptionRequest = true;
+              final int storedId = requestId;
+              final AccessibilityNode storedNode = captionResult.node;
+              post(() -> handleResult(storedId, storedNode, storedResult, isUserRequested));
+            }
           } else {
             hasCaptionRequest = true;
             final int storedId = requestId;
             final AccessibilityNode storedNode = captionResult.node;
-            post(() -> handleResult(storedId, storedNode, storedResult, isUserRequested));
+            final String pkg = storePackage;
+            final String hash = storeHash;
+            LabelTranslator.translateToVietnameseIfNeeded(
+                service,
+                storedLabel,
+                /* isIconLabel= */ true,
+                translated -> {
+                  String finalLabel = TextUtils.isEmpty(translated) ? storedLabel : translated;
+                  if (!pkg.isEmpty() && !hash.isEmpty() && !TextUtils.isEmpty(finalLabel)) {
+                    IconLabelCache.putWithHash(service, pkg, hash, finalLabel, "");
+                  }
+                  if (storedNode != null) {
+                    CaptionLabelMemory.remember(storedNode.getCompat(), finalLabel);
+                  }
+                  CaptionResult current = captionResults.getCaptionResult(storedId);
+                  if (current != null) {
+                    Result toDeliver =
+                        current.iconFromStore
+                            ? Result.create(ICON_LABEL, finalLabel)
+                            : Result.create(ICON_LABEL, null);
+                    handleResult(storedId, storedNode, toDeliver, isUserRequested);
+                  }
+                });
           }
           if (stored.getExpired() && !IconLabelCache.SOURCE_USER.equals(stored.getSource())) {
             // Older than the refresh interval, or the app was updated: read the saved label now and
@@ -1502,7 +1533,7 @@ public class ImageCaptioner extends Handler
                 new RefreshTarget(
                     storePackage,
                     storeHash,
-                    stored.getLabel(),
+                    storedLabel,
                     promotableResourceName(node, captionResult.node)));
           }
         } else if (!storePackage.isEmpty()
@@ -1627,6 +1658,29 @@ public class ImageCaptioner extends Handler
                 StringBuilderUtils.optionalSubObj("node", node)));
     characterCaptionRequests.performNextRequest(request);
 
+    boolean shouldAutoTranslateOcr =
+        !isUserRequested
+            && LabelTranslator.isAutoTranslateOcrEnabled(service)
+            && !Result.isEmpty(result)
+            && node != null
+            && ImageCaptionUtils.isInteractive(node.getCompat())
+            && result.text().length() <= LabelTranslator.MAX_AUTO_TRANSLATE_OCR_CHARS;
+    if (shouldAutoTranslateOcr) {
+      final int reqId = request.getRequestId();
+      final String rawText = result.text().toString();
+      LabelTranslator.translateToVietnameseIfNeeded(
+          service,
+          rawText,
+          /* isIconLabel= */ false,
+          translated -> {
+            Result finalResult =
+                Result.create(OCR, TextUtils.isEmpty(translated) ? rawText : translated);
+            handleResult(reqId, node, finalResult, /* isUserRequested= */ false);
+            imageCaptionStorage.updateCharacterCaptionResult(node, finalResult);
+          });
+      return;
+    }
+
     handleResult(request.getRequestId(), node, result, isUserRequested);
     imageCaptionStorage.updateCharacterCaptionResult(node, result);
   }
@@ -1667,6 +1721,22 @@ public class ImageCaptioner extends Handler
     analytics.onImageCaptionEvent(IMAGE_CAPTION_EVENT_ICON_DETECT_SUCCEED);
     LogUtils.v(TAG, "onIconDetectionFinish() result=%s node=%s", result.text(), node);
     iconDetectionRequests.performNextRequest(request);
+
+    if (!Result.isEmpty(result)) {
+      final int reqId = request.getRequestId();
+      final String rawLabel = result.text().toString();
+      LabelTranslator.translateToVietnameseIfNeeded(
+          service,
+          rawLabel,
+          /* isIconLabel= */ true,
+          translated -> {
+            Result finalResult =
+                Result.create(ICON_LABEL, TextUtils.isEmpty(translated) ? rawLabel : translated);
+            handleResult(reqId, node, finalResult, isUserRequested);
+            imageCaptionStorage.updateDetectedIconLabel(node, finalResult);
+          });
+      return;
+    }
 
     handleResult(request.getRequestId(), node, result, isUserRequested);
     imageCaptionStorage.updateDetectedIconLabel(node, result);
@@ -1939,11 +2009,16 @@ public class ImageCaptioner extends Handler
               // No text, or text too short to name the control ("3", "N", "Tải"): recognize the
               // icon too. A short text is read at once, so it is heard even if recognition fails.
               if (combine && !isUserRequested && needFeedbackToUser) {
-                if (captionResult.badgeText == null) {
-                  returnFeedback(result.text());
+                boolean deferForTranslation =
+                    LabelTranslator.isAutoTranslateOcrEnabled(service)
+                        && !LabelTranslator.isVietnameseReady(result.text());
+                if (!deferForTranslation) {
+                  if (captionResult.badgeText == null) {
+                    returnFeedback(result.text());
+                  }
+                  // A badge read from the node tree was already spoken by the system.
+                  captionResult.ocrSpokenEarly = true;
                 }
-                // A badge read from the node tree was already spoken by the system.
-                captionResult.ocrSpokenEarly = true;
               }
               // With the badge blanked in the image, the model no longer needs to ignore it.
               triggerIconAiFallback(
@@ -2089,6 +2164,14 @@ public class ImageCaptioner extends Handler
             Result.create(
                 OCR, ImageCaptionUtils.truncateAtWord(ocrToRead.text().toString(), 120));
       }
+    }
+    if (!captionResult.isUserRequest
+        && !captionResult.largeImage
+        && !captionResult.iconFromStore
+        && !Result.isEmpty(iconToRead)
+        && pipeline != null) {
+      // Lightweight SoundPool cue only for freshly recognized icons (never for pure OCR or cache hits).
+      pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(R.raw.complete));
     }
     returnCaptionResult(
         requestId,
@@ -2521,11 +2604,15 @@ public class ImageCaptioner extends Handler
           if (label != null) {
             // The bitmap is not recycled here: a provider that answered late may be one of
             // several still holding it.
-            post(
-                () -> {
+            LabelTranslator.translateToVietnameseIfNeeded(
+                service,
+                label,
+                /* isIconLabel= */ true,
+                translated -> {
+                  String finalLabel = TextUtils.isEmpty(translated) ? label : translated;
                   IconLabelCache.putWithHash(
-                      service, target.packageName, target.imageHash, label, "");
-                  promoteIfConfirmed(target, label);
+                      service, target.packageName, target.imageHash, finalLabel, "");
+                  promoteIfConfirmed(target, finalLabel);
                 });
           } else {
             runBackgroundRefresh(copy, queue, index + 1, target);
@@ -2542,19 +2629,31 @@ public class ImageCaptioner extends Handler
       @Nullable IconStoreKey storeKey) {
     post(
         () -> {
-          Result iconResult = Result.create(ICON_LABEL, label);
-          if (!Result.isEmpty(iconResult)) {
-            imageCaptionStorage.updateDetectedIconLabel(targetNode, iconResult);
-            if (storeKey != null) {
-              // Saved for the next time the focus reaches this icon, even when it arrived late.
-              IconLabelCache.putWithHash(
-                  service, storeKey.packageName, storeKey.imageHash, label, /* nodeSignature= */ "");
-              CaptionLabelMemory.remember(targetNode.getCompat(), label);
-            }
+          if (label != null && !label.trim().isEmpty()) {
+            LabelTranslator.translateToVietnameseIfNeeded(
+                service,
+                label,
+                /* isIconLabel= */ true,
+                translated -> {
+                  String finalLabel = TextUtils.isEmpty(translated) ? label : translated;
+                  Result iconResult = Result.create(ICON_LABEL, finalLabel);
+                  imageCaptionStorage.updateDetectedIconLabel(targetNode, iconResult);
+                  if (storeKey != null) {
+                    // Saved in Vietnamese for the next focus, even when it arrived late.
+                    IconLabelCache.putWithHash(
+                        service,
+                        storeKey.packageName,
+                        storeKey.imageHash,
+                        finalLabel,
+                        /* nodeSignature= */ "");
+                    CaptionLabelMemory.remember(targetNode.getCompat(), finalLabel);
+                  }
+                  handleResult(id, targetNode, iconResult, userRequest);
+                });
+            return;
           }
-          // A label that arrives after its request ended is still announced when the focus has
-          // not moved (handleResult checks that); an empty late result is ignored.
-          if (captionResults.getCaptionResult(id) != null || !Result.isEmpty(iconResult)) {
+          Result iconResult = Result.create(ICON_LABEL, label);
+          if (captionResults.getCaptionResult(id) != null) {
             handleResult(id, targetNode, iconResult, userRequest);
           }
         });
@@ -2597,14 +2696,18 @@ public class ImageCaptioner extends Handler
                   + Result.isEmpty(captionResult.imageDescriptionResult));
           returnCaptionResult(msg.arg1, captionResult);
         }
+        captionResult.recycleAndClearScreenshots();
+        captionResults.removeCaptionResult(msg.arg1);
+        screenshotRequests.performNextRequest(captionResult.screenshotRequest);
       }
       LogUtils.w(TAG, "Caption request is timeout.");
-      // Ends the caption requests, so that their results are ignored when they come. The screenshot
-      // requests that wait stay, such as one the user has just made.
-      characterCaptionRequests.clear();
-      iconDetectionRequests.clear();
-      imageDescriptionRequests.clear();
-      abandonCaptionResults();
+      // Only clear pending queues when no newer caption request is still active.
+      if (captionResults.isEmpty()) {
+        characterCaptionRequests.clear();
+        iconDetectionRequests.clear();
+        imageDescriptionRequests.clear();
+        abandonCaptionResults();
+      }
     }
   }
 

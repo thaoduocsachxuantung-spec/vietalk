@@ -435,14 +435,32 @@ object IconAiLabeler {
 
 
   private fun enqueueLocalRequest(request: LocalLabelRequest) {
+    val dropped = ArrayList<LocalLabelRequest>()
     val shouldStart = synchronized(localQueueLock) {
-      if (request.foreground) localQueue.addFirst(request) else localQueue.addLast(request)
+      if (request.foreground) {
+        // Drop older unstarted foreground icon requests so fast swiping never builds a laggy
+        // backlog. Any request already running (localRequestInFlight) finishes and caches silently.
+        val iterator = localQueue.iterator()
+        while (iterator.hasNext()) {
+          val queued = iterator.next()
+          if (queued.foreground) {
+            iterator.remove()
+            dropped.add(queued)
+          }
+        }
+        localQueue.addFirst(request)
+      } else {
+        localQueue.addLast(request)
+      }
       if (localRequestInFlight) {
         false
       } else {
         localRequestInFlight = true
         true
       }
+    }
+    for (stale in dropped) {
+      stale.callback(null)
     }
     if (shouldStart) runNextLocalRequest()
   }
@@ -757,7 +775,8 @@ object IconAiLabeler {
   }
 
   /** True when the text has letters used only in Vietnamese (such as ă, ơ, ư, đ or tone marks). */
-  internal fun hasVietnameseMarks(text: String): Boolean =
+  @JvmStatic
+  fun hasVietnameseMarks(text: String): Boolean =
     text.any { it in "ăâđêôơưĂÂĐÊÔƠƯàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ" }
 
   /** Cleans an answer and logs why it was rejected (the reason only, never the text). */

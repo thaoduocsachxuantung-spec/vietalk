@@ -1595,6 +1595,8 @@ Delays below 0.3 seconds will change double-tap to activate to two-finger tap to
       Description: This preference to enable/disable the recognize text in images. [CHAR_LIMIT=NONE]
     -->
     <string name="title_pref_text_recognition">Automatic descriptions for text in images</string>
+    <string name="title_pref_auto_translate_ocr">Automatically translate OCR labels to Vietnamese</string>
+    <string name="summary_pref_auto_translate_ocr">On by default: strips special characters and translates short OCR labels (≤ 80 chars) on interactive elements. Turning this off restores original behavior.</string>
 
     <!--
       Source: Dialog title.

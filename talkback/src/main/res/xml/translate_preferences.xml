@@ -43,4 +43,10 @@
       android:summary="%s"
       android:title="@string/title_pref_translate_target_language" />
 
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="true"
+      android:key="pref_auto_translate_ocr"
+      android:summary="@string/summary_pref_auto_translate_ocr"
+      android:title="@string/title_pref_auto_translate_ocr" />
+
 </PreferenceScreen>

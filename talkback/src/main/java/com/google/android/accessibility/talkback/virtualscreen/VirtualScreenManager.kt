@@ -30,6 +30,7 @@ import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
 import com.google.android.accessibility.talkback.translate.FocusTranslator
+import com.google.android.accessibility.talkback.translate.LabelTranslator
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Filter
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
@@ -342,19 +343,25 @@ object VirtualScreenManager {
           mainHandler.post {
             val label = rawLabel?.let(IconLabelCache::normalizeLabel)
             if (label != null) {
-              IconLabelCache.put(
-                service, packageName, iconImage, label, groupedSignatures[hash].orEmpty())
-
-              for (bounds in groupedBounds[hash].orEmpty()) {
-                output.add(VirtualScreenItem(label, Rect(bounds), VirtualItemSource.ICON_AI))
+              LabelTranslator.translateToVietnameseIfNeeded(service, label, true) { translatedRaw ->
+                val finalLabel = IconLabelCache.normalizeLabel(translatedRaw) ?: label
+                IconLabelCache.put(
+                  service, packageName, iconImage, finalLabel, groupedSignatures[hash].orEmpty())
+                for (bounds in groupedBounds[hash].orEmpty()) {
+                  output.add(VirtualScreenItem(finalLabel, Rect(bounds), VirtualItemSource.ICON_AI))
+                }
+                onUpdate?.invoke(
+                  output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
+                )
+                if (!iconImage.isRecycled) iconImage.recycle()
+                remaining--
+                if (remaining == 0 && !screenshot.isRecycled) screenshot.recycle()
               }
-              onUpdate?.invoke(
-                output.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
-              )
+            } else {
+              if (!iconImage.isRecycled) iconImage.recycle()
+              remaining--
+              if (remaining == 0 && !screenshot.isRecycled) screenshot.recycle()
             }
-            if (!iconImage.isRecycled) iconImage.recycle()
-            remaining--
-            if (remaining == 0 && !screenshot.isRecycled) screenshot.recycle()
           }
         }
       }.onFailure {

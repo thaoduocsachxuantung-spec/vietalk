@@ -378,6 +378,8 @@ Nếu độ trễ ở mức dưới 0,3 giây, thao tác nhấn đúp để kíc
   <string name="error_invalid_auto_refresh_recognition_interval">Nhập 0 để tắt tự động làm mới hoặc giá trị từ 1 đến 8760 giờ</string>
   <string name="title_pref_image_description">Tự động mô tả hình ảnh</string>
   <string name="title_pref_text_recognition">Tự động mô tả văn bản có trong hình ảnh</string>
+  <string name="title_pref_auto_translate_ocr">Tự động dịch nhãn OCR sang tiếng Việt</string>
+  <string name="summary_pref_auto_translate_ocr">Mặc định BẬT: tự loại bỏ ký tự đặc biệt và dịch nhãn OCR ngắn (≤ 80 ký tự) trên phần tử tương tác được. Khi tắt sẽ giữ nguyên như mặc định gốc.</string>
   <string name="dialog_title_turn_on_image_description">Bật tính năng mô tả hình ảnh trong phần Cài đặt</string>
   <string name="dialog_message_turn_on_image_description">Sau khi bật tính năng tự động mô tả hình ảnh hoặc tính năng mô tả chi tiết về hình ảnh, bạn có thể thử lại</string>
   <string name="title_pref_detailed_image_description">Mô tả chi tiết về hình ảnh</string>
