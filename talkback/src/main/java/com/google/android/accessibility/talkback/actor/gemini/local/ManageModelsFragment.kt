@@ -31,6 +31,8 @@ import com.google.android.accessibility.utils.SharedPreferencesUtils
 class ManageModelsFragment : TalkbackBaseFragment() {
   private lateinit var manager: LocalModelManager
   private var shown: List<String> = emptyList()
+  private var downloadingPref: Preference? = null
+  private var lastShownPercent: Int = -1
 
   private val listener: () -> Unit = { if (isAdded) refresh() }
 
@@ -64,14 +66,32 @@ class ManageModelsFragment : TalkbackBaseFragment() {
       installed.map { "i:${it.id}:${it.id == manager.preferredModel().id}:${isModelEnabled(it)}" } +
         unfinished.map { "p:${it.first.id}:${it.second}" } +
         listOfNotNull(
-          downloading?.let { "d:${it.model.id}:${it.bytes}" },
+          downloading?.let { "d:${it.model.id}" },
           failure?.let { "f:${it.failure.name}" },
         ) + if (manager.state == State.Importing) listOf("importing") else emptyList()
-    if (!force && snapshot == shown) return
+    if (!force && snapshot == shown) {
+      if (downloading != null) {
+        val percent = DownloadProgress.percent(downloading.bytes, downloading.model.sizeBytes)
+        if (percent != lastShownPercent) {
+          lastShownPercent = percent
+          downloadingPref?.title =
+            getString(R.string.manage_models_downloading, downloading.model.name, percent)
+          downloadingPref?.summary =
+            getString(
+              R.string.on_device_ai_progress_sizes,
+              Formatter.formatShortFileSize(context, downloading.bytes),
+              Formatter.formatShortFileSize(context, downloading.model.sizeBytes),
+            )
+        }
+      }
+      return
+    }
     shown = snapshot
 
     val screen = preferenceScreen
     screen.removeAll()
+    downloadingPref = null
+    lastShownPercent = -1
     screen.addPreference(
       info(
         context,
@@ -108,7 +128,8 @@ class ManageModelsFragment : TalkbackBaseFragment() {
 
     if (downloading != null) {
       val percent = DownloadProgress.percent(downloading.bytes, downloading.model.sizeBytes)
-      screen.addPreference(
+      lastShownPercent = percent
+      downloadingPref =
         action(
           context,
           getString(R.string.manage_models_downloading, downloading.model.name, percent),
@@ -118,7 +139,7 @@ class ManageModelsFragment : TalkbackBaseFragment() {
             Formatter.formatShortFileSize(context, downloading.model.sizeBytes),
           ),
         ) { manager.cancelDownload() }
-      )
+      screen.addPreference(downloadingPref!!)
     } else if (manager.state == State.Importing) {
       screen.addPreference(info(context, getString(R.string.pref_on_device_ai_importing)))
     } else if (failure != null) {
