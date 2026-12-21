@@ -108,6 +108,7 @@ object MacroRunner {
     macro: Macro,
     index: Int,
     runId: Int,
+    anyActionableStepSucceeded: Boolean = false,
   ) {
     if (runId != activeRunId || index >= macro.steps.size) return
     val step = macro.steps[index]
@@ -115,21 +116,46 @@ object MacroRunner {
 
     val onDone: (Boolean) -> Unit = { success ->
       if (runId == activeRunId) {
+        val isActionableStep =
+          step.type != MacroStepType.DELAY &&
+            step.type != MacroStepType.SPEAK &&
+            step.type != MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED
+        val nextAnySucceeded = anyActionableStepSucceeded || (success && isActionableStep)
         DiagnosticLogger.logEvent(
           service,
           "macro",
           "id=${macro.id} step=${index + 1}/${macro.steps.size} type=${step.type} ok=$success",
         )
         if (success) {
-          if (step.onSuccess == MacroSuccessAction.STOP || index + 1 >= macro.steps.size) {
+          val nextIndex =
+            if (step.onSuccess == MacroSuccessAction.SKIP_NEXT) index + 2 else index + 1
+          if (step.onSuccess == MacroSuccessAction.STOP || nextIndex >= macro.steps.size) {
             // Completed cleanly.
           } else {
-            scheduleNext(service, pipeline, focusMonitor, macro, index + 1, step.delayAfterMs, runId)
+            scheduleNext(
+              service,
+              pipeline,
+              focusMonitor,
+              macro,
+              nextIndex,
+              step.delayAfterMs,
+              runId,
+              nextAnySucceeded,
+            )
           }
         } else {
           if (step.onFailure == MacroFailureAction.CONTINUE && index + 1 < macro.steps.size) {
-            scheduleNext(service, pipeline, focusMonitor, macro, index + 1, step.delayAfterMs, runId)
-          } else {
+            scheduleNext(
+              service,
+              pipeline,
+              focusMonitor,
+              macro,
+              index + 1,
+              step.delayAfterMs,
+              runId,
+              nextAnySucceeded,
+            )
+          } else if (!nextAnySucceeded) {
             speak(pipeline, service.getString(R.string.macro_unavailable))
           }
         }
@@ -266,6 +292,16 @@ object MacroRunner {
           )
         onDone(ok)
       }
+      MacroStepType.ENABLE_SWITCH_LABEL -> {
+        enableSwitchByLabel(
+          service,
+          pipeline,
+          step,
+          closeSheetIfAlreadyOn = index + 1 < macro.steps.size,
+          runId = runId,
+          onDone = onDone,
+        )
+      }
     }
   }
 
@@ -372,15 +408,122 @@ object MacroRunner {
     nextIndex: Int,
     delayMs: Long,
     runId: Int,
+    anyActionableStepSucceeded: Boolean = false,
   ) {
     if (delayMs <= 0L) {
-      runStep(service, pipeline, focusMonitor, macro, nextIndex, runId)
+      runStep(service, pipeline, focusMonitor, macro, nextIndex, runId, anyActionableStepSucceeded)
     } else {
       handler.postDelayed(
-        { runStep(service, pipeline, focusMonitor, macro, nextIndex, runId) },
+        {
+          runStep(
+            service,
+            pipeline,
+            focusMonitor,
+            macro,
+            nextIndex,
+            runId,
+            anyActionableStepSucceeded,
+          )
+        },
         delayMs,
       )
     }
+  }
+
+  private fun enableSwitchByLabel(
+    service: TalkBackService,
+    pipeline: Pipeline.FeedbackReturner,
+    step: MacroStep,
+    closeSheetIfAlreadyOn: Boolean,
+    runId: Int,
+    onDone: (Boolean) -> Unit,
+  ) {
+    val labels =
+      step.targetLabels
+        .split("|")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+    if (labels.isEmpty()) {
+      onDone(false)
+      return
+    }
+    val startTime = System.currentTimeMillis()
+    fun attempt(scrollsDone: Int) {
+      if (runId != activeRunId) return
+      val match = findNodeByLabels(service, labels, step.exactMatchOnly)
+      if (match != null) {
+        val switchNode = findSwitchForMatch(match)
+        if (switchNode != null) {
+          if (isSwitchOn(switchNode)) {
+            if (closeSheetIfAlreadyOn) {
+              pipeline.returnFeedback(
+                EVENT_ID_UNTRACKED,
+                Feedback.systemAction(AccessibilityService.GLOBAL_ACTION_BACK),
+              )
+            }
+            onDone(true)
+            return
+          }
+          val clicked =
+            performActionClimbing(
+              switchNode,
+              AccessibilityNodeInfoCompat.ACTION_CLICK,
+              null,
+            )
+          onDone(clicked)
+          return
+        }
+      }
+      val elapsed = System.currentTimeMillis() - startTime
+      if (elapsed < WAIT_TIMEOUT_MS) {
+        handler.postDelayed({ attempt(scrollsDone) }, POLL_INTERVAL_MS)
+        return
+      }
+      if (step.autoScroll && scrollsDone < MAX_AUTO_SCROLLS) {
+        if (scrollScreen(service, AccessibilityNodeInfoCompat.ACTION_SCROLL_FORWARD)) {
+          handler.postDelayed({ attempt(scrollsDone + 1) }, SCROLL_SETTLE_MS)
+          return
+        }
+      }
+      onDone(false)
+    }
+    attempt(scrollsDone = 0)
+  }
+
+  private fun findSwitchForMatch(match: AccessibilityNodeInfoCompat): AccessibilityNodeInfoCompat? {
+    if (isSwitchOrCheckable(match)) return match
+    findSwitchInSubtree(match, depth = 0)?.let { return it }
+    var parent = match.parent
+    var up = 0
+    while (parent != null && up < 2) {
+      findSwitchInSubtree(parent, depth = 0)?.let { return it }
+      parent = parent.parent
+      up++
+    }
+    return null
+  }
+
+  private fun findSwitchInSubtree(
+    node: AccessibilityNodeInfoCompat,
+    depth: Int,
+  ): AccessibilityNodeInfoCompat? {
+    if (depth > 4 || !node.isVisibleToUser) return null
+    if (depth > 0 && isSwitchOrCheckable(node)) return node
+    for (i in 0 until node.childCount) {
+      val child = node.getChild(i) ?: continue
+      findSwitchInSubtree(child, depth + 1)?.let { return it }
+    }
+    return null
+  }
+
+  private fun isSwitchOrCheckable(node: AccessibilityNodeInfoCompat): Boolean =
+    node.isCheckable || Role.getRole(node) == Role.ROLE_SWITCH
+
+  private fun isSwitchOn(node: AccessibilityNodeInfoCompat): Boolean {
+    if (node.isChecked) return true
+    val state = node.stateDescription?.toString()?.trim()?.lowercase() ?: return false
+    if (state.contains("tắt") || state.contains("off")) return false
+    return state.contains("bật") || state.contains("on")
   }
 
   private fun findAndAct(

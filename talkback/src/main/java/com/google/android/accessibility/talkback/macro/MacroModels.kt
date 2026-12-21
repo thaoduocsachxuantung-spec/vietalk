@@ -41,18 +41,20 @@ enum class MacroStepType(val labelRes: Int) {
   LONG_PRESS_SCREEN_CENTER(R.string.macro_step_type_long_press_center),
   FOCUS_LABEL(R.string.macro_step_type_focus_label),
   SWIPE_RIGHT_TO_SWITCH(R.string.macro_step_type_swipe_right_to_switch),
-  SWIPE_LEFT_FOCUS(R.string.macro_step_type_swipe_left_focus);
+  SWIPE_LEFT_FOCUS(R.string.macro_step_type_swipe_left_focus),
+  ENABLE_SWITCH_LABEL(R.string.macro_step_type_enable_switch_label);
 
   fun needsTargetLabels(): Boolean =
     this == CLICK_LABEL ||
       this == LONG_CLICK_LABEL_OR_FOCUSED ||
       this == SET_TEXT ||
-      this == FOCUS_LABEL
+      this == FOCUS_LABEL ||
+      this == ENABLE_SWITCH_LABEL
 
   fun needsInputText(): Boolean = this == SET_TEXT || this == SPEAK
 
   fun supportsAutoScroll(): Boolean =
-    this == CLICK_LABEL || this == SET_TEXT || this == FOCUS_LABEL
+    this == CLICK_LABEL || this == SET_TEXT || this == FOCUS_LABEL || this == ENABLE_SWITCH_LABEL
 
   fun supportsBranching(): Boolean =
     this == CLICK_LABEL ||
@@ -65,12 +67,14 @@ enum class MacroStepType(val labelRes: Int) {
       this == LONG_PRESS_SCREEN_CENTER ||
       this == FOCUS_LABEL ||
       this == SWIPE_RIGHT_TO_SWITCH ||
-      this == SWIPE_LEFT_FOCUS
+      this == SWIPE_LEFT_FOCUS ||
+      this == ENABLE_SWITCH_LABEL
 }
 
 enum class MacroSuccessAction(val labelRes: Int) {
   NEXT(R.string.macro_on_success_next),
   STOP(R.string.macro_on_success_stop),
+  SKIP_NEXT(R.string.macro_on_success_skip_next),
 }
 
 enum class MacroFailureAction(val labelRes: Int) {
@@ -191,7 +195,9 @@ object MacroStore {
   private const val PREF_TIKTOK_PLAY_PAUSE_SEEDED = "pref_macro_tiktok_play_pause_seeded"
   private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED = "pref_macro_tiktok_play_pause_v3_migrated"
+  private const val PREF_TIKTOK_SPEED_LOCK_SEEDED = "pref_macro_tiktok_speed_lock_seeded"
   const val ID_TIKTOK_PLAY_PAUSE = "default_tiktok_play_pause"
+  const val ID_TIKTOK_SPEED_LOCK = "default_tiktok_speed_lock"
 
   @JvmStatic
   fun getAll(context: Context): List<Macro> {
@@ -257,6 +263,7 @@ object MacroStore {
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, true)
+        .putBoolean(PREF_TIKTOK_SPEED_LOCK_SEEDED, true)
         .putString(PREF_MACROS_JSON, arr.toString())
         .apply()
       return
@@ -269,6 +276,9 @@ object MacroStore {
     }
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, false)) {
       migrateDefaultMacroSteps(context, prefs, ID_TIKTOK_PLAY_PAUSE, PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED)
+    }
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_LOCK_SEEDED, false)) {
+      migrateDefaultMacroSteps(context, prefs, ID_TIKTOK_SPEED_LOCK, PREF_TIKTOK_SPEED_LOCK_SEEDED)
     }
   }
 
@@ -414,6 +424,75 @@ object MacroStore {
               targetLabels = "2.0× | 2.0x | 2× | 2x",
               exactMatchOnly = true,
               delayAfterMs = 300L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+          ),
+      ),
+      Macro(
+        id = ID_TIKTOK_SPEED_LOCK,
+        name = context.getString(R.string.macro_default_tiktok_speed_lock_name),
+        appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
+        steps =
+          listOf(
+            // Sub-macro 1: 1.5x (fallback 2.0x), then continue to sub-macro 2.
+            MacroStep(
+              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
+              exactMatchOnly = false,
+              delayAfterMs = 350L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.CONTINUE,
+            ),
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "1.5× | 1.5x",
+              exactMatchOnly = true,
+              delayAfterMs = 500L,
+              onSuccess = MacroSuccessAction.SKIP_NEXT,
+              onFailure = MacroFailureAction.CONTINUE,
+            ),
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels = "2.0× | 2.0x | 2× | 2x",
+              exactMatchOnly = true,
+              delayAfterMs = 500L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.CONTINUE,
+            ),
+            // Sub-macro 2: Enable "Cuộn tự động" switch only if currently OFF.
+            MacroStep(
+              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
+              exactMatchOnly = false,
+              delayAfterMs = 350L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.CONTINUE,
+            ),
+            MacroStep(
+              type = MacroStepType.ENABLE_SWITCH_LABEL,
+              targetLabels = "Cuộn tự động | Tự động cuộn | Auto scroll",
+              autoScroll = true,
+              exactMatchOnly = false,
+              delayAfterMs = 500L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.CONTINUE,
+            ),
+            // Sub-macro 3: Enable "Âm thanh nền" switch only if currently OFF.
+            MacroStep(
+              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
+              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
+              exactMatchOnly = false,
+              delayAfterMs = 350L,
+              onSuccess = MacroSuccessAction.NEXT,
+              onFailure = MacroFailureAction.CONTINUE,
+            ),
+            MacroStep(
+              type = MacroStepType.ENABLE_SWITCH_LABEL,
+              targetLabels = "Âm thanh nền | Phát âm thanh nền | Background audio | Background sound",
+              autoScroll = true,
+              exactMatchOnly = false,
+              delayAfterMs = 400L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),

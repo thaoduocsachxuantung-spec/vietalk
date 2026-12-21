@@ -1809,6 +1809,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="macro_on_success_label">Khi thực hiện thành công</string>
   <string name="macro_on_success_next">Chạy bước tiếp theo</string>
   <string name="macro_on_success_stop">Kết thúc Macro</string>
+  <string name="macro_on_success_skip_next">Bỏ qua bước kế tiếp</string>
   <string name="macro_on_failure_label">Khi không tìm thấy / thất bại</string>
   <string name="macro_on_failure_stop_unavailable">Báo Không khả dụng và dừng</string>
   <string name="macro_on_failure_continue">Bỏ qua, chạy bước tiếp theo</string>
@@ -1827,6 +1828,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="macro_step_type_focus_label">Tìm đến tiêu điểm có tên</string>
   <string name="macro_step_type_swipe_right_to_switch">Vuốt sang phải đến công tắc</string>
   <string name="macro_step_type_swipe_left_focus">Vuốt sang trái 1 lần</string>
+  <string name="macro_step_type_enable_switch_label">Bật công tắc theo nhãn</string>
   <string name="macro_step_type_speak">Đọc thông báo</string>
   <string name="macro_step_type_delay">Chờ (Delay)</string>
   <string name="macro_unavailable">Không khả dụng</string>
@@ -1835,6 +1837,7 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="macro_manage_menu_item">Quản lý Macro</string>
   <string name="macro_default_send_message_name">Gửi tin nhắn</string>
   <string name="macro_default_tiktok_speed_name">TikTok 1.5x</string>
+  <string name="macro_default_tiktok_speed_lock_name">1.5x + Khóa màn hình</string>
   <string name="macro_default_tiktok_play_pause_name">Phát / Tạm dừng TikTok</string>
   <string name="shortcut_detach_macro">Bỏ gắn Macro</string>
   <string name="shortcut_macro_dual_note">Khi cử chỉ đã gắn hành động ở trên, bạn vẫn có thể gắn thêm một Macro. Trong ứng dụng tương ứng, Macro sẽ được ưu tiên chạy trước hành động đó.</string>

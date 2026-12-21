@@ -4597,6 +4597,7 @@ Do not use any markdown in your response."</string>
   <string name="macro_on_success_label">When step succeeds</string>
   <string name="macro_on_success_next">Run next step</string>
   <string name="macro_on_success_stop">Finish macro</string>
+  <string name="macro_on_success_skip_next">Skip next step</string>
   <string name="macro_on_failure_label">When step fails / not found</string>
   <string name="macro_on_failure_stop_unavailable">Announce unavailable and stop</string>
   <string name="macro_on_failure_continue">Continue to next step</string>
@@ -4619,6 +4620,7 @@ Do not use any markdown in your response."</string>
   <string name="macro_manage_menu_item">Manage macros</string>
   <string name="macro_default_send_message_name">Send message</string>
   <string name="macro_default_tiktok_speed_name">TikTok 1.5x</string>
+  <string name="macro_default_tiktok_speed_lock_name">1.5x + Screen lock</string>
   <string name="macro_default_tiktok_play_pause_name">TikTok Play/Pause</string>
   <string name="shortcut_detach_macro">Detach Macro</string>
   <string name="shortcut_macro_dual_note">Even when this gesture has an action above, you can still attach a Macro. In its target app, the Macro will take priority over that action.</string>
@@ -4822,6 +4824,7 @@ Do not use any markdown in your response."</string>
   <string name="macro_step_type_focus_label">Focus item by label</string>
   <string name="macro_step_type_swipe_right_to_switch">Swipe right to switch</string>
   <string name="macro_step_type_swipe_left_focus">Swipe left once</string>
+  <string name="macro_step_type_enable_switch_label">Enable switch by label</string>
 
   <!-- List item index only & Macro main menu & Screenshot -->
   <string name="title_pref_speak_container_index_only">Speak item index only from 2nd item</string>
