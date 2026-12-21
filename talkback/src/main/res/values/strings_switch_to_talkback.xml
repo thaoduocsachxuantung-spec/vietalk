@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_switch_to_talkback">Switch to TalkBack</string>
+    <string name="summary_switch_to_talkback">Turn on system TalkBack and turn off VieTalk automatically when possible</string>
+    <string name="switch_to_talkback_switching">Switching to TalkBack</string>
+    <string name="switch_to_talkback_done">TalkBack is on. Turning off VieTalk.</string>
+    <string name="switch_to_talkback_not_found">TalkBack is not installed on this device.</string>
+    <string name="switch_to_talkback_manual">Could not turn on TalkBack automatically. Accessibility settings are open so you can select TalkBack manually.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_switch_to_talkback">Chuyển sang TalkBack</string>
+    <string name="summary_switch_to_talkback">Bật TalkBack của hệ thống và tự tắt VieTalk khi có thể</string>
+    <string name="switch_to_talkback_switching">Đang chuyển sang TalkBack</string>
+    <string name="switch_to_talkback_done">Đã bật TalkBack, đang tắt VieTalk.</string>
+    <string name="switch_to_talkback_not_found">Không tìm thấy ứng dụng TalkBack trên máy này.</string>
+    <string name="switch_to_talkback_manual">Chưa thể tự động bật TalkBack. Đã mở Cài đặt Hỗ trợ tiếp cận để bạn chọn TalkBack thủ công.</string>
+</resources>

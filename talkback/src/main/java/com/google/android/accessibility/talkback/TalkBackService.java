@@ -246,6 +246,7 @@ import com.google.android.accessibility.talkback.speech.SpeechCacheController;
 import com.google.android.accessibility.talkback.speech.VoiceProfileNames;
 import com.google.android.accessibility.talkback.speechbubble.DisableTalkBackDialog;
 import com.google.android.accessibility.talkback.migration.AppIdHandOver;
+import com.google.android.accessibility.talkback.migration.TalkBackSwitcher;
 import com.google.android.accessibility.talkback.speechcontrol.SpeechControl;
 import com.google.android.accessibility.talkback.status.StatusReader;
 import com.google.android.accessibility.talkback.training.OnboardingInitiator;
@@ -1221,6 +1222,7 @@ public class TalkBackService extends AccessibilityServiceCompat
         }
         PopupFocusHelper.onAccessibilityEvent(this, pipeline.getFeedbackReturner(), event);
         DeleteModeHelper.onAccessibilityEvent(this, pipeline.getFeedbackReturner(), event);
+        TalkBackSwitcher.onAccessibilityEvent(this, event);
       } catch (RuntimeException e) {
         LogUtils.w(TAG, "Auxiliary accessibility event helper failed: %s", e);
       }
@@ -3668,6 +3670,7 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (imageCaptioner != null) {
       imageCaptioner.shutdown();
     }
+    TalkBackSwitcher.cancel();
 
     if (proximitySensorMonitor != null) {
       proximitySensorMonitor.shutdown();
