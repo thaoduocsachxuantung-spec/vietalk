@@ -212,6 +212,14 @@
             android:summary="@string/summary_perform_screen_search"/>
         <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
             android:layout="@layout/listitem_2texts"
+            android:defaultValue="@bool/pref_show_context_menu_simulated_screen_lock_default"
+            android:key="@string/pref_show_context_menu_simulated_screen_lock_setting_key"
+            android:order="20"
+            android:title="@string/title_simulated_screen_lock"
+            app:singleLineTitle="false"
+            android:summary="@string/summary_simulated_screen_lock"/>
+        <com.google.android.accessibility.material.preference.AccessibilitySuiteCheckBoxPreference
+            android:layout="@layout/listitem_2texts"
             android:defaultValue="@bool/pref_show_context_menu_dim_or_brighten_default"
             android:key="@string/pref_show_context_menu_dim_or_brighten_setting_key"
             android:order="20"

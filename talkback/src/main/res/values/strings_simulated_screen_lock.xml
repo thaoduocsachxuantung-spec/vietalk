@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_simulated_screen_lock">Simulated screen lock</string>
+    <string name="summary_simulated_screen_lock">Hide the screen at minimum brightness and block touches while keeping videos playing</string>
+    <string name="simulated_screen_lock_enabled">Simulated screen lock on</string>
+    <string name="simulated_screen_lock_disabled">Simulated screen lock off</string>
+</resources>

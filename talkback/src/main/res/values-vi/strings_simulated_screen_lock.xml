@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_simulated_screen_lock">Giả lập khóa màn hình</string>
+    <string name="summary_simulated_screen_lock">Ẩn màn hình ở độ sáng tối thiểu và khóa cảm ứng nhưng vẫn giữ video phát</string>
+    <string name="simulated_screen_lock_enabled">Đã bật giả lập khóa màn hình</string>
+    <string name="simulated_screen_lock_disabled">Đã tắt giả lập khóa màn hình</string>
+</resources>

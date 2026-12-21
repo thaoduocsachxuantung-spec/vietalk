@@ -1858,7 +1858,7 @@
     <string name="pref_shortcut_3finger_1tap_hold_default">@string/shortcut_value_pass_through_next_gesture</string>
     <string name="pref_shortcut_2finger_2tap_hold_default">@string/shortcut_value_braille_keyboard</string>
     <string name="pref_shortcut_3finger_2tap_hold_default">@string/shortcut_value_cut</string>
-    <string name="pref_shortcut_4finger_2tap_hold_default">@string/shortcut_value_notifications</string>
+    <string name="pref_shortcut_4finger_2tap_hold_default">@string/shortcut_value_simulated_screen_lock</string>
     <string name="pref_shortcut_2finger_3tap_hold_default">@string/shortcut_value_unassigned</string>
     <string name="pref_shortcut_3finger_3tap_hold_default">@string/shortcut_value_paste</string>
     <string name="pref_shortcut_2finger_rotate_clockwise_default">@string/shortcut_value_select_next_setting</string>
@@ -2171,6 +2171,11 @@
     <item>@string/resume_screen_manual</item>
   </string-array>
   <item type="id" name="pause_backtalk" />
+  <!-- Simulated screen lock. -->
+  <string name="shortcut_value_simulated_screen_lock" translatable="false">SIMULATED_SCREEN_LOCK</string>
+  <string name="pref_show_context_menu_simulated_screen_lock_setting_key" translatable="false">pref_simulated_screen_lock_menu_setting_key</string>
+  <bool name="pref_show_context_menu_simulated_screen_lock_default">true</bool>
+  <item type="id" name="simulated_screen_lock" />
   <item type="id" name="notification_backtalk_paused" />
   <string name="pref_show_context_menu_inspect_item_setting_key" translatable="false">pref_inspect_item_menu_setting_key</string>
   <bool name="pref_show_context_menu_inspect_item_default">false</bool>

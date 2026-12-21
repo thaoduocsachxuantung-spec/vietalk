@@ -112,6 +112,7 @@ import com.google.android.accessibility.talkback.TalkBackExitController.Training
 import com.google.android.accessibility.talkback.actor.AutoScrollActor;
 import com.google.android.accessibility.talkback.actor.BrailleDisplayActor;
 import com.google.android.accessibility.talkback.actor.DimScreenActor;
+import com.google.android.accessibility.talkback.actor.SimulatedScreenLockActor;
 import com.google.android.accessibility.talkback.actor.DimScreenActor.DimScreenNotifier;
 import com.google.android.accessibility.talkback.actor.DirectionNavigationActor;
 import com.google.android.accessibility.talkback.actor.FocusActor;
@@ -714,6 +715,7 @@ public class TalkBackService extends AccessibilityServiceCompat
 
   /** Manages screen dimming */
   private DimScreenActor dimScreenController;
+  private SimulatedScreenLockActor simulatedScreenLockActor;
 
   /** The television controller; non-null if the device is a television (Android TV). */
   private TelevisionNavigationController televisionNavigationController;
@@ -1176,6 +1178,13 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (PauseController.isPaused()
         && event.getEventType() != AccessibilityEvent.TYPE_TOUCH_INTERACTION_END) {
       return;
+    }
+    if (simulatedScreenLockActor != null) {
+      simulatedScreenLockActor.onAccessibilityEvent(event);
+      if (simulatedScreenLockActor.isLocked()
+          && event.getEventType() != AccessibilityEvent.TYPE_TOUCH_INTERACTION_END) {
+        return;
+      }
     }
     com.google.android.accessibility.talkback.macro.MacroRecorder.onAccessibilityEvent(this, event);
     if (scriptHost != null) {
@@ -1883,6 +1892,16 @@ public class TalkBackService extends AccessibilityServiceCompat
     if (!isServiceActive() || PauseController.isPaused()) {
       return false;
     }
+    if (simulatedScreenLockActor != null && simulatedScreenLockActor.isLocked()) {
+      String lockAction =
+          gestureShortcutMapping.isSupportedGesture(gestureId)
+              ? gestureShortcutMapping.getActionKeyFromGestureId(gestureId)
+              : null;
+      if (getString(R.string.shortcut_value_simulated_screen_lock).equals(lockAction)) {
+        simulatedScreenLockActor.toggleFromUser();
+      }
+      return true;
+    }
     if (screenOnSpeechSuppression != null) {
       screenOnSpeechSuppression.onUserInteraction();
     }
@@ -1965,6 +1984,11 @@ public class TalkBackService extends AccessibilityServiceCompat
   /** Returns the controller that pauses and resumes Backtalk, or null before initialization. */
   public @Nullable PauseController getPauseController() {
     return pauseController;
+  }
+
+  /** Returns the actor that manages simulated screen lock, or null before initialization. */
+  public @Nullable SimulatedScreenLockActor getSimulatedScreenLockActor() {
+    return simulatedScreenLockActor;
   }
 
   /** Returns the actor state. */
@@ -2919,6 +2943,18 @@ public class TalkBackService extends AccessibilityServiceCompat
               }
             });
 
+    simulatedScreenLockActor =
+        new SimulatedScreenLockActor(
+            this,
+            pipeline.getFeedbackReturner(),
+            dimScreenController,
+            callStateMonitor,
+            () -> {
+              if (menuManager != null) {
+                menuManager.dismissAll();
+              }
+            });
+
     startScripts();
 
     audioPlaybackMonitor = new AudioPlaybackMonitor(this);
@@ -3049,6 +3085,7 @@ public class TalkBackService extends AccessibilityServiceCompat
 
     deviceConfigurationMonitor = new DeviceConfigurationMonitor(compositor, this);
     deviceConfigurationMonitor.addConfigurationChangedListener(dimScreenController);
+    deviceConfigurationMonitor.addConfigurationChangedListener(simulatedScreenLockActor);
     deviceConfigurationMonitor.setMenuManager(menuManager);
 
     KeyboardLockMonitor keyboardLockMonitor = new KeyboardLockMonitor(compositor);
@@ -3532,6 +3569,9 @@ public class TalkBackService extends AccessibilityServiceCompat
       inputMethodMonitor.onSuspendInfrastructure();
     }
 
+    if (simulatedScreenLockActor != null) {
+      simulatedScreenLockActor.shutdown();
+    }
     dimScreenController.suspend();
 
     interruptAllFeedback(/* stopTtsSpeechCompletely */ false);
@@ -3602,6 +3642,9 @@ public class TalkBackService extends AccessibilityServiceCompat
     // will crash by any reason. Because leaving user with dimmed screen is super bad
     // We check the instance against null to prevent the premature service destroy (aka destroy
     // before connected).
+    if (simulatedScreenLockActor != null) {
+      simulatedScreenLockActor.shutdown();
+    }
     if (dimScreenController != null) {
       dimScreenController.shutdown();
     }
@@ -4720,6 +4763,9 @@ public class TalkBackService extends AccessibilityServiceCompat
   @Override
   public void uncaughtException(Thread thread, Throwable ex) {
     try {
+      if (simulatedScreenLockActor != null) {
+        simulatedScreenLockActor.shutdown();
+      }
       if (dimScreenController != null) {
         dimScreenController.shutdown();
       }
