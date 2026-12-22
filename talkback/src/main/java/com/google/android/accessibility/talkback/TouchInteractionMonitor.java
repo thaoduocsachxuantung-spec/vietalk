@@ -236,22 +236,6 @@ public class TouchInteractionMonitor
   private int touchFocusUserIntentTimeout;
 
   private final RequestTouchExplorationDelayed requestTouchExplorationDelayed;
-  private boolean hoverReceivedThisTouch;
-  private boolean lastTouchPointValid;
-  private float lastTouchRawX;
-  private float lastTouchRawY;
-  private final Runnable webTouchFallbackRunnable =
-      () -> {
-        if (state == STATE_TOUCH_EXPLORING
-            && fingerDown
-            && !hoverReceivedThisTouch
-            && !gestureStarted
-            && lastTouchPointValid
-            && !isLiftToType
-            && TouchExplorationInterpreter.isFastWebTouchFocusEnabled()) {
-          service.tryFallbackWebTouchFocus(lastTouchRawX, lastTouchRawY);
-        }
-      };
   // A list of motion events that should be queued until a pending transition has taken place.
   private final Queue<MotionEvent> queuedMotionEvents = new LinkedList<>();
   // Whether this monitor is waiting for a state transition.
@@ -281,6 +265,22 @@ public class TouchInteractionMonitor
   private int latestDensityDpi;
   private final AnalyticsEventLogger logger;
   private boolean isLiftToType;
+  private boolean hoverReceivedThisTouch;
+  private boolean lastTouchPointValid;
+  private float lastTouchRawX;
+  private float lastTouchRawY;
+  private final Runnable webTouchFallbackRunnable =
+      () -> {
+        if (state == STATE_TOUCH_EXPLORING
+            && fingerDown
+            && !hoverReceivedThisTouch
+            && !gestureStarted
+            && lastTouchPointValid
+            && !isLiftToType
+            && TouchExplorationInterpreter.isFastWebTouchFocusEnabled()) {
+          service.tryFallbackWebTouchFocus(lastTouchRawX, lastTouchRawY);
+        }
+      };
   private final SharedPreferences sharedPreferences;
   @VisibleForTesting final TouchExplorationModeFailureReporter touchExplorationModeFailureReporter;
   private final boolean typingFocusTimeout;
