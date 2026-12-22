@@ -269,18 +269,7 @@ public class TouchInteractionMonitor
   private boolean lastTouchPointValid;
   private float lastTouchRawX;
   private float lastTouchRawY;
-  private final Runnable webTouchFallbackRunnable =
-      () -> {
-        if (state == STATE_TOUCH_EXPLORING
-            && fingerDown
-            && !hoverReceivedThisTouch
-            && !gestureStarted
-            && lastTouchPointValid
-            && !isLiftToType
-            && TouchExplorationInterpreter.isFastWebTouchFocusEnabled()) {
-          service.tryFallbackWebTouchFocus(lastTouchRawX, lastTouchRawY);
-        }
-      };
+  private final Runnable webTouchFallbackRunnable;
   private final SharedPreferences sharedPreferences;
   @VisibleForTesting final TouchExplorationModeFailureReporter touchExplorationModeFailureReporter;
   private final boolean typingFocusTimeout;
@@ -385,6 +374,18 @@ public class TouchInteractionMonitor
     this.controller = controller;
     receivedPointerTracker = new ReceivedPointerTracker();
     this.service = service;
+    this.webTouchFallbackRunnable =
+        () -> {
+          if (state == STATE_TOUCH_EXPLORING
+              && fingerDown
+              && !hoverReceivedThisTouch
+              && !gestureStarted
+              && lastTouchPointValid
+              && !isLiftToType
+              && TouchExplorationInterpreter.isFastWebTouchFocusEnabled()) {
+            this.service.tryFallbackWebTouchFocus(lastTouchRawX, lastTouchRawY);
+          }
+        };
     this.primesController = primesController;
     this.idlePerformer = idlePerformer;
     this.logger = logger;
