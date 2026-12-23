@@ -90,9 +90,11 @@ public class CodeAndUrlSpeechShortenerTest {
   public void fencedCodeBlock_shortenedWithFormattingSound() {
     String fenced =
         "Ví dụ mã nguồn:\n```kotlin\n"
-            + "fun calculateTotal(items: List<Int>): Int {\n"
+            + "fun calculateTotal(items: List<Int>, multiplier: Int): Int {\n"
             + "  var sum = 0\n"
-            + "  for (item in items) { sum += item }\n"
+            + "  for (item in items) {\n"
+            + "    if (item > 0) { sum += item * multiplier }\n"
+            + "  }\n"
             + "  return sum\n"
             + "}\n```";
 
