@@ -18,7 +18,6 @@ package com.google.android.accessibility.talkback.virtualscreen
 
 import android.content.Context
 import android.graphics.Rect
-import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -28,6 +27,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
 /** Unit tests for independent Virtual Screen memory storage and 72-hour expiration. */
 @RunWith(RobolectricTestRunner::class)
@@ -36,7 +36,7 @@ class VirtualScreenCacheTest {
 
   @Before
   fun setUp() {
-    context = ApplicationProvider.getApplicationContext()
+    context = RuntimeEnvironment.getApplication()
     VirtualScreenCache.clearAll(context)
     IconLabelCache.clearMemoryCache()
   }
