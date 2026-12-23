@@ -111,7 +111,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
   }
 
   private boolean useOnDevice() {
-    if (task == LocalModelTask.IMAGE_DESCRIPTION && ImagePriorityManager.hasSavedOrder(context)) {
+    if (task == LocalModelTask.IMAGE_DESCRIPTION) {
       String modelId = ImagePriorityManager.preferredLocalModelId(context);
       LocalModelManager.Companion.get(context).setPreferredImageModelId(modelId);
       return hasAvailableLocalModel() && !ImagePriorityManager.isFirstProviderRemoteApi(context);
@@ -224,10 +224,12 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         callback.onCancelled();
         return;
       }
-      if (task == LocalModelTask.IMAGE_DESCRIPTION && ImagePriorityManager.hasSavedOrder(context)) {
+      if (task == LocalModelTask.IMAGE_DESCRIPTION) {
         List<IconProviderEntry> queue = ImagePriorityManager.getAvailableOrderedEntries(context);
-        runOrderedImageProviders(url, apiKey, finalPayload, queue, 0, /* lastFailure= */ null, callback);
-        return;
+        if (!queue.isEmpty()) {
+          runOrderedImageProviders(url, apiKey, finalPayload, queue, 0, /* lastFailure= */ null, callback);
+          return;
+        }
       }
       if (useOnDevice()) {
         DiagnosticLogger.logEvent(context, "local_ai", "request_started task=" + task);
