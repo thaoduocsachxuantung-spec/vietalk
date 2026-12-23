@@ -372,12 +372,14 @@ object IconAiLabeler {
         return
       }
       fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
-      requestGemini(appContext, orderedGeminiKeys, geminiModel, request, cleanResult = false) {
-        raw,
-        _,
-        _ ->
-        deliver(raw)
-      }
+      requestGemini(
+        appContext,
+        orderedGeminiKeys,
+        geminiModel,
+        request,
+        callback = { raw, _, _ -> deliver(raw) },
+        cleanResult = false,
+      )
       return
     }
 
@@ -389,7 +391,13 @@ object IconAiLabeler {
         return
       }
       fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
-      requestAiService(appContext, prefs, request, cleanResult = false) { raw, _ -> deliver(raw) }
+      requestAiService(
+        appContext,
+        prefs,
+        request,
+        callback = { raw, _ -> deliver(raw) },
+        cleanResult = false,
+      )
       return
     }
 
@@ -701,8 +709,8 @@ object IconAiLabeler {
     orderedKeys: List<String>,
     model: String,
     request: JSONObject,
-    cleanResult: Boolean = true,
     callback: (String?, Boolean, Boolean) -> Unit,
+    cleanResult: Boolean = true,
   ) {
     val performer =
       geminiPerformer
@@ -777,8 +785,8 @@ object IconAiLabeler {
     context: Context,
     prefs: android.content.SharedPreferences,
     request: JSONObject,
-    cleanResult: Boolean = true,
     callback: (String?, Boolean) -> Unit,
+    cleanResult: Boolean = true,
   ) {
     val performer =
       aiServicePerformer
