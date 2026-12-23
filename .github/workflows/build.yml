@@ -96,9 +96,9 @@ jobs:
           else
             gh release create "$TAG" "$OUT_APK" VieTalk.apk backtalk.apk --repo "$REPO" --title "$TITLE" --notes-file release-notes.md
           fi
-          # Keep only the 3 newest releases on vietalk-web and delete older ones.
-          gh release list --repo "$REPO" --limit 50 --json tagName,createdAt \
-            --jq 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' \
+          # Keep only the 3 newest releases on vietalk-web and delete older ones (never delete $TAG).
+          gh release list --repo "$REPO" --limit 50 --json tagName,publishedAt \
+            --jq --arg cur "$TAG" '[.[] | select(.tagName != $cur)] | sort_by(.publishedAt) | reverse | .[2:] | .[].tagName' \
             | while IFS= read -r old_tag; do
                 [ -z "$old_tag" ] && continue
                 echo "Deleting old release: $old_tag"
