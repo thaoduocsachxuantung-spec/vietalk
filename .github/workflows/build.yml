@@ -98,9 +98,9 @@ jobs:
           fi
           # Keep only the 3 newest releases on vietalk-web and delete older ones (never delete $TAG).
           gh release list --repo "$REPO" --limit 50 --json tagName,publishedAt \
-            --jq --arg cur "$TAG" '[.[] | select(.tagName != $cur)] | sort_by(.publishedAt) | reverse | .[2:] | .[].tagName' \
+            --jq 'sort_by(.publishedAt) | reverse | .[3:] | .[].tagName' \
             | while IFS= read -r old_tag; do
-                [ -z "$old_tag" ] && continue
+                [ -z "$old_tag" ] || [ "$old_tag" = "$TAG" ] && continue
                 echo "Deleting old release: $old_tag"
                 gh release delete "$old_tag" --repo "$REPO" --yes --cleanup-tag || true
               done
