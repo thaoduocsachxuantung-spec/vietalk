@@ -498,8 +498,6 @@ object VirtualScreenManager {
       return
     }
 
-    mainHandler.post { onDone(sortItems(output)) }
-
     val labeledBounds =
       buildList {
         for (f in focusables) {
@@ -511,12 +509,22 @@ object VirtualScreenManager {
           }
         }
       }
+    val unlabeledText = service.getString(R.string.value_unlabelled)
+    val placeholderItems = HashMap<Int, MutableList<VirtualScreenItem>>()
     val candidates =
       iconImages.entries.mapIndexed { idx, (hash, iconImage) ->
+        val index = idx + 1
         val entriesForHash = groupedBounds[hash].orEmpty()
         val representativeBounds = entriesForHash.firstOrNull()?.first ?: Rect()
+        val placeholders = ArrayList<VirtualScreenItem>(entriesForHash.size)
+        for ((bounds, node) in entriesForHash) {
+          val item = VirtualScreenItem(unlabeledText, Rect(bounds), VirtualItemSource.ICON_AI, node)
+          placeholders.add(item)
+          output.add(item)
+        }
+        placeholderItems[index] = placeholders
         VirtualScreenBatchLabeler.UnlabeledCandidate(
-          index = idx + 1,
+          index = index,
           bounds = representativeBounds,
           hash = hash,
           signature = groupedSignatures[hash].orEmpty(),
@@ -524,6 +532,8 @@ object VirtualScreenManager {
           nodes = entriesForHash,
         )
       }
+
+    mainHandler.post { onDone(sortItems(output)) }
 
     VirtualScreenBatchLabeler.labelBatch(
       service,
@@ -533,20 +543,22 @@ object VirtualScreenManager {
       candidates,
     ) { labelsByIndex ->
       mainHandler.post {
-        var addedAny = false
+        var updatedAny = false
         for (c in candidates) {
           val label = labelsByIndex[c.index]
           if (label != null) {
             IconLabelCache.put(service, packageName, c.croppedIcon, label, c.signature)
             IconLabelCache.put(service, packageName, c.croppedIcon, label, "")
+            val placeholders = placeholderItems[c.index].orEmpty()
+            output.removeAll(placeholders.toSet())
             for ((bounds, node) in c.nodes) {
               output.add(VirtualScreenItem(label, Rect(bounds), VirtualItemSource.ICON_AI, node))
             }
-            addedAny = true
+            updatedAny = true
           }
           if (!c.croppedIcon.isRecycled) c.croppedIcon.recycle()
         }
-        if (addedAny) {
+        if (updatedAny) {
           onUpdate?.invoke(sortItems(output))
         }
         if (!screenshot.isRecycled) screenshot.recycle()

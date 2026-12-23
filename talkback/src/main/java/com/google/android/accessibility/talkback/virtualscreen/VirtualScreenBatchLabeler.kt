@@ -27,6 +27,7 @@ import android.graphics.Typeface
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
 import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry
+import com.google.android.accessibility.talkback.translate.LabelTranslator
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 import kotlin.math.max
 import kotlin.math.min
@@ -219,7 +220,7 @@ object VirtualScreenBatchLabeler {
           val parsed = parseBatchResponse(raw, maxIndex)
           if (parsed.isNotEmpty()) {
             if (!annotated.isRecycled) annotated.recycle()
-            onResult(parsed)
+            translateMapToVietnamese(context, parsed, onResult)
           } else {
             tryProvider(providerIdx + 1)
           }
@@ -257,11 +258,42 @@ object VirtualScreenBatchLabeler {
       IconAiLabeler.labelWithProvider(context, c.croppedIcon, providerId) { rawLabel ->
         val normalized = rawLabel?.let(IconLabelCache::normalizeLabel)
         if (normalized != null) {
-          synchronized(results) { results[c.index] = normalized }
+          LabelTranslator.translateToVietnameseIfNeeded(context, normalized, true) { translated ->
+            val finalLabel = IconLabelCache.normalizeLabel(translated) ?: normalized
+            synchronized(results) { results[c.index] = finalLabel }
+            remaining--
+            if (remaining == 0) {
+              onDone(results)
+            }
+          }
+        } else {
+          remaining--
+          if (remaining == 0) {
+            onDone(results)
+          }
         }
+      }
+    }
+  }
+
+  private fun translateMapToVietnamese(
+    context: Context,
+    rawMap: Map<Int, String>,
+    onDone: (Map<Int, String>) -> Unit,
+  ) {
+    if (rawMap.isEmpty()) {
+      onDone(emptyMap())
+      return
+    }
+    val translated = LinkedHashMap<Int, String>(rawMap.size)
+    var remaining = rawMap.size
+    for ((idx, label) in rawMap) {
+      LabelTranslator.translateToVietnameseIfNeeded(context, label, true) { result ->
+        val finalLabel = IconLabelCache.normalizeLabel(result) ?: label
+        synchronized(translated) { translated[idx] = finalLabel }
         remaining--
         if (remaining == 0) {
-          onDone(results)
+          onDone(translated)
         }
       }
     }

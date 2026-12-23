@@ -29,8 +29,8 @@ import com.google.android.accessibility.utils.SharedPreferencesUtils
 /**
  * Manages user-defined drag-and-drop AI provider priority order for Virtual Screen recognition.
  *
- * Default order (when no custom order is saved): Google Gemini API -> OpenRouter -> local AI
- * models. Users can reorder any available providers via [VirtualScreenPriorityFragment].
+ * Default order (when no custom order is saved): local AI models -> Google Gemini API ->
+ * OpenRouter. Users can reorder any available providers via [VirtualScreenPriorityFragment].
  */
 object VirtualScreenPriorityManager {
   const val PREF_VIRTUAL_SCREEN_PRIORITY_ORDER = "pref_virtual_screen_priority_order"
@@ -49,29 +49,7 @@ object VirtualScreenPriorityManager {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
     val available = ArrayList<IconProviderEntry>()
 
-    // 1. Google Gemini API first by default.
-    if (GeminiApiKey.hasKey(prefs, "")) {
-      available.add(
-        IconProviderEntry(
-          id = ID_API_GEMINI,
-          title = context.getString(R.string.icon_priority_gemini_api),
-          isRemoteApi = true,
-        )
-      )
-    }
-
-    // 2. OpenRouter second by default.
-    if (AiService.isSetUp(prefs) && AiService.isOpenRouterAddress(AiService.address(prefs))) {
-      available.add(
-        IconProviderEntry(
-          id = ID_API_OPENROUTER,
-          title = context.getString(R.string.icon_priority_openrouter_api),
-          isRemoteApi = true,
-        )
-      )
-    }
-
-    // 3. Installed on-device VLM models (available when On-Device AI is enabled).
+    // 1. Installed on-device VLM models first by default (when On-Device AI is enabled).
     if (OnDeviceAiSettings.isOnDevice(prefs)) {
       val localModels = LocalModelManager.get(context).modelsForTask(LocalModelTask.ICON_DESCRIPTION)
       for (model in localModels) {
@@ -83,6 +61,28 @@ object VirtualScreenPriorityManager {
           )
         )
       }
+    }
+
+    // 2. Google Gemini API second by default.
+    if (GeminiApiKey.hasKey(prefs, "")) {
+      available.add(
+        IconProviderEntry(
+          id = ID_API_GEMINI,
+          title = context.getString(R.string.icon_priority_gemini_api),
+          isRemoteApi = true,
+        )
+      )
+    }
+
+    // 3. OpenRouter third by default.
+    if (AiService.isSetUp(prefs) && AiService.isOpenRouterAddress(AiService.address(prefs))) {
+      available.add(
+        IconProviderEntry(
+          id = ID_API_OPENROUTER,
+          title = context.getString(R.string.icon_priority_openrouter_api),
+          isRemoteApi = true,
+        )
+      )
     }
 
     val saved =
