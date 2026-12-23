@@ -140,7 +140,15 @@ class AiAssistantClient(context: Context) {
                     )
                   )
                 } else {
-                  deliver(Result.success(parsePlanResponse(raw)))
+                  val parsed = parsePlanResponse(raw)
+                  val modelLabel = response.modelName()?.trim().orEmpty()
+                  val withModel =
+                    if (modelLabel.isNotEmpty()) {
+                      parsed.copy(reply = "${parsed.reply.trimEnd()}\n[$modelLabel]")
+                    } else {
+                      parsed
+                    }
+                  deliver(Result.success(withModel))
                 }
               } catch (error: Exception) {
                 deliver(Result.failure(error))

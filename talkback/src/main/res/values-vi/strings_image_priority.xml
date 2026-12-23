@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title_pref_image_priority_order">Thứ tự ưu tiên mô tả hình ảnh</string>
+  <string name="summary_pref_image_priority_order">Kéo thả để sắp xếp tất cả mô hình và API mô tả hình ảnh khả dụng. Đứng đầu: %1$s</string>
+  <string name="image_priority_drag_instruction">Nhấn giữ và kéo thả, hoặc dùng thao tác di chuyển, để sắp xếp mô hình mô tả hình ảnh ưu tiên từ trên xuống dưới.</string>
+</resources>

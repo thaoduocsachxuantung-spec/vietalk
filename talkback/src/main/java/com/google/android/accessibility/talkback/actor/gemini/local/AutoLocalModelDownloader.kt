@@ -21,6 +21,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager.State
+import com.google.android.accessibility.talkback.updatetasks.LowEndDeviceProfile
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import com.google.android.libraries.accessibility.utils.log.LogUtils
 
@@ -66,6 +67,13 @@ object AutoLocalModelDownloader {
     if (manager.store.installedModels().isNotEmpty() ||
       !prefs.getString(OnDeviceAiSettings.PREF_MODEL, null).isNullOrBlank()
     ) {
+      markDone(ctx)
+      return
+    }
+
+    // Skip automatic background download on low-end devices; users can still download manually.
+    if (!LowEndDeviceProfile.canAutoDownloadLocalIconModel(ctx)) {
+      LogUtils.i(TAG, "Skipping auto-download of %s on low-end device.", model.id)
       markDone(ctx)
       return
     }
@@ -155,6 +163,7 @@ object AutoLocalModelDownloader {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
     if (prefs.getBoolean(PREF_AUTO_DOWNLOAD_DONE, false)) return
 
+    if (!LowEndDeviceProfile.canAutoDownloadLocalIconModel(context)) return
     if (manager.support(model) != OnDeviceAiSettings.Support.OK) return
     if (!hasEnoughStorage(manager, model)) return
     if (!isOnWifi(context)) return

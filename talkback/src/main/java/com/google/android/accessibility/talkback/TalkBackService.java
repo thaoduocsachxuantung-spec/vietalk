@@ -216,6 +216,7 @@ import com.google.android.accessibility.talkback.interpreters.UiChangeEventInter
 import com.google.android.accessibility.talkback.ipc.IpcService;
 import com.google.android.accessibility.talkback.ipc.IpcService.IpcClientCallback;
 import com.google.android.accessibility.talkback.ipc.IpcService.ServerOnDestroyListener;
+import com.google.android.accessibility.talkback.keyboard.BackspaceWordDeleteHelper;
 import com.google.android.accessibility.talkback.keyboard.KeyComboManager;
 import com.google.android.accessibility.talkback.labeling.CustomLabelManager;
 import com.google.android.accessibility.talkback.labeling.StoragelessLabelManager;
@@ -315,6 +316,7 @@ import com.google.android.accessibility.utils.monitor.InputModeTracker;
 import com.google.android.accessibility.utils.monitor.SpeechStateMonitor;
 import com.google.android.accessibility.utils.monitor.TouchMonitor;
 import com.google.android.accessibility.utils.output.ActorStateProvider;
+import com.google.android.accessibility.utils.output.CodeAndUrlSpeechShortener;
 import com.google.android.accessibility.utils.output.EditTextActionHistory;
 import com.google.android.accessibility.utils.output.EmojiSpeech;
 import com.google.android.accessibility.utils.output.FailoverTextToSpeech;
@@ -882,6 +884,8 @@ public class TalkBackService extends AccessibilityServiceCompat
     ContextCompat.registerReceiver(this, bootReceiver, BootReceiver.getFilter(), RECEIVER_EXPORTED);
     super.onCreate();
     com.google.android.accessibility.talkback.updatetasks.DefaultSettingsSeeder.seedIfFirstInstall(
+        this);
+    com.google.android.accessibility.talkback.updatetasks.LowEndDeviceProfile.applyDefaultsIfNeeded(
         this);
 
     this.setTheme(R.style.TalkbackBaseTheme);
@@ -2766,6 +2770,7 @@ public class TalkBackService extends AccessibilityServiceCompat
 
     voiceCommandProcessor.setActorState(pipeline.getActorState());
     voiceCommandProcessor.setPipeline(pipeline.getFeedbackReturner());
+    BackspaceWordDeleteHelper.attach(this, pipeline.getFeedbackReturner());
 
     accessibilityEventProcessor.setActorState(pipeline.getActorState());
     accessibilityEventProcessor.setAccessibilityEventIdleListener(pipeline);
@@ -3681,6 +3686,7 @@ public class TalkBackService extends AccessibilityServiceCompat
       feedbackController.shutdown();
     }
     EmojiSpeech.release();
+    BackspaceWordDeleteHelper.detach();
     ScreenReaderConflictHelper.cancel();
     if (audioDeviceRouter != null) {
       audioDeviceRouter.shutdown();
@@ -3986,6 +3992,10 @@ public class TalkBackService extends AccessibilityServiceCompat
                 res,
                 R.string.pref_emoji_repeat_count_key,
                 R.string.pref_emoji_repeat_count_default)));
+    CodeAndUrlSpeechShortener.setEnabled(
+        getBooleanPref(
+            R.string.pref_shorten_code_and_urls_key,
+            R.bool.pref_shorten_code_and_urls_default));
 
     int formattingOptions = TextFormattingUtils.OPTION_NONE;
     int formattingFeedbackMode = TextFormattingUtils.FEEDBACK_MODE_NONE;

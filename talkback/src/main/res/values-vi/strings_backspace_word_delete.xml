@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title_pref_backspace_hold_delete_word">Nhấn giữ nút Xóa để xóa từng từ</string>
+  <string name="summary_pref_backspace_hold_delete_word">Nhấn giữ nút Xóa trên bàn phím 1 giây để bắt đầu, sau đó xóa mỗi từ sau 0,75 giây cho an toàn. Chạm nhanh vẫn xóa 1 ký tự. Không áp dụng cho ô mật khẩu.</string>
+</resources>

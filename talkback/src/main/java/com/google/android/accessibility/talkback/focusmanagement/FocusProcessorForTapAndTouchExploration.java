@@ -44,6 +44,7 @@ import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.talkback.analytics.TalkBackAnalytics;
 import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.focusmanagement.action.TouchExplorationAction;
+import com.google.android.accessibility.talkback.keyboard.BackspaceWordDeleteHelper;
 import com.google.android.accessibility.talkback.scripting.Scripts;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
 import com.google.android.accessibility.utils.AccessibilityWindowInfoUtils;
@@ -252,6 +253,7 @@ public class FocusProcessorForTapAndTouchExploration {
 
   /** Resets the cached information of the current touch interaction. */
   private void reset() {
+    BackspaceWordDeleteHelper.cancel();
     lastFocusableNodeBeingTouched = null;
 
     hasHoveredEnterNode = false;
@@ -270,6 +272,7 @@ public class FocusProcessorForTapAndTouchExploration {
    */
   private boolean handleHoverEnterNode(
       @Nullable AccessibilityNodeInfoCompat touchedFocusableNode, EventId eventId) {
+    BackspaceWordDeleteHelper.cancel();
     postDelayHandler.cancelLongPress();
     postDelayHandler.cancelRefocusTimeout();
     if (touchedFocusableNode != null && !touchedFocusableNode.isAccessibilityFocused()) {
@@ -293,11 +296,27 @@ public class FocusProcessorForTapAndTouchExploration {
     mayBeLiftToType = true;
     lastFocusableNodeBeingTouched = touchedFocusableNode;
 
-    int scriptLongPressMs = Scripts.longPressAfterMs(touchedFocusableNode);
-    if (scriptLongPressMs > 0 && AccessibilityNodeInfoUtils.isLongClickable(touchedFocusableNode)) {
-      postDelayHandler.longPressAfterTimeout(scriptLongPressMs);
+    boolean handleBackspaceHold = shouldHandleBackspaceHold(touchedFocusableNode);
+    if (handleBackspaceHold) {
+      BackspaceWordDeleteHelper.startHold(
+          context,
+          () -> {
+            mayBeLiftToType = false;
+            mayBeSingleTap = false;
+          });
+    } else {
+      int scriptLongPressMs = Scripts.longPressAfterMs(touchedFocusableNode);
+      if (scriptLongPressMs > 0
+          && AccessibilityNodeInfoUtils.isLongClickable(touchedFocusableNode)) {
+        postDelayHandler.longPressAfterTimeout(scriptLongPressMs);
+      }
     }
     return result;
+  }
+
+  private boolean shouldHandleBackspaceHold(@Nullable AccessibilityNodeInfoCompat node) {
+    return BackspaceWordDeleteHelper.isEnabled(context)
+        && BackspaceWordDeleteHelper.isDeleteKey(node);
   }
 
   /**
@@ -312,9 +331,11 @@ public class FocusProcessorForTapAndTouchExploration {
     }
 
     if (isEnableLiftToType() && supportsLiftToType(touchedFocusableNode)) {
+      boolean handleBackspaceHold = shouldHandleBackspaceHold(touchedFocusableNode);
       if (touchedFocusableNode.isAccessibilityFocused()) {
         mayBeRefocusAction = false;
-        if (AccessibilityNodeInfoUtils.isLongClickable(touchedFocusableNode)) {
+        if (!handleBackspaceHold
+            && AccessibilityNodeInfoUtils.isLongClickable(touchedFocusableNode)) {
           postDelayHandler.longPressAfterTimeout();
         }
 
@@ -326,7 +347,8 @@ public class FocusProcessorForTapAndTouchExploration {
 
       } else {
         mayBeRefocusAction = true;
-        if (AccessibilityNodeInfoUtils.isLongClickable(touchedFocusableNode)) {
+        if (!handleBackspaceHold
+            && AccessibilityNodeInfoUtils.isLongClickable(touchedFocusableNode)) {
           postDelayHandler.longPressAfterTimeout();
         }
       }
@@ -410,6 +432,10 @@ public class FocusProcessorForTapAndTouchExploration {
     // TODO: Shall we also cancel empty touch feedback?
     postDelayHandler.cancelRefocusTimeout();
     postDelayHandler.cancelLongPress();
+    if (BackspaceWordDeleteHelper.cancelAndWasTriggered()) {
+      mayBeLiftToType = false;
+      mayBeSingleTap = false;
+    }
 
     long currentTime = SystemClock.uptimeMillis();
 
@@ -450,6 +476,7 @@ public class FocusProcessorForTapAndTouchExploration {
    * @return {@code true} if successfully performs click action.
    */
   public boolean performSplitTap(EventId eventId) {
+    BackspaceWordDeleteHelper.cancel();
     if (lastFocusableNodeBeingTouched != null) {
       if (splitTapEverywhere
           || (Role.getRole(lastFocusableNodeBeingTouched) == Role.ROLE_TEXT_ENTRY_KEY
@@ -484,6 +511,7 @@ public class FocusProcessorForTapAndTouchExploration {
     if (result
         && isEnableLiftToType()
         && supportsLiftToType(node)
+        && !shouldHandleBackspaceHold(node)
         && AccessibilityNodeInfoUtils.isLongClickable(node)) {
       postDelayHandler.longPressAfterTimeout();
     }

@@ -9,10 +9,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import com.google.android.accessibility.talkback.actor.gemini.DataFieldUtils.GeminiResponse;
+import com.google.android.accessibility.talkback.actor.gemini.local.LocalModel;
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelManager;
 import com.google.android.accessibility.talkback.actor.gemini.local.LocalModelTask;
 import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSettings;
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
+import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry;
+import com.google.android.accessibility.talkback.imagecaption.ImagePriorityManager;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.List;
@@ -102,7 +105,17 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     }
   }
 
+  private String localModelLabel() {
+    LocalModel model = LocalModelManager.Companion.get(context).modelForTask(task);
+    return model != null ? model.getId() : "local";
+  }
+
   private boolean useOnDevice() {
+    if (task == LocalModelTask.IMAGE_DESCRIPTION && ImagePriorityManager.hasSavedOrder(context)) {
+      String modelId = ImagePriorityManager.preferredLocalModelId(context);
+      LocalModelManager.Companion.get(context).setPreferredImageModelId(modelId);
+      return hasAvailableLocalModel() && !ImagePriorityManager.isFirstProviderRemoteApi(context);
+    }
     return hasAvailableLocalModel()
         && AiProviderPreferences.INSTANCE.isLocalFirst(prefs, providerPreferenceKey());
   }
@@ -175,7 +188,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
 
             @Override
             public void onResponse(GeminiResponse response) {
-              finish(() -> callback.onResponse(response));
+              finish(() -> callback.onResponse(response.withModelName(localModelLabel())));
             }
 
             @Override
@@ -211,6 +224,11 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         callback.onCancelled();
         return;
       }
+      if (task == LocalModelTask.IMAGE_DESCRIPTION && ImagePriorityManager.hasSavedOrder(context)) {
+        List<IconProviderEntry> queue = ImagePriorityManager.getAvailableOrderedEntries(context);
+        runOrderedImageProviders(url, apiKey, finalPayload, queue, 0, /* lastFailure= */ null, callback);
+        return;
+      }
       if (useOnDevice()) {
         DiagnosticLogger.logEvent(context, "local_ai", "request_started task=" + task);
         // Admit the request and publish its cancellation token atomically with respect to
@@ -229,7 +247,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                 if (localResolved.compareAndSet(false, true)) {
                   clearActiveRequest();
                   DiagnosticLogger.logEvent(context, "local_ai", "request_succeeded task=" + task);
-                  loggingFailures(callback).onResponse(response);
+                  loggingFailures(callback).onResponse(response.withModelName(localModelLabel()));
                 }
               }
 
@@ -329,8 +347,174 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
         modelCandidates,
         0,
         hasOpenRouter,
+        /* allowLocalFallback= */ true,
         payloadBytes,
         callback);
+  }
+
+  private void runOrderedImageProviders(
+      String url,
+      String apiKey,
+      JSONObject finalPayload,
+      List<IconProviderEntry> queue,
+      int index,
+      GeminiFailure lastFailure,
+      GeminiRestResponseCallback callback) {
+    if (isShutdown) {
+      callback.onCancelled();
+      return;
+    }
+    if (index >= queue.size()) {
+      callback.onFailure(
+          lastFailure != null
+              ? lastFailure
+              : GeminiFailure.other("No image description provider is configured"));
+      return;
+    }
+    IconProviderEntry entry = queue.get(index);
+    String id = entry.getId();
+    GeminiRestResponseCallback nextOnFailure =
+        new GeminiRestResponseCallback() {
+          @Override
+          public void onResponse(GeminiResponse response) {
+            callback.onResponse(response);
+          }
+
+          @Override
+          public void onFailure(GeminiFailure failure) {
+            synchronized (delayedRequestLock) {
+              if (isShutdown) {
+                callback.onCancelled();
+                return;
+              }
+              runOrderedImageProviders(
+                  url, apiKey, finalPayload, queue, index + 1, failure, callback);
+            }
+          }
+
+          @Override
+          public void onCancelled() {
+            callback.onCancelled();
+          }
+        };
+
+    if (id.startsWith(ImagePriorityManager.PREFIX_LOCAL_MODEL)) {
+      String modelId = id.substring(ImagePriorityManager.PREFIX_LOCAL_MODEL.length());
+      LocalModelManager.Companion.get(context).setPreferredImageModelId(modelId);
+      if (!OnDeviceAiSettings.INSTANCE.isOnDevice(prefs)
+          || LocalModelManager.Companion.get(context).modelForTask(task) == null) {
+        nextOnFailure.onFailure(GeminiFailure.other("Local model is unavailable: " + modelId));
+        return;
+      }
+      AtomicBoolean localCancelled = new AtomicBoolean(false);
+      AtomicBoolean localResolved = new AtomicBoolean(false);
+      synchronized (delayedRequestLock) {
+        if (isShutdown) {
+          callback.onCancelled();
+          return;
+        }
+        activeLocalRequest.set(localCancelled);
+        runner.run(
+            finalPayload,
+            new GeminiRestResponseCallback() {
+              private void clearActive() {
+                activeLocalRequest.compareAndSet(localCancelled, null);
+              }
+
+              @Override
+              public void onResponse(GeminiResponse response) {
+                if (localResolved.compareAndSet(false, true)) {
+                  clearActive();
+                  callback.onResponse(response.withModelName(modelId));
+                }
+              }
+
+              @Override
+              public void onFailure(GeminiFailure failure) {
+                if (localResolved.compareAndSet(false, true)) {
+                  // Keep privacy boundary: do not silently upload local-first failure to cloud.
+                  if (index == 0 && failure.getKind() == GeminiFailure.Kind.ON_DEVICE) {
+                    clearActive();
+                    callback.onFailure(failure);
+                    return;
+                  }
+                  synchronized (delayedRequestLock) {
+                    if (localCancelled.get() || isShutdown) {
+                      clearActive();
+                      callback.onCancelled();
+                      return;
+                    }
+                    clearActive();
+                    nextOnFailure.onFailure(failure);
+                  }
+                }
+              }
+
+              @Override
+              public void onCancelled() {
+                if (localResolved.compareAndSet(false, true)) {
+                  clearActive();
+                  callback.onCancelled();
+                }
+              }
+            });
+      }
+      return;
+    }
+
+    if (ImagePriorityManager.ID_API_GEMINI.equals(id)) {
+      String userGeminiKeys = prefs.getString(GeminiApiKey.PREF_KEY, null);
+      String rawGeminiKeys =
+          (userGeminiKeys == null ? "" : userGeminiKeys)
+              + (apiKey == null || apiKey.isEmpty() ? "" : "\n" + apiKey);
+      List<String> geminiKeys = ApiKeyRotator.parseKeys(rawGeminiKeys);
+      if (geminiKeys.isEmpty()) {
+        nextOnFailure.onFailure(GeminiFailure.other("No Gemini API key configured"));
+        return;
+      }
+      final int payloadBytes = finalPayload.toString().length();
+      final String requestedModel = extractModelFromUrl(url);
+      AutoModelSelector.refreshGeminiIfNeeded(context, prefs, geminiKeys.get(0));
+      List<String> modelCandidates =
+          AutoModelSelector.geminiModelsForTask(prefs, task, requestedModel);
+      if (modelCandidates.isEmpty()) {
+        modelCandidates = java.util.Collections.singletonList(requestedModel);
+      }
+      performGeminiModelAt(
+          url,
+          rawGeminiKeys,
+          geminiKeys,
+          finalPayload,
+          modelCandidates,
+          0,
+          /* hasOpenRouter= */ false,
+          /* allowLocalFallback= */ false,
+          payloadBytes,
+          nextOnFailure);
+      return;
+    }
+
+    if (ImagePriorityManager.ID_API_OPENROUTER.equals(id)) {
+      if (!AiService.isSetUp(prefs)) {
+        nextOnFailure.onFailure(GeminiFailure.other("OpenRouter API is not configured"));
+        return;
+      }
+      final String address = AiService.INSTANCE.address(prefs);
+      final int payloadBytes = finalPayload.toString().length();
+      if (AiService.INSTANCE.isOpenRouterAddress(address)) {
+        AutoModelSelector.refreshOpenRouterIfNeeded(context, prefs);
+      }
+      List<String> models =
+          AiService.INSTANCE.isOpenRouterAddress(address)
+              ? AutoModelSelector.openRouterModelsForTask(
+                  prefs, task, payloadHasImage(finalPayload))
+              : java.util.Collections.singletonList(AiService.INSTANCE.model(prefs));
+      performOpenRouterModelAt(
+          address, models, 0, finalPayload, payloadBytes, /* allowLocalFallback= */ false, nextOnFailure);
+      return;
+    }
+
+    nextOnFailure.onFailure(GeminiFailure.other("Unknown image provider: " + id));
   }
 
   private void performGeminiModelAt(
@@ -341,6 +525,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       List<String> modelCandidates,
       int modelIndex,
       boolean hasOpenRouter,
+      boolean allowLocalFallback,
       int payloadBytes,
       GeminiRestResponseCallback callback) {
     if (isShutdown) {
@@ -385,16 +570,19 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                   modelCandidates,
                   modelIndex + 1,
                   hasOpenRouter,
+                  allowLocalFallback,
                   payloadBytes,
                   callback);
             } else if (hasOpenRouter && incompleteAnswer) {
               LogUtils.w(TAG, "Gemini returned an incomplete answer; trying OpenRouter");
               performOpenRouterFallback(finalPayload, callback);
-            } else if (incompleteAnswer) {
+            } else if (incompleteAnswer && allowLocalFallback) {
               performLocalFallbackOrFailure(
                   finalPayload,
                   callback,
                   GeminiFailure.other("Gemini returned an incomplete answer"));
+            } else if (incompleteAnswer) {
+              callback.onFailure(GeminiFailure.other("Gemini returned an incomplete answer"));
             } else {
               callback.onResponse(response);
             }
@@ -434,6 +622,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                   modelCandidates,
                   modelIndex + 1,
                   hasOpenRouter,
+                  allowLocalFallback,
                   payloadBytes,
                   callback);
               return;
@@ -442,8 +631,10 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
               LogUtils.w(TAG, "Gemini API failed; trying OpenRouter: %s", failure.getMessage());
               DiagnosticLogger.logEvent(context, "ai_api", "fallback_to_openrouter task=" + task);
               performOpenRouterFallback(finalPayload, callback);
-            } else {
+            } else if (allowLocalFallback) {
               performLocalFallbackOrFailure(finalPayload, callback, failure);
+            } else {
+              callback.onFailure(failure);
             }
           }
 
@@ -493,7 +684,8 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
     } else {
       models = java.util.Collections.singletonList(AiService.INSTANCE.model(prefs));
     }
-    performOpenRouterModelAt(address, models, 0, finalPayload, payloadBytes, callback);
+    performOpenRouterModelAt(
+        address, models, 0, finalPayload, payloadBytes, /* allowLocalFallback= */ true, callback);
   }
 
   private void performOpenRouterModelAt(
@@ -502,6 +694,7 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
       int modelIndex,
       JSONObject finalPayload,
       int payloadBytes,
+      boolean allowLocalFallback,
       GeminiRestResponseCallback callback) {
     if (isShutdown) {
       callback.onCancelled();
@@ -539,10 +732,20 @@ public class LocalGemmaRequestPerformer extends GeminiRestRequestPerformer {
                       + " kind="
                       + failure.getKind());
               performOpenRouterModelAt(
-                  address, models, modelIndex + 1, finalPayload, payloadBytes, callback);
+                  address,
+                  models,
+                  modelIndex + 1,
+                  finalPayload,
+                  payloadBytes,
+                  allowLocalFallback,
+                  callback);
               return;
             }
-            performLocalFallbackOrFailure(finalPayload, callback, failure);
+            if (allowLocalFallback) {
+              performLocalFallbackOrFailure(finalPayload, callback, failure);
+            } else {
+              callback.onFailure(failure);
+            }
           }
 
           @Override

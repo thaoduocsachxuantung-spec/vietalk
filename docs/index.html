@@ -141,10 +141,28 @@
       </ul>
 
       <p>
+        <a
+          id="downloadLatestBtn"
+          class="btn"
+          href="https://github.com/thaoduocsachxuantung-spec/vietalk-web/releases/latest/download/VieTalk.apk"
+        >Tải VieTalk APK mới nhất</a>
         <button id="toggleFeedbackBtn" type="button" aria-expanded="false" aria-controls="feedbackSection">
           Gửi phản hồi / Góp ý
         </button>
       </p>
+      <p id="statsLine" class="muted" aria-live="polite">
+        Lượt truy cập: <strong id="visitCount">...</strong> · Tổng lượt tải APK: <strong id="downloadCount">...</strong>
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="releasesHeading">
+      <h2 id="releasesHeading">3 phiên bản gần nhất</h2>
+      <p class="muted">
+        Hệ thống tự động giữ lại 3 bản phát hành gần nhất kèm thời gian cập nhật và số bản dựng.
+      </p>
+      <ul id="releasesList">
+        <li class="muted">Đang tải danh sách phiên bản...</li>
+      </ul>
     </section>
 
     <section id="feedbackSection" class="card" hidden aria-labelledby="feedbackHeading">
@@ -245,6 +263,77 @@
 
         window.open(issueUrl, "_blank", "noopener");
       });
+
+      // Load visit counter and 3 latest releases + total APK download count.
+      var visitEl = document.getElementById("visitCount");
+      var dlEl = document.getElementById("downloadCount");
+      var listEl = document.getElementById("releasesList");
+      var RELEASES_API = "https://api.github.com/repos/thaoduocsachxuantung-spec/vietalk-web/releases?per_page=10";
+
+      fetch("https://api.counterapi.dev/v1/vietalk-web/visits/up")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          visitEl.textContent = (d && typeof d.count === "number") ? d.count.toLocaleString("vi-VN") : "—";
+        })
+        .catch(function () { visitEl.textContent = "—"; });
+
+      fetch(RELEASES_API)
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (releases) {
+          if (!Array.isArray(releases) || releases.length === 0) {
+            dlEl.textContent = "0";
+            listEl.innerHTML = "<li class='muted'>Chưa có bản phát hành nào.</li>";
+            return;
+          }
+          var totalDownloads = 0;
+          releases.forEach(function (rel) {
+            (rel.assets || []).forEach(function (a) {
+              if (/\.apk$/i.test(a.name || "")) {
+                totalDownloads += (a.download_count || 0);
+              }
+            });
+          });
+          dlEl.textContent = totalDownloads.toLocaleString("vi-VN");
+
+          var latest3 = releases.slice(0, 3);
+          listEl.innerHTML = "";
+          latest3.forEach(function (rel, idx) {
+            var assets = rel.assets || [];
+            var apkAsset = assets.find(function (a) { return a.name === "VieTalk.apk"; }) ||
+              assets.find(function (a) { return /\.apk$/i.test(a.name || ""); });
+            var relDownloads = 0;
+            assets.forEach(function (a) {
+              if (/\.apk$/i.test(a.name || "")) relDownloads += (a.download_count || 0);
+            });
+            var dt = rel.published_at ? new Date(rel.published_at).toLocaleString("vi-VN") : "Không rõ";
+            var title = rel.name || rel.tag_name || ("Phiên bản #" + (idx + 1));
+
+            var li = document.createElement("li");
+            var strong = document.createElement("strong");
+            strong.textContent = title + (idx === 0 ? " (Mới nhất)" : "");
+            li.appendChild(strong);
+
+            var meta = document.createElement("div");
+            meta.className = "muted";
+            meta.textContent = "Cập nhật: " + dt + " · Lượt tải: " + relDownloads.toLocaleString("vi-VN");
+            li.appendChild(meta);
+
+            if (apkAsset && apkAsset.browser_download_url) {
+              var link = document.createElement("a");
+              link.className = "btn";
+              link.style.marginTop = "6px";
+              link.style.marginBottom = "10px";
+              link.href = apkAsset.browser_download_url;
+              link.textContent = "Tải " + apkAsset.name;
+              li.appendChild(link);
+            }
+            listEl.appendChild(li);
+          });
+        })
+        .catch(function () {
+          dlEl.textContent = "—";
+          listEl.innerHTML = "<li class='muted'>Không tải được danh sách phiên bản từ GitHub.</li>";
+        });
     })();
   </script>
 </body>

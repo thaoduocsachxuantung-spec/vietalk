@@ -47,7 +47,7 @@ object MacroRunner {
   private const val POLL_INTERVAL_MS = 150L
   private const val WAIT_TIMEOUT_MS = 2500L
   private const val SCROLL_SETTLE_MS = 450L
-  private const val MAX_AUTO_SCROLLS = 4
+  private const val MAX_AUTO_SCROLLS = 8
   private const val MAX_TREE_NODES = 1500
 
   private val handler = Handler(Looper.getMainLooper())
@@ -732,15 +732,24 @@ object MacroRunner {
   }
 
   private fun scrollScreen(service: TalkBackService, directionAction: Int): Boolean {
-    val root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap) ?: return false
-    val nodes = ArrayList<AccessibilityNodeInfoCompat>()
-    collectVisibleNodes(root, nodes)
-    val scrollable =
-      nodes.firstOrNull {
-        it.isScrollable &&
-          AccessibilityNodeInfoUtils.supportsAction(it, directionAction)
+    val roots =
+      service.windows
+        .sortedByDescending { it.layer }
+        .mapNotNull { it.root?.let(AccessibilityNodeInfoCompat::wrap) }
+        .ifEmpty { collectRoots(service) }
+    for (root in roots) {
+      val nodes = ArrayList<AccessibilityNodeInfoCompat>()
+      collectVisibleNodes(root, nodes)
+      val scrollable =
+        nodes.lastOrNull {
+          it.isScrollable &&
+            AccessibilityNodeInfoUtils.supportsAction(it, directionAction)
+        }
+      if (scrollable != null && scrollable.performAction(directionAction)) {
+        return true
       }
-    return scrollable?.performAction(directionAction) == true
+    }
+    return false
   }
 
   private fun getFocusedNode(

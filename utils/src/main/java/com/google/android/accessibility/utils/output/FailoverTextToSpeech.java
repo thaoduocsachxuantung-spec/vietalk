@@ -272,7 +272,7 @@ public class FailoverTextToSpeech {
    * compatibility with Gboard and other voice-input microphone capture.
    */
   public static boolean lowLatencyAudioDefault(Context context) {
-    return !context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
+    return false;
   }
 
   /** Engines that gave no audio when synthesizing to a file, which speak the usual way. */

@@ -358,7 +358,7 @@
   },
   "pref_low_latency_audio": {
     "t": "bool",
-    "v": true
+    "v": false
   },
   "pref_multi_tap_timeout": {
     "t": "string",
@@ -811,6 +811,10 @@
   "pref_shortcut_two_finger_triple_tap_and_hold": {
     "t": "string",
     "v": "INSPECT_ITEM"
+  },
+  "pref_shorten_code_and_urls": {
+    "t": "bool",
+    "v": true
   },
   "pref_show_context_menu_typo_suggestions_setting_key": {
     "t": "bool",

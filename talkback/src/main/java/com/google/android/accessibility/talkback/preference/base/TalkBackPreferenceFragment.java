@@ -17,13 +17,22 @@ package com.google.android.accessibility.talkback.preference.base;
 
 import static com.google.android.accessibility.talkback.trainingcommon.TrainingUtils.GUP_SUPPORT_PORTAL_URL;
 
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityEvent;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
@@ -54,6 +63,13 @@ import com.google.android.accessibility.utils.SettingsUtils;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper;
 import com.google.android.accessibility.utils.monitor.InputDeviceMonitor;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 
 /** Fragment that holds the preference of Talkback settings. */
@@ -210,15 +226,7 @@ public class TalkBackPreferenceFragment extends TalkbackBaseFragment {
     if (sharePref != null) {
       sharePref.setOnPreferenceClickListener(
           p -> {
-            Intent shareIntent = new Intent(Intent.ACTION_SEND);
-            shareIntent.setType("text/plain");
-            shareIntent.putExtra(
-                Intent.EXTRA_SUBJECT, context.getString(R.string.share_app_subject));
-            shareIntent.putExtra(
-                Intent.EXTRA_TEXT, context.getString(R.string.share_app_message));
-            startActivity(
-                Intent.createChooser(
-                    shareIntent, context.getString(R.string.title_pref_share_app)));
+            showShareAppDialog();
             return true;
           });
     }
@@ -247,6 +255,95 @@ public class TalkBackPreferenceFragment extends TalkbackBaseFragment {
       Intent intent = new Intent(Intent.ACTION_VIEW);
       intent.setData(Uri.parse(GUP_SUPPORT_PORTAL_URL));
       preference.setIntent(intent);
+    }
+  }
+
+  private void showShareAppDialog() {
+    float density = context.getResources().getDisplayMetrics().density;
+    int pad = (int) (20 * density);
+    int qrSizePx = (int) (220 * density);
+
+    LinearLayout container = new LinearLayout(context);
+    container.setOrientation(LinearLayout.VERTICAL);
+    container.setGravity(Gravity.CENTER_HORIZONTAL);
+    container.setPadding(pad, pad, pad, pad / 2);
+
+    Bitmap qrBitmap = generateQrBitmap(context.getString(R.string.share_app_qr_url), qrSizePx);
+    if (qrBitmap != null) {
+      ImageView qrView = new ImageView(context);
+      qrView.setImageBitmap(qrBitmap);
+      qrView.setContentDescription(context.getString(R.string.share_app_qr_content_desc));
+      LinearLayout.LayoutParams imgParams = new LinearLayout.LayoutParams(qrSizePx, qrSizePx);
+      imgParams.bottomMargin = (int) (16 * density);
+      container.addView(qrView, imgParams);
+    }
+
+    TextView captionView = new TextView(context);
+    captionView.setText(R.string.share_app_qr_caption);
+    captionView.setGravity(Gravity.CENTER);
+    captionView.setTextSize(16f);
+    captionView.setFocusable(true);
+    captionView.setFocusableInTouchMode(true);
+    LinearLayout.LayoutParams textParams =
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    container.addView(captionView, textParams);
+
+    A11yAlertDialogWrapper wrapper =
+        A11yAlertDialogWrapper.materialDialogBuilder(context)
+            .setTitle(R.string.title_pref_share_app)
+            .setView(container)
+            .setPositiveButton(
+                R.string.share_app_via_button,
+                (d, w) -> {
+                  Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                  shareIntent.setType("text/plain");
+                  shareIntent.putExtra(
+                      Intent.EXTRA_SUBJECT, context.getString(R.string.share_app_subject));
+                  shareIntent.putExtra(
+                      Intent.EXTRA_TEXT, context.getString(R.string.share_app_message));
+                  startActivity(
+                      Intent.createChooser(
+                          shareIntent, context.getString(R.string.title_pref_share_app)));
+                })
+            .setNegativeButton(android.R.string.cancel, null)
+            .create();
+
+    Dialog dialog = wrapper.getDialog();
+    if (dialog != null) {
+      dialog.setOnShowListener(
+          d ->
+              captionView.post(
+                  () -> {
+                    captionView.requestFocus();
+                    captionView.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+                  }));
+      dialog.show();
+    } else {
+      wrapper.show();
+    }
+  }
+
+  private static Bitmap generateQrBitmap(String content, int sizePx) {
+    try {
+      Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
+      hints.put(EncodeHintType.MARGIN, 1);
+      BitMatrix matrix =
+          new QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, sizePx, sizePx, hints);
+      int width = matrix.getWidth();
+      int height = matrix.getHeight();
+      int[] pixels = new int[width * height];
+      for (int y = 0; y < height; y++) {
+        int offset = y * width;
+        for (int x = 0; x < width; x++) {
+          pixels[offset + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
+        }
+      }
+      Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+      bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
+      return bitmap;
+    } catch (WriterException e) {
+      return null;
     }
   }
 

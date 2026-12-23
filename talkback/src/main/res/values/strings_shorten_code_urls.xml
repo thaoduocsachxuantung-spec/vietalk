@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="pref_shorten_code_and_urls_key" translatable="false">pref_shorten_code_and_urls</string>
+  <bool name="pref_shorten_code_and_urls_default">true</bool>
+  <string name="title_pref_shorten_code_and_urls">Shorten long code and web links</string>
+  <string name="summary_pref_shorten_code_and_urls">Read only the beginning of source code, very long URLs, or dense technical text and play a sound cue to show more content remains. Copying always keeps the full text.</string>
+</resources>

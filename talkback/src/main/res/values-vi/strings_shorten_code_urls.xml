@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title_pref_shorten_code_and_urls">Rút gọn mã nguồn và liên kết dài khi đọc</string>
+  <string name="summary_pref_shorten_code_and_urls">Chỉ đọc phần đầu của đoạn mã nguồn, đường dẫn web hoặc chuỗi kỹ thuật quá dài và phát âm báo hiệu vẫn còn nội dung tiếp theo. Khi sao chép vẫn giữ nguyên toàn bộ văn bản gốc.</string>
+</resources>

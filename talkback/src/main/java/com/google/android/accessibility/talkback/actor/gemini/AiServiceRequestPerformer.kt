@@ -159,7 +159,10 @@ internal class AiServiceRequestPerformer(
             JSONObject(chatRequest.toString()),
             { response ->
               try {
-                val parsedResponse = AiService.parseChatResponse(response, wantsJson)
+                val rawModel = response.optString("model", "").trim().ifBlank { model }
+                val shortModel = rawModel.substringAfterLast('/').ifBlank { rawModel }
+                val parsedResponse =
+                  AiService.parseChatResponse(response, wantsJson).withModelName(shortModel)
                 finish(operation) { callback.onResponse(parsedResponse) }
               } catch (e: JSONException) {
                 finish(operation) {

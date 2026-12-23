@@ -249,7 +249,12 @@ public class ImageQnaChatAdapter extends RecyclerView.Adapter<ImageQnaChatAdapte
 
       // Remove the newline at the end of the result from Gemini, as it causes forward line
       // granularity to not work correctly.
-      messageText.setText(TextUtils.isEmpty(text) ? "" : text.trim());
+      String trimmed = TextUtils.isEmpty(text) ? "" : text.trim();
+      String modelName = message.getModelName();
+      if (!TextUtils.isEmpty(trimmed) && !TextUtils.isEmpty(modelName)) {
+        trimmed = trimmed + "\n[" + modelName.trim() + "]";
+      }
+      messageText.setText(trimmed);
       messageText.setVisibility(VISIBLE);
     }
 
@@ -352,6 +357,7 @@ public class ImageQnaChatAdapter extends RecyclerView.Adapter<ImageQnaChatAdapte
   public static class ImageQnaMessage {
     @Nullable private List<UiElement> uiElements;
     @Nullable private List<String> topImages;
+    @Nullable private String modelName;
     @Nullable private Consumer<OverviewIntent> onUiElementActionListener;
     @MessageType private final int viewType;
     private boolean thumbUp = false;
@@ -395,6 +401,15 @@ public class ImageQnaChatAdapter extends RecyclerView.Adapter<ImageQnaChatAdapte
 
     public void setTopImages(@Nullable List<String> topImages) {
       this.topImages = topImages;
+    }
+
+    @Nullable
+    public String getModelName() {
+      return modelName;
+    }
+
+    public void setModelName(@Nullable String modelName) {
+      this.modelName = modelName;
     }
 
     public @MessageType int getViewType() {

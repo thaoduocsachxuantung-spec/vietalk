@@ -4690,7 +4690,7 @@ Do not use any markdown in your response."</string>
   <string name="ai_assistant_user_prefix">You: %1$s</string>
   <string name="ai_assistant_bot_prefix">AI: %1$s</string>
   <string name="ai_assistant_plan_header">Planned steps:</string>
-  <string name="ai_assistant_describe_screen_prompt">Describe the content of this screen clearly and list the main actions I can take.</string>
+  <string name="ai_assistant_describe_screen_prompt">Describe the content of this screen: if there are images on the screen, prioritize describing those images first, then briefly mention the main buttons or other elements.</string>
   <string name="ai_assistant_empty_reply">AI did not return an answer.</string>
   <string name="ai_assistant_quota_exceeded">API quota/rate limit reached. Execution stopped.</string>
   <string name="ai_assistant_no_steps">No steps to execute.</string>
@@ -4743,7 +4743,7 @@ Do not use any markdown in your response."</string>
   <string name="startup_conflict_warning">%1$s is active at the same time, which may cause overlapping speech or gesture conflicts. Please turn off one screen reader in Accessibility settings.</string>
   <string name="startup_open_accessibility">Enable &amp; set shortcuts</string>
   <string name="startup_setup_title">Welcome to VieTalk</string>
-  <string name="startup_setup_message">Built on Google\'s original TalkBack platform for stability and security, VieTalk adds:\n• Translate most recently spoken phrase.\n• Basic to advanced automation macros.\n• Smart AI assistant to control your phone.\n• Virtual screen to extract, read, copy, or translate on-screen content quickly, with more features coming soon.</string>
+  <string name="startup_setup_message">VieTalk is built on Google\'s official TalkBack source code for high stability and security (you can scan it with Google Play Protect before installing). It is tailored for users familiar with TalkBack who want extra convenience.\n\nKey features and default gestures:\n• Expand long messages (Zalo): Swipe down and hold with 1 finger to tap \"See more\".\n• 1.5x playback speed (TikTok, Facebook): Double-tap with 3 fingers (or swipe down then right and hold with 1 finger).\n• Simulated screen lock: Double-tap and hold with 1 finger to hide the screen and block touches while keeping videos playing in your pocket.\n• Play or pause TikTok video: Single-tap with 2 fingers.\n• Quick send message: Double-tap with 2 fingers in messaging apps.\n• Answer / end calls &amp; adjust volume: Swipe up with 3 fingers to answer and swipe down with 3 fingers to reject/end voice or video calls; outside calls, this adjusts accessibility volume.\n• Advanced text editing: Swipe down then right with 1 finger to open the text editing menu.\n• Auto-detect links &amp; phone numbers: Automatically recognizes URLs and phone numbers in focused text and pins copy, open, or call actions at the top of the main menu.\n• Quick translate: Double-tap and hold with 2 fingers to translate the focused or recently spoken phrase.\n• Customizable gestures: Adjust any gesture in Gesture settings.\n\nVieTalk also adds richer sound effects, faster response speed, AI image and screen descriptions, and quick switching back to Google\'s default TalkBack anytime (for example, when using banking apps).\n\nPlease try it out and share your feedback so we can keep improving VieTalk. Thank you for using VieTalk!</string>
   <string name="startup_speech_rate_label">Default speech rate: %1$d%%</string>
   <string name="startup_speech_rate_sample">This is VieTalk speaking at %1$d percent.</string>
   <string name="startup_voice_label">Select an available voice (e.g. Google TTS):</string>
@@ -4868,9 +4868,13 @@ Do not use any markdown in your response."</string>
 
   <!-- Share app -->
   <string name="title_pref_share_app">Share app</string>
-  <string name="summary_pref_share_app">Share direct VieTalk APK download link</string>
+  <string name="summary_pref_share_app">Scan QR code or share VieTalk download website</string>
   <string name="share_app_subject">Download VieTalk screen reader</string>
-  <string name="share_app_message">Download VieTalk screen reader directly: https://github.com/thaoduocsachxuantung-spec/vietalk-web/releases/latest/download/VieTalk.apk</string>
+  <string name="share_app_message">Download VieTalk screen reader (optimized for Vietnamese users): https://thaoduocsachxuantung-spec.github.io/vietalk-web/</string>
+  <string name="share_app_qr_url" translatable="false">https://github.com/thaoduocsachxuantung-spec/vietalk-web/releases/latest/download/VieTalk.apk</string>
+  <string name="share_app_qr_caption">Scan QR code to download the app or share the app via</string>
+  <string name="share_app_via_button">Share app via</string>
+  <string name="share_app_qr_content_desc">QR code to download VieTalk APK</string>
   <string name="title_pref_restart_vietalk">Restart VietTalk</string>
   <string name="summary_pref_restart_vietalk">End the VietTalk process and let Android start it again, without rebooting the phone</string>
   <string name="message_restart_vietalk_confirm">VietTalk will close and restart by itself. Use this when VieTalk hangs or stops responding. Continue?</string>

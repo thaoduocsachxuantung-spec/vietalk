@@ -38,9 +38,6 @@ import com.google.android.accessibility.talkback.monitor.DeviceConfigurationMoni
 import com.google.android.accessibility.utils.FeatureSupport;
 import com.google.android.accessibility.utils.FormFactorUtils;
 import com.google.android.accessibility.utils.monitor.ScreenMonitor;
-import com.google.android.accessibility.utils.output.FeedbackItem;
-import com.google.android.accessibility.utils.output.SpeechController;
-import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions;
 import com.google.android.accessibility.utils.widget.DialogUtils;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.Arrays;
@@ -223,7 +220,7 @@ public class SimulatedScreenLockActor implements OnConfigurationChangedListener 
     registerAudioModeListener();
     mainHandler.removeCallbacks(callPollRunnable);
     mainHandler.postDelayed(callPollRunnable, CALL_POLL_INTERVAL_MS);
-    playStateFeedback(R.raw.chime_down, R.string.simulated_screen_lock_enabled);
+    playStateSound(R.raw.chime_down);
   }
 
   public void unlock(UnlockReason reason) {
@@ -239,7 +236,7 @@ public class SimulatedScreenLockActor implements OnConfigurationChangedListener 
     unregisterProximitySensor();
     removeOverlaySafely();
     if (reason == UnlockReason.USER_GESTURE || reason == UnlockReason.INCOMING_CALL) {
-      playStateFeedback(R.raw.chime_up, R.string.simulated_screen_lock_disabled);
+      playStateSound(R.raw.chime_up);
     }
   }
 
@@ -444,14 +441,8 @@ public class SimulatedScreenLockActor implements OnConfigurationChangedListener 
     return notification.fullScreenIntent != null && KNOWN_CALL_PACKAGES.contains(pkg);
   }
 
-  private void playStateFeedback(int soundResId, int textResId) {
-    SpeakOptions options =
-        SpeakOptions.create()
-            .setQueueMode(SpeechController.QUEUE_MODE_INTERRUPT)
-            .setFlags(FeedbackItem.FLAG_FORCE_FEEDBACK_ALL);
-    pipeline.returnFeedback(
-        EVENT_ID_UNTRACKED,
-        Feedback.sound(soundResId).speech(service.getString(textResId), options));
+  private void playStateSound(int soundResId) {
+    pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(soundResId));
   }
 
   @RequiresApi(Build.VERSION_CODES.S)

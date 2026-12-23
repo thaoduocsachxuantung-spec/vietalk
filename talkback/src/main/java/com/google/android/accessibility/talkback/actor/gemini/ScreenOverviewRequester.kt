@@ -79,14 +79,20 @@ internal class ScreenOverviewRequester(
       command.screenshot,
       safetySettings,
       command.listener,
-      parse = { json ->
-        OverviewResponse.Success(parser.parseScreenOverview(json), tree, command.screenshot)
+      parse = { json, modelName ->
+        OverviewResponse.Success(
+          parser.parseScreenOverview(json),
+          tree,
+          command.screenshot,
+          modelName,
+        )
       },
-      fallback = { text ->
+      fallback = { text, modelName ->
         OverviewResponse.Success(
           ScreenOverview(summary = ScreenJsonRepair.fallbackText(text, "summary")),
           tree,
           command.screenshot,
+          modelName,
         )
       },
     )
@@ -114,18 +120,20 @@ internal class ScreenOverviewRequester(
       command.screenshot,
       safetySettings,
       command.listener,
-      parse = { json ->
+      parse = { json, modelName ->
         OverviewResponse.QueryAnswer(
           parser.parseScreenQueryAnswer(json),
           command.a11yTree,
           command.screenshot,
+          modelName,
         )
       },
-      fallback = { text ->
+      fallback = { text, modelName ->
         OverviewResponse.QueryAnswer(
           ScreenQueryAnswer(answer = ScreenJsonRepair.fallbackText(text, "answer")),
           command.a11yTree,
           command.screenshot,
+          modelName,
         )
       },
     )
@@ -137,8 +145,8 @@ internal class ScreenOverviewRequester(
     screenshot: ByteArray,
     safetySettings: JSONArray,
     listener: GeminiResponseCallback<OverviewResponse>,
-    parse: (String) -> OverviewResponse,
-    fallback: (String) -> OverviewResponse,
+    parse: (String, String?) -> OverviewResponse,
+    fallback: (String, String?) -> OverviewResponse,
   ) {
     if (screenshot.isEmpty()) {
       listener.onError(ErrorReason.NO_IMAGE)
@@ -169,8 +177,12 @@ internal class ScreenOverviewRequester(
           if (BuildConfig.DEBUG) {
             Log.d(TAG, "Model answer (${text.length} characters): ${text.take(1500)}")
           }
+          val modelName = response.modelName()?.trim()?.ifEmpty { null }
           try {
-            listener.onResponse(FinishReason.STOP, parse(ScreenJsonRepair.repair(text)))
+            listener.onResponse(
+              FinishReason.STOP,
+              parse(ScreenJsonRepair.repair(text), modelName),
+            )
           } catch (e: ParseException) {
             Log.w(TAG, "Could not parse the screen answer (${text.length} characters)", e)
             if (style == PromptStyle.CLOUD || text.isBlank()) {
@@ -181,7 +193,7 @@ internal class ScreenOverviewRequester(
             } else {
               // A small model that cannot keep to the format still wrote something useful, so show
               // that rather than an error.
-              listener.onResponse(FinishReason.STOP, fallback(text))
+              listener.onResponse(FinishReason.STOP, fallback(text, modelName))
             }
           }
         }
@@ -232,7 +244,7 @@ internal class ScreenOverviewRequester(
       """You help a blind person who uses the TalkBack screen reader understand their phone screen. You get a screenshot and a numbered list of the accessibility nodes on the screen.
 
 Reply with only a JSON object with these fields:
-- "summary": 2 to 4 sentences about what the screen is for and what is on it. Mention important content that the node list does not describe, such as images, charts, or text in images. Do not list every element.
+- "summary": 2 to 4 sentences about what is on the screen. If there are images, photos, or graphics on the screen, describe those images FIRST in clear detail, then only briefly mention the main buttons or other elements. Do not list every element.
 - "top_images": up to 3 short descriptions of the most important images on the screen. Use an empty list if there are none.
 - "top_ui_elements": up to 6 of the most useful controls on the screen.
 
@@ -253,7 +265,7 @@ $UI_ELEMENT_FORMAT"""
       """You help a blind person who uses the TalkBack screen reader understand their phone screen. You get a screenshot and a numbered list of the accessibility nodes on the screen.
 
 Reply with only a JSON object with these fields:
-- "summary": 2 to 4 sentences about what the screen is for and what is on it. Mention important content that the node list does not describe, such as images, charts, or text in images. Do not list every element.
+- "summary": 2 to 4 sentences about what is on the screen. If there are images, photos, or graphics on the screen, describe those images FIRST in clear detail, then only briefly mention the main buttons or other elements. Do not list every element.
 - "top_images": up to 3 short descriptions of the most important images on the screen. Use an empty list if there are none.
 
 Example: {"summary": "A chat with Sam. The last message asks about dinner.", "top_images": ["A photo of a dog on a beach"]}"""
@@ -269,7 +281,7 @@ Example: {"answer": "The Send button is at the bottom right."}"""
       """You help a blind person understand their phone screen. You get a screenshot and a numbered list of the nodes on the screen.
 
 Reply with only a JSON object with these fields:
-- "summary": 2 or 3 short sentences about what the screen is for and what is on it, including images or text in images that the list does not show.
+- "summary": 2 or 3 short sentences about what is on the screen. If there are images on the screen, describe the images FIRST, then briefly mention buttons or other elements.
 - "top_images": up to 2 short descriptions of real pictures on the screen, or an empty list.
 
 Example: {"summary": "A chat with Sam. The last message asks about dinner.", "top_images": []}"""

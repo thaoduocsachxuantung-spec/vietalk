@@ -179,6 +179,10 @@ public class DataFieldUtils {
       }
     }
     resultBuilder.setSafetyRatings(ImmutableList.copyOf(safetyReasons));
+    String modelVersion = response.optString("modelVersion", "").trim();
+    if (!modelVersion.isEmpty()) {
+      resultBuilder.setModelName(modelVersion);
+    }
     if (response.has(PROMPT_FEEDBACK)) {
       JSONObject promptFeedback = response.getJSONObject(PROMPT_FEEDBACK);
       if (promptFeedback.has(BLOCK_REASON)) {
@@ -306,11 +310,22 @@ public class DataFieldUtils {
   public abstract static class GeminiResponse {
     public abstract @Nullable String text();
 
+    public abstract @Nullable String modelName();
+
     abstract @Nullable String finishReason();
 
     abstract @Nullable String blockReason();
 
     abstract ImmutableList<Pair<String, String>> safetyRatings();
+
+    abstract Builder toBuilder();
+
+    public GeminiResponse withModelName(@Nullable String name) {
+      if (name == null || name.isEmpty() || (modelName() != null && !modelName().isEmpty())) {
+        return this;
+      }
+      return toBuilder().setModelName(name).build();
+    }
 
     static Builder builder() {
       return new AutoValue_DataFieldUtils_GeminiResponse.Builder()
@@ -321,6 +336,8 @@ public class DataFieldUtils {
     abstract static class Builder {
 
       abstract Builder setText(String value);
+
+      abstract Builder setModelName(@Nullable String value);
 
       abstract Builder setFinishReason(String value);
 

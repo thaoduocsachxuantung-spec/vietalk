@@ -66,6 +66,7 @@ import com.google.android.accessibility.talkback.flags.FeatureFlagReader;
 import com.google.android.accessibility.talkback.imagecaption.FeatureSwitchDialog;
 import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
 import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry;
+import com.google.android.accessibility.talkback.imagecaption.ImagePriorityManager;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.AutomaticImageCaptioningState;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadDialogResources;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadStateListenerResources;
@@ -156,8 +157,10 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
     }
     setupIconDetectionPreference();
     refreshIconPriorityPreference();
+    refreshImagePriorityPreference();
     setupRecognitionRefreshPreference();
     setupImageDescriptionPreference();
+    refreshImagePriorityPreference();
     setupTextRecognitionPreference();
     setupDetailedImageDescriptionPreference(
         FeatureSwitchDialogResources.DETAILED_IMAGE_DESCRIPTION);
@@ -173,6 +176,7 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
       MddNotification.cancel(context);
     }
     refreshIconPriorityPreference();
+    refreshImagePriorityPreference();
 
     if (useAiCore.isPresent()) {
       // Refresh the UI of the image description preference.
@@ -328,6 +332,16 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
     List<IconProviderEntry> ordered = IconPriorityManager.getAvailableOrderedEntries(context);
     String topName = ordered.isEmpty() ? "" : ordered.get(0).getTitle();
     pref.setSummary(context.getString(R.string.summary_pref_icon_priority_order, topName));
+  }
+
+  private void refreshImagePriorityPreference() {
+    Preference pref = findPreference("pref_image_priority_order_screen");
+    if (pref == null || context == null) {
+      return;
+    }
+    List<IconProviderEntry> ordered = ImagePriorityManager.getAvailableOrderedEntries(context);
+    String topName = ordered.isEmpty() ? "" : ordered.get(0).getTitle();
+    pref.setSummary(context.getString(R.string.summary_pref_image_priority_order, topName));
   }
 
   private void setupIconDetectionPreference() {

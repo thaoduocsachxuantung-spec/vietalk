@@ -144,6 +144,10 @@ object MenuOrderManager {
     val orderedIds =
       listOf(
         R.id.macro_stop_recording,
+        R.id.copy_extracted_link,
+        R.id.open_extracted_link,
+        R.id.copy_extracted_phone,
+        R.id.call_extracted_phone,
         R.id.open_edit_menu,
         R.id.expand_see_more,
         R.id.macro_pinned_app_item,
@@ -152,6 +156,10 @@ object MenuOrderManager {
           .map { it.itemId }
           .filter {
             it != R.id.macro_stop_recording &&
+              it != R.id.copy_extracted_link &&
+              it != R.id.open_extracted_link &&
+              it != R.id.copy_extracted_phone &&
+              it != R.id.call_extracted_phone &&
               it != R.id.open_edit_menu &&
               it != R.id.expand_see_more &&
               it != R.id.macro_pinned_app_item

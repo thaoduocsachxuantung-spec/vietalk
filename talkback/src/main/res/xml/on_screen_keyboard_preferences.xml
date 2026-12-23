@@ -24,4 +24,9 @@
       android:key="@string/pref_keyboard_echo_on_screen_key"
       android:summary="%s"
       android:title="@string/title_pref_keyboard_echo_on_screen" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="@bool/pref_backspace_hold_delete_word_default"
+      android:key="@string/pref_backspace_hold_delete_word_key"
+      android:summary="@string/summary_pref_backspace_hold_delete_word"
+      android:title="@string/title_pref_backspace_hold_delete_word" />
 </PreferenceScreen>

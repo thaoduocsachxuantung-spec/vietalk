@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="title_pref_image_priority_order">Image description priority order</string>
+  <string name="summary_pref_image_priority_order">Drag to reorder all available image description models and APIs. Top: %1$s</string>
+  <string name="image_priority_drag_instruction">Long-press and drag, or use actions, to reorder image description models from highest to lowest priority.</string>
+</resources>

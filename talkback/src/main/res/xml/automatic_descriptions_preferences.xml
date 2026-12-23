@@ -13,6 +13,10 @@
   <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
       android:key="@string/pref_image_description_key"
       android:title="@string/title_pref_image_description" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:fragment="com.google.android.accessibility.talkback.preference.base.ImagePriorityFragment"
+      android:key="pref_image_priority_order_screen"
+      android:title="@string/title_pref_image_priority_order" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteListPreference
       android:defaultValue="api_first"
       android:dialogTitle="@string/title_image_description_provider_priority"

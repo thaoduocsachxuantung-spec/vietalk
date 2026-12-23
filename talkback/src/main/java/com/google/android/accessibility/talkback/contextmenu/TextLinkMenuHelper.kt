@@ -40,7 +40,8 @@ import java.util.regex.Pattern
 object TextLinkMenuHelper {
 
   private val PHONE_PATTERN =
-    Pattern.compile("(?<!\\d)(?:\\+?\\d{1,3}[\\s.\\-]?)?(?:\\(?0\\)?|\\d)(?:[\\s.\\-]?\\d){7,12}(?!\\d)")
+    Pattern.compile("(?<![\\d+])(?:\\(?\\+?84\\)?|0)(?:[\\s.\\-]*\\d){9,10}(?!\\d)")
+  private val VN_PHONE_REGEX = Regex("^0[235789]\\d{8}$")
 
   @JvmStatic
   fun extractLinks(node: AccessibilityNodeInfoCompat?): List<String> {
@@ -113,17 +114,17 @@ object TextLinkMenuHelper {
 
   private fun normalizePhone(raw: String?): String? {
     if (raw.isNullOrBlank()) return null
-    val hasPlus = raw.trim().startsWith("+")
-    val digitsOnly = raw.filter { it.isDigit() }
-    if (digitsOnly.length !in 8..15) return null
-    // Convert Vietnam country code (+84 or 84 followed by 9 digits) to leading 0.
-    return if (digitsOnly.startsWith("84") && digitsOnly.length in 10..12) {
-      "0" + digitsOnly.substring(2)
-    } else if (hasPlus) {
-      "+$digitsOnly"
-    } else {
-      digitsOnly
-    }
+    val cleaned = raw.trim().replace(Regex("[\\s.\\-()]"), "")
+    val normalized =
+      when {
+        cleaned.startsWith("+84") -> {
+          val rest = cleaned.substring(3)
+          if (rest.startsWith("0") && rest.length == 10) rest else "0$rest"
+        }
+        cleaned.startsWith("84") && cleaned.length == 11 -> "0" + cleaned.substring(2)
+        else -> cleaned
+      }
+    return if (normalized.length == 10 && VN_PHONE_REGEX.matches(normalized)) normalized else null
   }
 
   private fun normalizeUrl(raw: String?): String? {

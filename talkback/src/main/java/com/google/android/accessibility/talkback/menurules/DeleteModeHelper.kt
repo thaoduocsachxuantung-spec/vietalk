@@ -155,6 +155,18 @@ object DeleteModeHelper {
   }
 
   @JvmStatic
+  fun markSuppressNextTextEvent() {
+    if (mode != EditDeleteMode.OFF) {
+      suppressNextTextEvent = true
+    }
+  }
+
+  @JvmStatic
+  fun clearSuppressNextTextEvent() {
+    suppressNextTextEvent = false
+  }
+
+  @JvmStatic
   fun reset() {
     mode = EditDeleteMode.OFF
     targetNode = null

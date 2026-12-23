@@ -24,6 +24,11 @@
       android:title="@string/title_pref_speak_in_phrases"
       android:summary="@string/summary_pref_speak_in_phrases" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="@bool/pref_shorten_code_and_urls_default"
+      android:key="@string/pref_shorten_code_and_urls_key"
+      android:title="@string/title_pref_shorten_code_and_urls"
+      android:summary="@string/summary_pref_shorten_code_and_urls" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_mute_speech_while_recording_default"
       android:key="@string/pref_mute_speech_while_recording_key"
       android:title="@string/title_pref_mute_speech_while_recording"

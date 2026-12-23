@@ -259,6 +259,11 @@ public class SpeechControllerImpl implements SpeechController {
   /** The feedback of capital letter (default is "Cap") */
   @CapitalLetterHandlingMethod private int capLetterFeedback = CAPITAL_LETTERS_TYPE_SPEAK_CAP;
 
+  /** Sound resource to play when the currently shortened code/URL utterance finishes speaking. */
+  private int truncatedSoundResId = 0;
+
+  private @Nullable String truncatedSoundUtteranceId = null;
+
   // What to say for a letter when spelling, if not the letter. See setLetterSpeller.
   private @Nullable Function<CharSequence, @Nullable CharSequence> letterSpeller;
 
@@ -2068,6 +2073,32 @@ public class SpeechControllerImpl implements SpeechController {
       mFeedbackHistory.addLast(item);
     }
 
+    truncatedSoundResId = 0;
+    truncatedSoundUtteranceId = null;
+    if (CodeAndUrlSpeechShortener.isEnabled()
+        && item != null
+        && !item.hasFlag(FeedbackItem.FLAG_NO_HISTORY)
+        && !item.getFragments().isEmpty()) {
+      CodeAndUrlSpeechShortener.Result shortened =
+          CodeAndUrlSpeechShortener.shortenIfNeeded(item.getAggregateText());
+      if (shortened.truncated) {
+        FeedbackFragment first = item.getFragments().get(0);
+        FeedbackFragment previewFragment =
+            new FeedbackFragment(
+                shortened.text,
+                first.getEarcons(),
+                first.getHaptics(),
+                first.getSpeechParams(),
+                first.getNonSpeechParams());
+        previewFragment.setLocale(first.getLocale());
+        currentFragmentIterator =
+            new FeedbackFragmentsIterator(
+                Collections.singletonList(previewFragment).iterator(), utteranceId);
+        truncatedSoundResId = shortened.soundResId;
+        truncatedSoundUtteranceId = utteranceId;
+      }
+    }
+
     if (speechListener != null) {
       speechListener.onUtteranceStarted(item);
     }
@@ -2420,6 +2451,8 @@ public class SpeechControllerImpl implements SpeechController {
 
     feedbackQueue.clear();
     currentFragmentIterator = null;
+    truncatedSoundResId = 0;
+    truncatedSoundUtteranceId = null;
 
     if (currentFeedbackItem != null) {
       final String utteranceId = currentFeedbackItem.getUtteranceId();
@@ -2601,6 +2634,21 @@ public class SpeechControllerImpl implements SpeechController {
 
     // Process the next fragment for this FeedbackItem if applicable.
     if ((status != STATUS_SPOKEN) || !processNextFragmentInternal()) {
+      if (status == STATUS_SPOKEN
+          && truncatedSoundResId != 0
+          && TextUtils.equals(utteranceId, truncatedSoundUtteranceId)) {
+        int soundResId = truncatedSoundResId;
+        truncatedSoundResId = 0;
+        truncatedSoundUtteranceId = null;
+        if (feedbackController != null) {
+          EventId eventId =
+              (currentFeedbackItem != null) ? currentFeedbackItem.getEventId() : null;
+          feedbackController.playAuditoryWithoutHaptic(soundResId, 1.0f, 0.9f, eventId);
+        }
+      } else if (TextUtils.equals(utteranceId, truncatedSoundUtteranceId)) {
+        truncatedSoundResId = 0;
+        truncatedSoundUtteranceId = null;
+      }
       // If speaking resulted in an error, was ultimately interrupted, or
       // there are no additional fragments to speak as part of the current
       // FeedbackItem, finish processing of this utterance.

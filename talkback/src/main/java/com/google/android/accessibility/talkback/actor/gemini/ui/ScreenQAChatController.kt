@@ -65,6 +65,7 @@ constructor(
       ImageQnaMessage(ImageQnaChatAdapter.TYPE_MODEL_MESSAGE).apply {
         text = overview.overview.summary
         topImages = overview.overview.topImages
+        modelName = overview.modelName
         uiElements = overview.overview.topUiElements
         onUiElementActionListener = Consumer<OverviewIntent> { onIntent(it) }
       },
@@ -114,6 +115,7 @@ constructor(
       isLoading = false,
       ImageQnaMessage(ImageQnaChatAdapter.TYPE_MODEL_MESSAGE).apply {
         text = answer.answer.answer
+        modelName = answer.modelName
         uiElements = answer.answer.uiElements
         onUiElementActionListener = Consumer<OverviewIntent> { onIntent(it) }
       },

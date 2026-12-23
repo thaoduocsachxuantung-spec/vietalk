@@ -58,6 +58,8 @@ import com.google.android.accessibility.utils.FeatureSupport;
 import com.google.android.accessibility.utils.FormFactorUtils;
 import com.google.android.accessibility.utils.SettingsUtils;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
+import com.google.android.accessibility.utils.output.CodeAndUrlSpeechShortener;
+import com.google.android.accessibility.utils.output.FailoverTextToSpeech;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +79,13 @@ public class TalkBackUpdateHelper {
 
   /** Whether 3-finger swipe up/down volume+call default migration has been evaluated. */
   private static final String PREF_3FINGER_VOLUME_CALL_MIGRATED = "pref_3finger_volume_call_migrated";
+
+  /** Whether existing users have had shorten-code/URLs defaulted off once on upgrade. */
+  private static final String PREF_SHORTEN_CODE_URLS_MIGRATED = "pref_shorten_code_urls_migrated";
+
+  /** Whether existing users have been migrated once to default low-latency audio off. */
+  private static final String PREF_LOW_LATENCY_AUDIO_DEFAULT_OFF_MIGRATED =
+      "pref_low_latency_audio_default_off_migrated";
 
   /** The undefined previous version indicating that a user haven't upgraded TalkBack yet. */
   public static final int VERSION_CODE_UNKNOWN = -1;
@@ -121,6 +130,34 @@ public class TalkBackUpdateHelper {
     editor.apply();
   }
 
+  private void preserveExistingShortenCodeUrlsBehavior(int previousVersion) {
+    if (sharedPreferences.getBoolean(PREF_SHORTEN_CODE_URLS_MIGRATED, false)) {
+      return;
+    }
+    Editor editor = sharedPreferences.edit().putBoolean(PREF_SHORTEN_CODE_URLS_MIGRATED, true);
+    if (previousVersion != VERSION_CODE_UNKNOWN
+        && !sharedPreferences.contains(CodeAndUrlSpeechShortener.PREF_KEY)) {
+      editor.putBoolean(CodeAndUrlSpeechShortener.PREF_KEY, false);
+    }
+    editor.apply();
+  }
+
+  /**
+   * Turns off low-latency audio once for users upgrading from builds where it defaulted to on,
+   * while leaving the switch functional if a user chooses to re-enable it later.
+   */
+  private void disableLowLatencyAudioByDefault() {
+    if (sharedPreferences.getBoolean(PREF_LOW_LATENCY_AUDIO_DEFAULT_OFF_MIGRATED, false)) {
+      return;
+    }
+    Editor editor =
+        sharedPreferences.edit().putBoolean(PREF_LOW_LATENCY_AUDIO_DEFAULT_OFF_MIGRATED, true);
+    if (sharedPreferences.getBoolean(FailoverTextToSpeech.PREF_LOW_LATENCY_AUDIO_KEY, false)) {
+      editor.putBoolean(FailoverTextToSpeech.PREF_LOW_LATENCY_AUDIO_KEY, false);
+    }
+    editor.apply();
+  }
+
   public void checkUpdate() {
 
     showPendingNotifications();
@@ -128,9 +165,11 @@ public class TalkBackUpdateHelper {
     turnOffAddedReadingControls();
     BatteryOptimizationCheck.check(service, sharedPreferences);
     PhoneticLetterMode.migrate(sharedPreferences, service.getResources());
+    disableLowLatencyAudioByDefault();
 
     final int previousVersion = sharedPreferences.getInt(PREF_APP_VERSION, VERSION_CODE_UNKNOWN);
     preserveOldThreeFingerVolumeCallDefaults(previousVersion);
+    preserveExistingShortenCodeUrlsBehavior(previousVersion);
     String previousVersionName =
         sharedPreferences.getString(PREF_APP_PREV_VERSION_NAME, /* defValue= */ null);
 

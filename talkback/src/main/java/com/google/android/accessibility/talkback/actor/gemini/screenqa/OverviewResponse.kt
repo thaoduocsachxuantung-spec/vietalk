@@ -29,6 +29,7 @@ sealed interface OverviewResponse {
     val overview: ScreenOverview,
     val a11yTree: AccessibilityTree,
     val imageBytes: ByteArray,
+    val modelName: String? = null,
   ) : OverviewResponse
 
   /** An answer to a user's ScreenQuery */
@@ -36,6 +37,7 @@ sealed interface OverviewResponse {
     val answer: ScreenQueryAnswer,
     val a11yTree: AccessibilityTree,
     val imageBytes: ByteArray,
+    val modelName: String? = null,
   ) : OverviewResponse
 
   /** An error occurred. [message], when set, tells the user what went wrong. */

@@ -39,6 +39,7 @@ import com.google.android.accessibility.talkback.speech.SpeechCacheController;
 import com.google.android.accessibility.utils.FeatureSupport;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.material.A11yAlertDialogWrapper;
+import com.google.android.accessibility.utils.output.FailoverTextToSpeech;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 
 /** Fragment to customize latency related preferences. */
@@ -216,7 +217,8 @@ public class TalkBackLatencyReductionPreferenceFragment extends TalkbackBaseFrag
             context.getString(R.string.pref_swipe_before_lift_key),
             context.getString(R.string.pref_speak_items_before_scroll_key),
             context.getString(R.string.pref_fast_web_touch_focus_key),
-            context.getString(R.string.pref_first_item_interrupts_window_name_key));
+            context.getString(R.string.pref_first_item_interrupts_window_name_key),
+            FailoverTextToSpeech.PREF_LOW_LATENCY_AUDIO_KEY);
         dialogInterface.dismiss();
         updatePreference(true);
         updateCacheKeyBoardKeyPreference();
@@ -306,6 +308,13 @@ public class TalkBackLatencyReductionPreferenceFragment extends TalkbackBaseFrag
             context
                 .getResources()
                 .getBoolean(R.bool.pref_first_item_interrupts_window_name_default));
+      }
+
+      TwoStatePreference lowLatencyAudioPreference =
+          findPreference(FailoverTextToSpeech.PREF_LOW_LATENCY_AUDIO_KEY);
+      if (lowLatencyAudioPreference != null) {
+        lowLatencyAudioPreference.setChecked(
+            FailoverTextToSpeech.lowLatencyAudioDefault(context));
       }
     }
 

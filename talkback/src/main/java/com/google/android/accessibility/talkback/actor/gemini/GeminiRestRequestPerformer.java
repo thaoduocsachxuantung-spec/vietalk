@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import androidx.annotation.Nullable;
 import com.android.volley.AuthFailureError;
 import com.android.volley.DefaultRetryPolicy;
 import com.android.volley.Request;
@@ -90,6 +91,26 @@ public class GeminiRestRequestPerformer {
     action.run();
   }
 
+  private static @Nullable String extractModelFromUrl(String url) {
+    if (url == null) {
+      return null;
+    }
+    int idx = url.indexOf("/models/");
+    if (idx < 0) {
+      return null;
+    }
+    int start = idx + "/models/".length();
+    int end = url.indexOf(':', start);
+    if (end < 0) {
+      end = url.indexOf('?', start);
+    }
+    if (end < 0) {
+      end = url.length();
+    }
+    String name = url.substring(start, end).trim();
+    return name.isEmpty() ? null : name;
+  }
+
   private void send(
       String url, String apiKey, JSONObject postData, Operation operation, int attempt, long firstAt) {
     synchronized (operation) {
@@ -100,7 +121,9 @@ public class GeminiRestRequestPerformer {
             Request.Method.POST, url, postData,
             response -> {
               try {
-                GeminiResponse result = DataFieldUtils.parseGeminiResponse(response);
+                GeminiResponse result =
+                    DataFieldUtils.parseGeminiResponse(response)
+                        .withModelName(extractModelFromUrl(url));
                 finish(operation, () -> operation.callback.onResponse(result));
               } catch (JSONException e) {
                 finish(operation, () -> operation.callback.onFailure(
