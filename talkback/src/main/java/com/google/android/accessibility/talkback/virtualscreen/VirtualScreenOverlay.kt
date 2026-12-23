@@ -40,10 +40,15 @@ class VirtualScreenOverlay(
   private val onItemClick: (VirtualScreenItem) -> Unit,
   private val onScroll: (forward: Boolean) -> Unit,
 ) {
+  private data class OverlayEntry(
+    val bounds: android.graphics.Rect,
+    val button: Button,
+    var source: VirtualItemSource,
+  )
+
   private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
   private var rootView: View? = null
-  private val itemViewsByBounds = HashMap<String, Button>()
-  private val itemSourcesByBounds = HashMap<String, VirtualItemSource>()
+  private val overlayEntries = ArrayList<OverlayEntry>()
 
   val isShowing: Boolean
     get() = rootView != null
@@ -51,8 +56,7 @@ class VirtualScreenOverlay(
   fun show(items: List<VirtualScreenItem>, maxHeightPx: Int = -1) {
     dismiss()
 
-    itemViewsByBounds.clear()
-    itemSourcesByBounds.clear()
+    overlayEntries.clear()
     val root =
       FrameLayout(context).apply {
         setBackgroundColor(Color.parseColor("#1A000000"))
@@ -120,20 +124,21 @@ class VirtualScreenOverlay(
    */
   fun update(items: List<VirtualScreenItem>) {
     val root = rootView as? FrameLayout ?: return
-    // Add new items or update a cached label in place, preserving accessibility focus.
+    // Add new items or update a matching entry in place, preserving accessibility focus.
     addItemViews(root, items)
   }
 
   private fun addItemViews(root: FrameLayout, items: List<VirtualScreenItem>) {
     for (item in items) {
-      val key = item.bounds.flattenToString()
-      val existing = itemViewsByBounds[key]
+      val existing =
+        overlayEntries.firstOrNull { entry ->
+          VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(item.bounds, entry.bounds)
+        }
       if (existing != null) {
-        val oldSource = itemSourcesByBounds[key]
-        if (sourcePriority(item.source) >= sourcePriority(oldSource)) {
-          existing.contentDescription = item.text
-          existing.setOnClickListener { onItemClick(item) }
-          itemSourcesByBounds[key] = item.source
+        if (sourcePriority(item.source) >= sourcePriority(existing.source)) {
+          existing.button.contentDescription = item.text
+          existing.button.setOnClickListener { onItemClick(item) }
+          existing.source = item.source
         }
         continue
       }
@@ -157,25 +162,24 @@ class VirtualScreenOverlay(
           topMargin = item.bounds.top.coerceAtLeast(0)
         }
       root.addView(hitView, lp)
-      itemViewsByBounds[key] = hitView
-      itemSourcesByBounds[key] = item.source
+      overlayEntries.add(OverlayEntry(android.graphics.Rect(item.bounds), hitView, item.source))
     }
   }
 
   private fun sourcePriority(source: VirtualItemSource?): Int =
     when (source) {
-      VirtualItemSource.OCR -> 4
-      VirtualItemSource.ACCESSIBILITY_NODE -> 3
-      VirtualItemSource.ICON_AI -> 2
-      VirtualItemSource.ICON_CACHE -> 1
+      VirtualItemSource.ICON_CACHE -> 5
+      VirtualItemSource.VIRTUAL_SCREEN_CACHE -> 4
+      VirtualItemSource.ICON_AI -> 3
+      VirtualItemSource.ACCESSIBILITY_NODE -> 2
+      VirtualItemSource.OCR -> 1
       null -> 0
     }
 
   fun dismiss() {
     val view = rootView
     rootView = null
-    itemViewsByBounds.clear()
-    itemSourcesByBounds.clear()
+    overlayEntries.clear()
     if (view != null) {
       runCatching { windowManager.removeViewImmediate(view) }
     }

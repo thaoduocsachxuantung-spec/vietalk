@@ -18,6 +18,7 @@ package com.google.android.accessibility.talkback.virtualscreen
 
 import android.content.Context
 import android.graphics.Rect
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 
 enum class VirtualItemSource {
@@ -25,12 +26,15 @@ enum class VirtualItemSource {
   ACCESSIBILITY_NODE,
   ICON_CACHE,
   ICON_AI,
+  VIRTUAL_SCREEN_CACHE,
 }
 
 data class VirtualScreenItem(
   val text: String,
   val bounds: Rect,
   val source: VirtualItemSource,
+  /** Optional underlying node so double-tap tries ACTION_CLICK before falling back to gesture tap. */
+  val targetNode: AccessibilityNodeInfoCompat? = null,
 )
 
 object VirtualScreenSettings {
@@ -41,6 +45,7 @@ object VirtualScreenSettings {
   private const val PREF_AUTO_REFRESH_INTERVAL_HOURS = "pref_auto_refresh_recognition_interval_hours"
 
   const val DEFAULT_AUTO_REFRESH_INTERVAL_HOURS = 72
+  const val DEFAULT_VIRTUAL_SCREEN_MEMORY_HOURS = 72L
   private const val MAX_AUTO_REFRESH_INTERVAL_HOURS = 8760
 
   @JvmStatic
@@ -85,6 +90,10 @@ object VirtualScreenSettings {
   fun getAutoRefreshIntervalMs(context: Context): Long =
     getAutoRefreshIntervalHours(context) * 60L * 60L * 1000L
 
+  /** Permanent Virtual Screen memory (0L disables auto-expiry until the user chooses Rescan). */
+  @JvmStatic
+  fun getVirtualScreenMemoryTtlMs(context: Context): Long = 0L
+
   @JvmStatic
   fun getAutoRefreshIntervalHours(context: Context): Long =
     SharedPreferencesUtils.getSharedPreferences(context)
@@ -94,9 +103,11 @@ object VirtualScreenSettings {
       ?.coerceIn(0L, MAX_AUTO_REFRESH_INTERVAL_HOURS.toLong())
       ?: DEFAULT_AUTO_REFRESH_INTERVAL_HOURS.toLong()
 
-  /** Whether the optional AI + icon-cache recognition layer is enabled. Always enabled by default. */
+  /** Whether the optional AI icon recognition layer is enabled (enabled by default). */
   @JvmStatic
-  fun isEnhancedRecognitionEnabled(context: Context): Boolean = true
+  fun isEnhancedRecognitionEnabled(context: Context): Boolean =
+    SharedPreferencesUtils.getSharedPreferences(context)
+      .getBoolean(PREF_ENHANCED_RECOGNITION, true)
 
   @JvmStatic
   fun isAutoLabelEnabled(context: Context): Boolean =

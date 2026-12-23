@@ -2284,6 +2284,7 @@
   <!-- Virtual screen -->
   <string name="shortcut_value_virtual_screen" translatable="false">VIRTUAL_SCREEN</string>
   <item type="id" name="virtual_screen_menu" />
+  <item type="id" name="virtual_screen_rescan" />
   <item type="id" name="virtual_screen_always_app" />
   <item type="id" name="virtual_screen_auto_label" />
   <item type="id" name="direct_click_focused" />

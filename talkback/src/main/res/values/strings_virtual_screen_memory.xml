@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="virtual_screen_rescan_menu">Rescan virtual screen</string>
+  <string name="virtual_screen_rescanning">Rescanning virtual screen</string>
+</resources>

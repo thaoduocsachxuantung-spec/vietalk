@@ -788,7 +788,7 @@ public class TalkbackMenuProcessor {
 
   private void addVirtualScreenMenu(ContextMenu menu) {
     menu.removeItem(R.id.virtual_screen_menu);
-    menu.removeItem(R.id.virtual_screen_translate);
+    menu.removeItem(R.id.virtual_screen_rescan);
     menu.removeItem(R.id.virtual_screen_always_app);
     menu.removeItem(R.id.virtual_screen_auto_label);
 
@@ -807,10 +807,10 @@ public class TalkbackMenuProcessor {
 
     addAfterMenuCloses(
         menu,
-        R.id.virtual_screen_translate,
+        R.id.virtual_screen_rescan,
         ORDER_SUMMARIZE_VIEW,
-        service.getString(R.string.virtual_screen_translate),
-        node -> VirtualScreenManager.translateCurrent(service, pipeline));
+        service.getString(R.string.virtual_screen_rescan_menu),
+        node -> VirtualScreenManager.rescan(service, pipeline));
 
     CharSequence pkg =
         service.getRootInActiveWindow() != null
