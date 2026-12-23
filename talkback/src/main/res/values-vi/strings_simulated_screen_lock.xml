@@ -4,4 +4,6 @@
     <string name="summary_simulated_screen_lock">Ẩn màn hình ở độ sáng tối thiểu và khóa cảm ứng nhưng vẫn giữ video phát</string>
     <string name="simulated_screen_lock_enabled">Đã bật giả lập khóa màn hình</string>
     <string name="simulated_screen_lock_disabled">Đã tắt giả lập khóa màn hình</string>
+    <string name="simulated_screen_lock_screen_off_speech">Đã tắt màn hình</string>
+    <string name="simulated_screen_lock_screen_on_speech">Mở màn hình</string>
 </resources>

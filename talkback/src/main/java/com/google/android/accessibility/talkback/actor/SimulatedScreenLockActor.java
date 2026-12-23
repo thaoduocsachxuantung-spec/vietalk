@@ -38,6 +38,8 @@ import com.google.android.accessibility.talkback.monitor.DeviceConfigurationMoni
 import com.google.android.accessibility.utils.FeatureSupport;
 import com.google.android.accessibility.utils.FormFactorUtils;
 import com.google.android.accessibility.utils.monitor.ScreenMonitor;
+import com.google.android.accessibility.utils.output.FeedbackItem;
+import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions;
 import com.google.android.accessibility.utils.widget.DialogUtils;
 import com.google.android.libraries.accessibility.utils.log.LogUtils;
 import java.util.Arrays;
@@ -220,7 +222,7 @@ public class SimulatedScreenLockActor implements OnConfigurationChangedListener 
     registerAudioModeListener();
     mainHandler.removeCallbacks(callPollRunnable);
     mainHandler.postDelayed(callPollRunnable, CALL_POLL_INTERVAL_MS);
-    playStateSound(R.raw.chime_down);
+    speakState(R.string.simulated_screen_lock_screen_off_speech);
   }
 
   public void unlock(UnlockReason reason) {
@@ -236,7 +238,7 @@ public class SimulatedScreenLockActor implements OnConfigurationChangedListener 
     unregisterProximitySensor();
     removeOverlaySafely();
     if (reason == UnlockReason.USER_GESTURE || reason == UnlockReason.INCOMING_CALL) {
-      playStateSound(R.raw.chime_up);
+      speakState(R.string.simulated_screen_lock_screen_on_speech);
     }
   }
 
@@ -441,8 +443,12 @@ public class SimulatedScreenLockActor implements OnConfigurationChangedListener 
     return notification.fullScreenIntent != null && KNOWN_CALL_PACKAGES.contains(pkg);
   }
 
-  private void playStateSound(int soundResId) {
-    pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.sound(soundResId));
+  private void speakState(int stringResId) {
+    SpeakOptions options =
+        SpeakOptions.create()
+            .setFlags(FeedbackItem.FLAG_FORCE_FEEDBACK_ALL | FeedbackItem.FLAG_NO_HISTORY);
+    pipeline.returnFeedback(
+        EVENT_ID_UNTRACKED, Feedback.speech(service.getString(stringResId), options));
   }
 
   @RequiresApi(Build.VERSION_CODES.S)

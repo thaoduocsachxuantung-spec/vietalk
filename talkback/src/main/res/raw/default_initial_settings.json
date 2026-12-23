@@ -39,6 +39,10 @@
     "t": "bool",
     "v": true
   },
+  "pref_backspace_hold_delete_word": {
+    "t": "bool",
+    "v": true
+  },,
   "pref_auto_refresh_recognition_interval_hours": {
     "t": "string",
     "v": "72"

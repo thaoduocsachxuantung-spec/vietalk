@@ -32,6 +32,7 @@ import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import com.google.android.accessibility.utils.output.FeedbackItem;
+import com.google.android.accessibility.utils.output.SpeechCleanupUtils;
 import com.google.android.accessibility.utils.output.SpeechController;
 import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions;
 import java.lang.ref.WeakReference;
@@ -235,51 +236,105 @@ object BackspaceWordDeleteHelper {
     val text = node.text?.toString() ?: return false
     if (text.isEmpty()) return false
 
-    val rawStart = node.textSelectionStart
-    val rawEnd = node.textSelectionEnd
-    if (rawStart < 0 && rawEnd < 0) {
-      return false
-    }
+    val plan = computeWordDeletion(text, node.textSelectionStart, node.textSelectionEnd, hasTriggered)
+    when (plan) {
+      is DeletionPlan.NothingToDelete -> return false
+      is DeletionPlan.StoppedAtPunctuation -> {
+        announcePunctuation(context, plan.punctuation)
+        return false
+      }
+      is DeletionPlan.Delete -> {
+        DeleteModeHelper.markSuppressNextTextEvent()
+        val args =
+          Bundle().apply {
+            putCharSequence(
+              AccessibilityNodeInfoCompat.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+              plan.updatedText,
+            )
+          }
+        if (!node.performAction(AccessibilityNodeInfoCompat.ACTION_SET_TEXT, args)) {
+          DeleteModeHelper.clearSuppressNextTextEvent()
+          return false
+        }
 
-    val cutStart: Int
-    val cutEnd: Int
+        val selArgs =
+          Bundle().apply {
+            putInt(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_SELECTION_START_INT, plan.newCursor)
+            putInt(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_SELECTION_END_INT, plan.newCursor)
+          }
+        node.performAction(AccessibilityNodeInfoCompat.ACTION_SET_SELECTION, selArgs)
+
+        announceDeleted(context, plan.deletedPiece)
+        return true
+      }
+    }
+  }
+
+  internal sealed class DeletionPlan {
+    object NothingToDelete : DeletionPlan()
+    data class StoppedAtPunctuation(val punctuation: Char) : DeletionPlan()
+    data class Delete(val updatedText: String, val newCursor: Int, val deletedPiece: String) :
+      DeletionPlan()
+  }
+
+  internal fun computeWordDeletion(
+    text: String,
+    rawStart: Int,
+    rawEnd: Int,
+    isRepeatTick: Boolean,
+  ): DeletionPlan {
+    if (text.isEmpty()) return DeletionPlan.NothingToDelete
+    if (rawStart < 0 && rawEnd < 0) return DeletionPlan.NothingToDelete
+
+    var cutStart: Int
+    var cutEnd: Int
     if (rawStart >= 0 && rawEnd >= 0 && rawStart != rawEnd) {
       cutStart = minOf(rawStart, rawEnd).coerceIn(0, text.length)
       cutEnd = maxOf(rawStart, rawEnd).coerceIn(cutStart, text.length)
     } else {
       val cursor = (if (rawStart >= 0) rawStart else rawEnd).coerceIn(0, text.length)
-      if (cursor <= 0) return false
+      if (cursor <= 0) return DeletionPlan.NothingToDelete
+
+      // During a continuous hold, stop before punctuation and read it aloud instead of erasing it.
+      // Lifting the finger and holding again starts with isRepeatTick=false so the user can
+      // intentionally erase that punctuation mark.
+      if (isRepeatTick) {
+        var check = cursor
+        while (check > 0 && text[check - 1].isWhitespace()) {
+          check--
+        }
+        if (check > 0 && isPunctuation(text[check - 1])) {
+          return DeletionPlan.StoppedAtPunctuation(text[check - 1])
+        }
+      }
+
       cutEnd = cursor
       cutStart = findWordStart(text, cursor)
     }
 
-    if (cutStart >= cutEnd) return false
+    if (cutStart >= cutEnd) return DeletionPlan.NothingToDelete
 
     val deletedPiece = text.substring(cutStart, cutEnd)
-    val updatedText = text.substring(0, cutStart) + text.substring(cutEnd)
+    var prefix = text.substring(0, cutStart)
+    var suffix = text.substring(cutEnd)
 
-    DeleteModeHelper.markSuppressNextTextEvent()
-    val args =
-      Bundle().apply {
-        putCharSequence(
-          AccessibilityNodeInfoCompat.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
-          updatedText,
-        )
+    // Ensure at most one space remains at the cursor between adjacent words after deletion.
+    if (prefix.isNotEmpty() && suffix.isNotEmpty()) {
+      val prefixTrailingSpaces = prefix.length - prefix.trimEnd(' ').length
+      val suffixLeadingSpaces = suffix.length - suffix.trimStart(' ').length
+      if (prefixTrailingSpaces > 0 && suffixLeadingSpaces > 0) {
+        prefix = prefix.dropLast(prefixTrailingSpaces - 1)
+        suffix = suffix.drop(suffixLeadingSpaces)
+      } else if (prefixTrailingSpaces > 1) {
+        prefix = prefix.dropLast(prefixTrailingSpaces - 1)
+      } else if (suffixLeadingSpaces > 1) {
+        suffix = suffix.drop(suffixLeadingSpaces - 1)
       }
-    if (!node.performAction(AccessibilityNodeInfoCompat.ACTION_SET_TEXT, args)) {
-      DeleteModeHelper.clearSuppressNextTextEvent()
-      return false
     }
 
-    val selArgs =
-      Bundle().apply {
-        putInt(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_SELECTION_START_INT, cutStart)
-        putInt(AccessibilityNodeInfoCompat.ACTION_ARGUMENT_SELECTION_END_INT, cutStart)
-      }
-    node.performAction(AccessibilityNodeInfoCompat.ACTION_SET_SELECTION, selArgs)
-
-    announceDeleted(context, deletedPiece)
-    return true
+    val updatedText = prefix + suffix
+    val newCursor = prefix.length
+    return DeletionPlan.Delete(updatedText, newCursor, deletedPiece)
   }
 
   private fun supportsSetText(node: AccessibilityNodeInfoCompat): Boolean {
@@ -294,10 +349,34 @@ object BackspaceWordDeleteHelper {
     while (i > 0 && text[i - 1].isWhitespace()) {
       i--
     }
-    while (i > 0 && !text[i - 1].isWhitespace()) {
+    if (i > 0 && isPunctuation(text[i - 1])) {
+      return i - 1
+    }
+    while (i > 0 && !text[i - 1].isWhitespace() && !isPunctuation(text[i - 1])) {
       i--
     }
     return i
+  }
+
+  internal fun isPunctuation(c: Char): Boolean {
+    val type = Character.getType(c)
+    return type == Character.CONNECTOR_PUNCTUATION.toInt() ||
+      type == Character.DASH_PUNCTUATION.toInt() ||
+      type == Character.START_PUNCTUATION.toInt() ||
+      type == Character.END_PUNCTUATION.toInt() ||
+      type == Character.INITIAL_QUOTE_PUNCTUATION.toInt() ||
+      type == Character.FINAL_QUOTE_PUNCTUATION.toInt() ||
+      type == Character.OTHER_PUNCTUATION.toInt()
+  }
+
+  private fun announcePunctuation(context: Context, punctuation: Char) {
+    val pipeline = pipelineRef?.get() ?: return
+    val spoken = SpeechCleanupUtils.cleanUp(context, punctuation.toString()).toString()
+    val options =
+      SpeakOptions.create()
+        .setQueueMode(SpeechController.QUEUE_MODE_INTERRUPT)
+        .setFlags(FeedbackItem.FLAG_FORCE_FEEDBACK_ALL or FeedbackItem.FLAG_NO_HISTORY)
+    pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.speech(spoken, options).sound(R.raw.tick))
   }
 
   private fun announceDeleted(context: Context, deletedPiece: String) {

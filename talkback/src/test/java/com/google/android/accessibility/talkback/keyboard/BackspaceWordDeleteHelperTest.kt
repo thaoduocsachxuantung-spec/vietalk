@@ -18,6 +18,7 @@ package com.google.android.accessibility.talkback.keyboard
 
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -89,5 +90,35 @@ class BackspaceWordDeleteHelperTest {
   @Test
   fun cancelAndWasTriggered_returnsFalseWhenIdle() {
     assertFalse(BackspaceWordDeleteHelper.cancelAndWasTriggered())
+  }
+
+  @Test
+  fun computeWordDeletion_collapsesDoubleSpaceAfterDeletingMiddleWord() {
+    // Cursor right after "chào" in "Xin chào bạn" -> deleting "chào" leaves "Xin bạn" (1 space).
+    val text = "Xin chào bạn"
+    val cursor = "Xin chào".length
+    val plan = BackspaceWordDeleteHelper.computeWordDeletion(text, cursor, cursor, isRepeatTick = false)
+    assertTrue(plan is BackspaceWordDeleteHelper.DeletionPlan.Delete)
+    val del = plan as BackspaceWordDeleteHelper.DeletionPlan.Delete
+    assertEquals("Xin bạn", del.updatedText)
+    assertEquals("Xin ".length, del.newCursor)
+  }
+
+  @Test
+  fun computeWordDeletion_stopsAtPunctuationOnRepeatTickAndDeletesOnFreshHold() {
+    val text = "Xin chào, bạn"
+    val afterComma = "Xin chào, ".length
+
+    // During continuous hold (isRepeatTick=true), stops at ',' without deleting it.
+    val stopPlan =
+      BackspaceWordDeleteHelper.computeWordDeletion(text, afterComma, afterComma, isRepeatTick = true)
+    assertEquals(BackspaceWordDeleteHelper.DeletionPlan.StoppedAtPunctuation(','), stopPlan)
+
+    // After lifting finger and holding again (isRepeatTick=false), deletes ','.
+    val deletePlan =
+      BackspaceWordDeleteHelper.computeWordDeletion(text, afterComma, afterComma, isRepeatTick = false)
+    assertTrue(deletePlan is BackspaceWordDeleteHelper.DeletionPlan.Delete)
+    val del = deletePlan as BackspaceWordDeleteHelper.DeletionPlan.Delete
+    assertEquals("Xin chào", del.updatedText)
   }
 }

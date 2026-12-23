@@ -4,4 +4,6 @@
     <string name="summary_simulated_screen_lock">Hide the screen at minimum brightness and block touches while keeping videos playing</string>
     <string name="simulated_screen_lock_enabled">Simulated screen lock on</string>
     <string name="simulated_screen_lock_disabled">Simulated screen lock off</string>
+    <string name="simulated_screen_lock_screen_off_speech">Screen off</string>
+    <string name="simulated_screen_lock_screen_on_speech">Screen on</string>
 </resources>

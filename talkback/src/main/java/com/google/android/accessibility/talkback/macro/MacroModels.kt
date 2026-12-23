@@ -209,6 +209,7 @@ object MacroStore {
   private const val PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED = "pref_macro_tiktok_play_pause_v2_migrated"
   private const val PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED = "pref_macro_tiktok_play_pause_v3_migrated"
   private const val PREF_TIKTOK_SPEED_LOCK_SEEDED = "pref_macro_tiktok_speed_lock_seeded"
+  private const val PREF_TIKTOK_SPEED_LOCK_REMOVED = "pref_macro_tiktok_speed_lock_removed"
   const val ID_TIKTOK_PLAY_PAUSE = "default_tiktok_play_pause"
   const val ID_TIKTOK_SPEED_LOCK = "default_tiktok_speed_lock"
 
@@ -278,6 +279,7 @@ object MacroStore {
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V2_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_LOCK_SEEDED, true)
+        .putBoolean(PREF_TIKTOK_SPEED_LOCK_REMOVED, true)
         .putString(PREF_MACROS_JSON, arr.toString())
         .apply()
       return
@@ -294,9 +296,35 @@ object MacroStore {
     if (!prefs.getBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, false)) {
       migrateDefaultMacroSteps(context, prefs, ID_TIKTOK_PLAY_PAUSE, PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED)
     }
-    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_LOCK_SEEDED, false)) {
-      migrateDefaultMacroSteps(context, prefs, ID_TIKTOK_SPEED_LOCK, PREF_TIKTOK_SPEED_LOCK_SEEDED)
+    if (!prefs.getBoolean(PREF_TIKTOK_SPEED_LOCK_REMOVED, false)) {
+      removeMacroById(prefs, ID_TIKTOK_SPEED_LOCK, PREF_TIKTOK_SPEED_LOCK_REMOVED)
     }
+  }
+
+  private fun removeMacroById(prefs: SharedPreferences, macroId: String, flagKey: String) {
+    val raw = prefs.getString(PREF_MACROS_JSON, null)
+    if (raw != null) {
+      runCatching {
+        val arr = JSONArray(raw)
+        val filtered = JSONArray()
+        var changed = false
+        for (i in 0 until arr.length()) {
+          val obj = arr.optJSONObject(i) ?: continue
+          if (obj.optString("id") == macroId) {
+            changed = true
+            continue
+          }
+          filtered.put(obj)
+        }
+        val editor = prefs.edit().putBoolean(flagKey, true)
+        if (changed) {
+          editor.putString(PREF_MACROS_JSON, filtered.toString())
+        }
+        editor.apply()
+        return
+      }
+    }
+    prefs.edit().putBoolean(flagKey, true).apply()
   }
 
   private fun migrateDefaultMacroSteps(
@@ -484,75 +512,6 @@ object MacroStore {
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,
               appPackages = listOf("com.facebook.katana"),
-            ),
-          ),
-      ),
-      Macro(
-        id = ID_TIKTOK_SPEED_LOCK,
-        name = context.getString(R.string.macro_default_tiktok_speed_lock_name),
-        appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
-        steps =
-          listOf(
-            // Sub-macro 1: 1.5x (fallback 2.0x), then continue to sub-macro 2.
-            MacroStep(
-              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
-              exactMatchOnly = false,
-              delayAfterMs = 350L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.CONTINUE,
-            ),
-            MacroStep(
-              type = MacroStepType.CLICK_LABEL,
-              targetLabels = "1.5× | 1.5x",
-              exactMatchOnly = true,
-              delayAfterMs = 500L,
-              onSuccess = MacroSuccessAction.SKIP_NEXT,
-              onFailure = MacroFailureAction.CONTINUE,
-            ),
-            MacroStep(
-              type = MacroStepType.CLICK_LABEL,
-              targetLabels = "2.0× | 2.0x | 2× | 2x",
-              exactMatchOnly = true,
-              delayAfterMs = 500L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.CONTINUE,
-            ),
-            // Sub-macro 2: Enable "Cuộn tự động" switch only if currently OFF.
-            MacroStep(
-              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
-              exactMatchOnly = false,
-              delayAfterMs = 350L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.CONTINUE,
-            ),
-            MacroStep(
-              type = MacroStepType.ENABLE_SWITCH_LABEL,
-              targetLabels = "Cuộn tự động | Tự động cuộn | Auto scroll",
-              autoScroll = true,
-              exactMatchOnly = false,
-              delayAfterMs = 500L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.CONTINUE,
-            ),
-            // Sub-macro 3: Enable "Âm thanh nền" switch only if currently OFF.
-            MacroStep(
-              type = MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED,
-              targetLabels = "id:com.ss.android.ugc.trill:id/jar | id:com.zhiliaoapp.musically:id/jar",
-              exactMatchOnly = false,
-              delayAfterMs = 350L,
-              onSuccess = MacroSuccessAction.NEXT,
-              onFailure = MacroFailureAction.CONTINUE,
-            ),
-            MacroStep(
-              type = MacroStepType.ENABLE_SWITCH_LABEL,
-              targetLabels = "Âm thanh nền | Phát âm thanh nền | Background audio | Background sound",
-              autoScroll = true,
-              exactMatchOnly = false,
-              delayAfterMs = 400L,
-              onSuccess = MacroSuccessAction.STOP,
-              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
             ),
           ),
       ),
