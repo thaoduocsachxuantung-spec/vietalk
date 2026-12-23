@@ -303,6 +303,99 @@ object IconAiLabeler {
     label(context, image, callback)
   }
 
+  /**
+   * Sends [image] and a custom [prompt] to a specific [providerId] (`api_gemini` or
+   * `api_openrouter`) and returns the raw un-truncated response text.
+   */
+  @JvmStatic
+  fun requestRawWithProvider(
+    context: Context,
+    image: Bitmap,
+    providerId: String,
+    prompt: String,
+    callback: (String?) -> Unit,
+  ) {
+    val appContext = context.applicationContext
+    val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
+    val callbackDelivered = AtomicBoolean(false)
+    val deliver: (String?) -> Unit = { raw ->
+      if (callbackDelivered.compareAndSet(false, true)) {
+        callback(raw)
+      }
+    }
+
+    val request =
+      try {
+        val encoded = DataFieldUtils.encodeImage(image)
+        if (encoded.isEmpty()) {
+          deliver(null)
+          return
+        }
+        val parts =
+          JSONArray()
+            .put(JSONObject().put("text", prompt))
+            .put(
+              JSONObject().put(
+                "inlineData",
+                JSONObject().put("mimeType", "image/jpeg").put("data", encoded),
+              )
+            )
+        JSONObject()
+          .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
+          .put(
+            "safetySettings",
+            DataFieldUtils.createSafetySettingsJson(
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+              "BLOCK_MEDIUM_AND_ABOVE",
+            ),
+          )
+          .put(
+            "generationConfig",
+            JSONObject().put("temperature", 0.0).put("topP", 0.85).put("topK", 1),
+          )
+      } catch (_: Exception) {
+        deliver(null)
+        return
+      }
+
+    if (providerId == "api_gemini") {
+      val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
+      val geminiKeys = ApiKeyRotator.parseKeys(GeminiApiKey.rawUserKeys(prefs))
+      val orderedGeminiKeys =
+        if (geminiKey.isEmpty()) emptyList()
+        else listOf(geminiKey) + geminiKeys.filterNot { it == geminiKey }
+      val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
+      if (orderedGeminiKeys.isEmpty() || geminiModel.isEmpty()) {
+        deliver(null)
+        return
+      }
+      fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
+      requestGemini(appContext, orderedGeminiKeys, geminiModel, request, cleanResult = false) {
+        raw,
+        _,
+        _ ->
+        deliver(raw)
+      }
+      return
+    }
+
+    if (providerId == "api_openrouter") {
+      val useAiService =
+        isAiServiceEligible(AiService.address(prefs), AiService.isSetUp(prefs), request)
+      if (!useAiService) {
+        deliver(null)
+        return
+      }
+      fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
+      requestAiService(appContext, prefs, request, cleanResult = false) { raw, _ -> deliver(raw) }
+      return
+    }
+
+    deliver(null)
+  }
+
   @JvmStatic
   fun label(context: Context, image: Bitmap, callback: (String?) -> Unit) {
     val appContext = context.applicationContext
@@ -608,6 +701,7 @@ object IconAiLabeler {
     orderedKeys: List<String>,
     model: String,
     request: JSONObject,
+    cleanResult: Boolean = true,
     callback: (String?, Boolean, Boolean) -> Unit,
   ) {
     val performer =
@@ -640,9 +734,12 @@ object IconAiLabeler {
         requestWithSystemInstruction,
         object : GeminiRestResponseCallback {
           override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-            val label = cleanAndLog(context, "gemini", response.text())
+            val rawText = response.text()
+            val result =
+              if (cleanResult) cleanAndLog(context, "gemini", rawText)
+              else rawText?.trim()?.takeIf { it.isNotEmpty() }
             // An empty/uncertain label is not a usable result. Give the next provider one chance.
-            callback(label, label == null, false)
+            callback(result, result == null, false)
           }
 
           override fun onFailure(failure: GeminiFailure) {
@@ -680,6 +777,7 @@ object IconAiLabeler {
     context: Context,
     prefs: android.content.SharedPreferences,
     request: JSONObject,
+    cleanResult: Boolean = true,
     callback: (String?, Boolean) -> Unit,
   ) {
     val performer =
@@ -701,7 +799,11 @@ object IconAiLabeler {
       requestWithSystemInstruction,
       object : GeminiRestResponseCallback {
         override fun onResponse(response: DataFieldUtils.GeminiResponse) {
-          callback(cleanAndLog(context, "openrouter", response.text()), false)
+          val rawText = response.text()
+          val result =
+            if (cleanResult) cleanAndLog(context, "openrouter", rawText)
+            else rawText?.trim()?.takeIf { it.isNotEmpty() }
+          callback(result, false)
         }
 
         override fun onFailure(failure: GeminiFailure) {

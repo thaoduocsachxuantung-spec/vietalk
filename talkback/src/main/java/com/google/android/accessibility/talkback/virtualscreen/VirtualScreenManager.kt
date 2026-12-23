@@ -59,7 +59,7 @@ object VirtualScreenManager {
   const val RESCAN_DELAY_MS = 1500L
   private const val AUTO_OPEN_DELAY_MS = 600L
   private const val CLICK_DELAY_MS = 120L
-  private const val MAX_AI_ICON_REQUESTS_PER_SCREEN = 6
+  private const val MAX_AI_ICON_REQUESTS_PER_SCREEN = 20
   private const val MAX_TREE_NODES = 400
   private const val MAX_CANDIDATE_NODES = 200
   private const val MAX_TRANSLATE_OCR_PER_SCREEN = 24
@@ -412,7 +412,7 @@ object VirtualScreenManager {
     if (
       !VirtualScreenSettings.isAutoLabelEnabled(service) ||
         !VirtualScreenSettings.isEnhancedRecognitionEnabled(service) ||
-        !IconAiLabeler.isConfigured(service)
+        VirtualScreenPriorityManager.getAvailableOrderedEntries(service).isEmpty()
     ) {
       screenshot.recycle()
       mainHandler.post { onDone(sortItems(output)) }
@@ -500,42 +500,56 @@ object VirtualScreenManager {
 
     mainHandler.post { onDone(sortItems(output)) }
 
-    var remaining = iconImages.size
-    for ((hash, iconImage) in iconImages) {
-      runCatching {
-        IconAiLabeler.label(service, iconImage) { rawLabel ->
-          mainHandler.post {
-            val label = rawLabel?.let(IconLabelCache::normalizeLabel)
-            if (label != null) {
-              LabelTranslator.translateToVietnameseIfNeeded(service, label, true) { translatedRaw ->
-                val finalLabel = IconLabelCache.normalizeLabel(translatedRaw) ?: label
-                // Save under both the scoped Virtual Screen key and ImageCaptioner's shared key.
-                IconLabelCache.put(
-                  service, packageName, iconImage, finalLabel, groupedSignatures[hash].orEmpty())
-                IconLabelCache.put(service, packageName, iconImage, finalLabel, "")
-                for ((bounds, node) in groupedBounds[hash].orEmpty()) {
-                  output.add(
-                    VirtualScreenItem(finalLabel, Rect(bounds), VirtualItemSource.ICON_AI, node)
-                  )
-                }
-                onUpdate?.invoke(sortItems(output))
-                if (!iconImage.isRecycled) iconImage.recycle()
-                remaining--
-                if (remaining == 0 && !screenshot.isRecycled) screenshot.recycle()
-              }
-            } else {
-              if (!iconImage.isRecycled) iconImage.recycle()
-              remaining--
-              if (remaining == 0 && !screenshot.isRecycled) screenshot.recycle()
-            }
+    val labeledBounds =
+      buildList {
+        for (f in focusables) {
+          if (!f.bounds.isEmpty && !f.isGiantMerged) add(f.bounds)
+        }
+        for (item in initialItems) {
+          if (!item.bounds.isEmpty && !VirtualScreenUnreachableFilter.isLikelyDynamicOcrText(item.text)) {
+            add(item.bounds)
           }
         }
-      }.onFailure {
-        if (!iconImage.isRecycled) iconImage.recycle()
-        mainHandler.post {
-          remaining--
-          if (remaining == 0 && !screenshot.isRecycled) screenshot.recycle()
+      }
+    val candidates =
+      iconImages.entries.mapIndexed { idx, (hash, iconImage) ->
+        val entriesForHash = groupedBounds[hash].orEmpty()
+        val representativeBounds = entriesForHash.firstOrNull()?.first ?: Rect()
+        VirtualScreenBatchLabeler.UnlabeledCandidate(
+          index = idx + 1,
+          bounds = representativeBounds,
+          hash = hash,
+          signature = groupedSignatures[hash].orEmpty(),
+          croppedIcon = iconImage,
+          nodes = entriesForHash,
+        )
+      }
+
+    VirtualScreenBatchLabeler.labelBatch(
+      service,
+      packageName,
+      screenshot,
+      labeledBounds,
+      candidates,
+    ) { labelsByIndex ->
+      mainHandler.post {
+        var addedAny = false
+        for (c in candidates) {
+          val label = labelsByIndex[c.index]
+          if (label != null) {
+            IconLabelCache.put(service, packageName, c.croppedIcon, label, c.signature)
+            IconLabelCache.put(service, packageName, c.croppedIcon, label, "")
+            for ((bounds, node) in c.nodes) {
+              output.add(VirtualScreenItem(label, Rect(bounds), VirtualItemSource.ICON_AI, node))
+            }
+            addedAny = true
+          }
+          if (!c.croppedIcon.isRecycled) c.croppedIcon.recycle()
         }
+        if (addedAny) {
+          onUpdate?.invoke(sortItems(output))
+        }
+        if (!screenshot.isRecycled) screenshot.recycle()
       }
     }
   }
@@ -793,8 +807,9 @@ object VirtualScreenManager {
     nodeBounds: Rect,
     ocrLabels: List<Pair<String, Rect>>,
   ): Boolean =
-    ocrLabels.any { (_, textBounds) ->
-      nodeBounds.contains(textBounds.centerX(), textBounds.centerY())
+    ocrLabels.any { (text, textBounds) ->
+      !VirtualScreenUnreachableFilter.isLikelyDynamicOcrText(text) &&
+        nodeBounds.contains(textBounds.centerX(), textBounds.centerY())
     }
 
   private fun findShortOcrLabel(

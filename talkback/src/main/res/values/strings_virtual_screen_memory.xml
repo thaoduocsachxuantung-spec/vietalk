@@ -2,4 +2,7 @@
 <resources>
   <string name="virtual_screen_rescan_menu">Rescan virtual screen</string>
   <string name="virtual_screen_rescanning">Rescanning virtual screen</string>
+  <string name="title_pref_virtual_screen_priority_order">Virtual screen recognition priority</string>
+  <string name="summary_pref_virtual_screen_priority_order">Drag to reorder AI models and APIs for Virtual Screen. Top: %1$s</string>
+  <string name="virtual_screen_priority_drag_instruction">Press and drag, or use move actions, to reorder Virtual Screen AI models from top to bottom.</string>
 </resources>

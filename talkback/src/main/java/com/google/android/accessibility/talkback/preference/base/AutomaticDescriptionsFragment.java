@@ -67,6 +67,7 @@ import com.google.android.accessibility.talkback.imagecaption.FeatureSwitchDialo
 import com.google.android.accessibility.talkback.imagecaption.IconPriorityManager;
 import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry;
 import com.google.android.accessibility.talkback.imagecaption.ImagePriorityManager;
+import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenPriorityManager;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.AutomaticImageCaptioningState;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadDialogResources;
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionConstants.DownloadStateListenerResources;
@@ -157,6 +158,7 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
     }
     setupIconDetectionPreference();
     refreshIconPriorityPreference();
+    refreshVirtualScreenPriorityPreference();
     refreshImagePriorityPreference();
     setupRecognitionRefreshPreference();
     setupImageDescriptionPreference();
@@ -176,6 +178,7 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
       MddNotification.cancel(context);
     }
     refreshIconPriorityPreference();
+    refreshVirtualScreenPriorityPreference();
     refreshImagePriorityPreference();
 
     if (useAiCore.isPresent()) {
@@ -342,6 +345,17 @@ public class AutomaticDescriptionsFragment extends TalkbackBaseFragment {
     List<IconProviderEntry> ordered = ImagePriorityManager.getAvailableOrderedEntries(context);
     String topName = ordered.isEmpty() ? "" : ordered.get(0).getTitle();
     pref.setSummary(context.getString(R.string.summary_pref_image_priority_order, topName));
+  }
+
+  private void refreshVirtualScreenPriorityPreference() {
+    Preference pref = findPreference("pref_virtual_screen_priority_order_screen");
+    if (pref == null || context == null) {
+      return;
+    }
+    List<IconProviderEntry> ordered =
+        VirtualScreenPriorityManager.getAvailableOrderedEntries(context);
+    String topName = ordered.isEmpty() ? "" : ordered.get(0).getTitle();
+    pref.setSummary(context.getString(R.string.summary_pref_virtual_screen_priority_order, topName));
   }
 
   private void setupIconDetectionPreference() {

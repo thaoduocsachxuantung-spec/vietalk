@@ -24,6 +24,10 @@
       android:fragment="com.google.android.accessibility.talkback.preference.base.IconPriorityFragment"
       android:key="pref_icon_priority_order_screen"
       android:title="@string/title_pref_icon_priority_order" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuitePreference
+      android:fragment="com.google.android.accessibility.talkback.preference.base.VirtualScreenPriorityFragment"
+      android:key="pref_virtual_screen_priority_order_screen"
+      android:title="@string/title_pref_virtual_screen_priority_order" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="true"
       android:key="pref_auto_refresh_recognition"

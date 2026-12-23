@@ -29,8 +29,8 @@ import kotlin.math.min
  */
 object VirtualScreenUnreachableFilter {
   const val MIN_UNREACHABLE_NODE_PX = 16
-  const val MAX_AI_ICON_SIDE_PX = 256
-  const val MAX_AI_ICON_AREA_PX = 65_536
+  const val MAX_AI_ICON_SIDE_PX = 420
+  const val MAX_AI_ICON_AREA_PX = 140_000
   private const val MAX_WIDE_BAR_HEIGHT_PX = 180
   private const val GIANT_CONTAINER_AREA_RATIO = 0.45f
   private const val MULTI_OCR_CONTAINER_AREA_RATIO = 0.08f

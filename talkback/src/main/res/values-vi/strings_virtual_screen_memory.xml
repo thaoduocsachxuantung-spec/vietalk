@@ -2,4 +2,7 @@
 <resources>
   <string name="virtual_screen_rescan_menu">Quét lại màn hình ảo</string>
   <string name="virtual_screen_rescanning">Đang quét lại màn hình ảo</string>
+  <string name="title_pref_virtual_screen_priority_order">Thứ tự ưu tiên nhận dạng Màn hình ảo</string>
+  <string name="summary_pref_virtual_screen_priority_order">Kéo thả để sắp xếp mô hình và API nhận dạng trong Màn hình ảo. Đứng đầu: %1$s</string>
+  <string name="virtual_screen_priority_drag_instruction">Nhấn giữ và kéo thả, hoặc dùng thao tác di chuyển, để sắp xếp thứ tự AI cho Màn hình ảo từ trên xuống dưới.</string>
 </resources>
