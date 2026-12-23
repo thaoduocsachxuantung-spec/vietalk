@@ -372,14 +372,15 @@ object IconAiLabeler {
         return
       }
       fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
-      requestGemini(
+      requestGeminiInternal(
         appContext,
         orderedGeminiKeys,
         geminiModel,
         request,
-        callback = { raw, _, _ -> deliver(raw) },
         cleanResult = false,
-      )
+      ) { raw, _, _ ->
+        deliver(raw)
+      }
       return
     }
 
@@ -391,13 +392,14 @@ object IconAiLabeler {
         return
       }
       fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
-      requestAiService(
+      requestAiServiceInternal(
         appContext,
         prefs,
         request,
-        callback = { raw, _ -> deliver(raw) },
         cleanResult = false,
-      )
+      ) { raw, _ ->
+        deliver(raw)
+      }
       return
     }
 
@@ -710,7 +712,15 @@ object IconAiLabeler {
     model: String,
     request: JSONObject,
     callback: (String?, Boolean, Boolean) -> Unit,
-    cleanResult: Boolean = true,
+  ) = requestGeminiInternal(context, orderedKeys, model, request, cleanResult = true, callback)
+
+  private fun requestGeminiInternal(
+    context: Context,
+    orderedKeys: List<String>,
+    model: String,
+    request: JSONObject,
+    cleanResult: Boolean,
+    callback: (String?, Boolean, Boolean) -> Unit,
   ) {
     val performer =
       geminiPerformer
@@ -786,7 +796,14 @@ object IconAiLabeler {
     prefs: android.content.SharedPreferences,
     request: JSONObject,
     callback: (String?, Boolean) -> Unit,
-    cleanResult: Boolean = true,
+  ) = requestAiServiceInternal(context, prefs, request, cleanResult = true, callback)
+
+  private fun requestAiServiceInternal(
+    context: Context,
+    prefs: android.content.SharedPreferences,
+    request: JSONObject,
+    cleanResult: Boolean,
+    callback: (String?, Boolean) -> Unit,
   ) {
     val performer =
       aiServicePerformer
