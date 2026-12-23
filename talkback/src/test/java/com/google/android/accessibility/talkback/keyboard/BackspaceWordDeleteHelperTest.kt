@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 
 /** Unit tests for [BackspaceWordDeleteHelper]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = 34)
+@Config(sdk = [34])
 class BackspaceWordDeleteHelperTest {
 
   @After

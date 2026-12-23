@@ -34,7 +34,7 @@ import org.robolectric.annotation.Config
 
 /** Unit tests for [ImagePriorityManager]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = 34)
+@Config(sdk = [34])
 class ImagePriorityManagerTest {
   private lateinit var context: Context
   private lateinit var prefs: SharedPreferences

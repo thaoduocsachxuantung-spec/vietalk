@@ -37,7 +37,7 @@ import org.robolectric.annotation.Config
 
 /** Unit tests for [LowEndDeviceProfile]. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = 34)
+@Config(sdk = [34])
 class LowEndDeviceProfileTest {
   private lateinit var context: Context
   private lateinit var prefs: SharedPreferences
