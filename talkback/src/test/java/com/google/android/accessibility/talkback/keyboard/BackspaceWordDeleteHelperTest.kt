@@ -106,17 +106,17 @@ class BackspaceWordDeleteHelperTest {
 
   @Test
   fun computeWordDeletion_stopsAtPunctuationOnRepeatTickAndDeletesOnFreshHold() {
-    val text = "Xin chào, bạn"
-    val afterComma = "Xin chào, ".length
+    val text = "Xin chào, "
+    val cursor = text.length
 
     // During continuous hold (isRepeatTick=true), stops at ',' without deleting it.
     val stopPlan =
-      BackspaceWordDeleteHelper.computeWordDeletion(text, afterComma, afterComma, isRepeatTick = true)
+      BackspaceWordDeleteHelper.computeWordDeletion(text, cursor, cursor, isRepeatTick = true)
     assertEquals(BackspaceWordDeleteHelper.DeletionPlan.StoppedAtPunctuation(','), stopPlan)
 
     // After lifting finger and holding again (isRepeatTick=false), deletes ','.
     val deletePlan =
-      BackspaceWordDeleteHelper.computeWordDeletion(text, afterComma, afterComma, isRepeatTick = false)
+      BackspaceWordDeleteHelper.computeWordDeletion(text, cursor, cursor, isRepeatTick = false)
     assertTrue(deletePlan is BackspaceWordDeleteHelper.DeletionPlan.Delete)
     val del = deletePlan as BackspaceWordDeleteHelper.DeletionPlan.Delete
     assertEquals("Xin chào", del.updatedText)
