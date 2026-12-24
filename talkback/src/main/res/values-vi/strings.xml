@@ -1808,6 +1808,8 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="macro_step_input_text_hint">Nội dung văn bản cần nhập hoặc đọc</string>
   <string name="macro_step_delay_hint">Thời gian nghỉ đệm sau bước (ms)</string>
   <string name="macro_step_auto_scroll">Tự động cuộn nếu chưa thấy</string>
+  <string name="macro_step_exact_match_only">Chỉ khớp chính xác tên nhãn</string>
+  <string name="macro_step_app_packages_hint">Chỉ chạy bước này ở ứng dụng (phân tách bằng dấu phẩy, để trống = theo macro)</string>
   <string name="macro_on_success_label">Khi thực hiện thành công</string>
   <string name="macro_on_success_next">Chạy bước tiếp theo</string>
   <string name="macro_on_success_stop">Kết thúc Macro</string>

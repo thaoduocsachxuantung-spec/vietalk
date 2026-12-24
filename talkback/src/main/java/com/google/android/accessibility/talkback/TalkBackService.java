@@ -184,6 +184,7 @@ import com.google.android.accessibility.talkback.focusmanagement.FocusProcessorF
 import com.google.android.accessibility.talkback.focusmanagement.ScreenFocusRestorer;
 import com.google.android.accessibility.talkback.focusmanagement.TraversalTreeCache;
 import com.google.android.accessibility.talkback.focusmanagement.interpreter.ScreenStateMonitor;
+import com.google.android.accessibility.talkback.focusmanagement.interpreter.NearbyFocusSnapHelper;
 import com.google.android.accessibility.talkback.focusmanagement.interpreter.TouchExplorationInterpreter;
 import com.google.android.accessibility.talkback.focusmanagement.interpreter.WebTouchFocusHelper;
 import com.google.android.accessibility.talkback.focusmanagement.record.AccessibilityFocusActionHistory;
@@ -1759,6 +1760,33 @@ public class TalkBackService extends AccessibilityServiceCompat
     }
   }
 
+  private @Nullable AccessibilityNodeInfoCompat findNearbyFocusableForTouch(int x, int y) {
+    if (!isServiceActive()
+        || PauseController.isPaused()
+        || (menuManager != null && menuManager.isMenuShowing())) {
+      return null;
+    }
+    if (inputMethodMonitor != null) {
+      AccessibilityNodeInfo imeRoot = inputMethodMonitor.getRootInActiveInputWindow();
+      if (WebTouchFocusHelper.isPointInNodeBounds(
+          AccessibilityNodeInfoUtils.toCompat(imeRoot), x, y, IME_TOUCH_GUARD_PADDING_PX)) {
+        return null;
+      }
+    }
+    AccessibilityNodeInfo root = getRootInActiveWindow();
+    if (root == null) {
+      return null;
+    }
+    android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+    return NearbyFocusSnapHelper.findNearestFocusable(
+        AccessibilityNodeInfoUtils.toCompat(root),
+        x,
+        y,
+        metrics.widthPixels,
+        metrics.heightPixels,
+        metrics.density);
+  }
+
   void tryFallbackWebTouchFocus(float rawX, float rawY) {
     if (!isServiceActive()
         || PauseController.isPaused()
@@ -2829,6 +2857,7 @@ public class TalkBackService extends AccessibilityServiceCompat
     compositor.setSpeaker(pipeline.getSpeaker());
 
     touchExplorationInterpreter = new TouchExplorationInterpreter(inputModeTracker);
+    touchExplorationInterpreter.setNearbyFocusProvider(this::findNearbyFocusableForTouch);
 
     if (FeatureSupport.supportMagnificationController()) {
       processorMagnification =

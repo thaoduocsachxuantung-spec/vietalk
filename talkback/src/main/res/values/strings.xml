@@ -4596,6 +4596,8 @@ Do not use any markdown in your response."</string>
   <string name="macro_step_input_text_hint">Text to enter or speak</string>
   <string name="macro_step_delay_hint">Buffer delay after step (ms)</string>
   <string name="macro_step_auto_scroll">Auto-scroll if not found</string>
+  <string name="macro_step_exact_match_only">Exact label match only</string>
+  <string name="macro_step_app_packages_hint">Limit this step to packages (comma-separated, blank = macro default)</string>
   <string name="macro_on_success_label">When step succeeds</string>
   <string name="macro_on_success_next">Run next step</string>
   <string name="macro_on_success_stop">Finish macro</string>

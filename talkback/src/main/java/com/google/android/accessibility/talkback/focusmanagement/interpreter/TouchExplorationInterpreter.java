@@ -124,6 +124,25 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
     hasTouchPoint = true;
   }
 
+  /** Supplies a nearby focusable node when a touch lands on empty space within 24dp. */
+  public interface NearbyFocusProvider {
+    @Nullable AccessibilityNodeInfoCompat findNearbyFocusable(int x, int y);
+  }
+
+  private @Nullable NearbyFocusProvider nearbyFocusProvider;
+
+  public void setNearbyFocusProvider(@Nullable NearbyFocusProvider provider) {
+    this.nearbyFocusProvider = provider;
+  }
+
+  private @Nullable AccessibilityNodeInfoCompat tryResolveNearbyFocusable() {
+    NearbyFocusProvider provider = nearbyFocusProvider;
+    if (provider == null || !hasRecentTouchPoint() || isRecentlyScrolled()) {
+      return null;
+    }
+    return provider.findNearbyFocusable(lastTouchX, lastTouchY);
+  }
+
   /**
    * Attempts to focus the best web element under {@code (x, y)} when the browser has not delivered
    * a hover-enter event in time. Skips while scrolling recently so stale bounds are not used.
@@ -423,6 +442,15 @@ public class TouchExplorationInterpreter implements AccessibilityEventListener {
     @Override
     protected void handleMessage(Message msg, TouchExplorationInterpreter parent) {
       if (msg.what == MSG_EMPTY_TOUCH_ACTION) {
+        AccessibilityNodeInfoCompat snapped = parent.tryResolveNearbyFocusable();
+        if (snapped != null) {
+          parent.hasHoveredThisTouch = true;
+          LogUtils.v(TAG, "handleMessage: snapped empty touch to nearby node=%s", snapped);
+          parent.dispatchTouchExplorationAction(
+              new TouchExplorationAction(TouchExplorationAction.HOVER_ENTER, snapped),
+              (EventId) msg.obj);
+          return;
+        }
         LogUtils.v(
             TAG, "handleMessage: MSG_EMPTY_TOUCH_ACTION, HOVER_ENTER, touchedFocusableNode=null");
         parent.dispatchTouchExplorationAction(

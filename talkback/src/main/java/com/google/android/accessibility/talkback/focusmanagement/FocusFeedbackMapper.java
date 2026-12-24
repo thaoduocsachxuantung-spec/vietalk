@@ -119,9 +119,8 @@ public class FocusFeedbackMapper {
 
     switch (variables.touchAction(depth)) {
       case TOUCH_NOTHING -> {
-        return Feedback.create(
-            eventId,
-            Feedback.sound(R.raw.view_entered).vibration(R.array.view_hovered_pattern).build());
+        // Stay silent when touching an empty area with no focusable target.
+        return null;
       }
       case TOUCH_START, TOUCH_ENTERED_UNFOCUSED_NODE -> {
         // Without this, speech stops when touch focuses an item instead, below.

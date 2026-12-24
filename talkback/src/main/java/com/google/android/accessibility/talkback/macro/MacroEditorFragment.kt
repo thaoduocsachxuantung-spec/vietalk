@@ -239,7 +239,7 @@ class MacroEditorFragment : TalkbackBaseFragment() {
     val labelsTitle = TextView(context).apply { text = getString(R.string.macro_step_labels_hint) }
     val labelsInput =
       EditText(context).apply {
-        hint = "Gửi tin nhắn | Gửi | Send"
+        hint = "Gửi tin nhắn | Gửi | id:pkg:id/btn"
         setText(initial.targetLabels)
       }
 
@@ -257,6 +257,20 @@ class MacroEditorFragment : TalkbackBaseFragment() {
       CheckBox(context).apply {
         text = getString(R.string.macro_step_auto_scroll)
         isChecked = initial.autoScroll
+      }
+
+    val exactMatchCheck =
+      CheckBox(context).apply {
+        text = getString(R.string.macro_step_exact_match_only)
+        isChecked = initial.exactMatchOnly
+      }
+
+    val stepPackagesTitle =
+      TextView(context).apply { text = getString(R.string.macro_step_app_packages_hint) }
+    val stepPackagesInput =
+      EditText(context).apply {
+        hint = "com.ss.android.ugc.trill, com.facebook.katana"
+        setText(initial.appPackages.joinToString(", "))
       }
 
     val successTitle = TextView(context).apply { text = getString(R.string.macro_on_success_label) }
@@ -295,6 +309,7 @@ class MacroEditorFragment : TalkbackBaseFragment() {
       textInput.visibility = if (showText) View.VISIBLE else View.GONE
 
       autoScrollCheck.visibility = if (type.supportsAutoScroll()) View.VISIBLE else View.GONE
+      exactMatchCheck.visibility = if (showLabels) View.VISIBLE else View.GONE
 
       val showBranch = type.supportsBranching()
       successTitle.visibility = if (showBranch) View.VISIBLE else View.GONE
@@ -322,6 +337,9 @@ class MacroEditorFragment : TalkbackBaseFragment() {
         delayTitle,
         delayInput,
         autoScrollCheck,
+        exactMatchCheck,
+        stepPackagesTitle,
+        stepPackagesInput,
         successTitle,
         successSpinner,
         failureTitle,
@@ -343,15 +361,23 @@ class MacroEditorFragment : TalkbackBaseFragment() {
           val delay =
             delayInput.text.toString().trim().toLongOrNull()?.coerceAtLeast(0L)
               ?: MacroStep.DEFAULT_DELAY_MS
+          val stepPackages =
+            stepPackagesInput.text
+              .toString()
+              .split(",")
+              .map { it.trim() }
+              .filter { it.isNotEmpty() }
           val newStep =
             MacroStep(
               type = chosenType,
               targetLabels = labelsInput.text.toString().trim(),
               inputText = textInput.text.toString(),
               autoScroll = autoScrollCheck.isChecked,
+              exactMatchOnly = exactMatchCheck.isChecked,
               delayAfterMs = delay,
               onSuccess = successOptions[successSpinner.selectedItemPosition],
               onFailure = failureOptions[failureSpinner.selectedItemPosition],
+              appPackages = stepPackages,
             )
           val updatedSteps = macro.steps.toMutableList()
           if (editIndex == null) {
