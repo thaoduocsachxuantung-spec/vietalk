@@ -22,6 +22,7 @@ import android.graphics.PixelFormat
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -89,13 +90,19 @@ class VirtualScreenOverlay(
 
     val heightParam =
       if (maxHeightPx > 0) maxHeightPx else WindowManager.LayoutParams.MATCH_PARENT
+    val layoutFlags =
+      if (maxHeightPx > 0) {
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+      } else {
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+      }
     val params =
       WindowManager.LayoutParams(
         WindowManager.LayoutParams.MATCH_PARENT,
         heightParam,
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        layoutFlags,
         PixelFormat.TRANSLUCENT,
       ).apply {
         if (maxHeightPx > 0) {
@@ -113,7 +120,15 @@ class VirtualScreenOverlay(
 
   private fun buildOverlayRoot(items: List<VirtualScreenItem>): FrameLayout {
     val root =
-      FrameLayout(context).apply {
+      object : FrameLayout(context) {
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+          if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+            onClose?.invoke()
+            return true
+          }
+          return super.dispatchKeyEvent(event)
+        }
+      }.apply {
         setBackgroundColor(Color.parseColor("#1A000000"))
       }
 
@@ -156,7 +171,15 @@ class VirtualScreenOverlay(
   private fun buildListRoot(items: List<VirtualScreenItem>): FrameLayout {
     val pad = dp(12)
     val outer =
-      FrameLayout(context).apply {
+      object : FrameLayout(context) {
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+          if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+            onClose?.invoke()
+            return true
+          }
+          return super.dispatchKeyEvent(event)
+        }
+      }.apply {
         setBackgroundColor(Color.parseColor("#E6121212"))
       }
     val column =

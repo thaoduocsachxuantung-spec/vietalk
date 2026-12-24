@@ -1122,6 +1122,22 @@ object VirtualScreenManager {
     return metrics.widthPixels.coerceAtLeast(1) to metrics.heightPixels.coerceAtLeast(1)
   }
 
+  @JvmStatic
+  fun closeAndSpeak(service: TalkBackService, pipeline: Pipeline.FeedbackReturner): Boolean {
+    if (!isActive() && !sessionActive) return false
+    val mode = activeMode
+    dismiss()
+    val msgRes =
+      if (mode == Mode.HIDDEN_BUTTONS) R.string.hidden_buttons_closed
+      else R.string.virtual_screen_closed
+    DiagnosticLogger.logEvent(service, "virtual_screen", "closed_by_back mode=${mode.name}")
+    pipeline.returnFeedback(
+      EVENT_ID_UNTRACKED,
+      Feedback.requestedSpeech(service.getString(msgRes)),
+    )
+    return true
+  }
+
   private fun showOverlay(
     service: TalkBackService,
     pipeline: Pipeline.FeedbackReturner,
@@ -1165,18 +1181,7 @@ object VirtualScreenManager {
           } else {
             null
           },
-        onClose =
-          if (displayMode == VirtualScreenOverlay.DisplayMode.LIST) {
-            {
-              dismiss()
-              pipeline.returnFeedback(
-                EVENT_ID_UNTRACKED,
-                Feedback.requestedSpeech(service.getString(R.string.hidden_buttons_closed)),
-              )
-            }
-          } else {
-            null
-          },
+        onClose = { closeAndSpeak(service, pipeline) },
       )
     overlay = created
     created.show(items, imeTop, displayMode)
@@ -1198,18 +1203,29 @@ object VirtualScreenManager {
     clickAt(service, item.bounds)
   }
 
+  /**
+   * Returns the top Y coordinate of the highest bottom system bar or IME window so the overlay
+   * never covers the keyboard or Back / Home / Overview navigation buttons.
+   */
   private fun findImeTop(service: TalkBackService): Int {
     val windows = runCatching { service.windows }.getOrNull() ?: return -1
+    val (_, screenH) = screenDimensions(service)
+    var minTop = -1
     for (window in windows) {
-      if (window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
-        val bounds = Rect()
-        window.getBoundsInScreen(bounds)
-        if (!bounds.isEmpty && bounds.top > 0) {
-          return bounds.top
-        }
+      val bounds = Rect()
+      window.getBoundsInScreen(bounds)
+      if (bounds.isEmpty || bounds.top <= 0) continue
+      val isIme =
+        window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD
+      val isBottomNavBar =
+        window.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM &&
+          bounds.top >= (screenH * 0.7f).toInt() &&
+          bounds.bottom >= screenH - 8
+      if (isIme || isBottomNavBar) {
+        minTop = if (minTop < 0) bounds.top else minOf(minTop, bounds.top)
       }
     }
-    return -1
+    return minTop
   }
 
   @JvmStatic

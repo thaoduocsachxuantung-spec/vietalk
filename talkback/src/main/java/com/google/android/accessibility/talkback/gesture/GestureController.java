@@ -429,9 +429,13 @@ public class GestureController {
     } else if (action.equals(service.getString(R.string.shortcut_value_media_fast_forward))) {
       result = MediaControls.dispatch(service, MediaAction.MEDIA_FAST_FORWARD);
     } else if (action.equals(service.getString(R.string.shortcut_value_back))) {
-      result =
-          pipeline.returnFeedback(
-              eventId, Feedback.systemAction(AccessibilityService.GLOBAL_ACTION_BACK));
+      if (VirtualScreenManager.isActive()) {
+        result = VirtualScreenManager.closeAndSpeak(service, pipeline);
+      } else {
+        result =
+            pipeline.returnFeedback(
+                eventId, Feedback.systemAction(AccessibilityService.GLOBAL_ACTION_BACK));
+      }
     } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
         && action.equals(service.getString(R.string.shortcut_value_take_screenshot))) {
       result =
@@ -440,6 +444,7 @@ public class GestureController {
     } else if (action.equals(service.getString(R.string.shortcut_value_home))) {
       // Dismiss overlays such as TalkBack menu, Gemini bottom sheet dialog and screen search.
       menuManager.dismissAll();
+      VirtualScreenManager.dismiss();
       pipeline.returnFeedback(
           eventId, Feedback.geminiAction(GeminiRequest.Action.DISMISS_BOTTOM_SHEET));
       pipeline.returnFeedback(eventId, Feedback.universalSearch(CANCEL_SEARCH));
