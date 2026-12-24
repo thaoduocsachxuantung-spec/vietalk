@@ -78,7 +78,6 @@ jobs:
           OUT_APK="VieTalk-${ver}.apk"
           cp "$apk" "$OUT_APK"
           cp "$apk" "VieTalk.apk"
-          cp "$apk" "backtalk.apk"
           {
             echo "build: $count"
             echo "version: $ver"
@@ -91,10 +90,10 @@ jobs:
           TAG="v${ver}-b${count}"
           TITLE="VieTalk ${ver} (build $count - $short)"
           if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$OUT_APK" VieTalk.apk backtalk.apk --repo "$REPO" --clobber
+            gh release upload "$TAG" "$OUT_APK" VieTalk.apk --repo "$REPO" --clobber
             gh release edit "$TAG" --repo "$REPO" --title "$TITLE" --notes-file release-notes.md --prerelease=false
           else
-            gh release create "$TAG" "$OUT_APK" VieTalk.apk backtalk.apk --repo "$REPO" --title "$TITLE" --notes-file release-notes.md
+            gh release create "$TAG" "$OUT_APK" VieTalk.apk --repo "$REPO" --title "$TITLE" --notes-file release-notes.md
           fi
           # Keep only the 3 newest releases on vietalk-web and delete older ones (never delete $TAG).
           gh release list --repo "$REPO" --limit 50 --json tagName,publishedAt \

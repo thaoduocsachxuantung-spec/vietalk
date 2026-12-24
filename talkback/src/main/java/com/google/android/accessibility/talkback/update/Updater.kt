@@ -75,9 +75,9 @@ object Updater {
   internal const val PREF_LAST_CHECK_TIME = "update_last_check_time"
   internal const val PREF_LAST_NOTIFIED_BUILD = "update_last_notified_build"
   internal const val DEFAULT_CHECK_INTERVAL_DAYS = 7
-  private const val APK_FILE_NAME = "backtalk.apk"
-  private const val APK_PART_FILE_NAME = "backtalk.apk.part"
-  private const val APK_URL_FILE_NAME = "backtalk.apk.url"
+  private const val APK_FILE_NAME = "VieTalk.apk"
+  private const val APK_PART_FILE_NAME = "VieTalk.apk.part"
+  private const val APK_URL_FILE_NAME = "VieTalk.apk.url"
   private const val RETRY_DELAY_MS = 15_000L
   private const val MAX_RETRY_ATTEMPTS = 40
   private val POLL_INTERVAL_MS = TimeUnit.HOURS.toMillis(3)

@@ -66,14 +66,14 @@ object UpdateChecker {
   const val NEW_CHANNEL = "dev"
 
   /** The phone build, which is also what builds before the watch build was published look for. */
-  @VisibleForTesting const val PHONE_APK_NAME = "backtalk.apk"
+  @VisibleForTesting const val PHONE_APK_NAME = "VieTalk.apk"
   /** The watch build, so that a watch never installs the phone app. */
-  @VisibleForTesting const val WATCH_APK_NAME = "backtalk-wear.apk"
+  @VisibleForTesting const val WATCH_APK_NAME = "VieTalk-wear.apk"
   /**
    * The phone build with ML Kit's text recognition model, for phones without Google Play services,
    * so that it never updates to a build whose text recognition needs them.
    */
-  @VisibleForTesting const val NO_PLAY_SERVICES_APK_NAME = "backtalk-nogms.apk"
+  @VisibleForTesting const val NO_PLAY_SERVICES_APK_NAME = "VieTalk-nogms.apk"
   private const val SHORT_HASH_LENGTH = 7
   private const val MAX_CHANGES = 50
   private const val TIMEOUT_MS = 30_000

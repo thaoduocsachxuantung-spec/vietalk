@@ -32,6 +32,7 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.imagecaption.CaptionLabelMemory
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils
 import com.google.android.accessibility.talkback.labeling.TalkBackLabelManager
@@ -95,6 +96,7 @@ object VirtualScreenManager {
   @JvmStatic
   fun toggle(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
     if (isFullVirtualScreenActive()) {
+      DiagnosticLogger.logEvent(service, "virtual_screen", "closed mode=FULL_VIRTUAL_SCREEN")
       dismiss()
       pipeline.returnFeedback(
         EVENT_ID_UNTRACKED,
@@ -108,6 +110,7 @@ object VirtualScreenManager {
   @JvmStatic
   fun toggleHiddenButtons(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
     if (isHiddenButtonsActive()) {
+      DiagnosticLogger.logEvent(service, "virtual_screen", "closed mode=HIDDEN_BUTTONS")
       dismiss()
       pipeline.returnFeedback(
         EVENT_ID_UNTRACKED,
@@ -163,6 +166,11 @@ object VirtualScreenManager {
     activePackage = pkg
     activeScreenKey = screenKey
     sessionActive = true
+    DiagnosticLogger.logEvent(
+      service,
+      "virtual_screen",
+      "open mode=${mode.name} pkg=$pkg forceRescan=$forceRescan",
+    )
 
     val imeTop = findImeTop(service)
     lastImeTop = imeTop
@@ -225,6 +233,11 @@ object VirtualScreenManager {
           lastItems = unified
           saveScreenMemory(service, pkg, screenKey, screenW, screenH, recognizedItems)
           if (unified.isEmpty()) {
+            DiagnosticLogger.logEvent(
+              service,
+              "virtual_screen",
+              "empty mode=${mode.name} pkg=$pkg suspected=${freshTree.suspectedNodes.size}",
+            )
             overlay?.dismiss()
             overlay = null
             pipeline.returnFeedback(
@@ -233,6 +246,11 @@ object VirtualScreenManager {
             )
           } else {
             val wasShowing = isActive()
+            DiagnosticLogger.logEvent(
+              service,
+              "virtual_screen",
+              "shown mode=${mode.name} pkg=$pkg items=${unified.size} recognized=${recognizedItems.size}",
+            )
             showOverlay(service, pipeline, unified, curImeTop)
             if (!wasShowing || forceRescan) {
               pipeline.returnFeedback(
