@@ -6,7 +6,9 @@ import android.content.Context;
 import android.media.AudioManager;
 import android.os.SystemClock;
 import android.text.TextUtils;
+import androidx.annotation.Nullable;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -112,6 +114,34 @@ public final class WindowContentChangeAnnouncementFilter {
     }
     int mode = audioManager.getMode();
     return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION;
+  }
+
+  /**
+   * Formats a round-minute call timer string (such as {@code "01:00"} or {@code "00:02:00"}) with
+   * explicit duration units (e.g. {@code "1 phút"}, {@code "2 phút"}, {@code "1 giờ 5 phút"}) so
+   * TTS engines do not misread {@code "01:00"} as the clock time {@code "1 giờ"} (1 o'clock).
+   */
+  @Nullable
+  public static String formatCallTimerSpeech(Context context, CharSequence ttsOutput) {
+    if (context == null || TextUtils.isEmpty(ttsOutput)) {
+      return null;
+    }
+    int totalSeconds = parseCallTimerSeconds(ttsOutput);
+    if (totalSeconds <= 0) {
+      return null;
+    }
+    int hours = totalSeconds / 3600;
+    int minutes = (totalSeconds % 3600) / 60;
+    if (hours > 0 && minutes > 0) {
+      String hoursPart = context.getResources().getQuantityString(R.plurals.call_timer_hours, hours, hours);
+      String minutesPart =
+          context.getResources().getQuantityString(R.plurals.call_timer_minutes, minutes, minutes);
+      return context.getString(R.string.call_timer_hours_minutes, hoursPart, minutesPart);
+    }
+    if (hours > 0) {
+      return context.getResources().getQuantityString(R.plurals.call_timer_hours, hours, hours);
+    }
+    return context.getResources().getQuantityString(R.plurals.call_timer_minutes, minutes, minutes);
   }
 
   /** Resets round-minute deduplication state (for tests). */

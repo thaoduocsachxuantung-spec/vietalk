@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <plurals name="call_timer_minutes">
+    <item quantity="other">%d phút</item>
+  </plurals>
+  <plurals name="call_timer_hours">
+    <item quantity="other">%d giờ</item>
+  </plurals>
+  <string name="call_timer_hours_minutes">%1$s %2$s</string>
+</resources>

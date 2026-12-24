@@ -178,6 +178,13 @@ public final class EventTypeWindowContentChangedFeedbackRule {
         nodeNotFrequentAnnounced = false;
         ttsOutput = "";
       } else if (callTimerDecision
+          == WindowContentChangeAnnouncementFilter.CallTimerDecision.ALLOW_ROUND_MINUTE) {
+        String formattedCallTimer =
+            WindowContentChangeAnnouncementFilter.formatCallTimerSpeech(context, ttsOutput);
+        if (!TextUtils.isEmpty(formattedCallTimer)) {
+          ttsOutput = formattedCallTimer;
+        }
+      } else if (callTimerDecision
           == WindowContentChangeAnnouncementFilter.CallTimerDecision.NOT_CALL_TIMER) {
         nodeNotFrequentAnnounced =
             WindowContentChangeAnnouncementFilter.shouldAnnounce(
