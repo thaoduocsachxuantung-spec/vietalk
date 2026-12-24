@@ -46,7 +46,7 @@ object SpellingVoiceInputHelper {
   private const val UPPER_SUFFIX_SENTINEL = "\u0000UPPER_PREV\u0000"
   private const val PREF_GUIDE_DISMISSED = "pref_voice_spelling_guide_dismissed"
 
-  private val mainHandler = Handler(Looper.getMainLooper())
+  private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
   private var isSpellingActive = false
   private var prefixSnapshot = ""
   private var pendingCommitRunnable: Runnable? = null
