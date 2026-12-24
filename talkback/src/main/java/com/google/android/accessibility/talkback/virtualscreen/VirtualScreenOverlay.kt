@@ -392,7 +392,7 @@ class VirtualScreenOverlay(
    */
   private fun applyItemAccessibility(view: View, item: VirtualScreenItem) {
     val target = item.targetNode
-    val className = target?.className
+    val className = item.roleOverride?.takeIf { it.isNotBlank() } ?: target?.className
     val isCheckable = target?.isCheckable == true
     val isChecked = target?.isChecked == true
     val roleRes = resolveSpokenRoleRes(className, isCheckable)
@@ -437,9 +437,9 @@ class VirtualScreenOverlay(
 
   private fun sourcePriority(source: VirtualItemSource?): Int =
     when (source) {
+      VirtualItemSource.ICON_AI -> 6
       VirtualItemSource.ICON_CACHE -> 5
       VirtualItemSource.VIRTUAL_SCREEN_CACHE -> 4
-      VirtualItemSource.ICON_AI -> 3
       VirtualItemSource.ACCESSIBILITY_NODE -> 2
       VirtualItemSource.OCR -> 1
       null -> 0

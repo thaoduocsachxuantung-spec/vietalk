@@ -600,14 +600,80 @@ object VirtualScreenManager {
       }
     }
 
+    val providers = VirtualScreenPriorityManager.getAvailableOrderedEntries(service)
     if (
       !VirtualScreenSettings.isAutoLabelEnabled(service) ||
         !VirtualScreenSettings.isEnhancedRecognitionEnabled(service) ||
-        VirtualScreenPriorityManager.getAvailableOrderedEntries(service).isEmpty()
+        providers.isEmpty()
     ) {
       appendUncoveredHiddenPlaceholders()
       screenshot.recycle()
       mainHandler.post { onDone(sortItems(output)) }
+      return
+    }
+
+    // When the top priority provider is a remote global vision API, send the softly-dimmed
+    // full-screen screenshot once and let the AI decide button boundaries and labels directly.
+    if (providers.first().isRemoteApi) {
+      appendUncoveredHiddenPlaceholders()
+      val nonGiantFocusableBounds =
+        focusables.filter { !it.bounds.isEmpty && !it.isGiantMerged }.map { it.bounds }
+      DiagnosticLogger.logEvent(
+        service,
+        "virtual_screen",
+        "global_vision_queued pkg=$packageName provider=${providers.first().id} masked=${nonGiantFocusableBounds.size}",
+      )
+      mainHandler.post { onDone(sortItems(output)) }
+
+      VirtualScreenBatchLabeler.detectGlobalHiddenControls(
+        service,
+        packageName,
+        screenshot,
+        nonGiantFocusableBounds,
+      ) { detections ->
+        mainHandler.post {
+          if (detections.isNotEmpty()) {
+            var overwritten = 0
+            for (det in detections) {
+              val removed =
+                output.removeAll { existing ->
+                  VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(det.bounds, existing.bounds)
+                }
+              if (removed) overwritten++
+              val matchedNode =
+                nodes.firstOrNull { n ->
+                  val nb = Rect()
+                  n.getBoundsInScreen(nb)
+                  !nb.isEmpty &&
+                    (nb.contains(det.bounds.centerX(), det.bounds.centerY()) ||
+                      VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(det.bounds, nb))
+                }
+              output.add(
+                VirtualScreenItem(
+                  text = det.label,
+                  bounds = Rect(det.bounds),
+                  source = VirtualItemSource.ICON_AI,
+                  targetNode = matchedNode,
+                  roleOverride = det.role,
+                )
+              )
+            }
+            DiagnosticLogger.logEvent(
+              service,
+              "virtual_screen",
+              "global_vision_done pkg=$packageName count=${detections.size} overwritten=$overwritten",
+            )
+            onUpdate?.invoke(sortItems(output))
+          } else {
+            DiagnosticLogger.logEvent(
+              service,
+              "virtual_screen",
+              "global_vision_empty pkg=$packageName",
+            )
+          }
+          if (!screenshot.isRecycled) screenshot.recycle()
+        }
+      }
       return
     }
 

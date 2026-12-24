@@ -104,4 +104,44 @@ class VirtualScreenBatchLabelerTest {
     crop1.recycle()
     crop2.recycle()
   }
+
+  @Test
+  fun parseGlobalVisionResponse_mapsNormalizedBoxesAndRoles() {
+    val raw =
+      """
+      ```json
+      [
+        {"label": "Giỏ hàng", "box": [100, 800, 200, 950], "role": ""},
+        {"label": "Đồng ý", "box": [500, 100, 560, 160], "role": "checkbox"},
+        {"label": "Lọc", "box": [300, 500, 350, 700], "role": "dropdown"},
+        {"label": "", "box": [100, 100, 200, 200], "role": ""}
+      ]
+      ```
+      """.trimIndent()
+
+    val parsed = VirtualScreenBatchLabeler.parseGlobalVisionResponse(raw, 1000, 2000)
+    assertEquals(3, parsed.size)
+    assertEquals("Giỏ hàng", parsed[0].label)
+    assertEquals(Rect(800, 200, 950, 400), parsed[0].bounds)
+    assertEquals(null, parsed[0].role)
+    assertEquals("android.widget.CheckBox", parsed[1].role)
+    assertEquals("android.widget.Spinner", parsed[2].role)
+  }
+
+  @Test
+  fun maskFocusableRegions_producesResizedBitmap() {
+    val screenshot = Bitmap.createBitmap(1080, 2400, Bitmap.Config.ARGB_8888)
+    val masked =
+      VirtualScreenBatchLabeler.maskFocusableRegions(
+        screenshot,
+        listOf(Rect(20, 100, 400, 200)),
+      )
+    assertFalse(masked.isRecycled)
+    assertTrue(masked.width <= 1280 && masked.height <= 1280)
+    val prompt = VirtualScreenBatchLabeler.buildGlobalVisionPrompt("com.shopee.vn")
+    assertTrue(prompt.contains("com.shopee.vn"))
+    assertTrue(prompt.contains("[ymin,xmin,ymax,xmax]"))
+    masked.recycle()
+    screenshot.recycle()
+  }
 }

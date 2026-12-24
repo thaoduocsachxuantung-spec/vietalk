@@ -35,6 +35,8 @@ data class VirtualScreenItem(
   val source: VirtualItemSource,
   /** Optional underlying node so double-tap tries ACTION_CLICK before falling back to gesture tap. */
   val targetNode: AccessibilityNodeInfoCompat? = null,
+  /** Optional AI-detected role class name (used when [targetNode] is null in global vision mode). */
+  val roleOverride: String? = null,
 )
 
 object VirtualScreenSettings {
