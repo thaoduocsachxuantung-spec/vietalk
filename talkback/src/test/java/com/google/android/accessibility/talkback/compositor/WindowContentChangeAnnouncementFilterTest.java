@@ -1,17 +1,22 @@
 package com.google.android.accessibility.talkback.compositor;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.media.AudioManager;
 import androidx.test.core.app.ApplicationProvider;
 import com.google.android.accessibility.talkback.compositor.WindowContentChangeAnnouncementFilter.CallTimerDecision;
+import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import java.util.Locale;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
 /** Unit tests for call-timer filtering and duration speech formatting. */
@@ -56,5 +61,31 @@ public class WindowContentChangeAnnouncementFilterTest {
     assertEquals(
         CallTimerDecision.ALLOW_ROUND_MINUTE,
         WindowContentChangeAnnouncementFilter.evaluateCallTimerText("02:00", 62000L));
+  }
+
+  @Test
+  public void filterCallTimer_respectsMuteCallDurationPreference() {
+    Context context = ApplicationProvider.getApplicationContext();
+    AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+    Shadows.shadowOf(audioManager).setMode(AudioManager.MODE_IN_COMMUNICATION);
+
+    // Existing users without the key default to false (keep round-minute announcements).
+    assertFalse(WindowContentChangeAnnouncementFilter.isMuteCallDurationEnabled(context));
+    assertEquals(
+        CallTimerDecision.ALLOW_ROUND_MINUTE,
+        WindowContentChangeAnnouncementFilter.filterCallTimer(context, "01:00"));
+
+    // When muted (true), round minutes are suppressed completely while non-timers pass through.
+    SharedPreferencesUtils.getSharedPreferences(context)
+        .edit()
+        .putBoolean("pref_mute_call_duration", true)
+        .commit();
+    assertTrue(WindowContentChangeAnnouncementFilter.isMuteCallDurationEnabled(context));
+    assertEquals(
+        CallTimerDecision.SUPPRESS,
+        WindowContentChangeAnnouncementFilter.filterCallTimer(context, "02:00"));
+    assertEquals(
+        CallTimerDecision.NOT_CALL_TIMER,
+        WindowContentChangeAnnouncementFilter.filterCallTimer(context, "Đang gọi"));
   }
 }

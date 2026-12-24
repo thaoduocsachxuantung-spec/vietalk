@@ -9,4 +9,6 @@
     <item quantity="other">%d hours</item>
   </plurals>
   <string name="call_timer_hours_minutes">%1$s %2$s</string>
+  <string name="title_pref_mute_call_duration">Don\'t announce call duration</string>
+  <string name="summary_pref_mute_call_duration">Stay silent instead of announcing elapsed call time during calls. When off, only round minutes are announced.</string>
 </resources>

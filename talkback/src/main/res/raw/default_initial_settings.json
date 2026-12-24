@@ -372,6 +372,10 @@
     "t": "bool",
     "v": false
   },
+  "pref_mute_call_duration": {
+    "t": "bool",
+    "v": true
+  },
   "pref_mute_speech_while_recording": {
     "t": "bool",
     "v": true

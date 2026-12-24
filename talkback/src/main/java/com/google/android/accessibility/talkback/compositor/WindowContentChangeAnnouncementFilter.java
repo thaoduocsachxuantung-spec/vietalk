@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.talkback.R;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
+import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -59,7 +60,22 @@ public final class WindowContentChangeAnnouncementFilter {
     if (context == null || TextUtils.isEmpty(ttsOutput) || !isInCallAudioMode(context)) {
       return CallTimerDecision.NOT_CALL_TIMER;
     }
-    return evaluateCallTimerText(ttsOutput, SystemClock.uptimeMillis());
+    int totalSeconds = parseCallTimerSeconds(ttsOutput);
+    if (totalSeconds < 0) {
+      return CallTimerDecision.NOT_CALL_TIMER;
+    }
+    if (isMuteCallDurationEnabled(context)) {
+      return CallTimerDecision.SUPPRESS;
+    }
+    return evaluateCallTimerSeconds(totalSeconds, SystemClock.uptimeMillis());
+  }
+
+  static boolean isMuteCallDurationEnabled(Context context) {
+    return SharedPreferencesUtils.getBooleanPref(
+        SharedPreferencesUtils.getSharedPreferences(context),
+        context.getResources(),
+        R.string.pref_mute_call_duration_key,
+        R.bool.pref_mute_call_duration_default);
   }
 
   static CallTimerDecision evaluateCallTimerText(CharSequence ttsOutput, long nowUptimeMs) {
@@ -67,6 +83,10 @@ public final class WindowContentChangeAnnouncementFilter {
     if (totalSeconds < 0) {
       return CallTimerDecision.NOT_CALL_TIMER;
     }
+    return evaluateCallTimerSeconds(totalSeconds, nowUptimeMs);
+  }
+
+  private static CallTimerDecision evaluateCallTimerSeconds(int totalSeconds, long nowUptimeMs) {
     if (totalSeconds == 0 || (totalSeconds % 60) != 0) {
       return CallTimerDecision.SUPPRESS;
     }

@@ -34,6 +34,11 @@
       android:title="@string/title_pref_mute_speech_while_recording"
       android:summary="@string/summary_pref_mute_speech_while_recording" />
   <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
+      android:defaultValue="@bool/pref_mute_call_duration_default"
+      android:key="@string/pref_mute_call_duration_key"
+      android:title="@string/title_pref_mute_call_duration"
+      android:summary="@string/summary_pref_mute_call_duration" />
+  <com.google.android.accessibility.material.preference.AccessibilitySuiteSwitchPreference
       android:defaultValue="@bool/pref_stop_speech_on_screen_lock_default"
       android:key="@string/pref_stop_speech_on_screen_lock_key"
       android:title="@string/title_pref_stop_speech_on_screen_lock" />
