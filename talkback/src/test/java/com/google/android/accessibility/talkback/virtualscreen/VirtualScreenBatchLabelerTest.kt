@@ -18,6 +18,7 @@ package com.google.android.accessibility.talkback.virtualscreen
 
 import android.graphics.Bitmap
 import android.graphics.Rect
+import com.google.android.accessibility.talkback.actor.gemini.AiRequestController
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -143,5 +144,14 @@ class VirtualScreenBatchLabelerTest {
     assertTrue(prompt.contains("[ymin,xmin,ymax,xmax]"))
     masked.recycle()
     screenshot.recycle()
+  }
+
+  @Test
+  fun globalVisionPolicy_usesLongerTimeoutThanIconRecognition() {
+    val iconPolicy = AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION)
+    val globalPolicy = AiRequestController.policy(AiRequestController.Task.GLOBAL_VISION)
+    assertEquals(10_000, iconPolicy.timeoutMs)
+    assertEquals(30_000, globalPolicy.timeoutMs)
+    assertTrue(globalPolicy.timeoutMs > iconPolicy.timeoutMs)
   }
 }

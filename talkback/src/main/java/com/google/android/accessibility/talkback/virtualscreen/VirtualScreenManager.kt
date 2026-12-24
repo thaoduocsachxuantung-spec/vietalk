@@ -31,7 +31,11 @@ import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.talkback.actor.gemini.AiRequestController
+import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
+import com.google.android.accessibility.talkback.actor.gemini.progress.DefaultProgressToneProvider
+import com.google.android.accessibility.talkback.actor.gemini.progress.ProgressTonePlayer
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.imagecaption.CaptionLabelMemory
 import com.google.android.accessibility.talkback.imagecaption.ImageCaptionUtils
@@ -81,6 +85,30 @@ object VirtualScreenManager {
   private var lastImeTop: Int = -1
   private var isScanning = false
   private var scheduledRescan: Runnable? = null
+  private var activePipeline: Pipeline.FeedbackReturner? = null
+  private var progressTonePlayer: ProgressTonePlayer? = null
+
+  private fun startProgressTones(
+    pipeline: Pipeline.FeedbackReturner?,
+    timeoutMs: Long,
+  ) {
+    stopProgressTones()
+    val feedbackPipeline = pipeline ?: return
+    val player =
+      ProgressTonePlayer(
+        DefaultProgressToneProvider(),
+        { tone -> feedbackPipeline.returnFeedback(EVENT_ID_UNTRACKED, tone.tone) },
+        { timeoutMs },
+        { /* Timeout is handled by the request callback. */ },
+      )
+    progressTonePlayer = player
+    player.play(/* playTone= */ true, /* delayPlayTone= */ false)
+  }
+
+  private fun stopProgressTones() {
+    progressTonePlayer?.stop()
+    progressTonePlayer = null
+  }
 
   @JvmStatic
   fun isActive(): Boolean = overlay?.isShowing == true
@@ -185,6 +213,7 @@ object VirtualScreenManager {
     activeMode = mode
     activePackage = pkg
     activeScreenKey = screenKey
+    activePipeline = pipeline
     sessionActive = true
     DiagnosticLogger.logEvent(
       service,
@@ -625,55 +654,87 @@ object VirtualScreenManager {
       )
       mainHandler.post { onDone(sortItems(output)) }
 
+      val globalVisionTimeoutMs =
+        AiRequestController.policy(AiRequestController.Task.GLOBAL_VISION).timeoutMs.toLong()
+      val totalWaitMs = globalVisionTimeoutMs * providers.count { it.isRemoteApi }.coerceAtLeast(1)
+      mainHandler.post { startProgressTones(activePipeline, totalWaitMs) }
+
+      var lastGlobalFailure: GeminiFailure? = null
       VirtualScreenBatchLabeler.detectGlobalHiddenControls(
         service,
         packageName,
         screenshot,
         nonGiantFocusableBounds,
-      ) { detections ->
-        mainHandler.post {
-          if (detections.isNotEmpty()) {
-            var overwritten = 0
-            for (det in detections) {
-              val removed =
-                output.removeAll { existing ->
-                  VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(det.bounds, existing.bounds)
-                }
-              if (removed) overwritten++
-              val matchedNode =
-                nodes.firstOrNull { n ->
-                  val nb = Rect()
-                  n.getBoundsInScreen(nb)
-                  !nb.isEmpty &&
-                    (nb.contains(det.bounds.centerX(), det.bounds.centerY()) ||
-                      VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(det.bounds, nb))
-                }
-              output.add(
-                VirtualScreenItem(
-                  text = det.label,
-                  bounds = Rect(det.bounds),
-                  source = VirtualItemSource.ICON_AI,
-                  targetNode = matchedNode,
-                  roleOverride = det.role,
+        onResult = { detections ->
+          mainHandler.post {
+            stopProgressTones()
+            if (detections.isNotEmpty()) {
+              var overwritten = 0
+              for (det in detections) {
+                val removed =
+                  output.removeAll { existing ->
+                    VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(det.bounds, existing.bounds)
+                  }
+                if (removed) overwritten++
+                val matchedNode =
+                  nodes.firstOrNull { n ->
+                    val nb = Rect()
+                    n.getBoundsInScreen(nb)
+                    !nb.isEmpty &&
+                      (nb.contains(det.bounds.centerX(), det.bounds.centerY()) ||
+                        VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(det.bounds, nb))
+                  }
+                output.add(
+                  VirtualScreenItem(
+                    text = det.label,
+                    bounds = Rect(det.bounds),
+                    source = VirtualItemSource.ICON_AI,
+                    targetNode = matchedNode,
+                    roleOverride = det.role,
+                  )
                 )
+              }
+              DiagnosticLogger.logEvent(
+                service,
+                "virtual_screen",
+                "global_vision_done pkg=$packageName count=${detections.size} overwritten=$overwritten",
               )
+              onUpdate?.invoke(sortItems(output))
+            } else {
+              val failure = lastGlobalFailure
+              DiagnosticLogger.logEvent(
+                service,
+                "virtual_screen",
+                "global_vision_empty pkg=$packageName failure=${failure?.kind?.name ?: "NONE"}",
+              )
+              val closedMsgRes =
+                if (activeMode == Mode.HIDDEN_BUTTONS) R.string.hidden_buttons_closed
+                else R.string.virtual_screen_closed
+              val reasonMsg =
+                if (failure != null) {
+                  failure.userMessage(service)
+                } else {
+                  service.getString(
+                    if (activeMode == Mode.HIDDEN_BUTTONS) R.string.hidden_buttons_empty
+                    else R.string.virtual_screen_empty
+                  )
+                }
+              val pipelineToSpeak = activePipeline
+              if (sessionActive && activePackage == packageName) {
+                dismiss()
+                pipelineToSpeak?.returnFeedback(
+                  EVENT_ID_UNTRACKED,
+                  Feedback.requestedSpeech("$reasonMsg. ${service.getString(closedMsgRes)}"),
+                )
+              }
             }
-            DiagnosticLogger.logEvent(
-              service,
-              "virtual_screen",
-              "global_vision_done pkg=$packageName count=${detections.size} overwritten=$overwritten",
-            )
-            onUpdate?.invoke(sortItems(output))
-          } else {
-            DiagnosticLogger.logEvent(
-              service,
-              "virtual_screen",
-              "global_vision_empty pkg=$packageName",
-            )
+            if (!screenshot.isRecycled) screenshot.recycle()
           }
-          if (!screenshot.isRecycled) screenshot.recycle()
-        }
-      }
+        },
+        onFailure = { failure ->
+          lastGlobalFailure = failure
+        },
+      )
       return
     }
 
@@ -1413,6 +1474,8 @@ object VirtualScreenManager {
   @JvmStatic
   fun dismiss() {
     sessionActive = false
+    stopProgressTones()
+    activePipeline = null
     scheduledRescan?.let(mainHandler::removeCallbacks)
     scheduledRescan = null
     overlay?.dismiss()

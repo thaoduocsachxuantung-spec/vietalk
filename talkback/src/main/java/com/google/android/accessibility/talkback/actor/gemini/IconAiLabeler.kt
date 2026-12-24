@@ -21,6 +21,7 @@ import com.google.android.accessibility.talkback.actor.gemini.local.OnDeviceAiSe
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -72,6 +73,8 @@ object IconAiLabeler {
 
   @Volatile private var geminiPerformer: GeminiRestRequestPerformer? = null
   @Volatile private var aiServicePerformer: AiServiceRequestPerformer? = null
+  @Volatile private var globalVisionGeminiPerformer: GeminiRestRequestPerformer? = null
+  @Volatile private var globalVisionAiServicePerformer: AiServiceRequestPerformer? = null
   @Volatile private var localPerformer: LocalGemmaRequestPerformer? = null
 
   private data class LocalLabelRequest(
@@ -315,12 +318,39 @@ object IconAiLabeler {
     prompt: String,
     callback: (String?) -> Unit,
   ) {
+    requestRawWithProviderDetailed(
+      context,
+      image,
+      providerId,
+      prompt,
+      CLOUD_PROVIDER_WAIT_MS.toInt(),
+    ) { raw, _ ->
+      callback(raw)
+    }
+  }
+
+  /**
+   * Sends [image] and a custom [prompt] to a specific [providerId] (`api_gemini` or
+   * `api_openrouter`) using the given [timeoutMs], returning the raw response text or the
+   * [GeminiFailure] describing why the request failed.
+   */
+  @JvmStatic
+  fun requestRawWithProviderDetailed(
+    context: Context,
+    image: Bitmap,
+    providerId: String,
+    prompt: String,
+    timeoutMs: Int,
+    callback: (String?, GeminiFailure?) -> Unit,
+  ) {
     val appContext = context.applicationContext
     val prefs = SharedPreferencesUtils.getSharedPreferences(appContext)
     val callbackDelivered = AtomicBoolean(false)
-    val deliver: (String?) -> Unit = { raw ->
+    val timeoutRunnable = AtomicReference<Runnable?>(null)
+    val deliver: (String?, GeminiFailure?) -> Unit = { raw, failure ->
       if (callbackDelivered.compareAndSet(false, true)) {
-        callback(raw)
+        timeoutRunnable.getAndSet(null)?.let(fallbackHandler::removeCallbacks)
+        callback(raw, failure)
       }
     }
 
@@ -328,7 +358,7 @@ object IconAiLabeler {
       try {
         val encoded = DataFieldUtils.encodeImage(image)
         if (encoded.isEmpty()) {
-          deliver(null)
+          deliver(null, GeminiFailure(GeminiFailure.Kind.OTHER))
           return
         }
         val parts =
@@ -356,9 +386,12 @@ object IconAiLabeler {
             JSONObject().put("temperature", 0.0).put("topP", 0.85).put("topK", 1),
           )
       } catch (_: Exception) {
-        deliver(null)
+        deliver(null, GeminiFailure(GeminiFailure.Kind.OTHER))
         return
       }
+
+    val effectiveTimeoutMs = timeoutMs.coerceAtLeast(1_000)
+    val useLongTimeout = effectiveTimeoutMs > CLOUD_PROVIDER_WAIT_MS
 
     if (providerId == "api_gemini") {
       val geminiKey = GeminiApiKey.effectiveKey(prefs, "")
@@ -368,19 +401,26 @@ object IconAiLabeler {
         else listOf(geminiKey) + geminiKeys.filterNot { it == geminiKey }
       val geminiModel = GeminiModel.effectiveModel(prefs, BuildConfig.GEMINI_MODEL)
       if (orderedGeminiKeys.isEmpty() || geminiModel.isEmpty()) {
-        deliver(null)
+        deliver(null, GeminiFailure(GeminiFailure.Kind.API_KEY))
         return
       }
-      fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
+      val timer = Runnable { deliver(null, GeminiFailure(GeminiFailure.Kind.TIMEOUT)) }
+      timeoutRunnable.set(timer)
+      fallbackHandler.postDelayed(timer, effectiveTimeoutMs.toLong())
       requestGeminiInternal(
         appContext,
         orderedGeminiKeys,
         geminiModel,
         request,
         cleanResult = false,
-      ) { raw, _, _ ->
-        deliver(raw)
-      }
+        useLongTimeout = useLongTimeout,
+        callback = { raw, _, _ ->
+          deliver(raw, null)
+        },
+        onFailureReported = { failure ->
+          deliver(null, failure)
+        },
+      )
       return
     }
 
@@ -388,22 +428,30 @@ object IconAiLabeler {
       val useAiService =
         isAiServiceEligible(AiService.address(prefs), AiService.isSetUp(prefs), request)
       if (!useAiService) {
-        deliver(null)
+        deliver(null, GeminiFailure(GeminiFailure.Kind.API_KEY, aiService = true))
         return
       }
-      fallbackHandler.postDelayed({ deliver(null) }, CLOUD_PROVIDER_WAIT_MS)
+      val timer =
+        Runnable { deliver(null, GeminiFailure(GeminiFailure.Kind.TIMEOUT, aiService = true)) }
+      timeoutRunnable.set(timer)
+      fallbackHandler.postDelayed(timer, effectiveTimeoutMs.toLong())
       requestAiServiceInternal(
         appContext,
         prefs,
         request,
         cleanResult = false,
-      ) { raw, _ ->
-        deliver(raw)
-      }
+        useLongTimeout = useLongTimeout,
+        callback = { raw, _ ->
+          deliver(raw, null)
+        },
+        onFailureReported = { failure ->
+          deliver(null, failure)
+        },
+      )
       return
     }
 
-    deliver(null)
+    deliver(null, GeminiFailure(GeminiFailure.Kind.OTHER))
   }
 
   @JvmStatic
@@ -720,17 +768,31 @@ object IconAiLabeler {
     model: String,
     request: JSONObject,
     cleanResult: Boolean,
+    useLongTimeout: Boolean = false,
+    onFailureReported: ((GeminiFailure) -> Unit)? = null,
     callback: (String?, Boolean, Boolean) -> Unit,
   ) {
     val performer =
-      geminiPerformer
-        ?: synchronized(this) {
-          geminiPerformer ?: GeminiRestRequestPerformer(
-              context,
-              AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
-              AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
-            ).also { geminiPerformer = it }
-        }
+      if (useLongTimeout) {
+        globalVisionGeminiPerformer
+          ?: synchronized(this) {
+            globalVisionGeminiPerformer
+              ?: GeminiRestRequestPerformer(
+                  context,
+                  AiRequestController.policy(AiRequestController.Task.GLOBAL_VISION).timeoutMs,
+                  AiRequestController.policy(AiRequestController.Task.GLOBAL_VISION).maxBusyRetries,
+                ).also { globalVisionGeminiPerformer = it }
+          }
+      } else {
+        geminiPerformer
+          ?: synchronized(this) {
+            geminiPerformer ?: GeminiRestRequestPerformer(
+                context,
+                AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+                AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
+              ).also { geminiPerformer = it }
+          }
+      }
 
     fun attempt(index: Int, canFallback: Boolean = false) {
       if (index >= orderedKeys.size) {
@@ -777,6 +839,7 @@ object IconAiLabeler {
                 )
               fallbackHandler.postDelayed({ attempt(index + 1, shouldFallback) }, delayMs)
             } else {
+              onFailureReported?.invoke(failure)
               callback(null, shouldFallback, false)
             }
           }
@@ -803,17 +866,31 @@ object IconAiLabeler {
     prefs: android.content.SharedPreferences,
     request: JSONObject,
     cleanResult: Boolean,
+    useLongTimeout: Boolean = false,
+    onFailureReported: ((GeminiFailure) -> Unit)? = null,
     callback: (String?, Boolean) -> Unit,
   ) {
     val performer =
-      aiServicePerformer
-        ?: synchronized(this) {
-          aiServicePerformer ?: AiServiceRequestPerformer(
-              context,
-              AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
-              AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
-            ).also { aiServicePerformer = it }
-        }
+      if (useLongTimeout) {
+        globalVisionAiServicePerformer
+          ?: synchronized(this) {
+            globalVisionAiServicePerformer
+              ?: AiServiceRequestPerformer(
+                  context,
+                  AiRequestController.policy(AiRequestController.Task.GLOBAL_VISION).timeoutMs,
+                  AiRequestController.policy(AiRequestController.Task.GLOBAL_VISION).maxBusyRetries,
+                ).also { globalVisionAiServicePerformer = it }
+          }
+      } else {
+        aiServicePerformer
+          ?: synchronized(this) {
+            aiServicePerformer ?: AiServiceRequestPerformer(
+                context,
+                AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).timeoutMs,
+                AiRequestController.policy(AiRequestController.Task.ICON_RECOGNITION).maxBusyRetries,
+              ).also { aiServicePerformer = it }
+          }
+      }
     val requestWithSystemInstruction =
       ApiKeyRotator.injectSystemInstruction(
         request, ApiKeyRotator.getSystemInstruction(prefs))
@@ -833,6 +910,7 @@ object IconAiLabeler {
 
         override fun onFailure(failure: GeminiFailure) {
           logFailure(context, "openrouter", failure)
+          onFailureReported?.invoke(failure)
           callback(null, false)
         }
 

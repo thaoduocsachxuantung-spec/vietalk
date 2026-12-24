@@ -25,6 +25,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.google.android.accessibility.talkback.actor.gemini.AiRequestController
+import com.google.android.accessibility.talkback.actor.gemini.GeminiFailure
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
 import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry
 import com.google.android.accessibility.talkback.translate.LabelTranslator
@@ -299,15 +301,18 @@ object VirtualScreenBatchLabeler {
    * The model itself determines button boundaries and Vietnamese labels from the softly dimmed
    * full-screen screenshot.
    */
+  @JvmOverloads
   fun detectGlobalHiddenControls(
     context: Context,
     packageName: String,
     screenshot: Bitmap,
     focusableBounds: List<Rect>,
     onResult: (List<GlobalVisionDetection>) -> Unit,
+    onFailure: ((GeminiFailure?) -> Unit)? = null,
   ) {
     val providers = VirtualScreenPriorityManager.getAvailableOrderedEntries(context).filter { it.isRemoteApi }
     if (providers.isEmpty()) {
+      onFailure?.invoke(GeminiFailure(GeminiFailure.Kind.API_KEY))
       onResult(emptyList())
       return
     }
@@ -318,19 +323,32 @@ object VirtualScreenBatchLabeler {
         .onFailure { e -> LogUtils.w(TAG, "Failed to mask screenshot: %s", e.message) }
         .getOrNull()
     if (masked == null) {
+      onFailure?.invoke(GeminiFailure(GeminiFailure.Kind.OTHER))
       onResult(emptyList())
       return
     }
     val prompt = buildGlobalVisionPrompt(packageName)
+    val timeoutMs = AiRequestController.policy(AiRequestController.Task.GLOBAL_VISION).timeoutMs
+    var lastFailure: GeminiFailure? = null
 
     fun tryProvider(providerIdx: Int) {
       if (providerIdx >= providers.size) {
         if (!masked.isRecycled) masked.recycle()
+        onFailure?.invoke(lastFailure)
         onResult(emptyList())
         return
       }
       val entry = providers[providerIdx]
-      IconAiLabeler.requestRawWithProvider(context, masked, entry.id, prompt) { raw ->
+      IconAiLabeler.requestRawWithProviderDetailed(
+        context,
+        masked,
+        entry.id,
+        prompt,
+        timeoutMs,
+      ) { raw, failure ->
+        if (failure != null) {
+          lastFailure = failure
+        }
         val detections = parseGlobalVisionResponse(raw, screenW, screenH)
         if (detections.isNotEmpty()) {
           if (!masked.isRecycled) masked.recycle()
