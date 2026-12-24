@@ -9,4 +9,9 @@
   <string name="virtual_screen_labels_delete_all_confirm">Xóa tất cả nhãn đã lưu của Màn hình ảo?</string>
   <string name="virtual_screen_labels_deleted_all">Đã xóa %1$d nhãn Màn hình ảo</string>
   <string name="virtual_screen_label_source">Màn hình ảo</string>
+  <string name="title_hidden_buttons">Các nút bị ẩn</string>
+  <string name="hidden_buttons_turn_off">Tắt Các nút bị ẩn</string>
+  <string name="hidden_buttons_closed">Đã tắt Các nút bị ẩn</string>
+  <string name="hidden_buttons_created">Các nút bị ẩn</string>
+  <string name="hidden_buttons_empty">Không tìm thấy nút bị ẩn nào trên màn hình này</string>
 </resources>

@@ -9,4 +9,9 @@
   <string name="virtual_screen_labels_delete_all_confirm">Delete all labels saved by Virtual Screen?</string>
   <string name="virtual_screen_labels_deleted_all">Deleted %1$d Virtual Screen labels</string>
   <string name="virtual_screen_label_source">Virtual Screen</string>
+  <string name="title_hidden_buttons">Hidden buttons</string>
+  <string name="hidden_buttons_turn_off">Turn off hidden buttons</string>
+  <string name="hidden_buttons_closed">Hidden buttons off</string>
+  <string name="hidden_buttons_created">Hidden buttons</string>
+  <string name="hidden_buttons_empty">No hidden buttons found on this screen</string>
 </resources>

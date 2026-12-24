@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.Rect
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import java.security.MessageDigest
 import kotlin.math.roundToInt
@@ -147,11 +148,13 @@ object VirtualScreenCache {
       return
     }
     val maxPersistWidth = (screenWidth * 0.45f).toInt().coerceAtLeast(180)
+    val unlabeled = context.getString(R.string.value_unlabelled)
     val storable =
       items
         .filter { item ->
           item.source != VirtualItemSource.ACCESSIBILITY_NODE &&
             item.text.isNotBlank() &&
+            item.text != unlabeled &&
             !item.bounds.isEmpty &&
             !VirtualScreenUnreachableFilter.isLikelyDynamicOcrText(item.text) &&
             item.bounds.width() <= maxPersistWidth &&

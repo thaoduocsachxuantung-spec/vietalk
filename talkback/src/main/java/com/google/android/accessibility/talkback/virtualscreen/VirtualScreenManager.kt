@@ -56,7 +56,13 @@ import kotlin.math.roundToInt
  * - Tries ACTION_CLICK on a linked node first, falling back to direct gesture tap on failure.
  */
 object VirtualScreenManager {
+  enum class Mode {
+    FULL_VIRTUAL_SCREEN,
+    HIDDEN_BUTTONS,
+  }
+
   const val RESCAN_DELAY_MS = 1500L
+  const val HIDDEN_BUTTONS_RESCAN_DELAY_MS = 1000L
   private const val AUTO_OPEN_DELAY_MS = 600L
   private const val CLICK_DELAY_MS = 120L
   private const val MAX_AI_ICON_REQUESTS_PER_SCREEN = 20
@@ -67,6 +73,7 @@ object VirtualScreenManager {
   private val mainHandler = Handler(Looper.getMainLooper())
   private var overlay: VirtualScreenOverlay? = null
   private var sessionActive = false
+  private var activeMode: Mode = Mode.FULL_VIRTUAL_SCREEN
   private var activePackage: String = ""
   private var activeScreenKey: String = ""
   private var lastItems: List<VirtualScreenItem> = emptyList()
@@ -78,15 +85,36 @@ object VirtualScreenManager {
   fun isActive(): Boolean = overlay?.isShowing == true
 
   @JvmStatic
+  fun isFullVirtualScreenActive(): Boolean =
+    isActive() && activeMode == Mode.FULL_VIRTUAL_SCREEN
+
+  @JvmStatic
+  fun isHiddenButtonsActive(): Boolean =
+    isActive() && activeMode == Mode.HIDDEN_BUTTONS
+
+  @JvmStatic
   fun toggle(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
-    if (isActive()) {
+    if (isFullVirtualScreenActive()) {
       dismiss()
       pipeline.returnFeedback(
         EVENT_ID_UNTRACKED,
         Feedback.requestedSpeech(service.getString(R.string.virtual_screen_closed)),
       )
     } else {
-      open(service, pipeline, forceRescan = false)
+      open(service, pipeline, forceRescan = false, mode = Mode.FULL_VIRTUAL_SCREEN)
+    }
+  }
+
+  @JvmStatic
+  fun toggleHiddenButtons(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
+    if (isHiddenButtonsActive()) {
+      dismiss()
+      pipeline.returnFeedback(
+        EVENT_ID_UNTRACKED,
+        Feedback.requestedSpeech(service.getString(R.string.hidden_buttons_closed)),
+      )
+    } else {
+      open(service, pipeline, forceRescan = false, mode = Mode.HIDDEN_BUTTONS)
     }
   }
 
@@ -118,6 +146,7 @@ object VirtualScreenManager {
     service: TalkBackService,
     pipeline: Pipeline.FeedbackReturner,
     forceRescan: Boolean = false,
+    mode: Mode = Mode.FULL_VIRTUAL_SCREEN,
   ) {
     val root = service.rootInActiveWindow?.let(AccessibilityNodeInfoCompat::wrap)
     if (root == null) {
@@ -130,6 +159,7 @@ object VirtualScreenManager {
     val pkg = root.packageName?.toString().orEmpty()
     val (screenW, screenH) = screenDimensions(service)
     val screenKey = VirtualScreenCache.computeScreenKey(root, screenW, screenH)
+    activeMode = mode
     activePackage = pkg
     activeScreenKey = screenKey
     sessionActive = true
@@ -137,25 +167,43 @@ object VirtualScreenManager {
     val imeTop = findImeTop(service)
     lastImeTop = imeTop
     val tree = collectAccessibilityAnalysis(service, root)
-    val liveReachableItems = buildReachableItems(tree, screenW, screenH)
+    val liveReachableItems =
+      if (mode == Mode.HIDDEN_BUTTONS) emptyList() else buildReachableItems(tree, screenW, screenH)
+    val createdSpeech =
+      if (mode == Mode.HIDDEN_BUTTONS) R.string.hidden_buttons_created
+      else R.string.virtual_screen_created
+    val emptySpeech =
+      if (mode == Mode.HIDDEN_BUTTONS) R.string.hidden_buttons_empty
+      else R.string.virtual_screen_empty
 
     if (!forceRescan) {
       val ttlMs = VirtualScreenSettings.getVirtualScreenMemoryTtlMs(service)
       val cachedScreen =
         VirtualScreenCache.lookup(service, pkg, screenKey, screenW, screenH, maxAgeMs = ttlMs)
       if (cachedScreen != null && cachedScreen.items.isNotEmpty()) {
-        val merged = mergeUnifiedItems(liveReachableItems, cachedScreen.items, imeTop)
-        lastItems = merged
-        showOverlay(service, pipeline, merged, imeTop)
-        pipeline.returnFeedback(
-          EVENT_ID_UNTRACKED,
-          Feedback.requestedSpeech(service.getString(R.string.virtual_screen_created)),
-        )
-        if (!cachedScreen.expired) {
-          // Fresh Virtual Screen memory hit: skip screenshot, OCR, and AI completely.
-          return
+        val visibleCached =
+          if (mode == Mode.HIDDEN_BUTTONS) {
+            filterItemsForHiddenButtons(cachedScreen.items, tree.suspectedNodes)
+          } else {
+            cachedScreen.items
+          }
+        if (visibleCached.isNotEmpty()) {
+          val merged = mergeUnifiedItems(liveReachableItems, visibleCached, imeTop)
+          lastItems = merged
+          showOverlay(service, pipeline, merged, imeTop)
+          pipeline.returnFeedback(
+            EVENT_ID_UNTRACKED,
+            Feedback.requestedSpeech(service.getString(createdSpeech)),
+          )
+          if (!cachedScreen.expired && mode != Mode.HIDDEN_BUTTONS) {
+            // Fresh Virtual Screen memory hit: skip screenshot, OCR, and AI completely.
+            return
+          }
+          if (!cachedScreen.expired && mode == Mode.HIDDEN_BUTTONS &&
+              visibleCached.size >= tree.suspectedNodes.size) {
+            return
+          }
         }
-        // Expired (> 72h default): keep cached items visible while refreshing quietly.
       }
     }
 
@@ -170,7 +218,9 @@ object VirtualScreenManager {
           val curImeTop = findImeTop(service)
           lastImeTop = curImeTop
           val freshTree = collectAccessibilityAnalysis(service, root)
-          val freshReachable = buildReachableItems(freshTree, screenW, screenH)
+          val freshReachable =
+            if (mode == Mode.HIDDEN_BUTTONS) emptyList()
+            else buildReachableItems(freshTree, screenW, screenH)
           val unified = mergeUnifiedItems(freshReachable, recognizedItems, curImeTop)
           lastItems = unified
           saveScreenMemory(service, pkg, screenKey, screenW, screenH, recognizedItems)
@@ -179,7 +229,7 @@ object VirtualScreenManager {
             overlay = null
             pipeline.returnFeedback(
               EVENT_ID_UNTRACKED,
-              Feedback.requestedSpeech(service.getString(R.string.virtual_screen_empty)),
+              Feedback.requestedSpeech(service.getString(emptySpeech)),
             )
           } else {
             val wasShowing = isActive()
@@ -187,7 +237,7 @@ object VirtualScreenManager {
             if (!wasShowing || forceRescan) {
               pipeline.returnFeedback(
                 EVENT_ID_UNTRACKED,
-                Feedback.requestedSpeech(service.getString(R.string.virtual_screen_created)),
+                Feedback.requestedSpeech(service.getString(createdSpeech)),
               )
             }
           }
@@ -198,7 +248,9 @@ object VirtualScreenManager {
       onUpdate = { updatedRecognized ->
         if (sessionActive && activePackage == pkg && activeScreenKey == screenKey) {
           val curTree = collectAccessibilityAnalysis(service, root)
-          val curReachable = buildReachableItems(curTree, screenW, screenH)
+          val curReachable =
+            if (mode == Mode.HIDDEN_BUTTONS) emptyList()
+            else buildReachableItems(curTree, screenW, screenH)
           val unified = mergeUnifiedItems(curReachable, updatedRecognized, lastImeTop)
           lastItems = unified
           saveScreenMemory(service, pkg, screenKey, screenW, screenH, updatedRecognized)
@@ -212,6 +264,7 @@ object VirtualScreenManager {
         }
       },
       onlyUnreachable = true,
+      hiddenButtonsOnly = mode == Mode.HIDDEN_BUTTONS,
     )
   }
 
@@ -230,6 +283,7 @@ object VirtualScreenManager {
     onDone: (List<VirtualScreenItem>) -> Unit,
     onUpdate: ((List<VirtualScreenItem>) -> Unit)? = null,
     onlyUnreachable: Boolean = false,
+    hiddenButtonsOnly: Boolean = false,
   ) {
     ScreenshotCapture.takeScreenshot(service) { bitmap, _ ->
       if (bitmap == null) {
@@ -265,6 +319,7 @@ object VirtualScreenManager {
                   onlyUnreachable,
                   focusables,
                   tree?.suspectedNodes,
+                  hiddenButtonsOnly,
                 )
               addAiIconLabels(
                 service,
@@ -335,21 +390,10 @@ object VirtualScreenManager {
     onlyUnreachable: Boolean,
     focusables: List<VirtualScreenUnreachableFilter.FocusableBox>,
     suspectedNodes: List<AccessibilityNodeInfoCompat>?,
+    hiddenButtonsOnly: Boolean = false,
   ): List<VirtualScreenItem> {
     val items = ArrayList<VirtualScreenItem>()
     val ocrLabels = ArrayList<Pair<String, Rect>>()
-
-    for (segment in ocrSegments) {
-      if (
-        onlyUnreachable &&
-          VirtualScreenUnreachableFilter.isCoveredBySingleFocusableNode(segment.bounds, focusables)
-      ) {
-        continue
-      }
-      items.add(VirtualScreenItem(segment.text, Rect(segment.bounds), VirtualItemSource.OCR))
-      ocrLabels.add(segment.text to segment.bounds)
-    }
-
     val autoLabelEnabled = VirtualScreenSettings.isAutoLabelEnabled(service)
     val candidateNodes =
       if (onlyUnreachable) {
@@ -359,6 +403,31 @@ object VirtualScreenManager {
       } else {
         emptyList()
       }
+    val candidateBounds =
+      if (hiddenButtonsOnly) {
+        candidateNodes.mapNotNull { n ->
+          Rect().also { n.getBoundsInScreen(it) }.takeIf { !it.isEmpty }
+        }
+      } else {
+        emptyList()
+      }
+
+    for (segment in ocrSegments) {
+      if (
+        onlyUnreachable &&
+          VirtualScreenUnreachableFilter.isCoveredBySingleFocusableNode(segment.bounds, focusables)
+      ) {
+        continue
+      }
+      ocrLabels.add(segment.text to segment.bounds)
+      if (
+        hiddenButtonsOnly &&
+          candidateBounds.none { it.contains(segment.bounds.centerX(), segment.bounds.centerY()) }
+      ) {
+        continue
+      }
+      items.add(VirtualScreenItem(segment.text, Rect(segment.bounds), VirtualItemSource.OCR))
+    }
 
     for (node in candidateNodes) {
       val existing = resolveExistingLabel(service, node)
@@ -882,11 +951,18 @@ object VirtualScreenManager {
           mainHandler.postDelayed({ activateItem(service, item) }, CLICK_DELAY_MS)
         },
         onScroll = { forward ->
+          val modeToKeep = activeMode
           dismiss()
           mainHandler.postDelayed(
             {
               scrollUnderlying(service, forward)
-              mainHandler.postDelayed({ open(service, pipeline) }, RESCAN_DELAY_MS)
+              val delay =
+                if (modeToKeep == Mode.HIDDEN_BUTTONS) HIDDEN_BUTTONS_RESCAN_DELAY_MS
+                else RESCAN_DELAY_MS
+              mainHandler.postDelayed(
+                { open(service, pipeline, forceRescan = false, mode = modeToKeep) },
+                delay,
+              )
             },
             CLICK_DELAY_MS,
           )
@@ -931,9 +1007,13 @@ object VirtualScreenManager {
     if (!isActive() || isScanning) return
     val imeTop = findImeTop(service)
     if (imeTop != lastImeTop) {
+      val modeToKeep = activeMode
       lastImeTop = imeTop
       dismiss()
-      mainHandler.postDelayed({ open(service, pipeline) }, 250L)
+      mainHandler.postDelayed(
+        { open(service, pipeline, forceRescan = false, mode = modeToKeep) },
+        250L,
+      )
     }
   }
 
@@ -994,14 +1074,31 @@ object VirtualScreenManager {
     val pkg = eventPackage?.toString().orEmpty()
     if (pkg.isEmpty() || pkg == service.packageName) return
     scheduledRescan?.let(mainHandler::removeCallbacks)
+    val modeToKeep = activeMode
+    val delayMs =
+      if (modeToKeep == Mode.HIDDEN_BUTTONS) HIDDEN_BUTTONS_RESCAN_DELAY_MS else RESCAN_DELAY_MS
     val task = Runnable {
       if (isActive() && !isScanning) {
         dismiss()
-        open(service, pipeline)
+        open(service, pipeline, forceRescan = false, mode = modeToKeep)
       }
     }
     scheduledRescan = task
-    mainHandler.postDelayed(task, RESCAN_DELAY_MS)
+    mainHandler.postDelayed(task, delayMs)
+  }
+
+  private fun filterItemsForHiddenButtons(
+    items: List<VirtualScreenItem>,
+    suspectedNodes: List<AccessibilityNodeInfoCompat>,
+  ): List<VirtualScreenItem> {
+    val suspectedBounds =
+      suspectedNodes.mapNotNull { n ->
+        Rect().also { n.getBoundsInScreen(it) }.takeIf { !it.isEmpty }
+      }
+    if (suspectedBounds.isEmpty()) return emptyList()
+    return items.filter { item ->
+      suspectedBounds.any { it.contains(item.bounds.centerX(), item.bounds.centerY()) }
+    }
   }
 
   @JvmStatic
