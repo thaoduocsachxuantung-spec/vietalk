@@ -381,12 +381,36 @@ public class GestureController {
       if (FeatureFlagReader.enableVoiceDictationShortcut(service)
           && (editor != null || AccessibilityServiceCompatUtils.isInputWindowOnScreen(service))) {
         if (!SpellingVoiceInputHelper.isActive()) {
-          SpellingVoiceInputHelper.startSession(editor);
-          result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
-          if (result) {
-            speak(service.getString(R.string.voice_spelling_started));
+          final AccessibilityNodeInfoCompat targetEditor = editor;
+          final EventId targetEventId = eventId;
+          boolean shownGuide =
+              SpellingVoiceInputHelper.maybeShowFirstTimeGuide(
+                  service,
+                  () -> {
+                    SpellingVoiceInputHelper.startSession(targetEditor);
+                    boolean started =
+                        pipeline.returnFeedback(
+                            targetEventId, Feedback.edit(targetEditor, TOGGLE_VOICE_DICTATION));
+                    if (started) {
+                      speak(service.getString(R.string.voice_spelling_started));
+                    } else {
+                      SpellingVoiceInputHelper.cancelSession();
+                      speak(
+                          service.getString(
+                              R.string.announcement_voice_input_when_gboard_not_onscreen));
+                    }
+                    return kotlin.Unit.INSTANCE;
+                  });
+          if (shownGuide) {
+            result = true;
           } else {
-            SpellingVoiceInputHelper.cancelSession();
+            SpellingVoiceInputHelper.startSession(editor);
+            result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
+            if (result) {
+              speak(service.getString(R.string.voice_spelling_started));
+            } else {
+              SpellingVoiceInputHelper.cancelSession();
+            }
           }
         } else {
           result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));

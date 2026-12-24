@@ -16,14 +16,21 @@
 
 package com.google.android.accessibility.talkback.gesture;
 
-import android.os.Build;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import com.google.android.accessibility.talkback.R;
-import com.google.android.accessibility.talkback.TalkBackService;
-import java.util.Locale;
+import android.app.AlertDialog
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.WindowManager
+import android.widget.CheckBox
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.TalkBackService
+import com.google.android.accessibility.utils.SharedPreferencesUtils
+import java.util.Locale
 
 /**
  * Offline spelling-mode voice input helper.
@@ -35,16 +42,23 @@ import java.util.Locale;
 object SpellingVoiceInputHelper {
   private const val COMMIT_SETTLE_DELAY_MS = 280L
   private const val SPACE_SENTINEL = "\u0000SPACE\u0000"
+  private const val UPPER_PREFIX_SENTINEL = "\u0000UPPER_NEXT\u0000"
+  private const val UPPER_SUFFIX_SENTINEL = "\u0000UPPER_PREV\u0000"
+  private const val PREF_GUIDE_DISMISSED = "pref_voice_spelling_guide_dismissed"
 
   private val mainHandler = Handler(Looper.getMainLooper())
   private var isSpellingActive = false
   private var prefixSnapshot = ""
   private var pendingCommitRunnable: Runnable? = null
+  private var activeGuideDialog: AlertDialog? = null
 
   private val MULTI_WORD_PHRASES: List<Pair<String, String>> =
     listOf(
       "dấu cách" to SPACE_SENTINEL,
       "khoảng trắng" to SPACE_SENTINEL,
+      "chữ hoa" to UPPER_SUFFIX_SENTINEL,
+      "viết hoa" to UPPER_SUFFIX_SENTINEL,
+      "upper case" to UPPER_PREFIX_SENTINEL,
       "double you" to "w",
       "double u" to "w",
       "double-u" to "w",
@@ -78,6 +92,10 @@ object SpellingVoiceInputHelper {
       // Word separators.
       "cách" to SPACE_SENTINEL,
       "space" to SPACE_SENTINEL,
+      // Uppercase markers.
+      "hoa" to UPPER_SUFFIX_SENTINEL,
+      "capital" to UPPER_PREFIX_SENTINEL,
+      "uppercase" to UPPER_PREFIX_SENTINEL,
       // Standard English letter names (A-Z).
       "ay" to "a",
       "ey" to "a",
@@ -137,6 +155,97 @@ object SpellingVoiceInputHelper {
       "plus" to "+",
       "equals" to "=",
     )
+
+  /**
+   * Vietnamese phonetic letter names used ONLY when the user explicitly marks them as uppercase
+   * (e.g. "giờ hoa" -> "G", "tờ hoa" -> "T", "bờ hoa" -> "B"), avoiding conflict with English
+   * letter names during normal lowercase spelling.
+   */
+  private val VIETNAMESE_LETTER_FOR_UPPERCASE: Map<String, String> =
+    mapOf(
+      "bờ" to "b",
+      "bê" to "b",
+      "cờ" to "c",
+      "xê" to "c",
+      "đờ" to "d",
+      "đê" to "d",
+      "dờ" to "d",
+      "phờ" to "f",
+      "giờ" to "g",
+      "gờ" to "g",
+      "hờ" to "h",
+      "ca" to "k",
+      "lờ" to "l",
+      "mờ" to "m",
+      "nờ" to "n",
+      "pờ" to "p",
+      "rờ" to "r",
+      "sờ" to "s",
+      "tờ" to "t",
+      "tê" to "t",
+      "vờ" to "v",
+      "vê" to "v",
+      "gi" to "g",
+      "dét" to "z",
+    )
+
+  /**
+   * Shows the first-time usage guide dialog with a "Don't show again" checkbox.
+   * Returns {@code true} if the dialog was shown (and [onContinue] will run after dismissal),
+   * or {@code false} if the user previously dismissed it.
+   */
+  @JvmStatic
+  fun maybeShowFirstTimeGuide(service: TalkBackService, onContinue: () -> Unit): Boolean {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(service)
+    if (prefs.getBoolean(PREF_GUIDE_DISMISSED, false)) {
+      return false
+    }
+    activeGuideDialog?.dismiss()
+    mainHandler.post {
+      val pad = (service.resources.displayMetrics.density * 20).toInt()
+      val messageView =
+        TextView(service).apply {
+          text = service.getString(R.string.voice_spelling_guide_message)
+          textSize = 16f
+        }
+      val checkBox =
+        CheckBox(service).apply {
+          text = service.getString(R.string.voice_spelling_guide_dont_show)
+          setPadding(0, pad / 2, 0, 0)
+        }
+      val content =
+        LinearLayout(service).apply {
+          orientation = LinearLayout.VERTICAL
+          setPadding(pad, pad / 2, pad, 0)
+          addView(messageView)
+          addView(checkBox)
+        }
+      val scroll = ScrollView(service).apply { addView(content) }
+      val dialog =
+        AlertDialog.Builder(service)
+          .setTitle(R.string.voice_spelling_guide_title)
+          .setView(scroll)
+          .setPositiveButton(R.string.voice_spelling_guide_ok) { d, _ ->
+            if (checkBox.isChecked) {
+              prefs.edit().putBoolean(PREF_GUIDE_DISMISSED, true).apply()
+            }
+            d.dismiss()
+            activeGuideDialog = null
+            onContinue()
+          }
+          .setOnCancelListener {
+            if (checkBox.isChecked) {
+              prefs.edit().putBoolean(PREF_GUIDE_DISMISSED, true).apply()
+            }
+            activeGuideDialog = null
+          }
+          .create()
+      dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+      activeGuideDialog = dialog
+      dialog.show()
+    }
+    return true
+  }
 
   @JvmStatic fun isActive(): Boolean = isSpellingActive
 
@@ -227,28 +336,54 @@ object SpellingVoiceInputHelper {
     }
 
     val tokens = normalized.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val out = StringBuilder()
-    var pendingSpace = false
+    val pieces = ArrayList<String>(tokens.size)
+    var upperNext = false
 
     for (rawToken in tokens) {
       if (rawToken == SPACE_SENTINEL) {
-        if (out.isNotEmpty()) {
-          pendingSpace = true
+        upperNext = false
+        if (pieces.isNotEmpty() && pieces.last() != " ") {
+          pieces.add(" ")
         }
         continue
       }
-      val converted = convertToken(rawToken)
-      if (converted.isEmpty()) continue
-      if (pendingSpace && out.isNotEmpty()) {
-        out.append(' ')
-        pendingSpace = false
+      if (rawToken == UPPER_PREFIX_SENTINEL || SINGLE_WORD_MAP[rawToken.lowercase(Locale.ROOT)] == UPPER_PREFIX_SENTINEL) {
+        upperNext = true
+        continue
       }
-      out.append(converted)
+      if (rawToken == UPPER_SUFFIX_SENTINEL || SINGLE_WORD_MAP[rawToken.lowercase(Locale.ROOT)] == UPPER_SUFFIX_SENTINEL) {
+        val lastIdx = pieces.indexOfLast { it != " " }
+        if (lastIdx >= 0) {
+          pieces[lastIdx] = uppercasePreviousPiece(pieces[lastIdx])
+        }
+        continue
+      }
+      val converted = convertToken(rawToken, upperNext)
+      upperNext = false
+      if (converted.isEmpty()) continue
+      pieces.add(converted)
+    }
+
+    val out = StringBuilder()
+    for (p in pieces) {
+      out.append(p)
     }
     return out.toString().trim()
   }
 
-  private fun convertToken(token: String): String {
+  private fun uppercasePreviousPiece(piece: String): String {
+    val start = piece.indexOfFirst { it.isLetterOrDigit() }
+    if (start < 0) return piece
+    val end = piece.indexOfLast { it.isLetterOrDigit() }
+    val leadingPunct = piece.substring(0, start)
+    val core = piece.substring(start, end + 1)
+    val trailingPunct = piece.substring(end + 1)
+    val lowerCore = core.lowercase(Locale.ROOT)
+    val mapped = VIETNAMESE_LETTER_FOR_UPPERCASE[lowerCore] ?: core
+    return leadingPunct + mapped.uppercase(Locale.ROOT) + trailingPunct
+  }
+
+  private fun convertToken(token: String, uppercase: Boolean): String {
     val start = token.indexOfFirst { it.isLetterOrDigit() }
     if (start < 0) {
       // Pure punctuation / special symbols (e.g. "@", "!", ".", ","): preserve as-is.
@@ -258,7 +393,14 @@ object SpellingVoiceInputHelper {
     val leadingPunct = token.substring(0, start)
     val core = token.substring(start, end + 1)
     val trailingPunct = token.substring(end + 1)
-    val mappedCore = SINGLE_WORD_MAP[core.lowercase(Locale.ROOT)] ?: core
+    val lowerCore = core.lowercase(Locale.ROOT)
+    val mappedCore =
+      if (uppercase) {
+        (SINGLE_WORD_MAP[lowerCore] ?: VIETNAMESE_LETTER_FOR_UPPERCASE[lowerCore] ?: lowerCore)
+          .uppercase(Locale.ROOT)
+      } else {
+        SINGLE_WORD_MAP[lowerCore] ?: lowerCore
+      }
     return leadingPunct + mappedCore + trailingPunct
   }
 
