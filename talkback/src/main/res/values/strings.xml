@@ -4872,8 +4872,8 @@ Do not use any markdown in your response."</string>
   <string name="share_app_subject">Download VieTalk screen reader</string>
   <string name="share_app_message">Download VieTalk screen reader (optimized for Vietnamese users): https://thaoduocsachxuantung-spec.github.io/vietalk-web/</string>
   <string name="share_app_qr_url" translatable="false">https://github.com/thaoduocsachxuantung-spec/vietalk-web/releases/latest/download/VieTalk.apk</string>
-  <string name="share_app_qr_caption">Scan QR code to download the app or share the app via</string>
-  <string name="share_app_via_button">Share app via</string>
+  <string name="share_app_qr_caption">Scan QR code to download the app or</string>
+  <string name="share_app_via_button">Share via</string>
   <string name="share_app_qr_content_desc">QR code to download VieTalk APK</string>
   <string name="title_pref_restart_vietalk">Restart VietTalk</string>
   <string name="summary_pref_restart_vietalk">End the VietTalk process and let Android start it again, without rebooting the phone</string>

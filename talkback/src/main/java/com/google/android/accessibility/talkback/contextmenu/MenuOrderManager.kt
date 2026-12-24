@@ -110,15 +110,6 @@ object MenuOrderManager {
       val entry = byKey[k] ?: continue
       if (seen.add(k)) result.add(entry)
     }
-    // Place newly added "hidden_buttons" right above "virtual_screen" for upgrading users who
-    // already had a saved menu order before "hidden_buttons" existed.
-    if (!seen.contains("hidden_buttons")) {
-      val hiddenEntry = byKey["hidden_buttons"]
-      val virtualIndex = result.indexOfFirst { it.key == "virtual_screen" }
-      if (hiddenEntry != null && virtualIndex >= 0 && seen.add("hidden_buttons")) {
-        result.add(virtualIndex, hiddenEntry)
-      }
-    }
     for (entry in defaultEntries) {
       if (seen.add(entry.key)) result.add(entry)
     }

@@ -2082,8 +2082,8 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="summary_pref_share_app">Quét mã QR hoặc gửi đường link trang web tải VieTalk cho bạn bè</string>
   <string name="share_app_subject">Tải trình đọc màn hình VieTalk</string>
   <string name="share_app_message">Tải trình đọc màn hình VieTalk (tối ưu cho người khiếm thị Việt Nam): https://thaoduocsachxuantung-spec.github.io/vietalk-web/</string>
-  <string name="share_app_qr_caption">Quét mã QR để tải ứng dụng hoặc chia sẻ ứng dụng qua</string>
-  <string name="share_app_via_button">Chia sẻ ứng dụng qua</string>
+  <string name="share_app_qr_caption">Quét mã QR để tải ứng dụng hoặc</string>
+  <string name="share_app_via_button">Chia sẻ qua</string>
   <string name="share_app_qr_content_desc">Mã QR tải file APK VieTalk mới nhất</string>
   <string name="title_pref_restart_vietalk">Khởi động lại VietTalk</string>
   <string name="summary_pref_restart_vietalk">Đóng tiến trình VietTalk và để Android tự khởi động lại, không cần khởi động lại điện thoại</string>

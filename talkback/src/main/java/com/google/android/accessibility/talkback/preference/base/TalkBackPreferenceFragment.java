@@ -30,6 +30,7 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -287,27 +288,44 @@ public class TalkBackPreferenceFragment extends TalkbackBaseFragment {
     LinearLayout.LayoutParams textParams =
         new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    textParams.bottomMargin = (int) (12 * density);
     container.addView(captionView, textParams);
+
+    Button shareButton = new Button(context);
+    shareButton.setText(R.string.share_app_via_button);
+    LinearLayout.LayoutParams btnParams =
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    btnParams.bottomMargin = (int) (8 * density);
+    container.addView(shareButton, btnParams);
+
+    Button closeButton = new Button(context);
+    closeButton.setText(R.string.close_string);
+    LinearLayout.LayoutParams closeParams =
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    container.addView(closeButton, closeParams);
 
     A11yAlertDialogWrapper wrapper =
         A11yAlertDialogWrapper.materialDialogBuilder(context)
             .setTitle(R.string.title_pref_share_app)
             .setView(container)
-            .setPositiveButton(
-                R.string.share_app_via_button,
-                (d, w) -> {
-                  Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                  shareIntent.setType("text/plain");
-                  shareIntent.putExtra(
-                      Intent.EXTRA_SUBJECT, context.getString(R.string.share_app_subject));
-                  shareIntent.putExtra(
-                      Intent.EXTRA_TEXT, context.getString(R.string.share_app_message));
-                  startActivity(
-                      Intent.createChooser(
-                          shareIntent, context.getString(R.string.title_pref_share_app)));
-                })
-            .setNegativeButton(android.R.string.cancel, null)
             .create();
+
+    shareButton.setOnClickListener(
+        v -> {
+          wrapper.dismiss();
+          Intent shareIntent = new Intent(Intent.ACTION_SEND);
+          shareIntent.setType("text/plain");
+          shareIntent.putExtra(
+              Intent.EXTRA_SUBJECT, context.getString(R.string.share_app_subject));
+          shareIntent.putExtra(
+              Intent.EXTRA_TEXT, context.getString(R.string.share_app_message));
+          startActivity(
+              Intent.createChooser(
+                  shareIntent, context.getString(R.string.title_pref_share_app)));
+        });
+    closeButton.setOnClickListener(v -> wrapper.dismiss());
 
     Dialog dialog = wrapper.getDialog();
     if (dialog != null) {
