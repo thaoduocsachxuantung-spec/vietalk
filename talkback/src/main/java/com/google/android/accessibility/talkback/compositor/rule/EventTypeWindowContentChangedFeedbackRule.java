@@ -172,13 +172,21 @@ public final class EventTypeWindowContentChangedFeedbackRule {
 
     boolean nodeNotFrequentAnnounced = true;
     if (!TextUtils.isEmpty(ttsOutput)) {
-      nodeNotFrequentAnnounced =
-          WindowContentChangeAnnouncementFilter.shouldAnnounce(
-              node,
-              globalVariables.getTextChangeRateUnlimited(),
-              globalVariables.getEnableShortAndLongDurationsForSpecificApps());
-      if (!nodeNotFrequentAnnounced) {
+      WindowContentChangeAnnouncementFilter.CallTimerDecision callTimerDecision =
+          WindowContentChangeAnnouncementFilter.filterCallTimer(context, ttsOutput);
+      if (callTimerDecision == WindowContentChangeAnnouncementFilter.CallTimerDecision.SUPPRESS) {
+        nodeNotFrequentAnnounced = false;
         ttsOutput = "";
+      } else if (callTimerDecision
+          == WindowContentChangeAnnouncementFilter.CallTimerDecision.NOT_CALL_TIMER) {
+        nodeNotFrequentAnnounced =
+            WindowContentChangeAnnouncementFilter.shouldAnnounce(
+                node,
+                globalVariables.getTextChangeRateUnlimited(),
+                globalVariables.getEnableShortAndLongDurationsForSpecificApps());
+        if (!nodeNotFrequentAnnounced) {
+          ttsOutput = "";
+        }
       }
     }
     boolean forcedFeedback = true;

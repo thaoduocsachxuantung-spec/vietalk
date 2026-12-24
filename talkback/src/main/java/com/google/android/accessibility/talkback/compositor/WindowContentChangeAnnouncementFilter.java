@@ -2,28 +2,123 @@ package com.google.android.accessibility.talkback.compositor;
 
 import static android.view.View.ACCESSIBILITY_LIVE_REGION_NONE;
 
+import android.content.Context;
+import android.media.AudioManager;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * This utility class implements a latest updated data which contain the source node of window
  * content change event, and the associated rate-limitation setting.
  */
 public final class WindowContentChangeAnnouncementFilter {
+  /** Decision for call-timer content change filtering while in a voice or video call. */
+  public enum CallTimerDecision {
+    NOT_CALL_TIMER,
+    SUPPRESS,
+    ALLOW_ROUND_MINUTE
+  }
+
   // The default time (in millisecond) when the update node does not tag with any value.
   private static final long CONTENT_CHANGE_MINIMUM_CYCLE = 30000;
   // The time (in millisecond) for the short duration of specific apps.
   private static final long SHORT_DURATION = 5000;
   // The time (in millisecond) for the long duration of specific apps.
   private static final long LONG_DURATION = 10000;
+  // Suppress duplicate events fired within the same round-minute second.
+  private static final long CALL_TIMER_DEDUP_WINDOW_MS = 5000;
+  private static final int MAX_CALL_TIMER_TEXT_LENGTH = 32;
+  private static final Pattern CALL_TIMER_PATTERN =
+      Pattern.compile("(?:\\b(\\d{1,2}):)?(\\d{1,2}):(\\d{2})\\b");
 
   // The recorded node which content is the last one ever changed.
   private static AccessibilityNodeInfoCompat lastUpdatedNode;
   // This records the time of TalkBack's announcement of window content change event.
   private static long timeStamp;
+  // Last round-minute call timer value announced (in total seconds) and timestamp.
+  private static int lastCallTimerSeconds = -1;
+  private static long lastCallTimerTimeMs;
 
   private WindowContentChangeAnnouncementFilter() {}
+
+  /**
+   * Filters continuously ticking call timers during active voice or video calls
+   * ({@link AudioManager#MODE_IN_CALL} or {@link AudioManager#MODE_IN_COMMUNICATION}) so only
+   * exact round-minute boundaries ({@code :00}, excluding {@code 00:00}) are announced.
+   *
+   * <p>Outside of calls, always returns {@link CallTimerDecision#NOT_CALL_TIMER} so apps like
+   * Stopwatch are unaffected.
+   */
+  public static CallTimerDecision filterCallTimer(Context context, CharSequence ttsOutput) {
+    if (context == null || TextUtils.isEmpty(ttsOutput) || !isInCallAudioMode(context)) {
+      return CallTimerDecision.NOT_CALL_TIMER;
+    }
+    return evaluateCallTimerText(ttsOutput, SystemClock.uptimeMillis());
+  }
+
+  static CallTimerDecision evaluateCallTimerText(CharSequence ttsOutput, long nowUptimeMs) {
+    int totalSeconds = parseCallTimerSeconds(ttsOutput);
+    if (totalSeconds < 0) {
+      return CallTimerDecision.NOT_CALL_TIMER;
+    }
+    if (totalSeconds == 0 || (totalSeconds % 60) != 0) {
+      return CallTimerDecision.SUPPRESS;
+    }
+    if (totalSeconds == lastCallTimerSeconds
+        && (nowUptimeMs - lastCallTimerTimeMs) < CALL_TIMER_DEDUP_WINDOW_MS) {
+      return CallTimerDecision.SUPPRESS;
+    }
+    lastCallTimerSeconds = totalSeconds;
+    lastCallTimerTimeMs = nowUptimeMs;
+    return CallTimerDecision.ALLOW_ROUND_MINUTE;
+  }
+
+  static int parseCallTimerSeconds(CharSequence text) {
+    if (TextUtils.isEmpty(text)) {
+      return -1;
+    }
+    String trimmed = text.toString().trim();
+    if (trimmed.isEmpty() || trimmed.length() > MAX_CALL_TIMER_TEXT_LENGTH) {
+      return -1;
+    }
+    Matcher matcher = CALL_TIMER_PATTERN.matcher(trimmed);
+    if (!matcher.find()) {
+      return -1;
+    }
+    String hoursStr = matcher.group(1);
+    int minutes = Integer.parseInt(matcher.group(2));
+    int seconds = Integer.parseInt(matcher.group(3));
+    if (seconds >= 60) {
+      return -1;
+    }
+    int hours = 0;
+    if (hoursStr != null) {
+      if (minutes >= 60) {
+        return -1;
+      }
+      hours = Integer.parseInt(hoursStr);
+    }
+    return hours * 3600 + minutes * 60 + seconds;
+  }
+
+  private static boolean isInCallAudioMode(Context context) {
+    AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+    if (audioManager == null) {
+      return false;
+    }
+    int mode = audioManager.getMode();
+    return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION;
+  }
+
+  /** Resets round-minute deduplication state (for tests). */
+  static void resetCallTimerStateForTest() {
+    lastCallTimerSeconds = -1;
+    lastCallTimerTimeMs = 0L;
+  }
 
   /**
    * Return {@code true} if the window content changed event with the source node should be
