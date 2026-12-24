@@ -49,6 +49,7 @@ class SpellingVoiceInputHelperTest {
   @Test
   fun format_supportsUppercaseMarkersAndDefaultsToLowercase() {
     assertEquals("hello", SpellingVoiceInputHelper.format("H E L L O"))
+    assertEquals("Hello", SpellingVoiceInputHelper.format("H E L L O", preserveLeadingCapital = true))
     assertEquals("GTB", SpellingVoiceInputHelper.format("giờ hoa tờ hoa bờ hoa"))
     assertEquals("GtB", SpellingVoiceInputHelper.format("g hoa t bee hoa"))
     assertEquals("Hello", SpellingVoiceInputHelper.format("capital h e l l o"))

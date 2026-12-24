@@ -294,7 +294,11 @@ object SpellingVoiceInputHelper {
         speak(service.getString(R.string.voice_spelling_cancelled))
         return@Runnable
       }
-      val formatted = format(added)
+      val isStartOfSentence =
+        prefix.isBlank() ||
+          prefix.trimEnd().let { it.endsWith('.') || it.endsWith('!') || it.endsWith('?') } ||
+          prefix.endsWith('\n')
+      val formatted = format(added, preserveLeadingCapital = isStartOfSentence)
       if (formatted.isEmpty()) {
         speak(service.getString(R.string.voice_spelling_cancelled))
         return@Runnable
@@ -327,8 +331,12 @@ object SpellingVoiceInputHelper {
    * - Inserts a single space for "cách", "dấu cách", "khoảng trắng", or "space".
    */
   @JvmStatic
-  fun format(raw: String): String {
+  @JvmOverloads
+  fun format(raw: String, preserveLeadingCapital: Boolean = false): String {
     if (raw.isBlank()) return ""
+    val firstInputLetterUpper =
+      preserveLeadingCapital &&
+        raw.firstOrNull { it.isLetter() }?.isUpperCase() == true
     var normalized = raw.trim().replace(Regex("\\s+"), " ")
     for ((phrase, replacement) in MULTI_WORD_PHRASES) {
       val regex = Regex("(?i)(?<!\\p{L})${Regex.escape(phrase)}(?!\\p{L})")
@@ -367,6 +375,12 @@ object SpellingVoiceInputHelper {
     val out = StringBuilder()
     for (p in pieces) {
       out.append(p)
+    }
+    if (firstInputLetterUpper && out.isNotEmpty()) {
+      val firstLetterIdx = out.indexOfFirst { it.isLetter() }
+      if (firstLetterIdx >= 0 && out[firstLetterIdx].isLowerCase()) {
+        out.setCharAt(firstLetterIdx, out[firstLetterIdx].uppercaseChar())
+      }
     }
     return out.toString().trim()
   }
