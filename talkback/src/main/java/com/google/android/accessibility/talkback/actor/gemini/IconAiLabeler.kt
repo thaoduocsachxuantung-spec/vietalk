@@ -760,7 +760,7 @@ object IconAiLabeler {
     model: String,
     request: JSONObject,
     callback: (String?, Boolean, Boolean) -> Unit,
-  ) = requestGeminiInternal(context, orderedKeys, model, request, cleanResult = true, callback)
+  ) = requestGeminiInternal(context, orderedKeys, model, request, cleanResult = true, callback = callback)
 
   private fun requestGeminiInternal(
     context: Context,
@@ -859,7 +859,7 @@ object IconAiLabeler {
     prefs: android.content.SharedPreferences,
     request: JSONObject,
     callback: (String?, Boolean) -> Unit,
-  ) = requestAiServiceInternal(context, prefs, request, cleanResult = true, callback)
+  ) = requestAiServiceInternal(context, prefs, request, cleanResult = true, callback = callback)
 
   private fun requestAiServiceInternal(
     context: Context,
