@@ -47,8 +47,8 @@ import java.util.Locale;
  * - Quick taps still delete a single character normally via the keyboard.
  */
 object BackspaceWordDeleteHelper {
-  const val INITIAL_HOLD_DELAY_MS = 1000L
-  const val REPEAT_INTERVAL_MS = 750L
+  const val INITIAL_HOLD_DELAY_MS = 2000L
+  const val REPEAT_INTERVAL_MS = 1000L
 
   private const val MAX_DELETE_LABEL_LENGTH = 28
 
@@ -243,6 +243,10 @@ object BackspaceWordDeleteHelper {
         announcePunctuation(context, plan.punctuation)
         return false
       }
+      is DeletionPlan.StoppedAtNewline -> {
+        announceText(context, context.getString(R.string.backspace_stopped_at_newline))
+        return false
+      }
       is DeletionPlan.Delete -> {
         DeleteModeHelper.markSuppressNextTextEvent()
         val args =
@@ -272,6 +276,7 @@ object BackspaceWordDeleteHelper {
 
   internal sealed class DeletionPlan {
     object NothingToDelete : DeletionPlan()
+    object StoppedAtNewline : DeletionPlan()
     data class StoppedAtPunctuation(val punctuation: Char) : DeletionPlan()
     data class Delete(val updatedText: String, val newCursor: Int, val deletedPiece: String) :
       DeletionPlan()
@@ -295,16 +300,22 @@ object BackspaceWordDeleteHelper {
       val cursor = (if (rawStart >= 0) rawStart else rawEnd).coerceIn(0, text.length)
       if (cursor <= 0) return DeletionPlan.NothingToDelete
 
-      // During a continuous hold, stop before punctuation and read it aloud instead of erasing it.
-      // Lifting the finger and holding again starts with isRepeatTick=false so the user can
-      // intentionally erase that punctuation mark.
+      // During a continuous hold, stop before punctuation or newline and read it aloud instead of
+      // erasing it. Lifting the finger and holding again starts with isRepeatTick=false so the user
+      // can intentionally erase that punctuation mark or newline.
       if (isRepeatTick) {
         var check = cursor
-        while (check > 0 && text[check - 1].isWhitespace()) {
+        while (check > 0 && isHorizontalSpace(text[check - 1])) {
           check--
         }
-        if (check > 0 && isPunctuation(text[check - 1])) {
-          return DeletionPlan.StoppedAtPunctuation(text[check - 1])
+        if (check > 0) {
+          val ch = text[check - 1]
+          if (ch == '\n' || ch == '\r') {
+            return DeletionPlan.StoppedAtNewline
+          }
+          if (isPunctuation(ch)) {
+            return DeletionPlan.StoppedAtPunctuation(ch)
+          }
         }
       }
 
@@ -344,12 +355,14 @@ object BackspaceWordDeleteHelper {
     )
   }
 
+  private fun isHorizontalSpace(c: Char): Boolean = c == ' ' || c == '\t'
+
   private fun findWordStart(text: String, pos: Int): Int {
     var i = pos.coerceIn(0, text.length)
-    while (i > 0 && text[i - 1].isWhitespace()) {
+    while (i > 0 && isHorizontalSpace(text[i - 1])) {
       i--
     }
-    if (i > 0 && isPunctuation(text[i - 1])) {
+    if (i > 0 && (text[i - 1] == '\n' || text[i - 1] == '\r' || isPunctuation(text[i - 1]))) {
       return i - 1
     }
     while (i > 0 && !text[i - 1].isWhitespace() && !isPunctuation(text[i - 1])) {
@@ -370,8 +383,12 @@ object BackspaceWordDeleteHelper {
   }
 
   private fun announcePunctuation(context: Context, punctuation: Char) {
-    val pipeline = pipelineRef?.get() ?: return
     val spoken = SpeechCleanupUtils.cleanUp(context, punctuation.toString()).toString()
+    announceText(context, spoken)
+  }
+
+  private fun announceText(context: Context, spoken: String) {
+    val pipeline = pipelineRef?.get() ?: return
     val options =
       SpeakOptions.create()
         .setQueueMode(SpeechController.QUEUE_MODE_INTERRUPT)

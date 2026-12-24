@@ -793,6 +793,15 @@ public class TalkbackMenuProcessor {
     menu.removeItem(R.id.virtual_screen_auto_label);
 
     boolean isActive = VirtualScreenManager.isActive();
+    if (isActive) {
+      addAfterMenuCloses(
+          menu,
+          R.id.virtual_screen_rescan,
+          ORDER_SUMMARIZE_VIEW,
+          service.getString(R.string.virtual_screen_rescan_menu),
+          node -> VirtualScreenManager.rescan(service, pipeline));
+    }
+
     addAfterMenuCloses(
         menu,
         R.id.virtual_screen_menu,
@@ -804,13 +813,6 @@ public class TalkbackMenuProcessor {
     if (!isActive) {
       return;
     }
-
-    addAfterMenuCloses(
-        menu,
-        R.id.virtual_screen_rescan,
-        ORDER_SUMMARIZE_VIEW,
-        service.getString(R.string.virtual_screen_rescan_menu),
-        node -> VirtualScreenManager.rescan(service, pipeline));
 
     CharSequence pkg =
         service.getRootInActiveWindow() != null

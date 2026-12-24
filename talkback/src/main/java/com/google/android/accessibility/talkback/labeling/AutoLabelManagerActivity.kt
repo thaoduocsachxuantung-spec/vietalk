@@ -22,6 +22,7 @@ import android.widget.Toast
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.imagecaption.CaptionLabelMemory
 import com.google.android.accessibility.talkback.virtualscreen.IconLabelCache
+import com.google.android.accessibility.talkback.virtualscreen.VirtualScreenCache
 import com.google.android.accessibility.utils.preference.BasePreferencesActivity
 
 /**
@@ -31,11 +32,17 @@ import com.google.android.accessibility.utils.preference.BasePreferencesActivity
  */
 class AutoLabelManagerActivity : BasePreferencesActivity() {
 
+  private sealed class ManagedRow {
+    data class IconEntry(val entry: IconLabelCache.ListedEntry) : ManagedRow()
+    data class VirtualScreenEntry(val entry: VirtualScreenCache.ListedEntry) : ManagedRow()
+  }
+
   private lateinit var listView: ListView
   private lateinit var emptyView: TextView
   private lateinit var deleteAllButton: Button
+  private lateinit var deleteVirtualScreenButton: Button
   private lateinit var adapter: ArrayAdapter<String>
-  private var entries: List<IconLabelCache.ListedEntry> = emptyList()
+  private var rows: List<ManagedRow> = emptyList()
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -51,15 +58,31 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
     adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, ArrayList<String>())
     listView.adapter = adapter
     listView.setOnItemClickListener { _, _, position, _ ->
-      entries.getOrNull(position)?.let { showEditDialog(it) }
+      when (val row = rows.getOrNull(position)) {
+        is ManagedRow.IconEntry -> showEditDialog(row.entry)
+        is ManagedRow.VirtualScreenEntry -> showVirtualScreenDeleteDialog(row.entry)
+        null -> Unit
+      }
     }
     deleteAllButton =
       Button(this).apply {
         setText(R.string.auto_label_delete_all)
         setOnClickListener { confirmDeleteAllAutoLabels() }
       }
+    deleteVirtualScreenButton =
+      Button(this).apply {
+        setText(R.string.virtual_screen_labels_delete_all)
+        setOnClickListener { confirmDeleteAllVirtualScreenLabels() }
+      }
     root.addView(
       deleteAllButton,
+      LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT,
+      ),
+    )
+    root.addView(
+      deleteVirtualScreenButton,
       LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -88,15 +111,59 @@ class AutoLabelManagerActivity : BasePreferencesActivity() {
   }
 
   private fun refresh() {
-    entries = IconLabelCache.listEntries(this)
+    val iconEntries = IconLabelCache.listEntries(this)
+    val vsEntries = VirtualScreenCache.listEntries(this)
+    rows =
+      iconEntries.map { ManagedRow.IconEntry(it) } +
+        vsEntries.map { ManagedRow.VirtualScreenEntry(it) }
     adapter.clear()
-    adapter.addAll(entries.map { describe(it) })
+    adapter.addAll(
+      rows.map { row ->
+        when (row) {
+          is ManagedRow.IconEntry -> describe(row.entry)
+          is ManagedRow.VirtualScreenEntry ->
+            "${row.entry.label}, ${appName(row.entry.packageName)}, ${getString(R.string.virtual_screen_label_source)}"
+        }
+      }
+    )
     adapter.notifyDataSetChanged()
-    val hasAutoLabels = entries.any { it.source != IconLabelCache.SOURCE_USER }
+    val hasAutoLabels = iconEntries.any { it.source != IconLabelCache.SOURCE_USER }
     deleteAllButton.visibility =
       if (hasAutoLabels) android.view.View.VISIBLE else android.view.View.GONE
-    emptyView.visibility = if (entries.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
-    listView.visibility = if (entries.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+    deleteVirtualScreenButton.visibility =
+      if (vsEntries.isNotEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+    emptyView.visibility = if (rows.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+    listView.visibility = if (rows.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+  }
+
+  private fun confirmDeleteAllVirtualScreenLabels() {
+    AlertDialog.Builder(this)
+      .setTitle(R.string.virtual_screen_labels_delete_all)
+      .setMessage(R.string.virtual_screen_labels_delete_all_confirm)
+      .setPositiveButton(R.string.virtual_screen_labels_delete_all) { _, _ ->
+        val count = VirtualScreenCache.listEntries(this).size
+        VirtualScreenCache.clearAll(this)
+        val msg =
+          if (count > 0) getString(R.string.virtual_screen_labels_deleted_all, count)
+          else getString(R.string.auto_label_none_to_delete)
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        refresh()
+      }
+      .setNegativeButton(R.string.auto_label_cancel, null)
+      .show()
+  }
+
+  private fun showVirtualScreenDeleteDialog(entry: VirtualScreenCache.ListedEntry) {
+    AlertDialog.Builder(this)
+      .setTitle(appName(entry.packageName))
+      .setMessage(entry.label)
+      .setPositiveButton(R.string.auto_label_delete) { _, _ ->
+        VirtualScreenCache.deleteItem(this, entry.key, entry.itemIndex)
+        Toast.makeText(this, R.string.auto_label_deleted, Toast.LENGTH_SHORT).show()
+        refresh()
+      }
+      .setNegativeButton(R.string.auto_label_cancel, null)
+      .show()
   }
 
   private fun confirmDeleteAllAutoLabels() {

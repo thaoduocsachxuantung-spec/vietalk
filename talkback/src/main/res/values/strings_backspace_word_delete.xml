@@ -3,5 +3,6 @@
   <string name="pref_backspace_hold_delete_word_key" translatable="false">pref_backspace_hold_delete_word</string>
   <bool name="pref_backspace_hold_delete_word_default">true</bool>
   <string name="title_pref_backspace_hold_delete_word">Hold Delete to erase word by word</string>
-  <string name="summary_pref_backspace_hold_delete_word">Hold the keyboard Delete key for 1 second to start erasing one word every 0.75 seconds. Quick taps still delete 1 character. Disabled in password fields.</string>
+  <string name="summary_pref_backspace_hold_delete_word">Hold the keyboard Delete key for 2 seconds to start erasing one word every 1 second. Quick taps still delete 1 character. Disabled in password fields.</string>
+  <string name="backspace_stopped_at_newline">New line</string>
 </resources>

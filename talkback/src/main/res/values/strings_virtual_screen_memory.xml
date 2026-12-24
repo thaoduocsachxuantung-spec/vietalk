@@ -5,4 +5,8 @@
   <string name="title_pref_virtual_screen_priority_order">Virtual screen recognition priority</string>
   <string name="summary_pref_virtual_screen_priority_order">Drag to reorder AI models and APIs for Virtual Screen. Top: %1$s</string>
   <string name="virtual_screen_priority_drag_instruction">Press and drag, or use move actions, to reorder Virtual Screen AI models from top to bottom.</string>
+  <string name="virtual_screen_labels_delete_all">Delete Virtual Screen labels</string>
+  <string name="virtual_screen_labels_delete_all_confirm">Delete all labels saved by Virtual Screen?</string>
+  <string name="virtual_screen_labels_deleted_all">Deleted %1$d Virtual Screen labels</string>
+  <string name="virtual_screen_label_source">Virtual Screen</string>
 </resources>

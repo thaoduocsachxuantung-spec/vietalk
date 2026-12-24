@@ -46,6 +46,14 @@ object VirtualScreenCache {
     val savedAt: Long,
   )
 
+  data class ListedEntry(
+    val key: String,
+    val packageName: String,
+    val label: String,
+    val savedAt: Long,
+    val itemIndex: Int,
+  )
+
   /** Builds a screen fingerprint from dimensions and visible structural node tokens. */
   @JvmStatic
   fun computeScreenKey(
@@ -138,13 +146,17 @@ object VirtualScreenCache {
     if (packageName.isEmpty() || screenKey.isEmpty() || screenWidth <= 0 || screenHeight <= 0) {
       return
     }
+    val maxPersistWidth = (screenWidth * 0.45f).toInt().coerceAtLeast(180)
     val storable =
       items
         .filter { item ->
           item.source != VirtualItemSource.ACCESSIBILITY_NODE &&
             item.text.isNotBlank() &&
             !item.bounds.isEmpty &&
-            !VirtualScreenUnreachableFilter.isLikelyDynamicOcrText(item.text)
+            !VirtualScreenUnreachableFilter.isLikelyDynamicOcrText(item.text) &&
+            item.bounds.width() <= maxPersistWidth &&
+            item.bounds.height() <= 220 &&
+            item.bounds.width() * item.bounds.height() <= VirtualScreenUnreachableFilter.MAX_AI_ICON_AREA_PX
         }
         .take(MAX_ITEMS_PER_SCREEN)
     if (storable.isEmpty()) return
@@ -171,6 +183,48 @@ object VirtualScreenCache {
     json.put(key, record)
     trimOldest(json)
     saveJson(context, json)
+  }
+
+  @JvmStatic
+  @Synchronized
+  fun listEntries(context: Context): List<ListedEntry> {
+    val json = loadJson(context)
+    val out = ArrayList<ListedEntry>()
+    val keys = json.keys()
+    while (keys.hasNext()) {
+      val key = keys.next()
+      val pkg = key.substringBefore('|')
+      val record = json.optJSONObject(key) ?: continue
+      val savedAt = record.optLong("savedAt", 0L)
+      val arr = record.optJSONArray("items") ?: continue
+      for (i in 0 until arr.length()) {
+        val text = arr.optJSONObject(i)?.optString("text", "")?.trim().orEmpty()
+        if (text.isNotEmpty()) {
+          out.add(ListedEntry(key, pkg, text, savedAt, i))
+        }
+      }
+    }
+    return out.sortedByDescending { it.savedAt }
+  }
+
+  @JvmStatic
+  @Synchronized
+  fun deleteItem(context: Context, key: String, itemIndex: Int): Boolean {
+    val json = loadJson(context)
+    val record = json.optJSONObject(key) ?: return false
+    val arr = record.optJSONArray("items") ?: return false
+    if (itemIndex !in 0 until arr.length()) return false
+    val updated = JSONArray()
+    for (i in 0 until arr.length()) {
+      if (i != itemIndex) updated.put(arr.get(i))
+    }
+    if (updated.length() == 0) {
+      json.remove(key)
+    } else {
+      record.put("items", updated)
+    }
+    persistJson(context, json)
+    return true
   }
 
   @JvmStatic

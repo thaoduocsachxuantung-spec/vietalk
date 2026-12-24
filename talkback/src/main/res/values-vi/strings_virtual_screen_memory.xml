@@ -5,4 +5,8 @@
   <string name="title_pref_virtual_screen_priority_order">Thứ tự ưu tiên nhận dạng Màn hình ảo</string>
   <string name="summary_pref_virtual_screen_priority_order">Kéo thả để sắp xếp mô hình và API nhận dạng trong Màn hình ảo. Đứng đầu: %1$s</string>
   <string name="virtual_screen_priority_drag_instruction">Nhấn giữ và kéo thả, hoặc dùng thao tác di chuyển, để sắp xếp thứ tự AI cho Màn hình ảo từ trên xuống dưới.</string>
+  <string name="virtual_screen_labels_delete_all">Xóa nhãn Màn hình ảo</string>
+  <string name="virtual_screen_labels_delete_all_confirm">Xóa tất cả nhãn đã lưu của Màn hình ảo?</string>
+  <string name="virtual_screen_labels_deleted_all">Đã xóa %1$d nhãn Màn hình ảo</string>
+  <string name="virtual_screen_label_source">Màn hình ảo</string>
 </resources>

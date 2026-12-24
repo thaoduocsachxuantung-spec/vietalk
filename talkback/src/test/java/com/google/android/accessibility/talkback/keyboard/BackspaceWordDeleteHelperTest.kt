@@ -121,4 +121,20 @@ class BackspaceWordDeleteHelperTest {
     val del = deletePlan as BackspaceWordDeleteHelper.DeletionPlan.Delete
     assertEquals("Xin chào", del.updatedText)
   }
+
+  @Test
+  fun computeWordDeletion_stopsAtNewlineOnRepeatTickAndDeletesOnFreshHold() {
+    val text = "Dòng một\n"
+    val cursor = text.length
+
+    val stopPlan =
+      BackspaceWordDeleteHelper.computeWordDeletion(text, cursor, cursor, isRepeatTick = true)
+    assertEquals(BackspaceWordDeleteHelper.DeletionPlan.StoppedAtNewline, stopPlan)
+
+    val deletePlan =
+      BackspaceWordDeleteHelper.computeWordDeletion(text, cursor, cursor, isRepeatTick = false)
+    assertTrue(deletePlan is BackspaceWordDeleteHelper.DeletionPlan.Delete)
+    val del = deletePlan as BackspaceWordDeleteHelper.DeletionPlan.Delete
+    assertEquals("Dòng một", del.updatedText)
+  }
 }
