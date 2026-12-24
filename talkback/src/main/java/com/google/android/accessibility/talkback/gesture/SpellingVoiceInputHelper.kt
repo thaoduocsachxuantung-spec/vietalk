@@ -348,18 +348,19 @@ object SpellingVoiceInputHelper {
     var upperNext = false
 
     for (rawToken in tokens) {
-      if (rawToken == SPACE_SENTINEL) {
+      val lowerRaw = rawToken.lowercase(Locale.ROOT)
+      if (rawToken == SPACE_SENTINEL || SINGLE_WORD_MAP[lowerRaw] == SPACE_SENTINEL) {
         upperNext = false
         if (pieces.isNotEmpty() && pieces.last() != " ") {
           pieces.add(" ")
         }
         continue
       }
-      if (rawToken == UPPER_PREFIX_SENTINEL || SINGLE_WORD_MAP[rawToken.lowercase(Locale.ROOT)] == UPPER_PREFIX_SENTINEL) {
+      if (rawToken == UPPER_PREFIX_SENTINEL || SINGLE_WORD_MAP[lowerRaw] == UPPER_PREFIX_SENTINEL) {
         upperNext = true
         continue
       }
-      if (rawToken == UPPER_SUFFIX_SENTINEL || SINGLE_WORD_MAP[rawToken.lowercase(Locale.ROOT)] == UPPER_SUFFIX_SENTINEL) {
+      if (rawToken == UPPER_SUFFIX_SENTINEL || SINGLE_WORD_MAP[lowerRaw] == UPPER_SUFFIX_SENTINEL) {
         val lastIdx = pieces.indexOfLast { it != " " }
         if (lastIdx >= 0) {
           pieces[lastIdx] = uppercasePreviousPiece(pieces[lastIdx])
