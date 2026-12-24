@@ -32,6 +32,7 @@ public final class CodeAndUrlSpeechShortener {
   private static final int URL_MIN_LENGTH = 80;
   private static final int URL_PREVIEW_LENGTH = 55;
   private static final int URL_MIN_KEEP = 32;
+  private static final int URL_TAIL_LENGTH = 16;
 
   private static final int CODE_MIN_LENGTH = 160;
   private static final int CODE_PREVIEW_LENGTH = 120;
@@ -139,10 +140,21 @@ public final class CodeAndUrlSpeechShortener {
     int urlStart = findLongUrlStart(text, length);
     if (urlStart >= 0) {
       int urlEnd = findUrlEnd(text, urlStart, length);
-      int cutEnd = Math.min(urlEnd, urlStart + URL_PREVIEW_LENGTH);
-      cutEnd = snapToBoundary(text, urlStart + URL_MIN_KEEP, cutEnd, /* isUrl= */ true);
-      if (cutEnd < urlEnd) {
-        return Result.shortened(trimTrailingEdge(text.subSequence(0, cutEnd)), R.raw.hyperlink);
+      int domainSlashEnd = findUrlDomainSlashEnd(text, urlStart, urlEnd);
+      int cutEnd = Math.min(urlEnd, Math.max(domainSlashEnd, urlStart + URL_PREVIEW_LENGTH));
+      if (cutEnd > domainSlashEnd) {
+        cutEnd =
+            snapToBoundary(
+                text, Math.max(domainSlashEnd, urlStart + URL_MIN_KEEP), cutEnd, /* isUrl= */ true);
+      }
+      int tailStart = Math.max(cutEnd, urlEnd - URL_TAIL_LENGTH);
+      tailStart = avoidLowSurrogateSplit(text, tailStart);
+      if (tailStart > cutEnd + 4 && tailStart < urlEnd) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(text.subSequence(0, cutEnd));
+        sb.append("...");
+        sb.append(text.subSequence(tailStart, length));
+        return Result.shortened(sb.toString(), R.raw.hyperlink);
       }
     }
 
@@ -154,7 +166,8 @@ public final class CodeAndUrlSpeechShortener {
         int targetEnd = Math.min(length, previewStart + CODE_PREVIEW_LENGTH);
         if (targetEnd < length - 8) {
           int cutEnd = snapToBoundary(text, Math.min(targetEnd, previewStart + CODE_MIN_KEEP), targetEnd, false);
-          return Result.shortened(trimTrailingEdge(text.subSequence(0, cutEnd)), R.raw.formatting);
+          return Result.shortened(
+              trimTrailingEdge(text.subSequence(0, cutEnd)) + "...", R.raw.formatting);
         }
       } else if (looksLikeCode(text, length)) {
         int codeLineStart = findLikelyCodeStart(text, length);
@@ -162,7 +175,8 @@ public final class CodeAndUrlSpeechShortener {
         int targetEnd = Math.min(length, baseStart + CODE_PREVIEW_LENGTH);
         if (targetEnd < length - 8) {
           int cutEnd = snapToBoundary(text, Math.min(targetEnd, baseStart + CODE_MIN_KEEP), targetEnd, false);
-          return Result.shortened(trimTrailingEdge(text.subSequence(0, cutEnd)), R.raw.formatting);
+          return Result.shortened(
+              trimTrailingEdge(text.subSequence(0, cutEnd)) + "...", R.raw.formatting);
         }
       }
     }
@@ -173,7 +187,8 @@ public final class CodeAndUrlSpeechShortener {
       int cutEnd = Math.min(length, tokenStart + LONG_TOKEN_PREVIEW_LENGTH);
       cutEnd = avoidHighSurrogateSplit(text, cutEnd);
       if (cutEnd < length) {
-        return Result.shortened(trimTrailingEdge(text.subSequence(0, cutEnd)), R.raw.formatting);
+        return Result.shortened(
+            trimTrailingEdge(text.subSequence(0, cutEnd)) + "...", R.raw.formatting);
       }
     }
 
@@ -219,6 +234,37 @@ public final class CodeAndUrlSpeechShortener {
       }
     }
     return true;
+  }
+
+  private static int findUrlDomainSlashEnd(CharSequence text, int urlStart, int urlEnd) {
+    int i = urlStart;
+    if (startsWithIgnoreCase(text, i, urlEnd, "https://")) {
+      i += 8;
+    } else if (startsWithIgnoreCase(text, i, urlEnd, "http://")) {
+      i += 7;
+    } else if (startsWithIgnoreCase(text, i, urlEnd, "ftp://")) {
+      i += 6;
+    } else if (startsWithIgnoreCase(text, i, urlEnd, "www.")) {
+      i += 4;
+    }
+    while (i < urlEnd) {
+      char c = text.charAt(i);
+      if (c == '/') {
+        return i + 1;
+      }
+      if (c == '?' || c == '#') {
+        return i;
+      }
+      i++;
+    }
+    return urlEnd;
+  }
+
+  private static int avoidLowSurrogateSplit(CharSequence text, int start) {
+    if (start > 0 && start < text.length() && Character.isLowSurrogate(text.charAt(start))) {
+      return start + 1;
+    }
+    return start;
   }
 
   private static int findUrlEnd(CharSequence text, int start, int length) {

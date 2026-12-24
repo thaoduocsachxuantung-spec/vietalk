@@ -83,7 +83,25 @@ public class CodeAndUrlSpeechShortenerTest {
     assertTrue(result.truncated);
     assertEquals(R.raw.hyperlink, result.soundResId);
     assertTrue(result.text.length() < url.length());
-    assertTrue(result.text.toString().startsWith("Xem link này: https://example.com/"));
+    String out = result.text.toString();
+    assertTrue(out.startsWith("Xem link này: https://example.com/"));
+    assertTrue(out.contains("..."));
+    assertTrue(out.endsWith("ref=123456789"));
+  }
+
+  @Test
+  public void longDomainUrl_preservesFullDomainAndTrailingEllipsisAndTail() {
+    String url =
+        "https://very-long-primary-subdomain.example-vietalk-service.com/"
+            + "articles/2026/12/long-path-segment/final-item.html";
+
+    CodeAndUrlSpeechShortener.Result result = CodeAndUrlSpeechShortener.shortenIfNeeded(url);
+
+    assertTrue(result.truncated);
+    String out = result.text.toString();
+    assertTrue(
+        out.startsWith("https://very-long-primary-subdomain.example-vietalk-service.com/..."));
+    assertTrue(out.endsWith("/final-item.html"));
   }
 
   @Test
@@ -103,6 +121,7 @@ public class CodeAndUrlSpeechShortenerTest {
     assertTrue(result.truncated);
     assertEquals(R.raw.formatting, result.soundResId);
     assertTrue(result.text.length() < fenced.length());
+    assertTrue(result.text.toString().endsWith("..."));
   }
 
   @Test
@@ -117,6 +136,7 @@ public class CodeAndUrlSpeechShortenerTest {
     assertTrue(result.truncated);
     assertEquals(R.raw.formatting, result.soundResId);
     assertTrue(result.text.length() < code.length());
+    assertTrue(result.text.toString().endsWith("..."));
   }
 
   @Test
@@ -163,6 +183,7 @@ public class CodeAndUrlSpeechShortenerTest {
 
     assertTrue(result.truncated);
     String out = result.text.toString();
-    assertFalse(Character.isHighSurrogate(out.charAt(out.length() - 1)));
+    assertTrue(out.endsWith("..."));
+    assertFalse(Character.isHighSurrogate(out.charAt(out.length() - 4)));
   }
 }
