@@ -417,6 +417,7 @@ final class TutorialConfigUtils {
                   R.string.practice_gestures_title);
       case PAGE_ID_TUTORIAL_INDEX ->
           PageConfig.builder(PAGE_ID_TUTORIAL_INDEX, R.string.talkback_tutorial_title)
+              .addText(R.string.startup_setup_message)
               .addText(R.string.talkback_tutorial_text)
               .addLink(
                   R.string.basic_navigation_link_text,
