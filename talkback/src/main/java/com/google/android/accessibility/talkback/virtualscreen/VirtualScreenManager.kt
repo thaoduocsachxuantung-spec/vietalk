@@ -110,6 +110,11 @@ object VirtualScreenManager {
     progressTonePlayer = null
   }
 
+  private fun isTopProviderRemoteApi(service: TalkBackService): Boolean =
+    VirtualScreenSettings.isAutoLabelEnabled(service) &&
+      VirtualScreenSettings.isEnhancedRecognitionEnabled(service) &&
+      VirtualScreenPriorityManager.getAvailableOrderedEntries(service).firstOrNull()?.isRemoteApi == true
+
   @JvmStatic
   fun isActive(): Boolean = overlay?.isShowing == true
 
@@ -1287,20 +1292,26 @@ object VirtualScreenManager {
         },
         onScroll = { forward ->
           val modeToKeep = activeMode
-          dismiss()
-          mainHandler.postDelayed(
-            {
-              scrollUnderlying(service, forward)
-              val delay =
-                if (modeToKeep == Mode.HIDDEN_BUTTONS) HIDDEN_BUTTONS_RESCAN_DELAY_MS
-                else RESCAN_DELAY_MS
-              mainHandler.postDelayed(
-                { open(service, pipeline, forceRescan = false, mode = modeToKeep) },
-                delay,
-              )
-            },
-            CLICK_DELAY_MS,
-          )
+          val skipAutoRescan = isTopProviderRemoteApi(service)
+          if (skipAutoRescan) {
+            closeAndSpeak(service, pipeline)
+            mainHandler.postDelayed({ scrollUnderlying(service, forward) }, CLICK_DELAY_MS)
+          } else {
+            dismiss()
+            mainHandler.postDelayed(
+              {
+                scrollUnderlying(service, forward)
+                val delay =
+                  if (modeToKeep == Mode.HIDDEN_BUTTONS) HIDDEN_BUTTONS_RESCAN_DELAY_MS
+                  else RESCAN_DELAY_MS
+                mainHandler.postDelayed(
+                  { open(service, pipeline, forceRescan = false, mode = modeToKeep) },
+                  delay,
+                )
+              },
+              CLICK_DELAY_MS,
+            )
+          }
         },
         onSwitchToOverlay =
           if (displayMode == VirtualScreenOverlay.DisplayMode.LIST) {
@@ -1427,6 +1438,11 @@ object VirtualScreenManager {
     val pkg = eventPackage?.toString().orEmpty()
     if (pkg.isEmpty() || pkg == service.packageName) return
     scheduledRescan?.let(mainHandler::removeCallbacks)
+    scheduledRescan = null
+    if (isTopProviderRemoteApi(service)) {
+      closeAndSpeak(service, pipeline)
+      return
+    }
     val modeToKeep = activeMode
     val delayMs =
       if (modeToKeep == Mode.HIDDEN_BUTTONS) HIDDEN_BUTTONS_RESCAN_DELAY_MS else RESCAN_DELAY_MS
