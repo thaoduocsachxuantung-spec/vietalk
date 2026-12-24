@@ -48,9 +48,8 @@ object VirtualScreenUnreachableFilter {
     val isGiantMerged: Boolean = false,
   )
 
-  private val suspectedClassKeywords =
+  private val explicitInteractiveClassKeywords =
     listOf(
-      "imageview",
       "imagebutton",
       "checkbox",
       "radiobutton",
@@ -65,8 +64,10 @@ object VirtualScreenUnreachableFilter {
       "spinner",
       "tabview",
       "tabwidget",
-      "icon",
     )
+
+  private val suspectedClassKeywords =
+    explicitInteractiveClassKeywords + listOf("imageview", "icon")
 
   private val dynamicTextRegex =
     Regex(
@@ -218,6 +219,13 @@ object VirtualScreenUnreachableFilter {
   }
 
   @JvmStatic
+  fun isExplicitInteractiveClass(className: CharSequence?): Boolean {
+    val raw = className?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+    if (raw.isEmpty()) return false
+    return explicitInteractiveClassKeywords.any { raw.contains(it) }
+  }
+
+  @JvmStatic
   fun isSuspectedInteractiveClass(className: CharSequence?): Boolean {
     val raw = className?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
     if (raw.isEmpty()) return false
@@ -235,18 +243,23 @@ object VirtualScreenUnreachableFilter {
     screenWidth: Int,
   ): Boolean {
     if (!isVisibleToUser || isFocusableByTalkBack || bounds.isEmpty) return false
-    if (!isActionable && !isSuspectedInteractiveClass(className)) return false
+    val isExplicitControl = isActionable || isExplicitInteractiveClass(className)
+    if (!isExplicitControl && !isSuspectedInteractiveClass(className)) return false
     val w = bounds.width()
     val h = bounds.height()
     if (w < MIN_UNREACHABLE_NODE_PX || h < MIN_UNREACHABLE_NODE_PX) return false
     val fitsIconSize =
       w <= MAX_AI_ICON_SIDE_PX && h <= MAX_AI_ICON_SIDE_PX && w * h <= MAX_AI_ICON_AREA_PX
     val fitsWideBar =
-      isActionable &&
+      isExplicitControl &&
         screenWidth > 0 &&
         w <= screenWidth &&
         h in MIN_UNREACHABLE_NODE_PX..MAX_WIDE_BAR_HEIGHT_PX
     if (!fitsIconSize && !fitsWideBar) return false
+    // Explicit interactive controls that cannot receive TalkBack focus are kept by node-level
+    // difference even when nested inside a focusable container; only passive class guesses (e.g.
+    // non-clickable ImageView) are filtered out when covered by a single focusable node.
+    if (isExplicitControl) return true
     return !isCoveredBySingleFocusableNode(bounds, focusables)
   }
 

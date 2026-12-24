@@ -111,12 +111,34 @@ class VirtualScreenUnreachableFilterTest {
     )
     val covered =
       listOf(VirtualScreenUnreachableFilter.FocusableBox(Rect(40, 390, 200, 480)))
-    assertFalse(
+    assertTrue(
       VirtualScreenUnreachableFilter.isSuspectedUnreachableCandidate(
         isVisibleToUser = true,
         isFocusableByTalkBack = false,
         isActionable = false,
         className = "android.widget.CheckBox",
+        bounds = checkbox,
+        focusables = covered,
+        screenWidth = 1080,
+      )
+    )
+    assertTrue(
+      VirtualScreenUnreachableFilter.isSuspectedUnreachableCandidate(
+        isVisibleToUser = true,
+        isFocusableByTalkBack = false,
+        isActionable = true,
+        className = "android.widget.ImageView",
+        bounds = checkbox,
+        focusables = covered,
+        screenWidth = 1080,
+      )
+    )
+    assertFalse(
+      VirtualScreenUnreachableFilter.isSuspectedUnreachableCandidate(
+        isVisibleToUser = true,
+        isFocusableByTalkBack = false,
+        isActionable = false,
+        className = "android.widget.ImageView",
         bounds = checkbox,
         focusables = covered,
         screenWidth = 1080,

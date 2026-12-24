@@ -521,6 +521,9 @@ object VirtualScreenManager {
     }
 
     if (onlyUnreachable) {
+      val sampleSuffix =
+        if (filterStats.samples.isNotEmpty()) " samples=[${filterStats.samples.joinToString(",")}]"
+        else ""
       DiagnosticLogger.logEvent(
         service,
         "virtual_screen",
@@ -529,7 +532,8 @@ object VirtualScreenManager {
           "suspected=${suspectedNodes?.size ?: 0} kept=${candidateNodes.size} " +
           "dropSmall=${filterStats.droppedSmall} dropLarge=${filterStats.droppedLarge} " +
           "dropCovered=${filterStats.droppedCovered} dropOffscreen=${filterStats.droppedOffscreen} " +
-          "dropClass=${filterStats.droppedClass} ocrKept=$ocrKept labeled=$labeledNodes cached=$cachedNodes",
+          "dropClass=${filterStats.droppedClass} ocrKept=$ocrKept labeled=$labeledNodes cached=$cachedNodes" +
+          sampleSuffix,
       )
     }
 
@@ -833,6 +837,7 @@ object VirtualScreenManager {
     var droppedCovered: Int = 0,
     var droppedOffscreen: Int = 0,
     var droppedClass: Int = 0,
+    val samples: MutableList<String> = ArrayList(),
   )
 
   private fun collectAccessibilityAnalysis(
@@ -967,7 +972,7 @@ object VirtualScreenManager {
       }
       val actionable =
         node.isClickable || node.isLongClickable || node.isCheckable || node.isEditable
-      if (
+      val kept =
         VirtualScreenUnreachableFilter.isSuspectedUnreachableCandidate(
           isVisibleToUser = true,
           isFocusableByTalkBack = false,
@@ -977,20 +982,38 @@ object VirtualScreenManager {
           focusables = focusables,
           screenWidth = screenWidth,
         )
-      ) {
+      if (kept) {
         result.add(node)
+        if (stats != null && stats.samples.size < 10) {
+          val shortCls = node.className?.toString()?.substringAfterLast('.') ?: "?"
+          stats.samples.add("KEEP:$shortCls:${bounds.width()}x${bounds.height()}:act=$actionable")
+        }
       } else if (stats != null) {
         val w = bounds.width()
         val h = bounds.height()
-        when {
-          !actionable && !VirtualScreenUnreachableFilter.isSuspectedInteractiveClass(node.className) ->
-            stats.droppedClass++
-          w < VirtualScreenUnreachableFilter.MIN_UNREACHABLE_NODE_PX ||
-            h < VirtualScreenUnreachableFilter.MIN_UNREACHABLE_NODE_PX ->
-            stats.droppedSmall++
-          VirtualScreenUnreachableFilter.isCoveredBySingleFocusableNode(bounds, focusables) ->
-            stats.droppedCovered++
-          else -> stats.droppedLarge++
+        val reason =
+          when {
+            !actionable && !VirtualScreenUnreachableFilter.isSuspectedInteractiveClass(node.className) -> {
+              stats.droppedClass++
+              "class"
+            }
+            w < VirtualScreenUnreachableFilter.MIN_UNREACHABLE_NODE_PX ||
+              h < VirtualScreenUnreachableFilter.MIN_UNREACHABLE_NODE_PX -> {
+              stats.droppedSmall++
+              "small"
+            }
+            VirtualScreenUnreachableFilter.isCoveredBySingleFocusableNode(bounds, focusables) -> {
+              stats.droppedCovered++
+              "covered"
+            }
+            else -> {
+              stats.droppedLarge++
+              "large"
+            }
+          }
+        if (stats.samples.size < 10) {
+          val shortCls = node.className?.toString()?.substringAfterLast('.') ?: "?"
+          stats.samples.add("DROP($reason):$shortCls:${w}x$h:act=$actionable")
         }
       }
     }
