@@ -33,6 +33,7 @@ import com.google.android.accessibility.talkback.TouchInteractionMonitor
 import com.google.android.accessibility.talkback.actor.SystemActionPerformer
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFocusMonitor
+import com.google.android.accessibility.talkback.labeling.TalkBackLabelManager
 import com.google.android.accessibility.talkback.translate.FocusTranslator
 import com.google.android.accessibility.utils.AccessibilityNodeInfoUtils
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
@@ -140,10 +141,11 @@ object MacroRunner {
             step.type != MacroStepType.SPEAK &&
             step.type != MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED
         val nextAnySucceeded = anyActionableStepSucceeded || (success && isActionableStep)
+        val pkg = service.rootInActiveWindow?.packageName?.toString().orEmpty()
         DiagnosticLogger.logEvent(
           service,
           "macro",
-          "id=${macro.id} step=${index + 1}/${macro.steps.size} type=${step.type} ok=$success",
+          "id=${macro.id} pkg=$pkg step=${index + 1}/${macro.steps.size} type=${step.type} ok=$success",
         )
         if (success) {
           val nextIndex =
@@ -577,7 +579,11 @@ object MacroRunner {
       if (runId != activeRunId) return
 
       val match =
-        if (labels.isNotEmpty()) findNodeByLabels(service, labels, step.exactMatchOnly) else null
+        if (labels.isNotEmpty()) {
+          findNodeByLabels(service, labels, step.exactMatchOnly, action = action)
+        } else {
+          null
+        }
       if (match != null) {
         if (action == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK) {
           val bounds = Rect()
@@ -634,6 +640,7 @@ object MacroRunner {
     service: TalkBackService,
     labels: List<String>,
     exactMatchOnly: Boolean = false,
+    action: Int = AccessibilityNodeInfoCompat.ACTION_CLICK,
   ): AccessibilityNodeInfoCompat? {
     val roots = collectRoots(service)
     if (roots.isEmpty()) return null
@@ -643,6 +650,12 @@ object MacroRunner {
       collectVisibleNodes(root, allNodes)
     }
 
+    val labelManager = service.labelManager
+    val requireActionable =
+      action == AccessibilityNodeInfoCompat.ACTION_CLICK ||
+        action == AccessibilityNodeInfoCompat.ACTION_LONG_CLICK
+
+    // 1. Resource ID matches always take highest priority.
     for (label in labels) {
       if (label.startsWith("id:", ignoreCase = true) || label.contains(":id/")) {
         val targetId = label.substringAfter("id:", label).trim()
@@ -651,27 +664,72 @@ object MacroRunner {
             targetId.isNotEmpty() && targetId == node.viewIdResourceName
           }
         if (byId != null) return byId
-        continue
-      }
-      // Exact match first (text or contentDescription)
-      val exact =
-        allNodes.firstOrNull { node ->
-          matchesText(node.text, label, exact = true) ||
-            matchesText(node.contentDescription, label, exact = true)
-        }
-      if (exact != null) return exact
-
-      if (!exactMatchOnly) {
-        // Partial/contains match fallback
-        val partial =
-          allNodes.firstOrNull { node ->
-            matchesText(node.text, label, exact = false) ||
-              matchesText(node.contentDescription, label, exact = false)
-          }
-        if (partial != null) return partial
       }
     }
+
+    val textLabels = labels.filterNot { it.startsWith("id:", ignoreCase = true) || it.contains(":id/") }
+    if (textLabels.isEmpty()) return null
+
+    fun nodeMatches(node: AccessibilityNodeInfoCompat, query: String, exact: Boolean): Boolean {
+      if (matchesText(node.text, query, exact) || matchesText(node.contentDescription, query, exact)) {
+        return true
+      }
+      if (node.text.isNullOrBlank() && node.contentDescription.isNullOrBlank() && labelManager != null) {
+        val resolved = TalkBackLabelManager.getNodeText(node, labelManager)
+        if (matchesText(resolved, query, exact)) return true
+      }
+      return false
+    }
+
+    // 2. Exact match across ALL labels first: actionable (enabled + clickable ancestor) beats static text.
+    if (requireActionable) {
+      for (label in textLabels) {
+        val exactActionable =
+          allNodes.lastOrNull { node ->
+            nodeMatches(node, label, exact = true) && isActionableClimbing(node, action)
+          }
+        if (exactActionable != null) return exactActionable
+      }
+    }
+    for (label in textLabels) {
+      val exact = allNodes.firstOrNull { node -> nodeMatches(node, label, exact = true) }
+      if (exact != null) return exact
+    }
+
+    if (exactMatchOnly) return null
+
+    // 3. Partial/contains match fallback across ALL labels: actionable beats static text.
+    if (requireActionable) {
+      for (label in textLabels) {
+        val partialActionable =
+          allNodes.lastOrNull { node ->
+            nodeMatches(node, label, exact = false) && isActionableClimbing(node, action)
+          }
+        if (partialActionable != null) return partialActionable
+      }
+    }
+    for (label in textLabels) {
+      val partial = allNodes.firstOrNull { node -> nodeMatches(node, label, exact = false) }
+      if (partial != null) return partial
+    }
     return null
+  }
+
+  private fun isActionableClimbing(node: AccessibilityNodeInfoCompat, action: Int): Boolean {
+    var current: AccessibilityNodeInfoCompat? = node
+    var depth = 0
+    while (current != null && depth < 5) {
+      val supported =
+        when (action) {
+          AccessibilityNodeInfoCompat.ACTION_CLICK -> current.isClickable
+          AccessibilityNodeInfoCompat.ACTION_LONG_CLICK -> current.isLongClickable
+          else -> true
+        }
+      if (supported && current.isEnabled) return true
+      current = current.parent
+      depth++
+    }
+    return false
   }
 
   private fun collectRoots(service: TalkBackService): List<AccessibilityNodeInfoCompat> {
