@@ -29,6 +29,7 @@ import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler
 import com.google.android.accessibility.talkback.imagecaption.IconProviderEntry
 import com.google.android.accessibility.talkback.translate.LabelTranslator
 import com.google.android.libraries.accessibility.utils.log.LogUtils
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 import kotlin.math.min
 import org.json.JSONObject
@@ -248,11 +249,10 @@ object VirtualScreenBatchLabeler {
     onDone: (Map<Int, String>) -> Unit,
   ) {
     val results = LinkedHashMap<Int, String>()
-    var remaining = candidates.size
+    val remaining = AtomicInteger(candidates.size)
     for (c in candidates) {
       if (c.croppedIcon.isRecycled) {
-        remaining--
-        if (remaining == 0) onDone(results)
+        if (remaining.decrementAndGet() == 0) onDone(results)
         continue
       }
       IconAiLabeler.labelWithProvider(context, c.croppedIcon, providerId) { rawLabel ->
@@ -261,14 +261,12 @@ object VirtualScreenBatchLabeler {
           LabelTranslator.translateToVietnameseIfNeeded(context, normalized, true) { translated ->
             val finalLabel = IconLabelCache.normalizeLabel(translated) ?: normalized
             synchronized(results) { results[c.index] = finalLabel }
-            remaining--
-            if (remaining == 0) {
+            if (remaining.decrementAndGet() == 0) {
               onDone(results)
             }
           }
         } else {
-          remaining--
-          if (remaining == 0) {
+          if (remaining.decrementAndGet() == 0) {
             onDone(results)
           }
         }
@@ -286,13 +284,12 @@ object VirtualScreenBatchLabeler {
       return
     }
     val translated = LinkedHashMap<Int, String>(rawMap.size)
-    var remaining = rawMap.size
+    val remaining = AtomicInteger(rawMap.size)
     for ((idx, label) in rawMap) {
       LabelTranslator.translateToVietnameseIfNeeded(context, label, true) { result ->
         val finalLabel = IconLabelCache.normalizeLabel(result) ?: label
         synchronized(translated) { translated[idx] = finalLabel }
-        remaining--
-        if (remaining == 0) {
+        if (remaining.decrementAndGet() == 0) {
           onDone(translated)
         }
       }

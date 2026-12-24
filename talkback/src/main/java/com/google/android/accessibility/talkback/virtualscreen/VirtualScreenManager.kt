@@ -67,8 +67,8 @@ object VirtualScreenManager {
   private const val AUTO_OPEN_DELAY_MS = 600L
   private const val CLICK_DELAY_MS = 120L
   private const val MAX_AI_ICON_REQUESTS_PER_SCREEN = 20
-  private const val MAX_TREE_NODES = 400
-  private const val MAX_CANDIDATE_NODES = 200
+  private const val MAX_TREE_NODES = 2000
+  private const val MAX_CANDIDATE_NODES = 500
   private const val MAX_TRANSLATE_OCR_PER_SCREEN = 24
 
   private val mainHandler = Handler(Looper.getMainLooper())
@@ -174,7 +174,7 @@ object VirtualScreenManager {
 
     val imeTop = findImeTop(service)
     lastImeTop = imeTop
-    val tree = collectAccessibilityAnalysis(service, root)
+    val tree = collectAccessibilityAnalysis(service, root, screenW, screenH)
     val liveReachableItems =
       if (mode == Mode.HIDDEN_BUTTONS) emptyList() else buildReachableItems(tree, screenW, screenH)
     val createdSpeech =
@@ -223,9 +223,10 @@ object VirtualScreenManager {
       onDone = { recognizedItems ->
         isScanning = false
         if (sessionActive && activePackage == pkg && activeScreenKey == screenKey) {
+          runCatching { root.refresh() }
           val curImeTop = findImeTop(service)
           lastImeTop = curImeTop
-          val freshTree = collectAccessibilityAnalysis(service, root)
+          val freshTree = collectAccessibilityAnalysis(service, root, screenW, screenH)
           val freshReachable =
             if (mode == Mode.HIDDEN_BUTTONS) emptyList()
             else buildReachableItems(freshTree, screenW, screenH)
@@ -265,7 +266,8 @@ object VirtualScreenManager {
       },
       onUpdate = { updatedRecognized ->
         if (sessionActive && activePackage == pkg && activeScreenKey == screenKey) {
-          val curTree = collectAccessibilityAnalysis(service, root)
+          runCatching { root.refresh() }
+          val curTree = collectAccessibilityAnalysis(service, root, screenW, screenH)
           val curReachable =
             if (mode == Mode.HIDDEN_BUTTONS) emptyList()
             else buildReachableItems(curTree, screenW, screenH)
@@ -315,8 +317,13 @@ object VirtualScreenManager {
             override fun onOcrStarted() {}
 
             override fun onOcrFinished(ocrResults: MutableList<OcrInfo>) {
+              runCatching { rootNode.refresh() }
               val tree =
-                if (onlyUnreachable) collectAccessibilityAnalysis(service, rootNode) else null
+                if (onlyUnreachable) {
+                  collectAccessibilityAnalysis(service, rootNode, bitmap.width, bitmap.height)
+                } else {
+                  null
+                }
               val ocrSegments = extractOcrSegments(ocrResults)
               val focusables =
                 tree?.let {
@@ -338,6 +345,7 @@ object VirtualScreenManager {
                   focusables,
                   tree?.suspectedNodes,
                   hiddenButtonsOnly,
+                  tree?.visitedCount ?: 0,
                 )
               addAiIconLabels(
                 service,
@@ -350,6 +358,7 @@ object VirtualScreenManager {
                 tree?.suspectedNodes,
                 onDone,
                 onUpdate,
+                hiddenButtonsOnly,
               )
             }
           },
@@ -409,13 +418,21 @@ object VirtualScreenManager {
     focusables: List<VirtualScreenUnreachableFilter.FocusableBox>,
     suspectedNodes: List<AccessibilityNodeInfoCompat>?,
     hiddenButtonsOnly: Boolean = false,
+    visitedCount: Int = 0,
   ): List<VirtualScreenItem> {
     val items = ArrayList<VirtualScreenItem>()
     val ocrLabels = ArrayList<Pair<String, Rect>>()
     val autoLabelEnabled = VirtualScreenSettings.isAutoLabelEnabled(service)
+    val filterStats = FilterStats()
     val candidateNodes =
       if (onlyUnreachable) {
-        filterUnreachableCandidates(suspectedNodes.orEmpty(), focusables, bitmap.width)
+        filterUnreachableCandidates(
+          suspectedNodes.orEmpty(),
+          focusables,
+          bitmap.width,
+          bitmap.height,
+          filterStats,
+        )
       } else if (autoLabelEnabled) {
         ArrayList<AccessibilityNodeInfoCompat>().also { collectInteractiveNodes(rootNode, it) }
       } else {
@@ -429,7 +446,14 @@ object VirtualScreenManager {
       } else {
         emptyList()
       }
+    val giantMergedBounds =
+      if (hiddenButtonsOnly) {
+        focusables.filter { it.isGiantMerged && !it.bounds.isEmpty }.map { it.bounds }
+      } else {
+        emptyList()
+      }
 
+    var ocrKept = 0
     for (segment in ocrSegments) {
       if (
         onlyUnreachable &&
@@ -438,15 +462,21 @@ object VirtualScreenManager {
         continue
       }
       ocrLabels.add(segment.text to segment.bounds)
-      if (
-        hiddenButtonsOnly &&
-          candidateBounds.none { it.contains(segment.bounds.centerX(), segment.bounds.centerY()) }
-      ) {
-        continue
+      if (hiddenButtonsOnly) {
+        val cx = segment.bounds.centerX()
+        val cy = segment.bounds.centerY()
+        val inCandidate = candidateBounds.any { it.contains(cx, cy) }
+        val inGiantMerged = giantMergedBounds.any { it.contains(cx, cy) }
+        if (!inCandidate && !inGiantMerged) {
+          continue
+        }
       }
+      ocrKept++
       items.add(VirtualScreenItem(segment.text, Rect(segment.bounds), VirtualItemSource.OCR))
     }
 
+    var labeledNodes = 0
+    var cachedNodes = 0
     for (node in candidateNodes) {
       val existing = resolveExistingLabel(service, node)
       val bounds = Rect()
@@ -454,6 +484,7 @@ object VirtualScreenManager {
       if (bounds.width() <= 4 || bounds.height() <= 4) continue
       if (existing.isNotEmpty()) {
         if (onlyUnreachable) {
+          labeledNodes++
           items.add(VirtualScreenItem(existing, bounds, VirtualItemSource.ACCESSIBILITY_NODE, node))
         }
         continue
@@ -470,9 +501,23 @@ object VirtualScreenManager {
           IconLabelCache.put(service, packageName, cropped, ocrLabel, nodeSignature)
         }
       } else if (cached != null && !cached.needsRefresh) {
+        cachedNodes++
         items.add(VirtualScreenItem(cached.label, bounds, VirtualItemSource.ICON_CACHE, node))
       }
       cropped.recycle()
+    }
+
+    if (onlyUnreachable) {
+      DiagnosticLogger.logEvent(
+        service,
+        "virtual_screen",
+        "detect mode=${if (hiddenButtonsOnly) "HIDDEN_BUTTONS" else "FULL"} pkg=$packageName " +
+          "visited=$visitedCount focusables=${focusables.size} giant=${giantMergedBounds.size} " +
+          "suspected=${suspectedNodes?.size ?: 0} kept=${candidateNodes.size} " +
+          "dropSmall=${filterStats.droppedSmall} dropLarge=${filterStats.droppedLarge} " +
+          "dropCovered=${filterStats.droppedCovered} dropOffscreen=${filterStats.droppedOffscreen} " +
+          "dropClass=${filterStats.droppedClass} ocrKept=$ocrKept labeled=$labeledNodes cached=$cachedNodes",
+      )
     }
 
     return sortItems(items)
@@ -494,13 +539,56 @@ object VirtualScreenManager {
     suspectedNodes: List<AccessibilityNodeInfoCompat>?,
     onDone: (List<VirtualScreenItem>) -> Unit,
     onUpdate: ((List<VirtualScreenItem>) -> Unit)?,
+    hiddenButtonsOnly: Boolean = false,
   ) {
     val output = initialItems.toMutableList()
+    val unlabeledText = service.getString(R.string.value_unlabelled)
+    val nodes =
+      if (onlyUnreachable) {
+        filterUnreachableCandidates(
+          suspectedNodes.orEmpty(),
+          focusables,
+          screenshot.width,
+          screenshot.height,
+        )
+      } else {
+        ArrayList<AccessibilityNodeInfoCompat>().also { collectInteractiveNodes(rootNode, it) }
+      }
+
+    fun appendUncoveredHiddenPlaceholders() {
+      if (!hiddenButtonsOnly) return
+      var added = 0
+      for (node in nodes) {
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        if (bounds.width() <= 4 || bounds.height() <= 4) continue
+        val alreadyCovered =
+          output.any { existing ->
+            existing.bounds.contains(bounds.centerX(), bounds.centerY()) ||
+              bounds.contains(existing.bounds.centerX(), existing.bounds.centerY()) ||
+              VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(bounds, existing.bounds)
+          }
+        if (alreadyCovered) continue
+        output.add(
+          VirtualScreenItem(unlabeledText, Rect(bounds), VirtualItemSource.ACCESSIBILITY_NODE, node)
+        )
+        added++
+      }
+      if (added > 0) {
+        DiagnosticLogger.logEvent(
+          service,
+          "virtual_screen",
+          "hidden_placeholders pkg=$packageName added=$added",
+        )
+      }
+    }
+
     if (
       !VirtualScreenSettings.isAutoLabelEnabled(service) ||
         !VirtualScreenSettings.isEnhancedRecognitionEnabled(service) ||
         VirtualScreenPriorityManager.getAvailableOrderedEntries(service).isEmpty()
     ) {
+      appendUncoveredHiddenPlaceholders()
       screenshot.recycle()
       mainHandler.post { onDone(sortItems(output)) }
       return
@@ -513,12 +601,6 @@ object VirtualScreenManager {
     val groupedBounds = LinkedHashMap<String, MutableList<Pair<Rect, AccessibilityNodeInfoCompat>>>()
     val groupedSignatures = LinkedHashMap<String, String>()
     val iconImages = LinkedHashMap<String, Bitmap>()
-    val nodes =
-      if (onlyUnreachable) {
-        filterUnreachableCandidates(suspectedNodes.orEmpty(), focusables, screenshot.width)
-      } else {
-        ArrayList<AccessibilityNodeInfoCompat>().also { collectInteractiveNodes(rootNode, it) }
-      }
 
     for (node in nodes) {
       if (node.packageName?.toString() != packageName) continue
@@ -568,10 +650,12 @@ object VirtualScreenManager {
           groupedSignatures[key].orEmpty(),
         )
       }
+    var skippedCooldown = 0
     val iterator = iconImages.entries.iterator()
     while (iterator.hasNext()) {
       val entry = iterator.next()
       if (entry.key !in eligibleKeys) {
+        skippedCooldown++
         if (!entry.value.isRecycled) entry.value.recycle()
         iterator.remove()
         groupedBounds.remove(entry.key)
@@ -580,6 +664,14 @@ object VirtualScreenManager {
     }
 
     if (iconImages.isEmpty()) {
+      if (skippedCooldown > 0) {
+        DiagnosticLogger.logEvent(
+          service,
+          "virtual_screen",
+          "ai_skipped_cooldown pkg=$packageName count=$skippedCooldown",
+        )
+      }
+      appendUncoveredHiddenPlaceholders()
       screenshot.recycle()
       mainHandler.post { onDone(sortItems(output)) }
       return
@@ -596,7 +688,6 @@ object VirtualScreenManager {
           }
         }
       }
-    val unlabeledText = service.getString(R.string.value_unlabelled)
     val placeholderItems = HashMap<Int, MutableList<VirtualScreenItem>>()
     val candidates =
       iconImages.entries.mapIndexed { idx, (hash, iconImage) ->
@@ -620,6 +711,12 @@ object VirtualScreenManager {
         )
       }
 
+    appendUncoveredHiddenPlaceholders()
+    DiagnosticLogger.logEvent(
+      service,
+      "virtual_screen",
+      "ai_queued pkg=$packageName candidates=${candidates.size} skippedCooldown=$skippedCooldown",
+    )
     mainHandler.post { onDone(sortItems(output)) }
 
     VirtualScreenBatchLabeler.labelBatch(
@@ -714,17 +811,30 @@ object VirtualScreenManager {
   private data class AccessibilityAnalysis(
     val focusables: List<FocusableEntry>,
     val suspectedNodes: List<AccessibilityNodeInfoCompat>,
+    val visitedCount: Int,
+  )
+
+  private data class FilterStats(
+    var droppedSmall: Int = 0,
+    var droppedLarge: Int = 0,
+    var droppedCovered: Int = 0,
+    var droppedOffscreen: Int = 0,
+    var droppedClass: Int = 0,
   )
 
   private fun collectAccessibilityAnalysis(
     service: TalkBackService,
     rootNode: AccessibilityNodeInfoCompat,
+    screenWidth: Int = 0,
+    screenHeight: Int = 0,
   ): AccessibilityAnalysis {
     val focusables = ArrayList<FocusableEntry>()
     val suspected = ArrayList<AccessibilityNodeInfoCompat>()
     val speakingCache = HashMap<AccessibilityNodeInfoCompat, Boolean>()
     val queue = ArrayDeque<AccessibilityNodeInfoCompat>()
     queue.add(rootNode)
+    val screenRect =
+      if (screenWidth > 0 && screenHeight > 0) Rect(0, 0, screenWidth, screenHeight) else null
     var visited = 0
     while (queue.isNotEmpty() && visited < MAX_TREE_NODES) {
       val node = queue.removeFirst()
@@ -732,9 +842,10 @@ object VirtualScreenManager {
       if (!node.isVisibleToUser) continue
       val bounds = Rect()
       node.getBoundsInScreen(bounds)
+      val onScreen = screenRect == null || (!bounds.isEmpty && Rect.intersects(bounds, screenRect))
       val canFocus = AccessibilityNodeInfoUtils.shouldFocusNode(node, speakingCache)
       if (canFocus) {
-        if (!bounds.isEmpty) {
+        if (!bounds.isEmpty && onScreen) {
           focusables.add(
             FocusableEntry(
               node = node,
@@ -744,7 +855,7 @@ object VirtualScreenManager {
             )
           )
         }
-      } else if (suspected.size < MAX_CANDIDATE_NODES && !bounds.isEmpty) {
+      } else if (suspected.size < MAX_CANDIDATE_NODES && !bounds.isEmpty && onScreen) {
         val actionable =
           node.isClickable || node.isLongClickable || node.isCheckable || node.isEditable
         if (actionable || VirtualScreenUnreachableFilter.isSuspectedInteractiveClass(node.className)) {
@@ -755,7 +866,7 @@ object VirtualScreenManager {
         node.getChild(i)?.let(queue::addLast)
       }
     }
-    return AccessibilityAnalysis(focusables, suspected)
+    return AccessibilityAnalysis(focusables, suspected, visited)
   }
 
   /**
@@ -827,12 +938,20 @@ object VirtualScreenManager {
     suspectedNodes: List<AccessibilityNodeInfoCompat>,
     focusables: List<VirtualScreenUnreachableFilter.FocusableBox>,
     screenWidth: Int,
+    screenHeight: Int = 0,
+    stats: FilterStats? = null,
   ): List<AccessibilityNodeInfoCompat> {
     val result = ArrayList<AccessibilityNodeInfoCompat>()
+    val screenRect =
+      if (screenWidth > 0 && screenHeight > 0) Rect(0, 0, screenWidth, screenHeight) else null
     for (node in suspectedNodes) {
       if (!node.isVisibleToUser) continue
       val bounds = Rect()
       node.getBoundsInScreen(bounds)
+      if (screenRect != null && !Rect.intersects(bounds, screenRect)) {
+        stats?.let { it.droppedOffscreen++ }
+        continue
+      }
       val actionable =
         node.isClickable || node.isLongClickable || node.isCheckable || node.isEditable
       if (
@@ -847,6 +966,19 @@ object VirtualScreenManager {
         )
       ) {
         result.add(node)
+      } else if (stats != null) {
+        val w = bounds.width()
+        val h = bounds.height()
+        when {
+          !actionable && !VirtualScreenUnreachableFilter.isSuspectedInteractiveClass(node.className) ->
+            stats.droppedClass++
+          w < VirtualScreenUnreachableFilter.MIN_UNREACHABLE_NODE_PX ||
+            h < VirtualScreenUnreachableFilter.MIN_UNREACHABLE_NODE_PX ->
+            stats.droppedSmall++
+          VirtualScreenUnreachableFilter.isCoveredBySingleFocusableNode(bounds, focusables) ->
+            stats.droppedCovered++
+          else -> stats.droppedLarge++
+        }
       }
     }
     return result
