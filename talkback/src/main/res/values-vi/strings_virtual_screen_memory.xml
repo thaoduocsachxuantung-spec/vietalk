@@ -19,4 +19,11 @@
   <string name="hidden_buttons_list_header">Các nút bị ẩn (%1$d)</string>
   <string name="hidden_buttons_switch_overlay">Lớp phủ</string>
   <string name="hidden_buttons_close_btn">Đóng</string>
+  <string name="hidden_buttons_role_checkbox">Hộp kiểm</string>
+  <string name="hidden_buttons_role_radio_button">Nút chọn</string>
+  <string name="hidden_buttons_role_switch">Công tắc</string>
+  <string name="hidden_buttons_role_dropdown">Danh sách thả xuống</string>
+  <string name="hidden_buttons_role_edit_text">Ô nhập liệu</string>
+  <string name="hidden_buttons_role_slider">Thanh trượt</string>
+  <string name="hidden_buttons_role_tab">Thẻ</string>
 </resources>

@@ -170,4 +170,36 @@ class VirtualScreenUnreachableFilterTest {
   fun scrollRescanDelayIsWithinOneToTwoSeconds() {
     assertTrue(VirtualScreenManager.RESCAN_DELAY_MS in 1000L..2000L)
   }
+
+  @Test
+  fun resolvesNonButtonRolesAndOmitsPlainButtonRole() {
+    assertEquals(
+      com.google.android.accessibility.talkback.R.string.hidden_buttons_role_checkbox,
+      VirtualScreenOverlay.resolveSpokenRoleRes("android.widget.CheckBox", false),
+    )
+    assertEquals(
+      com.google.android.accessibility.talkback.R.string.hidden_buttons_role_dropdown,
+      VirtualScreenOverlay.resolveSpokenRoleRes("android.widget.Spinner", false),
+    )
+    assertEquals(
+      com.google.android.accessibility.talkback.R.string.hidden_buttons_role_switch,
+      VirtualScreenOverlay.resolveSpokenRoleRes("android.widget.Switch", false),
+    )
+    assertEquals(
+      com.google.android.accessibility.talkback.R.string.hidden_buttons_role_edit_text,
+      VirtualScreenOverlay.resolveSpokenRoleRes("android.widget.EditText", false),
+    )
+    assertEquals(
+      com.google.android.accessibility.talkback.R.string.hidden_buttons_role_checkbox,
+      VirtualScreenOverlay.resolveSpokenRoleRes("android.view.View", true),
+    )
+    assertEquals(
+      null,
+      VirtualScreenOverlay.resolveSpokenRoleRes("android.widget.Button", false),
+    )
+    assertEquals(
+      null,
+      VirtualScreenOverlay.resolveSpokenRoleRes("android.widget.ImageButton", false),
+    )
+  }
 }

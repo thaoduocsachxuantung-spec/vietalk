@@ -19,4 +19,11 @@
   <string name="hidden_buttons_list_header">Hidden buttons (%1$d)</string>
   <string name="hidden_buttons_switch_overlay">Overlay</string>
   <string name="hidden_buttons_close_btn">Close</string>
+  <string name="hidden_buttons_role_checkbox">Check box</string>
+  <string name="hidden_buttons_role_radio_button">Radio button</string>
+  <string name="hidden_buttons_role_switch">Switch</string>
+  <string name="hidden_buttons_role_dropdown">Dropdown list</string>
+  <string name="hidden_buttons_role_edit_text">Edit box</string>
+  <string name="hidden_buttons_role_slider">Slider</string>
+  <string name="hidden_buttons_role_tab">Tab</string>
 </resources>

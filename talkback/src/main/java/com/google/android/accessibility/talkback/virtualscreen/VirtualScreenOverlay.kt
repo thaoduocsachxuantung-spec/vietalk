@@ -34,6 +34,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import com.google.android.accessibility.talkback.R
+import java.util.Locale
 
 /**
  * Displays recognized items either as a full-screen 1:1 coordinate-aligned overlay ([DisplayMode.OVERLAY])
@@ -257,6 +258,7 @@ class VirtualScreenOverlay(
         if (sourcePriority(item.source) >= sourcePriority(existing.source)) {
           existing.button.text = displayLabel
           existing.button.contentDescription = displayLabel
+          applyItemAccessibility(existing.button, item)
           existing.button.setOnClickListener { onItemClick(item) }
           existing.source = item.source
         }
@@ -274,6 +276,7 @@ class VirtualScreenOverlay(
           setPadding(dp(12), dp(10), dp(12), dp(10))
           setOnClickListener { onItemClick(item) }
         }
+      applyItemAccessibility(row, item)
       val lp =
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
@@ -319,14 +322,17 @@ class VirtualScreenOverlay(
     ).toInt()
 
   private fun addItemViews(root: FrameLayout, items: List<VirtualScreenItem>) {
+    val unlabeled = context.getString(R.string.value_unlabelled)
     for (item in items) {
+      val spokenLabel = item.text.trim().ifEmpty { unlabeled }
       val existing =
         overlayEntries.firstOrNull { entry ->
           VirtualScreenUnreachableFilter.isDuplicateOverlayBounds(item.bounds, entry.bounds)
         }
       if (existing != null) {
         if (sourcePriority(item.source) >= sourcePriority(existing.source)) {
-          existing.button.contentDescription = item.text
+          existing.button.contentDescription = spokenLabel
+          applyItemAccessibility(existing.button, item)
           existing.button.setOnClickListener { onItemClick(item) }
           existing.source = item.source
         }
@@ -337,7 +343,7 @@ class VirtualScreenOverlay(
       val hitView =
         Button(context).apply {
           text = ""
-          contentDescription = item.text
+          contentDescription = spokenLabel
           setBackgroundColor(Color.TRANSPARENT)
           minWidth = 0
           minHeight = 0
@@ -346,6 +352,7 @@ class VirtualScreenOverlay(
           setPadding(0, 0, 0, 0)
           setOnClickListener { onItemClick(item) }
         }
+      applyItemAccessibility(hitView, item)
       val lp =
         FrameLayout.LayoutParams(w, h).apply {
           leftMargin = item.bounds.left.coerceAtLeast(0)
@@ -353,6 +360,55 @@ class VirtualScreenOverlay(
         }
       root.addView(hitView, lp)
       overlayEntries.add(OverlayEntry(android.graphics.Rect(item.bounds), hitView, item.source))
+    }
+  }
+
+  /**
+   * Ensures TalkBack announces the real control type (e.g. checkbox, dropdown, switch, edit box)
+   * for both labeled and unlabeled items, while omitting the repetitive "Button" role.
+   */
+  private fun applyItemAccessibility(view: View, item: VirtualScreenItem) {
+    val target = item.targetNode
+    val className = target?.className
+    val isCheckable = target?.isCheckable == true
+    val isChecked = target?.isChecked == true
+    val roleRes = resolveSpokenRoleRes(className, isCheckable)
+    val roleLabel = roleRes?.let { context.getString(it) }
+    ViewCompat.setAccessibilityDelegate(
+      view,
+      object : AccessibilityDelegateCompat() {
+        override fun onInitializeAccessibilityNodeInfo(
+          host: View,
+          info: AccessibilityNodeInfoCompat,
+        ) {
+          super.onInitializeAccessibilityNodeInfo(host, info)
+          // Use View className so TalkBack does not automatically append "Button" to every item.
+          info.className = View::class.java.name
+          info.roleDescription = roleLabel
+          if (isCheckable) {
+            info.isCheckable = true
+            info.isChecked = isChecked
+          }
+        }
+      },
+    )
+  }
+
+  companion object {
+    internal fun resolveSpokenRoleRes(className: CharSequence?, isCheckable: Boolean): Int? {
+      val raw = className?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
+      return when {
+        raw.contains("checkbox") -> R.string.hidden_buttons_role_checkbox
+        raw.contains("radiobutton") -> R.string.hidden_buttons_role_radio_button
+        raw.contains("switch") || raw.contains("togglebutton") || raw.contains("compoundbutton") ->
+          R.string.hidden_buttons_role_switch
+        raw.contains("spinner") -> R.string.hidden_buttons_role_dropdown
+        raw.contains("edittext") -> R.string.hidden_buttons_role_edit_text
+        raw.contains("seekbar") -> R.string.hidden_buttons_role_slider
+        raw.contains("tabview") || raw.contains("tabwidget") -> R.string.hidden_buttons_role_tab
+        isCheckable -> R.string.hidden_buttons_role_checkbox
+        else -> null
+      }
     }
   }
 
