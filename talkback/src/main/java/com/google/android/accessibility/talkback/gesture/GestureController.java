@@ -375,6 +375,33 @@ public class GestureController {
       if (!result) {
         speak(service.getString(R.string.announcement_voice_input_when_gboard_not_onscreen));
       }
+    } else if (action.equals(service.getString(R.string.shortcut_value_voice_spelling_input))) {
+      result = false;
+      AccessibilityNodeInfoCompat editor = getEditTextInputFocus();
+      if (FeatureFlagReader.enableVoiceDictationShortcut(service)
+          && (editor != null || AccessibilityServiceCompatUtils.isInputWindowOnScreen(service))) {
+        if (!SpellingVoiceInputHelper.isActive()) {
+          SpellingVoiceInputHelper.startSession(editor);
+          result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
+          if (result) {
+            speak(service.getString(R.string.voice_spelling_started));
+          } else {
+            SpellingVoiceInputHelper.cancelSession();
+          }
+        } else {
+          result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
+          SpellingVoiceInputHelper.finishSession(
+              service,
+              this::getEditTextInputFocus,
+              msg -> {
+                speak(msg);
+                return kotlin.Unit.INSTANCE;
+              });
+        }
+      }
+      if (!result) {
+        speak(service.getString(R.string.announcement_voice_input_when_gboard_not_onscreen));
+      }
     } else if (action.equals(
         service.getString(R.string.shortcut_value_media_control_or_voice_input))) {
       result = false;

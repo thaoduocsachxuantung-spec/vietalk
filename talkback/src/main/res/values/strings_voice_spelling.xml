@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="shortcut_voice_spelling_input">Spelling voice input</string>
+  <string name="voice_spelling_started">Spelling mode on</string>
+  <string name="voice_spelling_finished">Spelling result: %1$s</string>
+  <string name="voice_spelling_cancelled">Spelling mode off</string>
+</resources>

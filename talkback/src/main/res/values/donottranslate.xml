@@ -1302,6 +1302,7 @@
   <string name="shortcut_value_screen_search">SCREEN SEARCH</string>
   <string name="shortcut_value_media_control">MEDIA_CONTROL</string>
   <string name="shortcut_value_voice_input">VOICE_INPUT</string>
+  <string name="shortcut_value_voice_spelling_input" translatable="false">VOICE_SPELLING_INPUT</string>
   <string name="shortcut_value_media_control_or_voice_input">MEDIA_CONTROL_OR_VOICE_INPUT</string>
   <string name="shortcut_value_media_stop" translatable="false">MEDIA_STOP</string>
   <string name="shortcut_value_media_previous" translatable="false">MEDIA_PREVIOUS</string>
