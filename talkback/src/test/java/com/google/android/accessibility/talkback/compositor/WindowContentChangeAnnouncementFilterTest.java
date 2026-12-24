@@ -8,7 +8,6 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.media.AudioManager;
-import androidx.test.core.app.ApplicationProvider;
 import com.google.android.accessibility.talkback.compositor.WindowContentChangeAnnouncementFilter.CallTimerDecision;
 import com.google.android.accessibility.utils.SharedPreferencesUtils;
 import java.util.Locale;
@@ -16,7 +15,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.Shadows;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 /** Unit tests for call-timer filtering and duration speech formatting. */
@@ -29,7 +28,7 @@ public class WindowContentChangeAnnouncementFilterTest {
   @Before
   public void setUp() {
     WindowContentChangeAnnouncementFilter.resetCallTimerStateForTest();
-    Context base = ApplicationProvider.getApplicationContext();
+    Context base = RuntimeEnvironment.getApplication();
     Configuration config = new Configuration(base.getResources().getConfiguration());
     config.setLocale(new Locale("vi", "VN"));
     vietnameseContext = base.createConfigurationContext(config);
@@ -65,9 +64,9 @@ public class WindowContentChangeAnnouncementFilterTest {
 
   @Test
   public void filterCallTimer_respectsMuteCallDurationPreference() {
-    Context context = ApplicationProvider.getApplicationContext();
+    Context context = RuntimeEnvironment.getApplication();
     AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-    Shadows.shadowOf(audioManager).setMode(AudioManager.MODE_IN_COMMUNICATION);
+    audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
 
     // Existing users without the key default to false (keep round-minute announcements).
     assertFalse(WindowContentChangeAnnouncementFilter.isMuteCallDurationEnabled(context));
