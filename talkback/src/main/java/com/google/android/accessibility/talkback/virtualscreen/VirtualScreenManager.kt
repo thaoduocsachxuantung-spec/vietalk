@@ -94,6 +94,26 @@ object VirtualScreenManager {
     isActive() && activeMode == Mode.HIDDEN_BUTTONS
 
   @JvmStatic
+  fun isHiddenButtonsListMode(service: TalkBackService): Boolean =
+    VirtualScreenSettings.isHiddenButtonsListMode(service)
+
+  @JvmStatic
+  fun toggleHiddenButtonsDisplayMode(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
+    val nextListMode = VirtualScreenSettings.toggleHiddenButtonsListMode(service)
+    DiagnosticLogger.logEvent(
+      service,
+      "virtual_screen",
+      "hidden_view_mode list=$nextListMode items=${lastItems.size}",
+    )
+    if (isHiddenButtonsActive() && lastItems.isNotEmpty()) {
+      showOverlay(service, pipeline, lastItems, lastImeTop)
+    }
+    val msg =
+      if (nextListMode) R.string.hidden_buttons_view_list else R.string.hidden_buttons_view_overlay
+    pipeline.returnFeedback(EVENT_ID_UNTRACKED, Feedback.requestedSpeech(service.getString(msg)))
+  }
+
+  @JvmStatic
   fun toggle(service: TalkBackService, pipeline: Pipeline.FeedbackReturner) {
     if (isFullVirtualScreenActive()) {
       DiagnosticLogger.logEvent(service, "virtual_screen", "closed mode=FULL_VIRTUAL_SCREEN")
@@ -189,12 +209,7 @@ object VirtualScreenManager {
       val cachedScreen =
         VirtualScreenCache.lookup(service, pkg, screenKey, screenW, screenH, maxAgeMs = ttlMs)
       if (cachedScreen != null && cachedScreen.items.isNotEmpty()) {
-        val visibleCached =
-          if (mode == Mode.HIDDEN_BUTTONS) {
-            filterItemsForHiddenButtons(cachedScreen.items, tree.suspectedNodes)
-          } else {
-            cachedScreen.items
-          }
+        val visibleCached = filterItemsForHiddenButtons(cachedScreen.items, tree.suspectedNodes)
         if (visibleCached.isNotEmpty()) {
           val merged = mergeUnifiedItems(liveReachableItems, visibleCached, imeTop)
           lastItems = merged
@@ -203,12 +218,8 @@ object VirtualScreenManager {
             EVENT_ID_UNTRACKED,
             Feedback.requestedSpeech(service.getString(createdSpeech)),
           )
-          if (!cachedScreen.expired && mode != Mode.HIDDEN_BUTTONS) {
-            // Fresh Virtual Screen memory hit: skip screenshot, OCR, and AI completely.
-            return
-          }
-          if (!cachedScreen.expired && mode == Mode.HIDDEN_BUTTONS &&
-              visibleCached.size >= tree.suspectedNodes.size) {
+          if (!cachedScreen.expired && visibleCached.size >= tree.suspectedNodes.size) {
+            // Fresh memory hit covering all suspected hidden nodes: skip screenshot, OCR, and AI.
             return
           }
         }
@@ -284,7 +295,9 @@ object VirtualScreenManager {
         }
       },
       onlyUnreachable = true,
-      hiddenButtonsOnly = mode == Mode.HIDDEN_BUTTONS,
+      // Both Hidden Buttons and Full Virtual Screen share the exact same hidden-element detection;
+      // Full Virtual Screen simply merges those detected hidden items with live VieTalk focusables.
+      hiddenButtonsOnly = true,
     )
   }
 
@@ -1093,6 +1106,12 @@ object VirtualScreenManager {
     imeTop: Int = -1,
   ) {
     overlay?.dismiss()
+    val displayMode =
+      if (activeMode == Mode.HIDDEN_BUTTONS && VirtualScreenSettings.isHiddenButtonsListMode(service)) {
+        VirtualScreenOverlay.DisplayMode.LIST
+      } else {
+        VirtualScreenOverlay.DisplayMode.OVERLAY
+      }
     val created =
       VirtualScreenOverlay(
         context = service,
@@ -1117,9 +1136,27 @@ object VirtualScreenManager {
             CLICK_DELAY_MS,
           )
         },
+        onSwitchToOverlay =
+          if (displayMode == VirtualScreenOverlay.DisplayMode.LIST) {
+            { toggleHiddenButtonsDisplayMode(service, pipeline) }
+          } else {
+            null
+          },
+        onClose =
+          if (displayMode == VirtualScreenOverlay.DisplayMode.LIST) {
+            {
+              dismiss()
+              pipeline.returnFeedback(
+                EVENT_ID_UNTRACKED,
+                Feedback.requestedSpeech(service.getString(R.string.hidden_buttons_closed)),
+              )
+            }
+          } else {
+            null
+          },
       )
     overlay = created
-    created.show(items, imeTop)
+    created.show(items, imeTop, displayMode)
   }
 
   /**

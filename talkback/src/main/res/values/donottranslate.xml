@@ -2284,6 +2284,7 @@
   <!-- Virtual screen -->
   <string name="shortcut_value_virtual_screen" translatable="false">VIRTUAL_SCREEN</string>
   <item type="id" name="hidden_buttons_menu" />
+  <item type="id" name="hidden_buttons_toggle_view_mode" />
   <item type="id" name="virtual_screen_menu" />
   <item type="id" name="virtual_screen_rescan" />
   <item type="id" name="virtual_screen_always_app" />

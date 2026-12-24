@@ -14,4 +14,9 @@
   <string name="hidden_buttons_closed">Hidden buttons off</string>
   <string name="hidden_buttons_created">Hidden buttons</string>
   <string name="hidden_buttons_empty">No hidden buttons found on this screen</string>
+  <string name="hidden_buttons_view_list">View hidden buttons as list</string>
+  <string name="hidden_buttons_view_overlay">View hidden buttons as overlay</string>
+  <string name="hidden_buttons_list_header">Hidden buttons (%1$d)</string>
+  <string name="hidden_buttons_switch_overlay">Overlay</string>
+  <string name="hidden_buttons_close_btn">Close</string>
 </resources>

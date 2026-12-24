@@ -14,4 +14,9 @@
   <string name="hidden_buttons_closed">Đã tắt Các nút bị ẩn</string>
   <string name="hidden_buttons_created">Các nút bị ẩn</string>
   <string name="hidden_buttons_empty">Không tìm thấy nút bị ẩn nào trên màn hình này</string>
+  <string name="hidden_buttons_view_list">Xem dạng danh sách</string>
+  <string name="hidden_buttons_view_overlay">Xem dạng lớp phủ</string>
+  <string name="hidden_buttons_list_header">Các nút bị ẩn (%1$d)</string>
+  <string name="hidden_buttons_switch_overlay">Lớp phủ</string>
+  <string name="hidden_buttons_close_btn">Đóng</string>
 </resources>

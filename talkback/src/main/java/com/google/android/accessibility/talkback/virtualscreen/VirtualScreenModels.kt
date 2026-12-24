@@ -43,6 +43,7 @@ object VirtualScreenSettings {
   private const val PREF_ENHANCED_RECOGNITION = "pref_enhanced_icon_ocr_recognition"
   private const val PREF_AUTO_REFRESH_RECOGNITION = "pref_auto_refresh_recognition"
   private const val PREF_AUTO_REFRESH_INTERVAL_HOURS = "pref_auto_refresh_recognition_interval_hours"
+  private const val PREF_HIDDEN_BUTTONS_LIST_MODE = "pref_hidden_buttons_list_mode"
 
   const val DEFAULT_AUTO_REFRESH_INTERVAL_HOURS = 72
   const val DEFAULT_VIRTUAL_SCREEN_MEMORY_HOURS = 72L
@@ -118,6 +119,20 @@ object VirtualScreenSettings {
     val prefs = SharedPreferencesUtils.getSharedPreferences(context)
     val next = !isAutoLabelEnabled(context)
     prefs.edit().putBoolean(PREF_AUTO_LABEL, next).apply()
+    return next
+  }
+
+  /** Whether Hidden Buttons should be displayed as a scrollable list instead of a 1:1 overlay. */
+  @JvmStatic
+  fun isHiddenButtonsListMode(context: Context): Boolean =
+    SharedPreferencesUtils.getSharedPreferences(context)
+      .getBoolean(PREF_HIDDEN_BUTTONS_LIST_MODE, false)
+
+  @JvmStatic
+  fun toggleHiddenButtonsListMode(context: Context): Boolean {
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val next = !isHiddenButtonsListMode(context)
+    prefs.edit().putBoolean(PREF_HIDDEN_BUTTONS_LIST_MODE, next).apply()
     return next
   }
 }

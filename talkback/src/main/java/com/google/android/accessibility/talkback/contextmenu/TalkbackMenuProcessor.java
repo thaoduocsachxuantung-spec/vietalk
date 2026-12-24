@@ -788,6 +788,7 @@ public class TalkbackMenuProcessor {
 
   private void addVirtualScreenMenu(ContextMenu menu) {
     menu.removeItem(R.id.hidden_buttons_menu);
+    menu.removeItem(R.id.hidden_buttons_toggle_view_mode);
     menu.removeItem(R.id.virtual_screen_menu);
     menu.removeItem(R.id.virtual_screen_rescan);
     menu.removeItem(R.id.virtual_screen_always_app);
@@ -801,6 +802,18 @@ public class TalkbackMenuProcessor {
         service.getString(
             hiddenActive ? R.string.hidden_buttons_turn_off : R.string.title_hidden_buttons),
         node -> VirtualScreenManager.toggleHiddenButtons(service, pipeline));
+    if (hiddenActive) {
+      boolean isListMode = VirtualScreenManager.isHiddenButtonsListMode(service);
+      addAfterMenuCloses(
+          menu,
+          R.id.hidden_buttons_toggle_view_mode,
+          ORDER_SUMMARIZE_VIEW,
+          service.getString(
+              isListMode
+                  ? R.string.hidden_buttons_view_overlay
+                  : R.string.hidden_buttons_view_list),
+          node -> VirtualScreenManager.toggleHiddenButtonsDisplayMode(service, pipeline));
+    }
 
     boolean isActive = VirtualScreenManager.isFullVirtualScreenActive();
     if (isActive) {
