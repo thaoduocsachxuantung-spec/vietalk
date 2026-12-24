@@ -225,6 +225,9 @@ public class SpeechControllerImpl implements SpeechController {
   /** Whether we should request audio focus during speech. */
   private boolean useAudioFocus = false;
 
+  /** Whether this controller currently holds transient audio focus. */
+  private boolean hasAudioFocus = false;
+
   /** The text-to-speech screen overlay. */
   private TextToSpeechOverlay ttsOverlay;
 
@@ -504,13 +507,35 @@ public class SpeechControllerImpl implements SpeechController {
   public void setUseAudioFocus(boolean useAudioFocus) {
     this.useAudioFocus = useAudioFocus;
     if (!this.useAudioFocus) {
-      LogUtils.v(TAG, "Abandon Audio Focus.");
-      if (BuildVersionUtils.isAtLeastO()) {
-        audioManager.abandonAudioFocusRequest(mAudioFocusRequest);
-      } else {
-        audioManager.abandonAudioFocus(mAudioFocusListener);
-      }
+      abandonAudioFocus();
     }
+  }
+
+  private void requestAudioFocusIfNeeded() {
+    if (hasAudioFocus) {
+      return;
+    }
+    LogUtils.v(TAG, "Request Audio Focus.");
+    if (BuildVersionUtils.isAtLeastO()) {
+      audioManager.requestAudioFocus(mAudioFocusRequest);
+    } else {
+      audioManager.requestAudioFocus(
+          mAudioFocusListener, DEFAULT_STREAM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+    }
+    hasAudioFocus = true;
+  }
+
+  private void abandonAudioFocus() {
+    if (!hasAudioFocus && useAudioFocus) {
+      return;
+    }
+    LogUtils.v(TAG, "Abandon Audio Focus.");
+    if (BuildVersionUtils.isAtLeastO()) {
+      audioManager.abandonAudioFocusRequest(mAudioFocusRequest);
+    } else {
+      audioManager.abandonAudioFocus(mAudioFocusListener);
+    }
+    hasAudioFocus = false;
   }
 
   public void setUseIntonation(boolean useIntonation) {
@@ -1915,6 +1940,9 @@ public class SpeechControllerImpl implements SpeechController {
   @Override
   public void shutdown() {
     interrupt(false /* stopTtsSpeechCompletely */);
+    if (hasAudioFocus) {
+      abandonAudioFocus();
+    }
 
     failoverTts.shutdown();
 
@@ -2367,13 +2395,7 @@ public class SpeechControllerImpl implements SpeechController {
     }
 
     if (useAudioFocus) {
-      LogUtils.v(TAG, "Request Audio Focus.");
-      if (BuildVersionUtils.isAtLeastO()) {
-        audioManager.requestAudioFocus(mAudioFocusRequest);
-      } else {
-        audioManager.requestAudioFocus(
-            mAudioFocusListener, DEFAULT_STREAM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
-      }
+      requestAudioFocusIfNeeded();
     }
 
     if (mIsSpeaking) {
@@ -2422,12 +2444,8 @@ public class SpeechControllerImpl implements SpeechController {
       }
     }
 
-    if (useAudioFocus) {
-      if (BuildVersionUtils.isAtLeastO()) {
-        audioManager.abandonAudioFocusRequest(mAudioFocusRequest);
-      } else {
-        audioManager.abandonAudioFocus(mAudioFocusListener);
-      }
+    if (hasAudioFocus) {
+      abandonAudioFocus();
     }
 
     mIsSpeaking = false;
