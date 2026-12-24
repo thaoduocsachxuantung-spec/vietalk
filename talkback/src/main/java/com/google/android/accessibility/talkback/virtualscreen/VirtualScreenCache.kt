@@ -226,7 +226,7 @@ object VirtualScreenCache {
     } else {
       record.put("items", updated)
     }
-    persistJson(context, json)
+    saveJson(context, json)
     return true
   }
 
