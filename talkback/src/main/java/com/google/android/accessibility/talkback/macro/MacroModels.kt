@@ -210,8 +210,11 @@ object MacroStore {
   private const val PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED = "pref_macro_tiktok_play_pause_v3_migrated"
   private const val PREF_TIKTOK_SPEED_LOCK_SEEDED = "pref_macro_tiktok_speed_lock_seeded"
   private const val PREF_TIKTOK_SPEED_LOCK_REMOVED = "pref_macro_tiktok_speed_lock_removed"
+  private const val PREF_TIKTOK_NAV_SEEDED = "pref_macro_tiktok_nav_seeded"
   const val ID_TIKTOK_PLAY_PAUSE = "default_tiktok_play_pause"
   const val ID_TIKTOK_SPEED_LOCK = "default_tiktok_speed_lock"
+  const val ID_TIKTOK_NEXT_VIDEO = "default_tiktok_next_video"
+  const val ID_TIKTOK_PREV_VIDEO = "default_tiktok_prev_video"
 
   @JvmStatic
   fun getAll(context: Context): List<Macro> {
@@ -280,6 +283,7 @@ object MacroStore {
         .putBoolean(PREF_TIKTOK_PLAY_PAUSE_V3_MIGRATED, true)
         .putBoolean(PREF_TIKTOK_SPEED_LOCK_SEEDED, true)
         .putBoolean(PREF_TIKTOK_SPEED_LOCK_REMOVED, true)
+        .putBoolean(PREF_TIKTOK_NAV_SEEDED, true)
         .putString(PREF_MACROS_JSON, arr.toString())
         .apply()
       return
@@ -298,6 +302,9 @@ object MacroStore {
     }
     if (!prefs.getBoolean(PREF_TIKTOK_SPEED_LOCK_REMOVED, false)) {
       removeMacroById(prefs, ID_TIKTOK_SPEED_LOCK, PREF_TIKTOK_SPEED_LOCK_REMOVED)
+    }
+    if (!prefs.getBoolean(PREF_TIKTOK_NAV_SEEDED, false)) {
+      seedTikTokNavMacros(context, prefs)
     }
   }
 
@@ -399,6 +406,36 @@ object MacroStore {
       }
     }
     prefs.edit().putBoolean(PREF_TIKTOK_PLAY_PAUSE_SEEDED, true).apply()
+  }
+
+  private fun seedTikTokNavMacros(context: Context, prefs: SharedPreferences) {
+    val raw = prefs.getString(PREF_MACROS_JSON, null)
+    if (raw != null) {
+      runCatching {
+        val arr = JSONArray(raw)
+        val existingIds = mutableSetOf<String>()
+        for (i in 0 until arr.length()) {
+          arr.optJSONObject(i)?.optString("id")?.let { existingIds.add(it) }
+        }
+        val defaults = createDefaultMacros(context)
+        val editor = prefs.edit().putBoolean(PREF_TIKTOK_NAV_SEEDED, true)
+        var changed = false
+        for (targetId in listOf(ID_TIKTOK_NEXT_VIDEO, ID_TIKTOK_PREV_VIDEO)) {
+          if (targetId !in existingIds) {
+            defaults.firstOrNull { it.id == targetId }?.let {
+              arr.put(it.toJson())
+              changed = true
+            }
+          }
+        }
+        if (changed) {
+          editor.putString(PREF_MACROS_JSON, arr.toString())
+        }
+        editor.apply()
+        return
+      }
+    }
+    prefs.edit().putBoolean(PREF_TIKTOK_NAV_SEEDED, true).apply()
   }
 
   private fun migrateDefaultTikTokSpeedMacro(context: Context, prefs: SharedPreferences) {
@@ -525,6 +562,38 @@ object MacroStore {
               type = MacroStepType.CLICK_LABEL,
               targetLabels =
                 "id:com.ss.android.ugc.trill:id/tv_bt2 | id:com.zhiliaoapp.musically:id/tv_bt2 | Tạm dừng | Tạm dừng video | Dừng | Dừng phát | Pause | Pause video | Stop | Chơi | Phát | Phát video | Bắt đầu | Play | Play video | Video",
+              delayAfterMs = 200L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+          ),
+      ),
+      Macro(
+        id = ID_TIKTOK_NEXT_VIDEO,
+        name = context.getString(R.string.macro_default_tiktok_next_video_name),
+        appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
+        steps =
+          listOf(
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels =
+                "id:com.ss.android.ugc.trill:id/tv_bt3 | id:com.zhiliaoapp.musically:id/tv_bt3 | Tiếp",
+              delayAfterMs = 200L,
+              onSuccess = MacroSuccessAction.STOP,
+              onFailure = MacroFailureAction.STOP_UNAVAILABLE,
+            ),
+          ),
+      ),
+      Macro(
+        id = ID_TIKTOK_PREV_VIDEO,
+        name = context.getString(R.string.macro_default_tiktok_prev_video_name),
+        appPackages = listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
+        steps =
+          listOf(
+            MacroStep(
+              type = MacroStepType.CLICK_LABEL,
+              targetLabels =
+                "id:com.ss.android.ugc.trill:id/tv_bt1 | id:com.zhiliaoapp.musically:id/tv_bt1 | Trước",
               delayAfterMs = 200L,
               onSuccess = MacroSuccessAction.STOP,
               onFailure = MacroFailureAction.STOP_UNAVAILABLE,

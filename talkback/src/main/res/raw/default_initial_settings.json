@@ -224,9 +224,17 @@
     "t": "string",
     "v": "gemini-3.8-flash"
   },
+  "pref_gesture_fallback_pref_shortcut_down": {
+    "t": "string",
+    "v": "SELECTED_SETTING_NEXT_ACTION"
+  },
   "pref_gesture_fallback_pref_shortcut_three_finger_double_tap": {
     "t": "string",
     "v": "COPY"
+  },
+  "pref_gesture_fallback_pref_shortcut_up": {
+    "t": "string",
+    "v": "SELECTED_SETTING_PREVIOUS_ACTION"
   },
   "pref_gesture_set_key": {
     "t": "string",
@@ -744,6 +752,10 @@
     "t": "bool",
     "v": false
   },
+  "pref_shortcut_down": {
+    "t": "string",
+    "v": "MACRO:default_tiktok_prev_video"
+  },
   "pref_shortcut_down_and_right": {
     "t": "string",
     "v": "EDITING"
@@ -851,6 +863,10 @@
   "pref_shortcut_two_finger_triple_tap_and_hold": {
     "t": "string",
     "v": "INSPECT_ITEM"
+  },
+  "pref_shortcut_up": {
+    "t": "string",
+    "v": "MACRO:default_tiktok_next_video"
   },
   "pref_shortcut_up_and_down": {
     "t": "string",
