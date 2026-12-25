@@ -113,7 +113,7 @@
   },
   "pref_detailed_image_description_key": {
     "t": "bool",
-    "v": true
+    "v": false
   },
   "pref_diagnosis_mode": {
     "t": "bool",
@@ -406,7 +406,7 @@
   },
   "pref_on_device_ai_short_prompts": {
     "t": "bool",
-    "v": false
+    "v": true
   },
   "pref_page_navigation_menu_setting_key": {
     "t": "bool",
