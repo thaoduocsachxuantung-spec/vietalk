@@ -51,7 +51,7 @@ import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 class AiAssistantActivity : AppCompatActivity() {
 
   private lateinit var client: AiAssistantClient
-  private lateinit var historyView: TextView
+  private lateinit var historyContainer: LinearLayout
   private lateinit var historyScroll: ScrollView
   private lateinit var attachBtn: Button
   private lateinit var inputBox: EditText
@@ -133,17 +133,18 @@ class AiAssistantActivity : AppCompatActivity() {
         addView(attachBtn)
       }
 
-    // Chat history
-    historyView =
-      TextView(this).apply {
-        textSize = 15f
+    // Chat history: each message is its own TextView so TalkBack swipes between
+    // question and answer independently like a normal chat interface.
+    historyContainer =
+      LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
         setPadding(0, 8, 0, 8)
-        text = getString(R.string.ai_assistant_welcome)
+        addView(createChatBubble(getString(R.string.ai_assistant_welcome)))
       }
     historyScroll =
       ScrollView(this).apply {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-        addView(historyView)
+        addView(historyContainer)
       }
 
     inputBox =
@@ -443,9 +444,23 @@ class AiAssistantActivity : AppCompatActivity() {
     )
   }
 
+  private fun createChatBubble(line: String): TextView {
+    val vertPad = (10 * resources.displayMetrics.density).toInt()
+    return TextView(this).apply {
+      textSize = 15f
+      setPadding(0, vertPad, 0, vertPad)
+      text = line
+      importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+      setTextIsSelectable(true)
+    }
+  }
+
   private fun appendChat(line: String) {
+    if (chatLines.isEmpty()) {
+      historyContainer.removeAllViews()
+    }
     chatLines.add(line)
-    historyView.text = chatLines.joinToString("\n\n")
+    historyContainer.addView(createChatBubble(line))
     historyScroll.post { historyScroll.fullScroll(View.FOCUS_DOWN) }
   }
 
