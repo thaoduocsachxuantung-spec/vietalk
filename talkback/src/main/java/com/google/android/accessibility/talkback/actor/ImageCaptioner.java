@@ -257,34 +257,35 @@ public class ImageCaptioner extends Handler
   @Nullable private ProgressTonePlayer iconProgressTonePlayer;
   private int iconProgressToneRequestId = -1;
   private long iconProgressToneTimeoutMs = AI_ICON_MAX_WAITING_TIME_MS;
-  private final Runnable startIconProgressToneRunnable =
-      () -> {
-        int requestId = iconProgressToneRequestId;
-        if (requestId < 0 || captionResults.getCaptionResult(requestId) == null || pipeline == null) {
-          return;
-        }
-        if ((service instanceof TalkBackService && ((TalkBackService) service).isPhoneCallActive())
-            || FailoverTextToSpeech.isYieldingAccessibilityStreamForVoiceInput()
-            || !SharedPreferencesUtils.getBooleanPref(
-                SharedPreferencesUtils.getSharedPreferences(service),
-                service.getResources(),
-                R.string.pref_soundback_key,
-                R.bool.pref_soundback_default)) {
-          return;
-        }
-        ProgressTonePlayer player =
-            new ProgressTonePlayer(
-                new DefaultProgressToneProvider(),
-                tone -> {
-                  if (pipeline != null) {
-                    pipeline.returnFeedback(EVENT_ID_UNTRACKED, tone.tone);
-                  }
-                },
-                () -> iconProgressToneTimeoutMs,
-                () -> {});
-        iconProgressTonePlayer = player;
-        player.play(/* playTone= */ true, /* delayPlayTone= */ false);
-      };
+  private final Runnable startIconProgressToneRunnable = this::onStartIconProgressTone;
+
+  private void onStartIconProgressTone() {
+    int requestId = iconProgressToneRequestId;
+    if (requestId < 0 || captionResults.getCaptionResult(requestId) == null || pipeline == null) {
+      return;
+    }
+    if ((service instanceof TalkBackService && ((TalkBackService) service).isPhoneCallActive())
+        || FailoverTextToSpeech.isYieldingAccessibilityStreamForVoiceInput()
+        || !SharedPreferencesUtils.getBooleanPref(
+            SharedPreferencesUtils.getSharedPreferences(service),
+            service.getResources(),
+            R.string.pref_soundback_key,
+            R.bool.pref_soundback_default)) {
+      return;
+    }
+    ProgressTonePlayer player =
+        new ProgressTonePlayer(
+            new DefaultProgressToneProvider(),
+            tone -> {
+              if (pipeline != null) {
+                pipeline.returnFeedback(EVENT_ID_UNTRACKED, tone.tone);
+              }
+            },
+            () -> iconProgressToneTimeoutMs,
+            () -> {});
+    iconProgressTonePlayer = player;
+    player.play(/* playTone= */ true, /* delayPlayTone= */ false);
+  }
 
   /**
    * The unique ID for caption requests. The ID of different caption requests for a node are the
