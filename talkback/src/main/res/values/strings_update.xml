@@ -46,6 +46,12 @@
     <string name="update_ready_title">VieTalk update ready to install</string>
     <!-- Notification body shown when the update APK finished downloading in the background. [CHAR LIMIT=NONE] -->
     <string name="update_ready_text">Tap to install now</string>
+    <!-- Button to install the downloaded update immediately. [CHAR LIMIT=NONE] -->
+    <string name="update_install_now">Install now</string>
+    <!-- Button to dismiss the update prompt until later. [CHAR LIMIT=NONE] -->
+    <string name="update_later">Later</string>
+    <!-- Main menu item pinned at top while a downloaded update is pending installation. [CHAR LIMIT=NONE] -->
+    <string name="update_menu_install_now">Install update</string>
     <!-- Toast shown when the update cannot be downloaded or installed. [CHAR LIMIT=NONE] -->
     <string name="update_install_failed">Could not install the update</string>
     <!-- Toast shown on a watch when the update cannot be downloaded over Wi-Fi, for example because the Wi-Fi connection dropped. [CHAR LIMIT=NONE] -->

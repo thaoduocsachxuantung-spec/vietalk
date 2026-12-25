@@ -22,6 +22,9 @@
   <string name="update_download_waiting_network">Đang chờ có mạng để tải tiếp (%1$d%%)</string>
   <string name="update_ready_title">Bản cập nhật VieTalk đã tải xong</string>
   <string name="update_ready_text">Nhấn để cài đặt ngay</string>
+  <string name="update_install_now">Cài đặt ngay</string>
+  <string name="update_later">Để sau</string>
+  <string name="update_menu_install_now">Cài đặt bản cập nhật</string>
   <string name="update_install_failed">Không thể cài đặt bản cập nhật</string>
   <string name="update_wifi_download_failed">Không thể tải bản cập nhật qua Wi-Fi</string>
   <string name="update_install_canceled">Đã hủy cập nhật</string>

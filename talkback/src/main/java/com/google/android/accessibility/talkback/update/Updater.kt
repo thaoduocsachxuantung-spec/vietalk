@@ -18,8 +18,10 @@ package com.google.android.accessibility.talkback.update
 
 import android.app.Activity
 import android.app.ActivityOptions
+import android.app.AlertDialog
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.view.WindowManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -100,6 +102,8 @@ object Updater {
 
   /** Whether an update is being downloaded or installed. Only the main thread uses it. */
   private var installing = false
+  private var activeUpdateOverlayDialog: AlertDialog? = null
+  private var activeReadyOverlayDialog: AlertDialog? = null
   private var retryCount = 0
   private var lastProgressPercent = 0
   private var retryRunnable: Runnable? = null
@@ -188,14 +192,19 @@ object Updater {
         }
       prefs.edit().putLong(PREF_LAST_CHECK_TIME, System.currentTimeMillis()).apply()
       if (update != null && update.build > prefs.getInt(PREF_LAST_NOTIFIED_BUILD, 0)) {
-        // A notification that Android won't show doesn't count, so the build is still announced
-        // once notifications are allowed.
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+        val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val service = TalkBackService.getInstance()
+        if (!notificationsEnabled && service == null) {
           LogUtils.w(TAG, "Build %d is available, but notifications are off", update.build)
           return@execute
         }
         prefs.edit().putInt(PREF_LAST_NOTIFIED_BUILD, update.build).apply()
-        showNotification(context, update)
+        if (notificationsEnabled) {
+          showNotification(context, update)
+        }
+        if (service != null) {
+          showAutoUpdateOverlayDialog(service, update)
+        }
       }
     }
   }
@@ -367,6 +376,118 @@ object Updater {
     } else {
       wifi.acquire { network -> downloadAndInstall(appContext, downloadUrl, network) }
     }
+  }
+
+  private fun showAutoUpdateOverlayDialog(service: TalkBackService, update: UpdateInfo) {
+    mainHandler.post {
+      runCatching {
+        activeUpdateOverlayDialog?.dismiss()
+        val title: String
+        val message: String
+        if (update.move) {
+          title = service.getString(R.string.update_move_title)
+          message = service.getString(R.string.update_move_dialog_message)
+        } else {
+          title = service.getString(R.string.update_dialog_title, update.build)
+          message =
+            if (isVietnameseLocale(service)) {
+              service.getString(R.string.update_dialog_localized_message, update.build)
+            } else {
+              update.changes
+                .joinToString("\n")
+                .ifEmpty { service.getString(R.string.update_notification_text, update.build) }
+            }
+        }
+        val dialog =
+          AlertDialog.Builder(service)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(R.string.update_dialog_install) { d, _ ->
+              d.dismiss()
+              activeUpdateOverlayDialog = null
+              install(service, update.downloadUrl)
+            }
+            .setNegativeButton(R.string.update_later) { d, _ ->
+              d.dismiss()
+              activeUpdateOverlayDialog = null
+            }
+            .setOnCancelListener { activeUpdateOverlayDialog = null }
+            .setCancelable(true)
+            .create()
+        dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+        activeUpdateOverlayDialog = dialog
+        dialog.show()
+      }.onFailure { e ->
+        LogUtils.w(TAG, "Cannot show auto-update overlay dialog: %s", e.message)
+      }
+    }
+  }
+
+  private fun showInstallReadyOverlayDialog(service: TalkBackService, confirmIntent: Intent): Boolean {
+    return try {
+      mainHandler.post {
+        runCatching {
+          activeReadyOverlayDialog?.dismiss()
+          val dialog =
+            AlertDialog.Builder(service)
+              .setTitle(R.string.update_ready_title)
+              .setMessage(R.string.update_ready_text)
+              .setPositiveButton(R.string.update_install_now) { d, _ ->
+                d.dismiss()
+                activeReadyOverlayDialog = null
+                launchConfirmIntent(service, confirmIntent)
+              }
+              .setNegativeButton(R.string.update_later) { d, _ ->
+                d.dismiss()
+                activeReadyOverlayDialog = null
+              }
+              .setOnCancelListener { activeReadyOverlayDialog = null }
+              .setCancelable(true)
+              .create()
+          dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+          activeReadyOverlayDialog = dialog
+          dialog.show()
+        }.onFailure { e ->
+          LogUtils.w(TAG, "Cannot show install-ready overlay dialog: %s", e.message)
+        }
+      }
+      true
+    } catch (e: RuntimeException) {
+      LogUtils.w(TAG, "Cannot schedule install-ready overlay dialog: %s", e.message)
+      false
+    }
+  }
+
+  private fun launchConfirmIntent(context: Context, confirmIntent: Intent) {
+    val launchIntent = confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val launchContext: Context = TalkBackService.getInstance() ?: context.applicationContext
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        val options =
+          ActivityOptions.makeBasic()
+            .setPendingIntentBackgroundActivityStartMode(
+              ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+            )
+        launchContext.startActivity(launchIntent, options.toBundle())
+      } else {
+        launchContext.startActivity(launchIntent)
+      }
+    } catch (e: RuntimeException) {
+      LogUtils.w(TAG, "Cannot open the install prompt via %s: %s", launchContext.javaClass.simpleName, e)
+      try {
+        context.applicationContext.startActivity(launchIntent)
+      } catch (fallbackEx: RuntimeException) {
+        LogUtils.e(TAG, "Cannot open the install prompt: %s", fallbackEx)
+        toast(context.applicationContext, R.string.update_install_failed)
+      }
+    }
+  }
+
+  /** Returns true when a downloaded update APK is cached and waiting to be installed. */
+  @JvmStatic
+  fun hasPendingUpdate(context: Context): Boolean {
+    val apk = File(File(context.applicationContext.cacheDir, "update"), APK_FILE_NAME)
+    return apk.exists() && apk.length() > 0L
   }
 
   /** Installs an already-downloaded APK from cache (called when tapping the ready notification). */
@@ -768,30 +889,15 @@ object Updater {
           toast(appContext, R.string.update_install_failed)
           return
         }
-        val launchIntent = confirmIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        // Prefer active TalkBackService (AccessibilityService) so Android 10–14+ background
-        // activity launch restrictions do not silently block the install prompt after download.
-        val launchContext: Context = TalkBackService.getInstance() ?: appContext
-        try {
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val options =
-              ActivityOptions.makeBasic()
-                .setPendingIntentBackgroundActivityStartMode(
-                  ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-                )
-            launchContext.startActivity(launchIntent, options.toBundle())
-          } else {
-            launchContext.startActivity(launchIntent)
-          }
-        } catch (e: RuntimeException) {
-          LogUtils.w(TAG, "Cannot open the install prompt via %s: %s", launchContext.javaClass.simpleName, e)
-          try {
-            appContext.startActivity(launchIntent)
-          } catch (fallbackEx: RuntimeException) {
-            LogUtils.e(TAG, "Cannot open the install prompt: %s", fallbackEx)
-            toast(appContext, R.string.update_install_failed)
-          }
+        val service = TalkBackService.getInstance()
+        if (service != null) {
+          // Present an accessibility overlay dialog so the user taps "Install now" directly
+          // (avoids Android 14 / Xiaomi background activity launch blocks). If the user taps
+          // "Later" or the dialog cannot be shown, "Install update" remains at top of main menu.
+          showInstallReadyOverlayDialog(service, confirmIntent)
+          return
         }
+        launchConfirmIntent(appContext, confirmIntent)
       }
       // For an update, the system stops Backtalk to replace it, and restarts the service if it
       // was on. A move installs a new app, and this one keeps running until that one is on.

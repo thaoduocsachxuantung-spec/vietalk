@@ -190,6 +190,7 @@ public class TalkbackMenuProcessor {
     // System Action
     addWindowActionMenu(menu);
     addScriptCommands(menu);
+    addInstallPendingUpdateMenuItem(menu);
     addMacrosMenu(menu);
     addAiAssistantMenu(menu);
     addVirtualScreenMenu(menu);
@@ -727,6 +728,20 @@ public class TalkbackMenuProcessor {
     for (ScriptMenuItem scriptItem : Scripts.menuItems()) {
       addAfterMenuCloses(
           menu, R.id.script_command, ORDER_SCRIPT_COMMANDS, scriptItem.getTitle(), scriptItem::run);
+    }
+  }
+
+  private void addInstallPendingUpdateMenuItem(ContextMenu menu) {
+    menu.removeItem(R.id.install_pending_update_menu);
+    if (com.google.android.accessibility.talkback.update.Updater.hasPendingUpdate(service)) {
+      addAfterMenuCloses(
+          menu,
+          R.id.install_pending_update_menu,
+          -100,
+          service.getString(R.string.update_menu_install_now),
+          node ->
+              com.google.android.accessibility.talkback.update.Updater.installCachedApk(service));
+      setSkipRefocusAndWindowAnnounce(menu, R.id.install_pending_update_menu, true);
     }
   }
 

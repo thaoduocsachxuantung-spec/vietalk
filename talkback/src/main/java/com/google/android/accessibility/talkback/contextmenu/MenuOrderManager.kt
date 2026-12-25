@@ -144,6 +144,7 @@ object MenuOrderManager {
     if (!prefs.contains(PREF_MENU_ORDER)) return
     val orderedIds =
       listOf(
+        R.id.install_pending_update_menu,
         R.id.macro_stop_recording,
         R.id.copy_extracted_link,
         R.id.open_extracted_link,
@@ -156,7 +157,8 @@ object MenuOrderManager {
         getOrderedEntries(context)
           .map { it.itemId }
           .filter {
-            it != R.id.macro_stop_recording &&
+            it != R.id.install_pending_update_menu &&
+              it != R.id.macro_stop_recording &&
               it != R.id.copy_extracted_link &&
               it != R.id.open_extracted_link &&
               it != R.id.copy_extracted_phone &&
