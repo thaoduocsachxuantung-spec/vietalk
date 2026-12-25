@@ -98,6 +98,9 @@ import com.google.android.accessibility.talkback.Feedback.TriggerIntent.Action;
 import com.google.android.accessibility.talkback.TalkBackService;
 import com.google.android.accessibility.talkback.actor.gemini.IconAiLabeler;
 import com.google.android.accessibility.talkback.actor.gemini.IconPromptMode;
+import com.google.android.accessibility.talkback.actor.gemini.progress.DefaultProgressToneProvider;
+import com.google.android.accessibility.talkback.actor.gemini.progress.ProgressTonePlayer;
+import com.google.android.accessibility.utils.output.FailoverTextToSpeech;
 import com.google.android.accessibility.talkback.Interpretation;
 import com.google.android.accessibility.talkback.Pipeline;
 import com.google.android.accessibility.talkback.PrimesController;
@@ -221,6 +224,7 @@ public class ImageCaptioner extends Handler
   private static final long AI_ICON_MAX_WAITING_TIME_MS = 15000;
   /** Slightly longer than the 10 s wait of each cloud provider in IconAiLabeler. */
   private static final long REMOTE_ICON_MAX_WAITING_TIME_MS = 11000;
+  private static final long ICON_PROGRESS_TONE_DELAY_MS = 600L;
   private static final long AUTO_CAPTION_FAST_DELAY_MS = 1000;
   private static final long AUTO_CAPTION_AI_DELAY_MS = 2000;
 
@@ -250,6 +254,37 @@ public class ImageCaptioner extends Handler
 
   /** A handler for showing UI elements, like a dialog. */
   private final Handler mainHandler;
+  @Nullable private ProgressTonePlayer iconProgressTonePlayer;
+  private int iconProgressToneRequestId = -1;
+  private long iconProgressToneTimeoutMs = AI_ICON_MAX_WAITING_TIME_MS;
+  private final Runnable startIconProgressToneRunnable =
+      () -> {
+        int requestId = iconProgressToneRequestId;
+        if (requestId < 0 || captionResults.getCaptionResult(requestId) == null || pipeline == null) {
+          return;
+        }
+        if ((service instanceof TalkBackService && ((TalkBackService) service).isPhoneCallActive())
+            || FailoverTextToSpeech.isYieldingAccessibilityStreamForVoiceInput()
+            || !SharedPreferencesUtils.getBooleanPref(
+                SharedPreferencesUtils.getSharedPreferences(service),
+                service.getResources(),
+                R.string.pref_soundback_key,
+                R.bool.pref_soundback_default)) {
+          return;
+        }
+        ProgressTonePlayer player =
+            new ProgressTonePlayer(
+                new DefaultProgressToneProvider(),
+                tone -> {
+                  if (pipeline != null) {
+                    pipeline.returnFeedback(EVENT_ID_UNTRACKED, tone.tone);
+                  }
+                },
+                () -> iconProgressToneTimeoutMs,
+                () -> {});
+        iconProgressTonePlayer = player;
+        player.play(/* playTone= */ true, /* delayPlayTone= */ false);
+      };
 
   /**
    * The unique ID for caption requests. The ID of different caption requests for a node are the
@@ -719,6 +754,7 @@ public class ImageCaptioner extends Handler
 
   public void shutdown() {
     // Ends all requests, so that results that come later are ignored.
+    stopIconProgressTone();
     clearRequests();
     shutdownIconDetector();
     shutdownImageDescription();
@@ -1880,6 +1916,7 @@ public class ImageCaptioner extends Handler
    * that the next screenshot request is performed.
    */
   private void abandonCaptionResults() {
+    stopIconProgressTone();
     for (CaptionResult captionResult : captionResults.removeAll()) {
       captionResult.recycleAndClearScreenshots();
       screenshotRequests.performNextRequest(captionResult.screenshotRequest);
@@ -2387,6 +2424,9 @@ public class ImageCaptioner extends Handler
 
     IconProviderEntry entry = queue.get(index);
     long timeoutMs = entry.isRemoteApi() ? REMOTE_ICON_MAX_WAITING_TIME_MS : AI_ICON_MAX_WAITING_TIME_MS;
+    if (index == 0) {
+      scheduleIconProgressTone(id, timeoutMs);
+    }
     post(() -> sendResultTimeoutMessage(id, timeoutMs));
     IconAiLabeler.labelWithProvider(
         service,
@@ -2589,6 +2629,9 @@ public class ImageCaptioner extends Handler
       @Nullable IconStoreKey storeKey) {
     post(
         () -> {
+          if (id == iconProgressToneRequestId) {
+            stopIconProgressTone();
+          }
           if (label != null && !label.trim().isEmpty()) {
             LabelTranslator.translateToVietnameseIfNeeded(
                 service,
@@ -2635,6 +2678,9 @@ public class ImageCaptioner extends Handler
       return;
     }
     if (msg.what == MSG_RESULT_TIMEOUT) {
+      if (msg.arg1 == iconProgressToneRequestId) {
+        stopIconProgressTone();
+      }
       // Obtains the caption result by requestId.
       @Nullable CaptionResult captionResult = captionResults.getCaptionResult(msg.arg1);
       if (captionResult != null) {
@@ -2695,6 +2741,25 @@ public class ImageCaptioner extends Handler
         cropImageWithNodeBounds(node, blockedScreenCapture, focusStrokeWidth, captureByWindow);
 
     return ProcessedScreens.create(blockedScreenCapture, croppedScreenCapture);
+  }
+
+  private void scheduleIconProgressTone(int requestId, long timeoutMs) {
+    stopIconProgressTone();
+    if (pipeline == null) {
+      return;
+    }
+    iconProgressToneRequestId = requestId;
+    iconProgressToneTimeoutMs = timeoutMs;
+    mainHandler.postDelayed(startIconProgressToneRunnable, ICON_PROGRESS_TONE_DELAY_MS);
+  }
+
+  private void stopIconProgressTone() {
+    mainHandler.removeCallbacks(startIconProgressToneRunnable);
+    if (iconProgressTonePlayer != null) {
+      iconProgressTonePlayer.stop();
+      iconProgressTonePlayer = null;
+    }
+    iconProgressToneRequestId = -1;
   }
 
   private void primeLogImageCaptionEvent(TimerAction timerAction, long duration) {
