@@ -47,6 +47,9 @@ import com.google.android.accessibility.utils.Filter
 import com.google.android.accessibility.utils.Performance.EVENT_ID_UNTRACKED
 import com.google.android.accessibility.utils.ocr.OcrController
 import com.google.android.accessibility.utils.ocr.OcrInfo
+import com.google.android.accessibility.utils.output.FeedbackItem
+import com.google.android.accessibility.utils.output.SpeechController.QUEUE_MODE_UNINTERRUPTIBLE_BY_NEW_SPEECH
+import com.google.android.accessibility.utils.output.SpeechController.SpeakOptions
 import com.google.android.accessibility.utils.screencapture.ScreenshotCapture
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
@@ -729,7 +732,7 @@ object VirtualScreenManager {
                 dismiss()
                 pipelineToSpeak?.returnFeedback(
                   EVENT_ID_UNTRACKED,
-                  Feedback.requestedSpeech("$reasonMsg. ${service.getString(closedMsgRes)}"),
+                  uninterruptibleSpeech("$reasonMsg. ${service.getString(closedMsgRes)}"),
                 )
               }
             }
@@ -1265,10 +1268,18 @@ object VirtualScreenManager {
     DiagnosticLogger.logEvent(service, "virtual_screen", "closed_by_back mode=${mode.name}")
     pipeline.returnFeedback(
       EVENT_ID_UNTRACKED,
-      Feedback.requestedSpeech(service.getString(msgRes)),
+      uninterruptibleSpeech(service.getString(msgRes)),
     )
     return true
   }
+
+  private fun uninterruptibleSpeech(text: CharSequence) =
+    Feedback.speech(
+      text,
+      SpeakOptions.create()
+        .setQueueMode(QUEUE_MODE_UNINTERRUPTIBLE_BY_NEW_SPEECH)
+        .setFlags(FeedbackItem.FLAG_FORCE_FEEDBACK_ALL or FeedbackItem.FLAG_NO_HISTORY),
+    )
 
   private fun showOverlay(
     service: TalkBackService,
