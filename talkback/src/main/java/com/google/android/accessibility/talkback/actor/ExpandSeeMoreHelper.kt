@@ -24,6 +24,7 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.text.style.ClickableSpan
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import com.google.android.accessibility.talkback.Feedback
 import com.google.android.accessibility.talkback.Pipeline
@@ -67,11 +68,22 @@ object ExpandSeeMoreHelper {
       "expand",
     )
   private val FUZZY_XEM_THEM = Regex("""xem\s*th[eê][mnr]{1,3}""")
+  private val TRAILING_EXPAND_PHRASE =
+    Regex(
+      """(?i)(?:[\s.…,;:·•\-–—]*(?:xem\s+thêm|xem\s+them|đọc\s+thêm|doc\s+them|hiển\s+thị\s+thêm|hien\s+thi\s+them|hiện\s+thêm|hien\s+them|xem\s+đầy\s+đủ|xem\s+day\s+du|xem\s+tiếp|xem\s+tiep|see\s+more|read\s+more|show\s+more|view\s+more|load\s+more|expand))\s*$"""
+    )
+  private val TRAILING_ELLIPSIS = Regex("""[\s….,;:·•]+$""")
+  private val LEADING_SEPARATOR = Regex("""^[\s…·•]+""")
   private val DIACRITICS = Regex("\\p{InCombiningDiacriticalMarks}+")
   private val mainHandler = Handler(Looper.getMainLooper())
 
   private const val BOTTOM_SAFE_MARGIN_DP = 108f
-  private const val SCROLL_SETTLE_DELAY_MS = 280L
+  private const val IME_SAFE_MARGIN_DP = 24f
+  private const val SCROLL_SETTLE_DELAY_MS = 380L
+  private const val MAX_SCROLL_ATTEMPTS = 4
+  private const val MIN_SCROLL_DELTA_PX = 8
+  private const val MIN_PREFIX_LEN_FOR_CONTINUATION = 8
+  private const val ANCHOR_SUFFIX_LEN = 32
   private const val TAP_VERIFY_DELAY_MS = 600L
   private const val REFOCUS_DELAY_MS = 500L
   private const val TEXT_PREFIX_LEN = 40
@@ -146,9 +158,9 @@ object ExpandSeeMoreHelper {
         return@ensureBottomVisibleThen
       }
 
-      val initialTextLen = AccessibilityNodeInfoUtils.getText(node)?.length ?: 0
+      val initialTextLen = textPrefix.length
 
-      runOcrThenTap(service, pipeline, node, visibleBounds, initialTextLen)
+      runOcrThenTap(service, pipeline, node, visibleBounds, initialTextLen, textPrefix)
     }
   }
 
@@ -205,13 +217,38 @@ object ExpandSeeMoreHelper {
     return false
   }
 
+  private fun getKeyboardTop(service: TalkBackService): Int? {
+    val windows = runCatching { service.windows }.getOrNull() ?: return null
+    val imeRect = Rect()
+    var bestTop: Int? = null
+    for (window in windows) {
+      if (window.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+        window.getBoundsInScreen(imeRect)
+        if (!imeRect.isEmpty && imeRect.top > 0) {
+          bestTop = if (bestTop == null) imeRect.top else minOf(bestTop, imeRect.top)
+        }
+      }
+    }
+    return bestTop
+  }
+
+  private fun computeVisibleBottom(service: TalkBackService): Int {
+    val screenHeight = service.resources.displayMetrics.heightPixels
+    val defaultSafeBottom = screenHeight - dp(service, BOTTOM_SAFE_MARGIN_DP)
+    val imeTop = getKeyboardTop(service)
+    return if (imeTop != null) {
+      minOf(defaultSafeBottom, imeTop - dp(service, IME_SAFE_MARGIN_DP)).coerceAtLeast(1)
+    } else {
+      defaultSafeBottom.coerceAtLeast(1)
+    }
+  }
+
   private fun ensureBottomVisibleThen(
     service: TalkBackService,
     node: AccessibilityNodeInfoCompat,
     onReady: (Rect) -> Unit,
   ) {
-    val screenHeight = service.resources.displayMetrics.heightPixels
-    val safeBottom = screenHeight - dp(service, BOTTOM_SAFE_MARGIN_DP)
+    val safeBottom = computeVisibleBottom(service)
     val bounds = Rect()
     node.getBoundsInScreen(bounds)
 
@@ -230,33 +267,69 @@ object ExpandSeeMoreHelper {
           onReady(afterShow)
           return@postDelayed
         }
-        swipeUp(service) {
-          mainHandler.postDelayed(
-            {
-              node.refresh()
-              val afterSwipe = Rect()
-              node.getBoundsInScreen(afterSwipe)
-              onReady(afterSwipe)
-            },
-            SCROLL_SETTLE_DELAY_MS,
-          )
-        }
+        scrollUntilVisible(service, node, safeBottom, afterShow.bottom, attempt = 0, onReady)
       },
       SCROLL_SETTLE_DELAY_MS,
     )
   }
 
-  private fun swipeUp(service: TalkBackService, onFinished: (Boolean) -> Unit) {
+  private fun scrollUntilVisible(
+    service: TalkBackService,
+    node: AccessibilityNodeInfoCompat,
+    safeBottom: Int,
+    prevBottom: Int,
+    attempt: Int,
+    onReady: (Rect) -> Unit,
+  ) {
+    if (attempt >= MAX_SCROLL_ATTEMPTS) {
+      val finalBounds = Rect()
+      node.getBoundsInScreen(finalBounds)
+      onReady(finalBounds)
+      return
+    }
+    val currentSafeBottom = computeVisibleBottom(service).coerceAtMost(safeBottom)
+    swipeUp(service, currentSafeBottom) {
+      mainHandler.postDelayed(
+        {
+          node.refresh()
+          val afterSwipe = Rect()
+          node.getBoundsInScreen(afterSwipe)
+          val moved = kotlin.math.abs(afterSwipe.bottom - prevBottom) > MIN_SCROLL_DELTA_PX
+          if (afterSwipe.isEmpty || afterSwipe.bottom <= currentSafeBottom || !moved) {
+            onReady(afterSwipe)
+          } else {
+            scrollUntilVisible(
+              service,
+              node,
+              currentSafeBottom,
+              afterSwipe.bottom,
+              attempt + 1,
+              onReady,
+            )
+          }
+        },
+        SCROLL_SETTLE_DELAY_MS,
+      )
+    }
+  }
+
+  private fun swipeUp(
+    service: TalkBackService,
+    visibleBottom: Int,
+    onFinished: (Boolean) -> Unit,
+  ) {
     val metrics = service.resources.displayMetrics
     val x = (metrics.widthPixels / 2f).coerceAtLeast(1f)
-    val startY = (metrics.heightPixels * 0.65f).coerceAtLeast(1f)
-    val endY = (metrics.heightPixels * 0.45f).coerceAtLeast(1f)
+    val maxStartY = (metrics.heightPixels * 0.72f).coerceAtLeast(1f)
+    val startY = (visibleBottom * 0.80f).coerceIn(1f, maxStartY)
+    val distance = (visibleBottom * 0.35f).coerceAtLeast(dp(service, 160f).toFloat())
+    val endY = (startY - distance).coerceAtLeast(dp(service, 48f).toFloat())
     val path =
       Path().apply {
         moveTo(x, startY)
         lineTo(x, endY)
       }
-    dispatchToApp(service, x, startY, path, 180L, onFinished)
+    dispatchToApp(service, x, startY, path, 200L, onFinished)
   }
 
   private fun runOcrThenTap(
@@ -265,6 +338,7 @@ object ExpandSeeMoreHelper {
     node: AccessibilityNodeInfoCompat,
     bounds: Rect,
     initialTextLen: Int,
+    initialTextPrefix: String,
   ) {
     fun fail(reason: String) {
       logUnavailable(service, node, reason)
@@ -276,10 +350,12 @@ object ExpandSeeMoreHelper {
         fail("screenshot_null")
         return@takeScreenshot
       }
+      val imeTop = getKeyboardTop(service)
+      val maxCropBottom = if (imeTop != null) minOf(bitmap.height, imeTop) else bitmap.height
       val left = bounds.left.coerceIn(0, (bitmap.width - 1).coerceAtLeast(0))
-      val top = bounds.top.coerceIn(0, (bitmap.height - 1).coerceAtLeast(0))
+      val top = bounds.top.coerceIn(0, (maxCropBottom - 1).coerceAtLeast(0))
       val right = bounds.right.coerceIn(left + 1, bitmap.width)
-      val bottom = bounds.bottom.coerceIn(top + 1, bitmap.height)
+      val bottom = bounds.bottom.coerceIn(top + 1, maxCropBottom.coerceAtLeast(top + 1))
       val width = right - left
       val height = bottom - top
       if (width <= 1 || height <= 1) {
@@ -310,9 +386,7 @@ object ExpandSeeMoreHelper {
             mainHandler.postDelayed(
               {
                 if (didExpandSucceed(node, bounds, initialTextLen)) {
-                  val textPrefix =
-                    AccessibilityNodeInfoUtils.getText(node)?.toString().orEmpty()
-                  refocusAndSpeak(service, pipeline, node, textPrefix)
+                  refocusAndSpeak(service, pipeline, node, initialTextPrefix)
                 } else {
                   fail("tap_no_effect")
                 }
@@ -400,19 +474,58 @@ object ExpandSeeMoreHelper {
       return
     }
     val text = AccessibilityNodeInfoUtils.getText(target)?.toString()?.takeIf { it.isNotBlank() }
+    val continuation = text?.let { extractContinuationText(rawTextPrefix, it) }
+    val speechToUse = continuation ?: text
     if (!target.isAccessibilityFocused) {
       val focused =
         pipeline.returnFeedback(
           EVENT_ID_UNTRACKED,
           Feedback.nodeAction(target, AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS),
         )
-      if (!focused && text != null) {
-        speak(service, pipeline, text)
+      if (!focused && speechToUse != null) {
+        speak(service, pipeline, speechToUse)
       }
-    } else if (text != null) {
-      speak(service, pipeline, text)
+    } else if (speechToUse != null) {
+      speak(service, pipeline, speechToUse)
     }
     DiagnosticLogger.logEventSync(service, "expand_see_more", "refocused_after_expand")
+  }
+
+  /**
+   * Returns only the newly revealed suffix after [beforeText] inside [afterText], stripping any
+   * trailing "Xem thêm" / "See more" label and ellipsis from [beforeText]. Returns `null` if the
+   * texts cannot be aligned safely so the caller can fall back to reading the full text.
+   */
+  @androidx.annotation.VisibleForTesting
+  internal fun extractContinuationText(beforeText: String, afterText: String): String? {
+    val cleanAfter = afterText.trim()
+    if (cleanAfter.isEmpty()) return null
+    val cleanBefore =
+      beforeText
+        .replace(TRAILING_EXPAND_PHRASE, "")
+        .replace(TRAILING_ELLIPSIS, "")
+        .trim()
+    if (cleanBefore.length < MIN_PREFIX_LEN_FOR_CONTINUATION) return null
+    if (cleanAfter.length <= cleanBefore.length) return null
+
+    if (cleanAfter.startsWith(cleanBefore)) {
+      return cleanAfter.substring(cleanBefore.length).replace(LEADING_SEPARATOR, "").trim()
+        .takeIf { it.isNotEmpty() }
+    }
+
+    val anchorLen = minOf(cleanBefore.length, ANCHOR_SUFFIX_LEN)
+    val anchor = cleanBefore.takeLast(anchorLen).trim()
+    if (anchor.length >= MIN_PREFIX_LEN_FOR_CONTINUATION) {
+      val idx = cleanAfter.indexOf(anchor)
+      if (idx >= 0 && idx <= cleanBefore.length + 24) {
+        val tail =
+          cleanAfter.substring(idx + anchor.length).replace(LEADING_SEPARATOR, "").trim()
+        if (tail.isNotEmpty()) {
+          return tail
+        }
+      }
+    }
+    return null
   }
 
   private fun locateExpandedNode(
