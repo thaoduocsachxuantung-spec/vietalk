@@ -2,7 +2,7 @@
   <background android:drawable="@color/colorTalkBackIcon" />
   <foreground>
       <inset
-        android:drawable="@drawable/talkback_round"
-        android:inset="21.88%" />
+        android:drawable="@drawable/vietalk_logo"
+        android:inset="16%" />
   </foreground>
 </adaptive-icon>
