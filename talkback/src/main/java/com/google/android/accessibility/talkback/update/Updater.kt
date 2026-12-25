@@ -819,6 +819,11 @@ object Updater {
     val params =
       PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
         setAppPackageName(apkPackage)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && apkPackage == context.packageName) {
+          // Safe official API for self-updates on Android 12+; if the device/ROM still requires
+          // confirmation, Android returns STATUS_PENDING_USER_ACTION and the existing dialog runs.
+          setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
       }
     val sessionId = installer.createSession(params)
     try {
