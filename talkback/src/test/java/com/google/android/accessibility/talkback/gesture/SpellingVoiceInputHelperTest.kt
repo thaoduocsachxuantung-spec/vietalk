@@ -23,27 +23,27 @@ import org.junit.Test
 class SpellingVoiceInputHelperTest {
 
   @Test
-  fun format_mergesSpelledLettersAndRemovesUnwantedSpaces() {
+  fun format_mergesTokensVerbatimAndRemovesUnwantedSpaces() {
     assertEquals("hello", SpellingVoiceInputHelper.format("h e l l o"))
-    assertEquals("cat", SpellingVoiceInputHelper.format("see ay tee"))
-    assertEquals("wow", SpellingVoiceInputHelper.format("double u oh double you"))
-    assertEquals("xyz", SpellingVoiceInputHelper.format("ex why zed"))
+    assertEquals("seeyou", SpellingVoiceInputHelper.format("see you"))
+    assertEquals("beokay", SpellingVoiceInputHelper.format("be okay"))
+    assertEquals("vietnam", SpellingVoiceInputHelper.format("v i e t n a m"))
   }
 
   @Test
   fun format_separatesWordsOnlyOnSpaceKeywords() {
     assertEquals("hello world", SpellingVoiceInputHelper.format("h e l l o cách w o r l d"))
-    assertEquals("my app", SpellingVoiceInputHelper.format("em why dấu cách ay pee pee"))
-    assertEquals("go now", SpellingVoiceInputHelper.format("gee oh space en oh double u"))
-    assertEquals("ab", SpellingVoiceInputHelper.format("space ay bee space"))
+    assertEquals("my app", SpellingVoiceInputHelper.format("m y dài dấu cách a p p"))
+    assertEquals("go now", SpellingVoiceInputHelper.format("g o space n o w"))
+    assertEquals("ab", SpellingVoiceInputHelper.format("space a b space"))
   }
 
   @Test
   fun format_preservesPunctuationAndSpecialCharacters() {
-    assertEquals("user@mail.com", SpellingVoiceInputHelper.format("you ess ee ar @ em ay eye el . see oh em"))
-    assertEquals("a@b.c!", SpellingVoiceInputHelper.format("ay a còng bee chấm see chấm than"))
-    assertEquals("hi,ok?", SpellingVoiceInputHelper.format("h eye, oh k?"))
-    assertEquals("foo_bar-1", SpellingVoiceInputHelper.format("ef oh oh gạch dưới bee ay ar gạch ngang 1"))
+    assertEquals("user@mail.com", SpellingVoiceInputHelper.format("u s e r @ m a i l . c o m"))
+    assertEquals("a@b.c!", SpellingVoiceInputHelper.format("a a còng b chấm c chấm than"))
+    assertEquals("hi,ok?", SpellingVoiceInputHelper.format("h i, o k?"))
+    assertEquals("foo_bar-1", SpellingVoiceInputHelper.format("f o o gạch dưới b a r gạch ngang 1"))
   }
 
   @Test
@@ -51,9 +51,9 @@ class SpellingVoiceInputHelperTest {
     assertEquals("hello", SpellingVoiceInputHelper.format("H E L L O"))
     assertEquals("Hello", SpellingVoiceInputHelper.format("H E L L O", preserveLeadingCapital = true))
     assertEquals("GTB", SpellingVoiceInputHelper.format("giờ hoa tờ hoa bờ hoa"))
-    assertEquals("GtB", SpellingVoiceInputHelper.format("g hoa t bee hoa"))
+    assertEquals("GtB", SpellingVoiceInputHelper.format("g hoa t b hoa"))
     assertEquals("Hello", SpellingVoiceInputHelper.format("capital h e l l o"))
-    assertEquals("Ab", SpellingVoiceInputHelper.format("ay chữ hoa bee"))
+    assertEquals("Ab", SpellingVoiceInputHelper.format("a chữ hoa b"))
   }
 
   @Test

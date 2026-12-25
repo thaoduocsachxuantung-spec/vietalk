@@ -2,7 +2,7 @@
 <resources>
   <string name="shortcut_voice_spelling_input">Spelling voice input</string>
   <string name="voice_spelling_started">Spelling mode on</string>
-  <string name="voice_spelling_finished">Spelling result: %1$s</string>
+  <string name="voice_spelling_finished">%1$s</string>
   <string name="voice_spelling_cancelled">Spelling mode off</string>
   <string name="voice_spelling_guide_title">Spelling voice input guide</string>
   <string name="voice_spelling_guide_message">Use this gesture once to turn on the microphone and start spelling, then use it again to merge your letters.\n\n• Letters: Spell English letters (for example: ay, bee, see, double u, zee). Letters default to lowercase.\n• Uppercase: Say "capital" or "uppercase" before a letter (for example: capital a, capital b).\n• Spaces: Say "space" between words.\n• Symbols: Say dot, comma, exclamation mark, question mark, at, underscore, hyphen.</string>

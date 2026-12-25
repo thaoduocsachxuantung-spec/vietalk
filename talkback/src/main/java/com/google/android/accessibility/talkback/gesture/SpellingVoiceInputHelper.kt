@@ -35,9 +35,11 @@ import java.util.Locale
 /**
  * Offline spelling-mode voice input helper.
  *
- * <p>Uses a standard English letter-name lookup table, preserves punctuation/special characters
- * (and converts common spoken punctuation words), removes unwanted spaces between spelled letters,
- * and inserts a space wherever the user says "cách", "dấu cách", or "space".
+ * <p>Does NOT translate words through a letter-name or spell-check dictionary: keeps what the user
+ * dictated verbatim, removes unwanted spaces between spelled characters/tokens, inserts a single
+ * space only on "cách" / "dấu cách" / "khoảng trắng" / "space", preserves punctuation/symbols (and
+ * converts common spoken punctuation), supports uppercase markers, and maps bare "y" to "i" while
+ * "y dài" produces "y".
  */
 object SpellingVoiceInputHelper {
   private const val COMMIT_SETTLE_DELAY_MS = 280L
@@ -64,9 +66,6 @@ object SpellingVoiceInputHelper {
       "i dài" to Y_LONG_SENTINEL,
       "y ngắn" to "i",
       "i ngắn" to "i",
-      "double you" to "w",
-      "double u" to "w",
-      "double-u" to "w",
       "exclamation point" to "!",
       "exclamation mark" to "!",
       "question mark" to "?",
@@ -101,65 +100,11 @@ object SpellingVoiceInputHelper {
       "hoa" to UPPER_SUFFIX_SENTINEL,
       "capital" to UPPER_PREFIX_SENTINEL,
       "uppercase" to UPPER_PREFIX_SENTINEL,
-      // Standard English letter names (A-Z).
-      "ay" to "a",
-      "ey" to "a",
-      "bee" to "b",
-      "be" to "b",
-      "see" to "c",
-      "cee" to "c",
-      "sea" to "c",
-      "dee" to "d",
-      "ee" to "e",
-      "ef" to "f",
-      "eff" to "f",
-      "gee" to "g",
-      "aitch" to "h",
-      "etch" to "h",
-      "eye" to "i",
-      "jay" to "j",
-      "kay" to "k",
-      "el" to "l",
-      "ell" to "l",
-      "em" to "m",
-      "en" to "n",
-      "oh" to "o",
-      "pee" to "p",
-      "pea" to "p",
-      "cue" to "q",
-      "queue" to "q",
-      "ar" to "r",
-      "are" to "r",
-      "ess" to "s",
-      "tee" to "t",
-      "tea" to "t",
-      "you" to "u",
-      "vee" to "v",
-      "doubleu" to "w",
-      "ex" to "x",
-      "why" to "y",
+      // Keep "y" as short "i"; "y dài" is handled via Y_LONG_SENTINEL above.
       "y" to "i",
-      "zee" to "z",
-      "zed" to "z",
-      // Common spoken punctuation and special symbols.
+      // Common spoken Vietnamese punctuation and special symbols.
       "chấm" to ".",
-      "dot" to ".",
-      "period" to ".",
       "phẩy" to ",",
-      "comma" to ",",
-      "semicolon" to ";",
-      "colon" to ":",
-      "underscore" to "_",
-      "hyphen" to "-",
-      "dash" to "-",
-      "slash" to "/",
-      "at" to "@",
-      "hashtag" to "#",
-      "hash" to "#",
-      "asterisk" to "*",
-      "star" to "*",
-      "plus" to "+",
-      "equals" to "=",
     )
 
   /**
@@ -316,7 +261,7 @@ object SpellingVoiceInputHelper {
           formatted
         }
       setTextAndMoveCursorToEnd(editor, finalText)
-      speak(service.getString(R.string.voice_spelling_finished, formatted))
+      speak(formatted)
     }
     pendingCommitRunnable = task
     mainHandler.postDelayed(task, COMMIT_SETTLE_DELAY_MS)
@@ -331,10 +276,11 @@ object SpellingVoiceInputHelper {
 
   /**
    * Formats dictated spelling text:
-   * - Converts standard English letter names and spoken punctuation to characters.
-   * - Preserves all punctuation and special symbols.
-   * - Removes unwanted spaces between letters/characters.
-   * - Inserts a single space for "cách", "dấu cách", "khoảng trắng", or "space".
+   * - Keeps dictated characters/words verbatim (no English letter-name lookup or spell-checking).
+   * - Preserves all punctuation and special symbols (and converts spoken Vietnamese punctuation).
+   * - Removes unwanted spaces between tokens.
+   * - Inserts a single space only for "cách", "dấu cách", "khoảng trắng", or "space".
+   * - Maps bare "y" to "i" (i ngắn) and "y dài" to "y" (y dài).
    */
   @JvmStatic
   @JvmOverloads
