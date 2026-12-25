@@ -39,13 +39,13 @@
     "t": "bool",
     "v": true
   },
-  "pref_backspace_hold_delete_word": {
-    "t": "bool",
-    "v": true
-  },,
   "pref_auto_refresh_recognition_interval_hours": {
     "t": "string",
     "v": "72"
+  },
+  "pref_backspace_hold_delete_word": {
+    "t": "bool",
+    "v": true
   },
   "pref_braille_dispaly_settings_menu_setting_key": {
     "t": "bool",
@@ -750,11 +750,19 @@
   },
   "pref_shortcut_down_and_right_then_hold": {
     "t": "string",
-    "v": "MACRO:default_tiktok_speed"
+    "v": "UNASSIGNED"
+  },
+  "pref_shortcut_down_and_up": {
+    "t": "string",
+    "v": "INCREASE_VOLUME"
   },
   "pref_shortcut_down_then_hold": {
     "t": "string",
     "v": "EXPAND_SEE_MORE"
+  },
+  "pref_shortcut_four_finger_single_tap": {
+    "t": "string",
+    "v": "BACK"
   },
   "pref_shortcut_left_and_down": {
     "t": "string",
@@ -766,11 +774,15 @@
   },
   "pref_shortcut_left_and_right": {
     "t": "string",
-    "v": "MEDIA_FAST_FORWARD"
+    "v": "MOVE_CURSOR_TO_END"
   },
   "pref_shortcut_left_and_up": {
     "t": "string",
     "v": "SHOW_CUSTOM_ACTIONS"
+  },
+  "pref_shortcut_left_then_hold": {
+    "t": "string",
+    "v": "MOVE_CURSOR_TO_BEGINNING"
   },
   "pref_shortcut_right_and_down": {
     "t": "string",
@@ -782,19 +794,39 @@
   },
   "pref_shortcut_right_and_left": {
     "t": "string",
-    "v": "MEDIA_REWIND"
+    "v": "MOVE_CURSOR_TO_BEGINNING"
   },
   "pref_shortcut_right_and_up": {
     "t": "string",
     "v": "OVERVIEW"
   },
+  "pref_shortcut_right_then_hold": {
+    "t": "string",
+    "v": "MOVE_CURSOR_TO_END"
+  },
   "pref_shortcut_three_finger_double_tap": {
     "t": "string",
     "v": "MACRO:default_tiktok_speed"
   },
-  "pref_shortcut_three_finger_single_tap_and_hold": {
+  "pref_shortcut_three_finger_double_tap_and_hold": {
     "t": "string",
     "v": "SELECT_ALL"
+  },
+  "pref_shortcut_three_finger_single_tap": {
+    "t": "string",
+    "v": "FOCUS_EDIT_BOX_OR_VOICE_INPUT"
+  },
+  "pref_shortcut_three_finger_single_tap_and_hold": {
+    "t": "string",
+    "v": "VOICE_SPELLING_INPUT"
+  },
+  "pref_shortcut_three_finger_swipe_down": {
+    "t": "string",
+    "v": "DECREASE_VOLUME_OR_END_CALL"
+  },
+  "pref_shortcut_three_finger_swipe_up": {
+    "t": "string",
+    "v": "INCREASE_VOLUME_OR_ANSWER_CALL"
   },
   "pref_shortcut_three_finger_triple_tap": {
     "t": "string",
@@ -819,6 +851,10 @@
   "pref_shortcut_two_finger_triple_tap_and_hold": {
     "t": "string",
     "v": "INSPECT_ITEM"
+  },
+  "pref_shortcut_up_and_down": {
+    "t": "string",
+    "v": "DECREASE_VOLUME"
   },
   "pref_shorten_code_and_urls": {
     "t": "bool",
