@@ -85,7 +85,7 @@
   },
   "pref_context_menu_order": {
     "t": "string",
-    "v": "typo_suggestions,custom_actions,expand_see_more,labeling,read_from_current,macros,viewpager,image_caption,summarize_view,ai_assistant,virtual_screen,granularity,read_from_top,copy_last,screen_search,dim_screen,direct_click_focused,append_last,spell_last,repeat_last,verbosity,text_formatting,languages,emoji,voice_profiles,audio_ducking,sound_feedback,vibration_feedback,pause_backtalk,voice_commands,keyboard_shortcuts,talkback_settings,tts_settings,system_actions,braille_display_settings,inspect_item,copy_screen_tree,tell_time,global_macros"
+    "v": "typo_suggestions,custom_actions,expand_see_more,labeling,read_from_current,macros,viewpager,image_caption,summarize_view,ai_assistant,granularity,read_from_top,copy_last,screen_search,dim_screen,direct_click_focused,append_last,spell_last,repeat_last,verbosity,text_formatting,languages,emoji,voice_profiles,audio_ducking,sound_feedback,vibration_feedback,pause_backtalk,voice_commands,keyboard_shortcuts,talkback_settings,tts_settings,system_actions,braille_display_settings,inspect_item,copy_screen_tree,tell_time,global_macros,switch_to_talkback,virtual_screen,hidden_buttons"
   },
   "pref_control_sounds_speak_roles": {
     "t": "bool",
