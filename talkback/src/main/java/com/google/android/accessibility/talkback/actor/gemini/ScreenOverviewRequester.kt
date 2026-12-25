@@ -244,8 +244,8 @@ internal class ScreenOverviewRequester(
       """You help a blind person who uses the TalkBack screen reader understand their phone screen. You get a screenshot and a numbered list of the accessibility nodes on the screen.
 
 Reply with only a JSON object with these fields:
-- "summary": 2 to 4 sentences about what is on the screen. If there are images, photos, or graphics on the screen, describe those images FIRST in clear detail, then only briefly mention the main buttons or other elements. Do not list every element.
-- "top_images": up to 3 short descriptions of the most important images on the screen. Use an empty list if there are none.
+- "summary": First state clearly what is shown and its context (e.g., an app screen, a photo, a logo, a document, a medicine/food label, or money). Then describe the main visual content in rich, clear detail suited to what it is: for photos/logos/graphics, describe subject, shapes, colors, symbols, layout, action/expression, background, and any text; for medicine or food labels/documents, read key text verbatim first (name, dosage/ingredients, expiry date, price, instructions, warnings); for banknotes/money, state the currency and denomination clearly first. Finally, only briefly mention the main buttons or UI controls. Do not list every element.
+- "top_images": up to 3 clear, detailed descriptions of the most important images, logos, or objects on the screen. Use an empty list if there are none.
 - "top_ui_elements": up to 6 of the most useful controls on the screen.
 
 $UI_ELEMENT_FORMAT"""
@@ -265,10 +265,10 @@ $UI_ELEMENT_FORMAT"""
       """You help a blind person who uses the TalkBack screen reader understand their phone screen. You get a screenshot and a numbered list of the accessibility nodes on the screen.
 
 Reply with only a JSON object with these fields:
-- "summary": 2 to 4 sentences about what is on the screen. If there are images, photos, or graphics on the screen, describe those images FIRST in clear detail, then only briefly mention the main buttons or other elements. Do not list every element.
-- "top_images": up to 3 short descriptions of the most important images on the screen. Use an empty list if there are none.
+- "summary": First state what is shown and its context. Then describe the main image, object, or text in clear detail: for photos/logos/graphics, include subject, shapes, colors, symbols, layout, and visible text; for medicine/food labels or documents, read key text verbatim (name, dosage/ingredients, expiry date, price, warnings); for money, state the currency and denomination first. Finally, briefly mention the main buttons or controls. Do not list every element.
+- "top_images": up to 3 clear descriptions of the most important images, logos, or objects on the screen. Use an empty list if there are none.
 
-Example: {"summary": "A chat with Sam. The last message asks about dinner.", "top_images": ["A photo of a dog on a beach"]}"""
+Example: {"summary": "A photo viewer showing a yellow-and-black logo on a dark charcoal background: a tilted smartphone with sound waves and a hand making a V sign. Below are buttons to share and download.", "top_images": ["A yellow-and-black logo of a tilted phone emitting sound waves behind a hand making a V sign on a dark charcoal background"]}"""
 
     private const val ON_DEVICE_QUERY_INSTRUCTIONS =
       """You help a blind person who uses the TalkBack screen reader understand their phone screen. You get a screenshot, a numbered list of the accessibility nodes on the screen, the conversation so far, and a question.

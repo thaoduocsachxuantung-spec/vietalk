@@ -414,7 +414,7 @@
   },
   "pref_on_device_ai_short_prompts": {
     "t": "bool",
-    "v": true
+    "v": false
   },
   "pref_page_navigation_menu_setting_key": {
     "t": "bool",
