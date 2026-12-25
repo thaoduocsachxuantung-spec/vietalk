@@ -394,13 +394,32 @@ public class GestureController {
           speak(service.getString(R.string.announcement_voice_input_when_gboard_not_onscreen));
         }
       } else {
-        AccessibilityNodeInfoCompat editBox = EditBoxFocusFinder.findBestEditBox(service);
-        if (editBox != null) {
+        AccessibilityNodeInfoCompat focused =
+            accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);
+        AccessibilityNodeInfoCompat editBox =
+            (focused != null
+                    && focused.isEditable()
+                    && focused.isEnabled()
+                    && focused.isVisibleToUser())
+                ? focused
+                : EditBoxFocusFinder.findBestEditBox(service);
+        if (editBox == null) {
+          speak(service.getString(R.string.announcement_focus_edit_box_not_found));
+        } else if (editBox.isAccessibilityFocused()) {
+          result = editBox.performAction(AccessibilityNodeInfoCompat.ACTION_CLICK);
+          if (!result) {
+            result = editBox.performAction(AccessibilityNodeInfoCompat.ACTION_FOCUS);
+          }
+        } else {
           result =
               editBox.performAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS);
-        }
-        if (!result) {
-          speak(service.getString(R.string.announcement_focus_edit_box_not_found));
+          if (!result) {
+            // Avoid announcing "not found" when the edit box exists but refused focus change.
+            result = editBox.performAction(AccessibilityNodeInfoCompat.ACTION_CLICK);
+            if (!result) {
+              result = editBox.performAction(AccessibilityNodeInfoCompat.ACTION_FOCUS);
+            }
+          }
         }
       }
     } else if (action.equals(service.getString(R.string.shortcut_value_voice_spelling_input))) {
