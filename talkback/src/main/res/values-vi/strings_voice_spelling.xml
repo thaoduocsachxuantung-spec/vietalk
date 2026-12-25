@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="shortcut_voice_spelling_input">Nhập giọng nói đánh vần</string>
-  <string name="voice_spelling_started">Đang đánh vần</string>
+  <string name="voice_spelling_started">Đang nghe đánh vần</string>
   <string name="voice_spelling_finished">Đã ghép: %1$s</string>
   <string name="voice_spelling_cancelled">Đã tắt chế độ đánh vần</string>
   <string name="voice_spelling_guide_title">Hướng dẫn Nhập giọng nói đánh vần</string>
