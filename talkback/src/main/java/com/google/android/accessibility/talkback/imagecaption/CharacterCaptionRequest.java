@@ -119,11 +119,6 @@ public class CharacterCaptionRequest extends CaptionRequest implements OcrListen
     // list, so normalize it before the quality check rather than dereferencing null.
     String recognizedText = aggregateText == null ? "" : aggregateText.toString();
     if (OcrController.isLowQualityResult(recognizedText, lineConfidences)) {
-      // Only counts are logged, never the recognized text, so thresholds can be tuned from logs.
-      DiagnosticLogger.logEvent(
-          service,
-          "ocr",
-          "discarded chars=" + recognizedText.length() + " lines=" + lineConfidences.size());
       // Report unreliable OCR as a failed OCR result. ImageCaptioner can then finish this
       // component as unavailable while any separately scheduled, consented image-description
       // request continues through its existing path.

@@ -480,8 +480,8 @@ object DiagnosticLogger {
       errorsText = readReportLog(app, "error.log", 250_000)
       anrText = readReportLog(app, "anr_trace.log", 100_000)
       warningsText = readReportLog(app, "warning.log", 150_000)
-      timelineText = readReportLog(app, "incident_timeline.log", 350_000)
-      eventsText = readReportLog(app, "activity.log", 450_000)
+      timelineText = readReportLog(app, "incident_timeline.log", 150_000)
+      eventsText = readReportLog(app, "activity.log", 150_000)
     }
 
     val incidents = JSONObject()

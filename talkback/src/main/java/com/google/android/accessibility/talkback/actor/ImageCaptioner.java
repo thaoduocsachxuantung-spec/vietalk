@@ -1114,19 +1114,6 @@ public class ImageCaptioner extends Handler
     }
 
     if (hasCaptionRequest) {
-      String pkg =
-          focusedNode.getPackageName() != null ? focusedNode.getPackageName().toString() : "";
-      DiagnosticLogger.logEvent(
-          service,
-          "image_caption",
-          "started pkg="
-              + pkg
-              + " manual="
-              + isUserRequested
-              + " iconReady="
-              + (iconAnnotationsDetector != null)
-              + " garconReady="
-              + (imageDescriptionProcessor != null));
       return;
     }
 
@@ -1481,8 +1468,6 @@ public class ImageCaptioner extends Handler
         captionResult.iconStorePackage = storePackage;
         captionResult.iconStoreHash = storeHash;
         if (stored != null && !stored.getNeedsRefresh()) {
-          DiagnosticLogger.logEvent(
-              service, "label_store", "hit expired=" + stored.getExpired() + " pkg=" + storePackage);
           captionResult.iconFromStore = true;
           final String storedLabel = stored.getLabel();
           if (LabelTranslator.isVietnameseReady(storedLabel)) {
@@ -1594,18 +1579,6 @@ public class ImageCaptioner extends Handler
     }
 
     if (hasCaptionRequest) {
-      String pkg = node.getPackageName() != null ? node.getPackageName().toString() : "";
-      DiagnosticLogger.logEvent(
-          service,
-          "image_caption",
-          "started pkg="
-              + pkg
-              + " manual="
-              + isUserRequested
-              + " iconReady="
-              + (iconAnnotationsDetector != null)
-              + " garconReady="
-              + (imageDescriptionProcessor != null));
       return;
     }
 
@@ -2286,19 +2259,6 @@ public class ImageCaptioner extends Handler
                 service, imageDescriptionResult, iconLabelResult, ocrTextResult)
             : constructCaptionTextForAuto(
                 service, imageDescriptionResult, iconLabelResult, ocrTextResult);
-    DiagnosticLogger.logEvent(
-        service,
-        "image_caption",
-        "completed manual="
-            + isUserRequested
-            + " resultEmpty="
-            + TextUtils.isEmpty(result)
-            + " ocrEmpty="
-            + Result.isEmpty(ocrTextResult)
-            + " iconEmpty="
-            + Result.isEmpty(iconLabelResult)
-            + " imgEmpty="
-            + Result.isEmpty(imageDescriptionResult));
     if (!TextUtils.isEmpty(result)) {
       returnFeedback(result);
     }

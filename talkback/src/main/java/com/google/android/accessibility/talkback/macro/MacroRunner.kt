@@ -141,12 +141,14 @@ object MacroRunner {
             step.type != MacroStepType.SPEAK &&
             step.type != MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED
         val nextAnySucceeded = anyActionableStepSucceeded || (success && isActionableStep)
-        val pkg = service.rootInActiveWindow?.packageName?.toString().orEmpty()
-        DiagnosticLogger.logEvent(
-          service,
-          "macro",
-          "id=${macro.id} pkg=$pkg step=${index + 1}/${macro.steps.size} type=${step.type} ok=$success",
-        )
+        if (!success) {
+          val pkg = service.rootInActiveWindow?.packageName?.toString().orEmpty()
+          DiagnosticLogger.logEvent(
+            service,
+            "macro",
+            "id=${macro.id} pkg=$pkg step=${index + 1}/${macro.steps.size} type=${step.type} ok=false",
+          )
+        }
         if (success) {
           val nextIndex =
             if (step.onSuccess == MacroSuccessAction.SKIP_NEXT) index + 2 else index + 1

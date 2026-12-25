@@ -73,6 +73,7 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
   @Volatile private var released = false
   // When the track last took audio, to find a track that has stopped.
   @Volatile private var lastWrite = 0L
+  @Volatile private var lastStuckRemakeReportMs = 0L
   // Set by the watchdog when the track has taken no audio for WRITE_STUCK_MS.
   @Volatile private var remakeTrack = false
   // Set when a paused track without the fast path starts, until its first write completes. An
@@ -560,7 +561,10 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
       } else if (stuckFor > WRITE_STUCK_MS + extra && !remakeTrack) {
         // Android stopped taking audio on this track, such as after its output changed.
         LogUtils.w(TAG, "Track took no audio for %d ms, making a new one", stuckFor)
-        reportDiagnostic("low_latency_audio", "track_stuck_remake ms=$stuckFor")
+        if (now - lastStuckRemakeReportMs >= STUCK_REMAKE_REPORT_INTERVAL_MS) {
+          lastStuckRemakeReportMs = now
+          reportDiagnostic("low_latency_audio", "track_stuck_remake ms=$stuckFor")
+        }
         remakeTrack = true
         interrupt(track)
       }
@@ -937,6 +941,7 @@ class LowLatencyAudio private constructor(context: Context, private val attribut
 
     /** How long the track may take no audio before it is remade. */
     private const val WRITE_STUCK_MS = 300L
+    private const val STUCK_REMAKE_REPORT_INTERVAL_MS = 60_000L
 
     /** How long the track may take no audio before the watchdog gives up on it. */
     private const val TRACK_STUCK_MS = 1_500L

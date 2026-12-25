@@ -86,9 +86,7 @@ public abstract class TalkbackBaseFragment extends BasePreferencesFragment {
     super.onResume();
     Context context = getContext();
     if (context != null) {
-      String feature = getClass().getSimpleName();
-      DiagnosticLogger.trackFeature(context, feature);
-      DiagnosticLogger.logEvent(context, feature, "screen_opened");
+      DiagnosticLogger.trackFeature(context, getClass().getSimpleName());
     }
   }
 

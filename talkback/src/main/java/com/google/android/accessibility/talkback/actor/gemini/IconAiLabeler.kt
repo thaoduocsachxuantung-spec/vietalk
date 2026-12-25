@@ -176,23 +176,18 @@ object IconAiLabeler {
     val lateDelivered = AtomicBoolean(false)
     val deliver: (String?) -> Unit = { label ->
       if (callbackDelivered.compareAndSet(false, true)) {
-        if (label == null) deliveredEmpty.set(true)
-        DiagnosticLogger.logEvent(
-          appContext,
-          "icon_ai",
-          "provider=$providerId " +
-            if (label != null) "labeled len=${label.length} vi=${hasVietnameseMarks(label)}"
-            else "empty_or_failed",
-        )
+        if (label == null) {
+          deliveredEmpty.set(true)
+          DiagnosticLogger.logEvent(
+            appContext,
+            "icon_ai",
+            "provider=$providerId empty_or_failed",
+          )
+        }
         callback(label)
       } else if (label != null && deliveredEmpty.get() && lateDelivered.compareAndSet(false, true)) {
         // The wait ended with no label, but the provider answered afterwards. Keep the answer so
         // the caller can save it and announce it if the focus has not moved.
-        DiagnosticLogger.logEvent(
-          appContext,
-          "icon_ai",
-          "provider=$providerId late_labeled len=${label.length} vi=${hasVietnameseMarks(label)}",
-        )
         callback(label)
       }
     }
@@ -461,11 +456,9 @@ object IconAiLabeler {
     val callbackDelivered = AtomicBoolean(false)
     val deliver: (String?) -> Unit = { label ->
       if (callbackDelivered.compareAndSet(false, true)) {
-        DiagnosticLogger.logEvent(
-          appContext,
-          "icon_ai",
-          if (label != null) "labeled len=${label.length}" else "empty_or_failed",
-        )
+        if (label == null) {
+          DiagnosticLogger.logEvent(appContext, "icon_ai", "empty_or_failed")
+        }
         callback(label)
       }
     }
