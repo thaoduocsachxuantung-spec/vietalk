@@ -378,6 +378,31 @@ public class GestureController {
       if (!result) {
         speak(service.getString(R.string.announcement_voice_input_when_gboard_not_onscreen));
       }
+    } else if (action.equals(
+        service.getString(R.string.shortcut_value_focus_edit_box_or_voice_input))) {
+      result = false;
+      boolean imeOnScreen = AccessibilityServiceCompatUtils.isInputWindowOnScreen(service);
+      if (imeOnScreen) {
+        AccessibilityNodeInfoCompat editor = getEditTextInputFocus();
+        if (FeatureFlagReader.enableVoiceDictationShortcut(service)) {
+          result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
+          if (result && SpellingVoiceInputHelper.isActive()) {
+            finishSpellingSession();
+          }
+        }
+        if (!result) {
+          speak(service.getString(R.string.announcement_voice_input_when_gboard_not_onscreen));
+        }
+      } else {
+        AccessibilityNodeInfoCompat editBox = EditBoxFocusFinder.findBestEditBox(service);
+        if (editBox != null) {
+          result =
+              editBox.performAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS);
+        }
+        if (!result) {
+          speak(service.getString(R.string.announcement_focus_edit_box_not_found));
+        }
+      }
     } else if (action.equals(service.getString(R.string.shortcut_value_voice_spelling_input))) {
       result = false;
       AccessibilityNodeInfoCompat editor = getEditTextInputFocus();

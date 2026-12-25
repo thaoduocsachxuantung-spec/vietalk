@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="shortcut_voice_spelling_input">Nhập giọng nói đánh vần</string>
+  <string name="shortcut_focus_edit_box_or_voice_input">Vào hộp chỉnh sửa và nhập bằng giọng nói</string>
+  <string name="announcement_focus_edit_box_not_found">Không tìm thấy hộp chỉnh sửa</string>
   <string name="voice_spelling_started">Đang nghe đánh vần</string>
   <string name="voice_spelling_finished">%1$s</string>
   <string name="voice_spelling_cancelled">Đã tắt chế độ đánh vần</string>

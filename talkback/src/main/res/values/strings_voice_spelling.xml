@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="shortcut_voice_spelling_input">Spelling voice input</string>
+  <string name="shortcut_focus_edit_box_or_voice_input">Focus edit box and voice input</string>
+  <string name="announcement_focus_edit_box_not_found">No edit box found</string>
   <string name="voice_spelling_started">Spelling mode on</string>
   <string name="voice_spelling_finished">%1$s</string>
   <string name="voice_spelling_cancelled">Spelling mode off</string>

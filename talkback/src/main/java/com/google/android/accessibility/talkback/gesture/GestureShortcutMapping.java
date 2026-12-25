@@ -659,6 +659,9 @@ public class GestureShortcutMapping implements GestureShortcutProvider {
     VOICE_INPUT(R.string.shortcut_value_voice_input, R.string.shortcut_voice_input),
     VOICE_SPELLING_INPUT(
         R.string.shortcut_value_voice_spelling_input, R.string.shortcut_voice_spelling_input),
+    FOCUS_EDIT_BOX_OR_VOICE_INPUT(
+        R.string.shortcut_value_focus_edit_box_or_voice_input,
+        R.string.shortcut_focus_edit_box_or_voice_input),
     MEDIA_CONTROL_OR_VOICE_INPUT(
         R.string.shortcut_value_media_control_or_voice_input,
         R.string.shortcut_media_control_or_voice_input),
