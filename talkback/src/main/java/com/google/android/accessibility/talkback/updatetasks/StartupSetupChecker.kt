@@ -21,6 +21,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -371,6 +372,132 @@ object StartupSetupChecker {
     val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     val ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
 
+    // Permission checklist (excludes runtime permissions like notifications/mic/contacts that
+    // Android prompts for automatically when a feature needs them).
+    val checklistHeader =
+      TextView(context).apply {
+        text = context.getString(R.string.startup_perm_checklist_title)
+        setPadding(0, pad, 0, pad / 4)
+        textSize = 15f
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+      }
+    container.addView(checklistHeader)
+
+    val checklistItems = mutableListOf<Pair<Button, () -> String>>()
+    val allDoneLabel =
+      TextView(context).apply {
+        text = context.getString(R.string.startup_perm_all_done)
+        setPadding(0, pad / 4, 0, pad / 4)
+        textSize = 14f
+        visibility = View.GONE
+      }
+
+    fun markSetupCompletedIfAllDone() {
+      if (areAllCorePermissionsGranted(context)) {
+        setupPrefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+        prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+        allDoneLabel.visibility = View.VISIBLE
+      } else {
+        allDoneLabel.visibility = View.GONE
+      }
+    }
+
+    fun addChecklistRow(statusTextProvider: () -> String, onClick: () -> Unit) {
+      val btn =
+        Button(context).apply {
+          isAllCaps = false
+          text = statusTextProvider()
+          setOnClickListener { onClick() }
+        }
+      container.addView(
+        btn,
+        LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = pad / 4 },
+      )
+      checklistItems.add(btn to statusTextProvider)
+    }
+
+    fun refreshChecklist() {
+      for ((btn, provider) in checklistItems) {
+        btn.text = provider()
+      }
+      markSetupCompletedIfAllDone()
+    }
+
+    val doneStr = context.getString(R.string.startup_perm_status_done)
+    val missingStr = context.getString(R.string.startup_perm_status_missing)
+    val manualStr = context.getString(R.string.startup_perm_status_manual)
+
+    addChecklistRow(
+      {
+        val ok = isVieTalkAccessibilityEnabled(context)
+        context.getString(R.string.startup_perm_accessibility, if (ok) doneStr else missingStr)
+      },
+      { openAccessibilitySettings(context, newTask = asOverlay) },
+    )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      addChecklistRow(
+        {
+          // Android has no public API to read "Allow restricted settings" directly; once the
+          // accessibility service is enabled, the restriction is definitely cleared.
+          val ok = isVieTalkAccessibilityEnabled(context)
+          context.getString(R.string.startup_perm_restricted, if (ok) doneStr else manualStr)
+        },
+        { openAppInfoSettings(context, newTask = asOverlay) },
+      )
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      addChecklistRow(
+        {
+          val ok = canRequestPackageInstalls(context)
+          context.getString(R.string.startup_perm_install_unknown, if (ok) doneStr else missingStr)
+        },
+        { openUnknownSourcesSettings(context, newTask = asOverlay) },
+      )
+    }
+    addChecklistRow(
+      {
+        val ok = canDrawOverlays(context)
+        context.getString(R.string.startup_perm_overlay, if (ok) doneStr else missingStr)
+      },
+      { openOverlaySettings(context, newTask = asOverlay) },
+    )
+    addChecklistRow(
+      {
+        val ok = isIgnoringBatteryOptimizations(context)
+        context.getString(R.string.startup_perm_battery, if (ok) doneStr else missingStr)
+      },
+      { openBatteryOptimization(context, newTask = asOverlay) },
+    )
+
+    container.addView(allDoneLabel)
+
+    val utilityRow =
+      LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, pad / 3, 0, 0)
+      }
+    utilityRow.addView(
+      Button(context).apply {
+        text = context.getString(R.string.startup_open_app_info)
+        isAllCaps = false
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        setOnClickListener { openAppInfoSettings(context, newTask = asOverlay) }
+      }
+    )
+    utilityRow.addView(
+      Button(context).apply {
+        text = context.getString(R.string.startup_perm_refresh)
+        isAllCaps = false
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        setOnClickListener { refreshChecklist() }
+      }
+    )
+    container.addView(utilityRow)
+    markSetupCompletedIfAllDone()
+
     val scrollView = ScrollView(context).apply { addView(container) }
 
     if (pipeline != null) {
@@ -410,19 +537,85 @@ object StartupSetupChecker {
     }.getOrDefault(false)
 
     if (shown) {
-      // Mark the setup as completed only after Android confirms that the dialog is visible.
-      // This avoids permanently suppressing setup if an overlay/activity window cannot be shown.
-      val savedInDedicatedStore =
-        setupPrefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
-      // Retain the legacy marker for compatibility with existing installs.
-      val savedInLegacyStore =
-        prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
-      if (!savedInDedicatedStore && !savedInLegacyStore) {
-        shownInProcess = false
+      // Only suppress future welcome dialogs automatically once all core permissions are granted.
+      // Existing users already have PREF_SETUP_SHOWN = true so they are never bothered again.
+      if (areAllCorePermissionsGranted(context)) {
+        val savedInDedicatedStore =
+          setupPrefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+        val savedInLegacyStore =
+          prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
+        if (!savedInDedicatedStore && !savedInLegacyStore) {
+          shownInProcess = false
+        }
       }
     } else {
       shownInProcess = false
     }
+  }
+
+  private fun isVieTalkAccessibilityEnabled(context: Context): Boolean {
+    val enabled =
+      runCatching {
+          Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+          )
+        }
+        .getOrNull()
+        .orEmpty()
+    return enabled.split(':').any { it.startsWith("${context.packageName}/") }
+  }
+
+  private fun canRequestPackageInstalls(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return true
+    return runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
+  }
+
+  private fun canDrawOverlays(context: Context): Boolean =
+    runCatching { Settings.canDrawOverlays(context) }.getOrDefault(false)
+
+  private fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+    val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
+    return runCatching { pm.isIgnoringBatteryOptimizations(context.packageName) }.getOrDefault(true)
+  }
+
+  private fun areAllCorePermissionsGranted(context: Context): Boolean =
+    isVieTalkAccessibilityEnabled(context) &&
+      canRequestPackageInstalls(context) &&
+      canDrawOverlays(context) &&
+      isIgnoringBatteryOptimizations(context)
+
+  private fun openAppInfoSettings(context: Context, newTask: Boolean) {
+    val intent =
+      Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.parse("package:" + context.packageName)
+        if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+    runCatching { context.startActivity(intent) }
+  }
+
+  private fun openUnknownSourcesSettings(context: Context, newTask: Boolean) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val intent =
+        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+          data = Uri.parse("package:" + context.packageName)
+          if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+      runCatching { context.startActivity(intent) }
+        .onFailure { openAppInfoSettings(context, newTask) }
+    } else {
+      openAppInfoSettings(context, newTask)
+    }
+  }
+
+  private fun openOverlaySettings(context: Context, newTask: Boolean) {
+    val intent =
+      Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+        data = Uri.parse("package:" + context.packageName)
+        if (newTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      }
+    runCatching { context.startActivity(intent) }
+      .onFailure { openAppInfoSettings(context, newTask) }
   }
 
   private fun saveSpeechRate(context: Context, percent: Int) {

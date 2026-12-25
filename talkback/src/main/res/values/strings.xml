@@ -4758,6 +4758,18 @@ Do not use any markdown in your response."</string>
   <string name="startup_disable_battery_opt">Disable battery optimization</string>
   <string name="startup_xiaomi_popup_hint">On Xiaomi/Redmi/POCO phones: grant "Display pop-up windows while running in the background" in Other permissions so VieTalk Settings and AI Assistant can open from the main menu.</string>
   <string name="startup_open_xiaomi_other_perms">Open Xiaomi background permissions</string>
+  <string name="startup_open_app_info">Open App info</string>
+  <string name="startup_perm_checklist_title">Required permissions checklist:</string>
+  <string name="startup_perm_status_done">Done</string>
+  <string name="startup_perm_status_missing">Not done</string>
+  <string name="startup_perm_status_manual">Check manually</string>
+  <string name="startup_perm_accessibility">VieTalk Accessibility service: %1$s</string>
+  <string name="startup_perm_restricted">Allow restricted settings (Android 13+, 3-dot menu in App info): %1$s</string>
+  <string name="startup_perm_install_unknown">Install unknown apps (for self-update): %1$s</string>
+  <string name="startup_perm_overlay">Display over other apps (overlay): %1$s</string>
+  <string name="startup_perm_battery">Unrestricted battery usage: %1$s</string>
+  <string name="startup_perm_all_done">All required permissions are granted. This dialog will no longer appear automatically.</string>
+  <string name="startup_perm_refresh">Recheck permissions</string>
   <string name="startup_setup_done">Done</string>
 
   <!-- Drag and drop menu order -->
