@@ -5,7 +5,7 @@
   <string name="voice_spelling_finished">Đã ghép: %1$s</string>
   <string name="voice_spelling_cancelled">Đã tắt chế độ đánh vần</string>
   <string name="voice_spelling_guide_title">Hướng dẫn Nhập giọng nói đánh vần</string>
-  <string name="voice_spelling_guide_message">Dùng cử chỉ lần 1 để bật micro và bắt đầu đánh vần, dùng lại lần 2 để tự ghép chữ.\n\n• Chữ cái: Đọc từng chữ cái tiếng Anh (ví dụ: a, bê, xê, đê, e...). Mặc định viết chữ thường; chữ đầu câu sẽ theo cài đặt tự viết hoa của bàn phím.\n• Chữ hoa: Nói thêm "hoa", "chữ hoa" hoặc "viết hoa" sau chữ cái (ví dụ: giờ hoa, tờ hoa, bờ hoa, a hoa).\n• Dấu cách: Nói "cách", "dấu cách" hoặc "khoảng trắng" để tách giữa các từ.\n• Ký tự đặc biệt: Giữ nguyên các dấu phổ biến và hỗ trợ đọc "chấm", "phẩy", "chấm than", "chấm hỏi", "chấm phẩy", "hai chấm", "a còng", "gạch dưới", "gạch ngang".</string>
+  <string name="voice_spelling_guide_message">Dùng cử chỉ lần 1 để bật micro và bắt đầu đánh vần; kết thúc bằng lại cử chỉ đó hoặc cử chỉ nhập bằng giọng nói thông thường để tự ghép và đọc lại.\n\n• Chữ cái: Đọc từng chữ cái tiếng Anh (ví dụ: a, bê, xê, đê, e...). Nói "y" sẽ hiểu là i ngắn, nói "y dài" mới viết y dài. Mặc định viết chữ thường; chữ đầu câu sẽ theo cài đặt tự viết hoa của bàn phím.\n• Chữ hoa: Nói thêm "hoa", "chữ hoa" hoặc "viết hoa" sau chữ cái (ví dụ: giờ hoa, tờ hoa, bờ hoa, a hoa).\n• Dấu cách: Nói "cách", "dấu cách" hoặc "khoảng trắng" để tách giữa các từ.\n• Ký tự đặc biệt: Giữ nguyên các dấu phổ biến và hỗ trợ đọc "chấm", "phẩy", "chấm than", "chấm hỏi", "chấm phẩy", "hai chấm", "a còng", "gạch dưới", "gạch ngang".</string>
   <string name="voice_spelling_guide_dont_show">Không nhắc lại lần sau</string>
   <string name="voice_spelling_guide_ok">Đã hiểu</string>
 </resources>

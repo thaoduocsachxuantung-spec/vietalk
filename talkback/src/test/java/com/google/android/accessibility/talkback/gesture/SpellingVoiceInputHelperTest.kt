@@ -57,6 +57,16 @@ class SpellingVoiceInputHelperTest {
   }
 
   @Test
+  fun format_mapsBareYToIAndYLongToY() {
+    assertEquals("hi", SpellingVoiceInputHelper.format("h y"))
+    assertEquals("my", SpellingVoiceInputHelper.format("m y dài"))
+    assertEquals("I", SpellingVoiceInputHelper.format("y hoa"))
+    assertEquals("Y", SpellingVoiceInputHelper.format("y dài hoa"))
+    assertEquals("ai", SpellingVoiceInputHelper.format("a i ngắn"))
+    assertEquals("ay", SpellingVoiceInputHelper.format("a i dài"))
+  }
+
+  @Test
   fun extractAddedSuffix_returnsOnlyNewlyDictatedText() {
     assertEquals("h e l l o", SpellingVoiceInputHelper.extractAddedSuffix("Hi ", "Hi h e l l o"))
     assertEquals("abc", SpellingVoiceInputHelper.extractAddedSuffix("", "abc"))

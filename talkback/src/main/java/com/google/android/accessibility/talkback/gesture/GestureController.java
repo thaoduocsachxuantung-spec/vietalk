@@ -371,6 +371,9 @@ public class GestureController {
       if (FeatureFlagReader.enableVoiceDictationShortcut(service)
           && (editor != null || AccessibilityServiceCompatUtils.isInputWindowOnScreen(service))) {
         result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
+        if (result && SpellingVoiceInputHelper.isActive()) {
+          finishSpellingSession();
+        }
       }
       if (!result) {
         speak(service.getString(R.string.announcement_voice_input_when_gboard_not_onscreen));
@@ -387,13 +390,14 @@ public class GestureController {
               SpellingVoiceInputHelper.maybeShowFirstTimeGuide(
                   service,
                   () -> {
+                    // Speak before toggling dictation so it stays on the accessibility audio stream
+                    // instead of USAGE_MEDIA (which can have a different volume level).
+                    speak(service.getString(R.string.voice_spelling_started));
                     SpellingVoiceInputHelper.startSession(targetEditor);
                     boolean started =
                         pipeline.returnFeedback(
                             targetEventId, Feedback.edit(targetEditor, TOGGLE_VOICE_DICTATION));
-                    if (started) {
-                      speak(service.getString(R.string.voice_spelling_started));
-                    } else {
+                    if (!started) {
                       SpellingVoiceInputHelper.cancelSession();
                       speak(
                           service.getString(
@@ -404,23 +408,16 @@ public class GestureController {
           if (shownGuide) {
             result = true;
           } else {
+            speak(service.getString(R.string.voice_spelling_started));
             SpellingVoiceInputHelper.startSession(editor);
             result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
-            if (result) {
-              speak(service.getString(R.string.voice_spelling_started));
-            } else {
+            if (!result) {
               SpellingVoiceInputHelper.cancelSession();
             }
           }
         } else {
           result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
-          SpellingVoiceInputHelper.finishSession(
-              service,
-              this::getEditTextInputFocus,
-              msg -> {
-                speak(msg);
-                return kotlin.Unit.INSTANCE;
-              });
+          finishSpellingSession();
         }
       }
       if (!result) {
@@ -434,6 +431,9 @@ public class GestureController {
           && !service.isPhoneCallActive()
           && (editor != null || AccessibilityServiceCompatUtils.isInputWindowOnScreen(service))) {
         result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
+        if (result && SpellingVoiceInputHelper.isActive()) {
+          finishSpellingSession();
+        }
       }
       if (!result) {
         LogUtils.d(LOG_TAG, "Voice input failed, try media control instead.");
@@ -1201,6 +1201,16 @@ public class GestureController {
     } else {
       return null;
     }
+  }
+
+  private void finishSpellingSession() {
+    SpellingVoiceInputHelper.finishSession(
+        service,
+        this::getEditTextInputFocus,
+        msg -> {
+          speak(msg);
+          return kotlin.Unit.INSTANCE;
+        });
   }
 
   /** voice feedback function */

@@ -44,6 +44,7 @@ object SpellingVoiceInputHelper {
   private const val SPACE_SENTINEL = "\u0000SPACE\u0000"
   private const val UPPER_PREFIX_SENTINEL = "\u0000UPPER_NEXT\u0000"
   private const val UPPER_SUFFIX_SENTINEL = "\u0000UPPER_PREV\u0000"
+  private const val Y_LONG_SENTINEL = "\u0000Y_LONG\u0000"
   private const val PREF_GUIDE_DISMISSED = "pref_voice_spelling_guide_dismissed"
 
   private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
@@ -59,6 +60,10 @@ object SpellingVoiceInputHelper {
       "chữ hoa" to UPPER_SUFFIX_SENTINEL,
       "viết hoa" to UPPER_SUFFIX_SENTINEL,
       "upper case" to UPPER_PREFIX_SENTINEL,
+      "y dài" to Y_LONG_SENTINEL,
+      "i dài" to Y_LONG_SENTINEL,
+      "y ngắn" to "i",
+      "i ngắn" to "i",
       "double you" to "w",
       "double u" to "w",
       "double-u" to "w",
@@ -133,6 +138,7 @@ object SpellingVoiceInputHelper {
       "doubleu" to "w",
       "ex" to "x",
       "why" to "y",
+      "y" to "i",
       "zee" to "z",
       "zed" to "z",
       // Common spoken punctuation and special symbols.
@@ -365,6 +371,11 @@ object SpellingVoiceInputHelper {
         if (lastIdx >= 0) {
           pieces[lastIdx] = uppercasePreviousPiece(pieces[lastIdx])
         }
+        continue
+      }
+      if (rawToken == Y_LONG_SENTINEL) {
+        pieces.add(if (upperNext) "Y" else "y")
+        upperNext = false
         continue
       }
       val converted = convertToken(rawToken, upperNext)
