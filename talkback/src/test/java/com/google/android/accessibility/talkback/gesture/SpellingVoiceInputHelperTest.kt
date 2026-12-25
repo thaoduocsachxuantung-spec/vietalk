@@ -23,11 +23,19 @@ import org.junit.Test
 class SpellingVoiceInputHelperTest {
 
   @Test
-  fun format_mergesTokensVerbatimAndRemovesUnwantedSpaces() {
+  fun format_mapsEveryTokenStrictlyToSingleCharacter() {
     assertEquals("hello", SpellingVoiceInputHelper.format("h e l l o"))
-    assertEquals("seeyou", SpellingVoiceInputHelper.format("see you"))
-    assertEquals("beokay", SpellingVoiceInputHelper.format("be okay"))
+    assertEquals("cu", SpellingVoiceInputHelper.format("see you"))
+    assertEquals("bo", SpellingVoiceInputHelper.format("be okay"))
     assertEquals("vietnam", SpellingVoiceInputHelper.format("v i e t n a m"))
+    assertEquals("j", SpellingVoiceInputHelper.format("gi"))
+    assertEquals("J", SpellingVoiceInputHelper.format("gi hoa"))
+    assertEquals("j", SpellingVoiceInputHelper.format("gy"))
+    assertEquals("g", SpellingVoiceInputHelper.format("giờ"))
+    assertEquals("g", SpellingVoiceInputHelper.format("gờ"))
+    assertEquals("bctz", SpellingVoiceInputHelper.format("bê xê tê dét"))
+    assertEquals("wxs", SpellingVoiceInputHelper.format("vê kép ích xì ét xì"))
+    assertEquals("123", SpellingVoiceInputHelper.format("1 2 3"))
   }
 
   @Test

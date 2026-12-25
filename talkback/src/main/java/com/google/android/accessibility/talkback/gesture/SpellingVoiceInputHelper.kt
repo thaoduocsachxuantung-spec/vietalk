@@ -35,11 +35,13 @@ import java.util.Locale
 /**
  * Offline spelling-mode voice input helper.
  *
- * <p>Does NOT translate words through a letter-name or spell-check dictionary: keeps what the user
- * dictated verbatim, removes unwanted spaces between spelled characters/tokens, inserts a single
- * space only on "cách" / "dấu cách" / "khoảng trắng" / "space", preserves punctuation/symbols (and
- * converts common spoken punctuation), supports uppercase markers, and maps bare "y" to "i" while
- * "y dài" produces "y".
+ * <p>Maps each spoken token strictly to a single character: checks common Vietnamese and English
+ * phonetic letter names first (e.g. "gi"/"gy"/"jay" -> "j", "giờ"/"gờ" -> "g", "bê"/"bờ" -> "b"),
+ * then falls back to the first character of any unrecognized alphabetic token so every word returns
+ * exactly one letter. Removes unwanted spaces between tokens, inserts a single space only on
+ * "cách" / "dấu cách" / "khoảng trắng" / "space", preserves digits and punctuation/symbols (plus
+ * spoken punctuation), supports uppercase markers, and maps bare "y" to "i" while "y dài" produces
+ * "y".
  */
 object SpellingVoiceInputHelper {
   private const val COMMIT_SETTLE_DELAY_MS = 280L
@@ -66,6 +68,16 @@ object SpellingVoiceInputHelper {
       "i dài" to Y_LONG_SENTINEL,
       "y ngắn" to "i",
       "i ngắn" to "i",
+      "vê kép" to "w",
+      "vê đúp" to "w",
+      "vê đôi" to "w",
+      "đúp bê" to "w",
+      "double u" to "w",
+      "ích xì" to "x",
+      "ếch xì" to "x",
+      "ét xì" to "s",
+      "em mờ" to "m",
+      "en nờ" to "n",
       "exclamation point" to "!",
       "exclamation mark" to "!",
       "question mark" to "?",
@@ -108,36 +120,90 @@ object SpellingVoiceInputHelper {
     )
 
   /**
-   * Vietnamese phonetic letter names used ONLY when the user explicitly marks them as uppercase
-   * (e.g. "giờ hoa" -> "G", "tờ hoa" -> "T", "bờ hoa" -> "B"), avoiding conflict with English
-   * letter names during normal lowercase spelling.
+   * Vietnamese and English phonetic letter names mapped to a single letter for BOTH lowercase and
+   * uppercase spelling. Note: "gi"/"gy" map to "j", while "giờ"/"gờ" map to "g".
    */
-  private val VIETNAMESE_LETTER_FOR_UPPERCASE: Map<String, String> =
+  private val LETTER_MAP: Map<String, String> =
     mapOf(
+      "ây" to "a",
+      "ay" to "a",
       "bờ" to "b",
       "bê" to "b",
+      "bee" to "b",
       "cờ" to "c",
       "xê" to "c",
+      "see" to "c",
+      "sea" to "c",
       "đờ" to "d",
       "đê" to "d",
       "dờ" to "d",
+      "dee" to "d",
       "phờ" to "f",
+      "ép" to "f",
+      "ep" to "f",
+      "ef" to "f",
+      "eff" to "f",
       "giờ" to "g",
       "gờ" to "g",
+      "gê" to "g",
+      "gee" to "g",
       "hờ" to "h",
+      "hát" to "h",
+      "hat" to "h",
+      "aitch" to "h",
+      "gi" to "j",
+      "gy" to "j",
+      "jê" to "j",
+      "dây" to "j",
+      "giây" to "j",
+      "jay" to "j",
+      "dj" to "j",
       "ca" to "k",
+      "kờ" to "k",
+      "kê" to "k",
+      "kay" to "k",
       "lờ" to "l",
+      "el" to "l",
+      "ell" to "l",
       "mờ" to "m",
+      "em" to "m",
       "nờ" to "n",
+      "en" to "n",
+      "âu" to "o",
+      "oh" to "o",
       "pờ" to "p",
+      "pê" to "p",
+      "pee" to "p",
+      "cu" to "q",
+      "quy" to "q",
+      "quờ" to "q",
+      "cue" to "q",
+      "queue" to "q",
       "rờ" to "r",
+      "are" to "r",
+      "ar" to "r",
       "sờ" to "s",
+      "ét" to "s",
+      "et" to "s",
+      "ess" to "s",
       "tờ" to "t",
       "tê" to "t",
+      "tee" to "t",
+      "du" to "u",
+      "you" to "u",
       "vờ" to "v",
       "vê" to "v",
-      "gi" to "g",
+      "vee" to "v",
+      "đúp" to "w",
+      "xờ" to "x",
+      "ích" to "x",
+      "ếch" to "x",
+      "ex" to "x",
       "dét" to "z",
+      "giét" to "z",
+      "zét" to "z",
+      "zed" to "z",
+      "zee" to "z",
     )
 
   /**
@@ -276,11 +342,12 @@ object SpellingVoiceInputHelper {
 
   /**
    * Formats dictated spelling text:
-   * - Keeps dictated characters/words verbatim (no English letter-name lookup or spell-checking).
+   * - Strictly maps each spoken letter token to 1 character via [LETTER_MAP], falling back to its
+   *   first character for unrecognized alphabetic words (digits are preserved as-is).
    * - Preserves all punctuation and special symbols (and converts spoken Vietnamese punctuation).
    * - Removes unwanted spaces between tokens.
    * - Inserts a single space only for "cách", "dấu cách", "khoảng trắng", or "space".
-   * - Maps bare "y" to "i" (i ngắn) and "y dài" to "y" (y dài).
+   * - Maps bare "y" to "i" (i ngắn), "y dài" to "y" (y dài), and "gi"/"gy" to "j".
    */
   @JvmStatic
   @JvmOverloads
@@ -351,7 +418,7 @@ object SpellingVoiceInputHelper {
     val core = piece.substring(start, end + 1)
     val trailingPunct = piece.substring(end + 1)
     val lowerCore = core.lowercase(Locale.ROOT)
-    val mapped = VIETNAMESE_LETTER_FOR_UPPERCASE[lowerCore] ?: core
+    val mapped = LETTER_MAP[lowerCore] ?: core
     return leadingPunct + mapped.uppercase(Locale.ROOT) + trailingPunct
   }
 
@@ -366,12 +433,18 @@ object SpellingVoiceInputHelper {
     val core = token.substring(start, end + 1)
     val trailingPunct = token.substring(end + 1)
     val lowerCore = core.lowercase(Locale.ROOT)
+    val singleCharOrDigit =
+      when {
+        SINGLE_WORD_MAP.containsKey(lowerCore) -> SINGLE_WORD_MAP.getValue(lowerCore)
+        LETTER_MAP.containsKey(lowerCore) -> LETTER_MAP.getValue(lowerCore)
+        lowerCore.all { it.isDigit() } -> lowerCore
+        else -> lowerCore.substring(0, 1)
+      }
     val mappedCore =
       if (uppercase) {
-        (SINGLE_WORD_MAP[lowerCore] ?: VIETNAMESE_LETTER_FOR_UPPERCASE[lowerCore] ?: lowerCore)
-          .uppercase(Locale.ROOT)
+        singleCharOrDigit.uppercase(Locale.ROOT)
       } else {
-        SINGLE_WORD_MAP[lowerCore] ?: lowerCore
+        singleCharOrDigit
       }
     return leadingPunct + mappedCore + trailingPunct
   }
