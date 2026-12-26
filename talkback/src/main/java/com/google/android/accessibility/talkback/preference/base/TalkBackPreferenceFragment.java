@@ -34,6 +34,7 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
@@ -184,7 +185,27 @@ public class TalkBackPreferenceFragment extends TalkbackBaseFragment {
               .setMessage(R.string.message_restart_vietalk_confirm)
               .setPositiveButton(
                   android.R.string.ok,
-                  (dialog, which) -> DiagnosticLogger.restartProcess(requireContext()))
+                  (dialog, which) -> {
+                    Context appCtx = requireContext();
+                    if (!TalkBackService.isServiceActive()) {
+                      DiagnosticLogger.logEventSync(
+                          appCtx, "app", "manual_restart_redirect_accessibility_settings");
+                      Toast.makeText(
+                              appCtx,
+                              R.string.toast_restart_vietalk_service_inactive,
+                              Toast.LENGTH_LONG)
+                          .show();
+                      try {
+                        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(intent);
+                      } catch (Exception ignored) {
+                        DiagnosticLogger.restartProcess(appCtx);
+                      }
+                      return;
+                    }
+                    DiagnosticLogger.restartProcess(appCtx);
+                  })
               .setNegativeButton(android.R.string.cancel, null)
               .create()
               .show();

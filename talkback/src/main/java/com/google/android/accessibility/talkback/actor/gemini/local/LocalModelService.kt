@@ -18,6 +18,7 @@ package com.google.android.accessibility.talkback.actor.gemini.local
 
 import android.app.ActivityManager
 import android.app.Service
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -28,6 +29,7 @@ import android.os.Message
 import android.os.Messenger
 import android.os.RemoteException
 import android.util.Log
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -67,6 +69,61 @@ class LocalModelService : Service() {
   }
 
   override fun onBind(intent: Intent): IBinder = messenger.binder
+
+  override fun onTrimMemory(level: Int) {
+    super.onTrimMemory(level)
+    DiagnosticLogger.logTrimMemory(this, ":ondeviceai", level)
+    val critical =
+      level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+        level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE
+    val low =
+      level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+        level == ComponentCallbacks2.TRIM_MEMORY_MODERATE
+    if (critical) {
+      forceUnloadModel("onTrimMemory($level)")
+    } else if (low && requests.runningId == 0) {
+      unloadModelIfIdle("onTrimMemory($level)")
+    }
+  }
+
+  override fun onLowMemory() {
+    super.onLowMemory()
+    DiagnosticLogger.logTrimMemory(
+      this,
+      ":ondeviceai",
+      ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL,
+    )
+    forceUnloadModel("onLowMemory")
+  }
+
+  private fun forceUnloadModel(reason: String) {
+    val id = requests.runningId
+    if (id != 0 && requests.cancel(id)) {
+      llm?.cancel()
+    }
+    worker.execute {
+      val current = llm ?: return@execute
+      try {
+        Log.w(TAG, "Forcing on-device model unload due to $reason")
+        current.unloadNow()
+      } catch (e: Throwable) {
+        Log.e(TAG, "Could not unload on-device model under memory pressure", e)
+      }
+    }
+  }
+
+  private fun unloadModelIfIdle(reason: String) {
+    worker.execute {
+      if (requests.runningId != 0) return@execute
+      val current = llm ?: return@execute
+      try {
+        Log.i(TAG, "Unloading idle on-device model due to $reason")
+        current.unloadNow()
+      } catch (e: Throwable) {
+        Log.e(TAG, "Could not unload idle on-device model", e)
+      }
+    }
+  }
 
   override fun onDestroy() {
     val id = requests.runningId

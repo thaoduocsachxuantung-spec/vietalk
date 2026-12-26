@@ -123,7 +123,7 @@ public class TalkBackPreferenceFilter {
   private static final int HIDE_GEMINI_SETTINGS = 0x800000;
   private static final int HIDE_SERVER_SIDE_GEMINI = 0x1000000;
   private static final int HIDE_SCREEN_OVERVIEW = 0x2000000;
-  public static final boolean DISABLE_FREQUENT_UPDATE_UI = true;
+  public static final boolean DISABLE_FREQUENT_UPDATE_UI = false;
   private static final int HIDE_FREQUENT_UPDATE_UI_FLAG =
       (DISABLE_FREQUENT_UPDATE_UI ? HIDDEN : HIDDEN_ON_WATCH);
   private static final int HIDE_FEATURE_TABLE_NAVIGATION_ROW_OR_COLUMN = 0x4000000;

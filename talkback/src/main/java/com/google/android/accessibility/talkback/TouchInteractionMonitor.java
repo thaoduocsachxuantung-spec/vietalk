@@ -126,7 +126,7 @@ public class TouchInteractionMonitor
   // Queue size to hold the most recent change requests of controller state.
   private static final int MAX_CHANGE_REQUEST_SIZE = 5;
   /** Time after a swipe's start limit for its last motion event to arrive. */
-  private static final int SWIPE_START_MARGIN_MS = 10;
+  private static final int SWIPE_START_MARGIN_MS = 120;
   private static final long WEB_TOUCH_FALLBACK_DELAY_MS = 160L;
 
   private static final ImmutableSet<Integer> TOUCH_EXPLORE_GATE =

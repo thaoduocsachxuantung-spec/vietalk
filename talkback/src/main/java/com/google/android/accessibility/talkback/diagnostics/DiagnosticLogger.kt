@@ -5,7 +5,9 @@
 package com.google.android.accessibility.talkback.diagnostics
 
 import android.app.ActivityManager
+import android.app.Application
 import android.app.ApplicationExitInfo
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.os.Build
 import android.os.Handler
@@ -70,6 +72,10 @@ object DiagnosticLogger {
   @VisibleForTesting const val AUTO_KILL_THRESHOLD_MS = 30_000L
   @VisibleForTesting const val AUTO_KILL_COOLDOWN_MS = 5L * 60L * 1000L
   private const val KEY_LAST_AUTO_KILL_MS = "last_auto_kill_ms"
+  private const val KEY_LAST_EXIT_RECORDED_MS = "last_exit_recorded_ms"
+  private const val TRIM_MEMORY_LOG_INTERVAL_MS = 2L * 60L * 1000L
+  private val trimMemoryLastLoggedMs = HashMap<String, Long>()
+  private val trimMemoryLock = Any()
   private val watchdogLock = Any()
   @Volatile private var watchdogRunning = false
   private var watchdogThread: Thread? = null
@@ -92,14 +98,8 @@ object DiagnosticLogger {
         val dir = diagnosticsDir(app)
         dir.mkdirs()
         val marker = File(dir, "session.active")
-        if (marker.exists() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-          val previousSessionStartedAt = marker.readText().toLongOrNull() ?: 0L
-          val previousExit = app.getSystemService(ActivityManager::class.java)
-            ?.getHistoricalProcessExitReasons(app.packageName, 0, 5)
-            ?.firstOrNull { it.timestamp >= previousSessionStartedAt }
-          if (previousExit != null && isUnexpectedExit(previousExit.reason)) {
-            persistHistoricalExit(dir, previousExit)
-          }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          recordRecentHistoricalExits(app, dir, marker)
         }
         marker.writeText(System.currentTimeMillis().toString())
         prune(app)
@@ -120,7 +120,7 @@ object DiagnosticLogger {
           previousHandler?.uncaughtException(thread, error)
         }
         initialized = true
-        logEvent(app, "app", "session_started")
+        logEvent(app, "app", "session_started process=${currentProcessLabel(app)}")
       } catch (_: Throwable) {
         // Diagnostics must never prevent the screen reader from starting.
         initialized = true
@@ -128,21 +128,66 @@ object DiagnosticLogger {
     }
   }
 
-  private fun isUnexpectedExit(reason: Int): Boolean =
-    reason == ApplicationExitInfo.REASON_ANR ||
-      reason == ApplicationExitInfo.REASON_CRASH ||
-      reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
-      reason == ApplicationExitInfo.REASON_INITIALIZATION_FAILURE ||
-      reason == ApplicationExitInfo.REASON_DEPENDENCY_DIED ||
-      reason == ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE
+  @VisibleForTesting
+  internal fun currentProcessLabel(context: Context): String {
+    val name = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      try {
+        Application.getProcessName()
+      } catch (_: Throwable) {
+        context.packageName
+      }
+    } else {
+      context.packageName
+    }
+    return if (name == context.packageName) {
+      "main"
+    } else {
+      name.removePrefix(context.packageName).ifBlank { name }
+    }
+  }
 
-  private fun exitReasonName(reason: Int): String = when (reason) {
+  private fun recordRecentHistoricalExits(app: Context, dir: File, marker: File) {
+    val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    val lastRecordedMs = prefs.getLong(KEY_LAST_EXIT_RECORDED_MS, 0L)
+    val markerMs = if (marker.exists()) marker.readText().toLongOrNull() ?: 0L else 0L
+    val sinceMs = maxOf(lastRecordedMs, markerMs)
+    val exits = app.getSystemService(ActivityManager::class.java)
+      ?.getHistoricalProcessExitReasons(app.packageName, 0, 10)
+      ?: return
+    val newExits = exits
+      .filter { it.timestamp > sinceMs && shouldRecordExit(it.reason) }
+      .sortedBy { it.timestamp }
+    if (newExits.isEmpty()) return
+    var maxTs = lastRecordedMs
+    for (exit in newExits) {
+      persistHistoricalExit(dir, exit)
+      if (exit.timestamp > maxTs) maxTs = exit.timestamp
+    }
+    if (maxTs > lastRecordedMs) {
+      prefs.edit().putLong(KEY_LAST_EXIT_RECORDED_MS, maxTs).apply()
+    }
+  }
+
+  @VisibleForTesting
+  internal fun shouldRecordExit(reason: Int): Boolean =
+    reason != ApplicationExitInfo.REASON_UNKNOWN &&
+      reason != ApplicationExitInfo.REASON_EXIT_SELF
+
+  @VisibleForTesting
+  internal fun exitReasonName(reason: Int): String = when (reason) {
     ApplicationExitInfo.REASON_ANR -> "ANR"
     ApplicationExitInfo.REASON_CRASH -> "CRASH"
     ApplicationExitInfo.REASON_CRASH_NATIVE -> "NATIVE_CRASH"
     ApplicationExitInfo.REASON_INITIALIZATION_FAILURE -> "INITIALIZATION_FAILURE"
     ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "DEPENDENCY_DIED"
     ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE_USAGE"
+    ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
+    ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
+    ApplicationExitInfo.REASON_USER_REQUESTED -> "USER_REQUESTED"
+    ApplicationExitInfo.REASON_USER_STOPPED -> "USER_STOPPED"
+    ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "PERMISSION_CHANGE"
+    ApplicationExitInfo.REASON_OTHER -> "OTHER"
+    ApplicationExitInfo.REASON_FREEZER -> "FREEZER"
     else -> "UNKNOWN_$reason"
   }
 
@@ -156,9 +201,11 @@ object DiagnosticLogger {
   ) {
     val incidentId = UUID.randomUUID().toString()
     val reason = exitReasonName(exit.reason)
+    val process = safe(exit.processName.ifBlank { "unknown" })
     val description = safe(exit.description ?: "")
-    val detail = "Previous process exited: reason=$reason; timestamp=${exit.timestamp}; " +
-      "importance=${exit.importance}; pss=${exit.pss}; rss=${exit.rss}; description=$description"
+    val detail = "Previous process exited: process=$process; reason=$reason; status=${exit.status}; " +
+      "timestamp=${exit.timestamp}; importance=${exit.importance}; pss=${exit.pss}; rss=${exit.rss}; " +
+      "description=$description"
     val warning = record("WARNING", "process_exit", detail, incidentId)
     appendSync(File(dir, "warning.log"), warning)
 
@@ -394,6 +441,55 @@ object DiagnosticLogger {
   fun logWarning(context: Context, feature: String, message: String) {
     enqueueIncident(context, "warning.log",
       record("WARNING", feature, message, UUID.randomUUID().toString()))
+  }
+
+  /**
+   * Logs severe memory-pressure callbacks with per-source throttling so low-memory events are
+   * visible in diagnostics without spamming disk or slowing down the device.
+   */
+  @JvmStatic
+  @JvmOverloads
+  fun logTrimMemory(
+    context: Context,
+    source: String,
+    level: Int,
+    nowMs: Long = SystemClock.elapsedRealtime(),
+  ): Boolean {
+    if (!shouldLogTrimMemory(level)) return false
+    synchronized(trimMemoryLock) {
+      val lastMs = trimMemoryLastLoggedMs[source] ?: Long.MIN_VALUE
+      if (lastMs != Long.MIN_VALUE && nowMs - lastMs < TRIM_MEMORY_LOG_INTERVAL_MS) {
+        return false
+      }
+      trimMemoryLastLoggedMs[source] = nowMs
+    }
+    logWarning(context, "memory_pressure", "source=$source level=${trimMemoryLevelName(level)}($level)")
+    return true
+  }
+
+  @VisibleForTesting
+  internal fun shouldLogTrimMemory(level: Int): Boolean =
+    level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+      level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+      level == ComponentCallbacks2.TRIM_MEMORY_COMPLETE ||
+      level == ComponentCallbacks2.TRIM_MEMORY_MODERATE
+
+  private fun trimMemoryLevelName(level: Int): String = when (level) {
+    ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE -> "RUNNING_MODERATE"
+    ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> "RUNNING_LOW"
+    ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> "RUNNING_CRITICAL"
+    ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> "UI_HIDDEN"
+    ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> "BACKGROUND"
+    ComponentCallbacks2.TRIM_MEMORY_MODERATE -> "MODERATE"
+    ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> "COMPLETE"
+    else -> "UNKNOWN"
+  }
+
+  @VisibleForTesting
+  internal fun resetTrimMemoryThrottleForTest() {
+    synchronized(trimMemoryLock) {
+      trimMemoryLastLoggedMs.clear()
+    }
   }
 
   @JvmStatic

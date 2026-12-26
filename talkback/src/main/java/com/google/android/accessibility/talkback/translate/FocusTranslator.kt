@@ -792,6 +792,11 @@ class FocusTranslator private constructor(context: Context) {
           instance ?: FocusTranslator(context).also { instance = it }
         }
 
+    /** Returns the exact text of the last phrase spoken by TalkBack, or an empty string. */
+    @JvmStatic
+    fun extractLastSpokenText(service: TalkBackService): String =
+      service.speechController?.lastUtterance?.aggregateText?.toString()?.trim().orEmpty()
+
     internal fun parseGoogleTranslateResponse(raw: String): String? =
       try {
         val root = JSONArray(raw)

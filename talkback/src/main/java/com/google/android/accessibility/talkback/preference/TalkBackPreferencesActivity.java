@@ -30,6 +30,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import com.google.android.accessibility.talkback.HatsSurveyRequester;
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger;
+import com.google.android.accessibility.talkback.diagnostics.StatsReporter;
 import com.google.android.accessibility.talkback.preference.base.TalkBackPreferenceFragment;
 import com.google.android.accessibility.talkback.preference.base.TalkbackBaseFragment;
 import com.google.android.accessibility.talkback.preference.search.TalkBackSearchIndexablesProvider;
@@ -93,6 +94,7 @@ public class TalkBackPreferencesActivity extends PreferencesActivity
     }
 
     StartupSetupChecker.showFirstRunSetupFromActivity(this);
+    StatsReporter.reportIfDue(this);
   }
 
   @Override

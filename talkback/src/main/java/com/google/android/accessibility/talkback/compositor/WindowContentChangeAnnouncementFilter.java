@@ -38,6 +38,10 @@ public final class WindowContentChangeAnnouncementFilter {
   private static final Pattern CALL_TIMER_PATTERN =
       Pattern.compile("(?:\\b(\\d{1,2}):)?(\\d{1,2}):(\\d{2})\\b");
 
+  // Matches standalone ticking media/call timers like "0:05", "12:34", "1:02:03"
+  private static final Pattern TICKING_TIMER_PATTERN =
+      Pattern.compile("^\\d{1,2}:\\d{2}(:\\d{2})?$");
+
   // The recorded node which content is the last one ever changed.
   private static AccessibilityNodeInfoCompat lastUpdatedNode;
   // This records the time of TalkBack's announcement of window content change event.
@@ -183,6 +187,10 @@ public final class WindowContentChangeAnnouncementFilter {
       return false;
     }
 
+    if (isTickingTimerText(node)) {
+      return false;
+    }
+
     if (enableShortAndLongDurationsForSpecificApps && time == 0) {
       boolean isShort = isShortDuration(node);
       boolean isLong = isLongDuration(node);
@@ -224,6 +232,16 @@ public final class WindowContentChangeAnnouncementFilter {
       }
       return true;
     }
+  }
+
+  /** Return {@code true} if the node's text is purely a ticking timer like mm:ss or h:mm:ss. */
+  private static boolean isTickingTimerText(AccessibilityNodeInfoCompat node) {
+    CharSequence text = node.getText();
+    if (text == null) {
+      return false;
+    }
+    String trimmed = text.toString().trim();
+    return !trimmed.isEmpty() && TICKING_TIMER_PATTERN.matcher(trimmed).matches();
   }
 
   /** Return {@code true} if source node is a timer of Clock. */

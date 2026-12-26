@@ -267,6 +267,7 @@ import com.google.android.accessibility.talkback.utils.SpeechRecognizerPerformer
 import com.google.android.accessibility.talkback.utils.TalkbackFeatureSupport;
 import com.google.android.accessibility.talkback.focusmanagement.PopupFocusHelper;
 import com.google.android.accessibility.talkback.menurules.DeleteModeHelper;
+import com.google.android.accessibility.talkback.diagnostics.StatsReporter;
 import com.google.android.accessibility.talkback.update.NoticeChecker;
 import com.google.android.accessibility.talkback.updatetasks.ScreenReaderConflictHelper;
 import com.google.android.accessibility.talkback.updatetasks.StartupSetupChecker;
@@ -2251,6 +2252,7 @@ public class TalkBackService extends AccessibilityServiceCompat
         this, pipeline != null ? pipeline.getFeedbackReturner() : null);
     NoticeChecker.checkIfDue(
         this, pipeline != null ? pipeline.getFeedbackReturner() : null);
+    StatsReporter.reportIfDue(this);
 
     // Configure logs.
     LogUtils.setTagPrefix("talkback: ");
@@ -2389,6 +2391,19 @@ public class TalkBackService extends AccessibilityServiceCompat
   /** Returns{@code true} if TalkBack is running and initialized, {@code false} otherwise. */
   public static boolean isServiceActive() {
     return (getServiceState() == ServiceStateListener.SERVICE_STATE_ACTIVE);
+  }
+
+  @Override
+  public void onTrimMemory(int level) {
+    super.onTrimMemory(level);
+    DiagnosticLogger.logTrimMemory(this, "main", level);
+  }
+
+  @Override
+  public void onLowMemory() {
+    super.onLowMemory();
+    DiagnosticLogger.logTrimMemory(
+        this, "main", android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL);
   }
 
   /** Returns the active pass-through mode actor, or {@code null} if not initialized. */

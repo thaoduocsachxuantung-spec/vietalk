@@ -4881,6 +4881,8 @@ Do not use any markdown in your response."</string>
   <string name="notice_default_title">Announcement from VieTalk</string>
   <string name="notice_dismiss">Got it</string>
   <string name="notice_open_link">Open link</string>
+  <string name="notice_check_update">Check for updates</string>
+  <string name="notice_update_now">Update now</string>
   <string name="title_copy_extracted_link">Copy link</string>
   <string name="title_open_extracted_link">Open link</string>
   <string name="link_copied_announcement">Link copied</string>
@@ -4903,6 +4905,7 @@ Do not use any markdown in your response."</string>
   <string name="title_pref_restart_vietalk">Restart VietTalk</string>
   <string name="summary_pref_restart_vietalk">End the VietTalk process and let Android start it again, without rebooting the phone</string>
   <string name="message_restart_vietalk_confirm">VietTalk will close and restart by itself. Use this when VieTalk hangs or stops responding. Continue?</string>
+  <string name="toast_restart_vietalk_service_inactive">VieTalk service is disconnected. Opening Accessibility settings so you can turn it back on.</string>
   <string name="edittext_delete_word_turned_on">Delete by word on</string>
   <string name="edittext_delete_word_turned_off">Delete by word off</string>
   <string name="edittext_delete_sentence_turned_on">Delete by sentence on</string>

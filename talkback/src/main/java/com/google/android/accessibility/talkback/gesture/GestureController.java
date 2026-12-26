@@ -83,6 +83,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
+import android.view.accessibility.AccessibilityNodeInfo;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.accessibility.talkback.ActorState;
 import com.google.android.accessibility.talkback.Feedback;
@@ -368,8 +369,9 @@ public class GestureController {
     } else if (action.equals(service.getString(R.string.shortcut_value_voice_input))) {
       result = false;
       AccessibilityNodeInfoCompat editor = getEditTextInputFocus();
-      if (FeatureFlagReader.enableVoiceDictationShortcut(service)
-          && (editor != null || AccessibilityServiceCompatUtils.isInputWindowOnScreen(service))) {
+      boolean keyboardOpen = AccessibilityServiceCompatUtils.isInputWindowOnScreen(service);
+      if (keyboardOpen
+          && FeatureFlagReader.enableVoiceDictationShortcut(service)) {
         result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
         if (result && SpellingVoiceInputHelper.isActive()) {
           finishSpellingSession();
@@ -462,6 +464,15 @@ public class GestureController {
         } else {
           result = pipeline.returnFeedback(eventId, Feedback.edit(editor, TOGGLE_VOICE_DICTATION));
           finishSpellingSession();
+        }
+      }
+      if (!result && !keyboardOpen) {
+        AccessibilityNodeInfoCompat targetEditBox = findEditableTargetForVoiceInput(editor);
+        if (targetEditBox != null) {
+          targetEditBox.performAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS);
+          boolean focused = targetEditBox.performAction(AccessibilityNodeInfoCompat.ACTION_FOCUS);
+          boolean clicked = targetEditBox.performAction(AccessibilityNodeInfoCompat.ACTION_CLICK);
+          result = clicked || focused;
         }
       }
       if (!result) {
@@ -897,9 +908,8 @@ public class GestureController {
       result =
           pipeline.returnFeedback(eventId, Feedback.requestedSpeech(service.getString(message)));
     } else if (action.equals(service.getString(R.string.shortcut_value_translate_focus))) {
-      AccessibilityNodeInfoCompat focused =
-          accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);
-      FocusTranslator.get(service).translateAndSpeak(focused, pipeline);
+      String lastSpoken = FocusTranslator.extractLastSpokenText(service);
+      FocusTranslator.get(service).translateTextAndSpeak(lastSpoken, pipeline);
     } else if (action.equals(service.getString(R.string.shortcut_value_open_macros))) {
       MacroMenuHelper.showPickerDialog(service, pipeline, accessibilityFocusMonitor);
     } else if (action.startsWith("MACRO:")) {
@@ -1255,6 +1265,43 @@ public class GestureController {
           speak(msg);
           return kotlin.Unit.INSTANCE;
         });
+  }
+
+  private @Nullable AccessibilityNodeInfoCompat findEditableTargetForVoiceInput(
+      @Nullable AccessibilityNodeInfoCompat inputFocusedEditor) {
+    if (inputFocusedEditor != null && inputFocusedEditor.isVisibleToUser()) {
+      return inputFocusedEditor;
+    }
+    AccessibilityNodeInfoCompat a11yFocus =
+        accessibilityFocusMonitor.getAccessibilityFocus(/* useInputFocusIfEmpty= */ false);
+    if (a11yFocus != null
+        && a11yFocus.isVisibleToUser()
+        && (a11yFocus.isEditable() || Role.getRole(a11yFocus) == Role.ROLE_EDIT_TEXT)) {
+      return a11yFocus;
+    }
+    AccessibilityNodeInfo root = service.getRootInActiveWindow();
+    if (root == null) {
+      return null;
+    }
+    return findFirstVisibleEditText(AccessibilityNodeInfoCompat.wrap(root), 0);
+  }
+
+  private static @Nullable AccessibilityNodeInfoCompat findFirstVisibleEditText(
+      @Nullable AccessibilityNodeInfoCompat node, int depth) {
+    if (node == null || depth > 25 || !node.isVisibleToUser()) {
+      return null;
+    }
+    if (node.isEditable() || Role.getRole(node) == Role.ROLE_EDIT_TEXT) {
+      return node;
+    }
+    int count = node.getChildCount();
+    for (int i = 0; i < count; i++) {
+      AccessibilityNodeInfoCompat found = findFirstVisibleEditText(node.getChild(i), depth + 1);
+      if (found != null) {
+        return found;
+      }
+    }
+    return null;
   }
 
   /** voice feedback function */

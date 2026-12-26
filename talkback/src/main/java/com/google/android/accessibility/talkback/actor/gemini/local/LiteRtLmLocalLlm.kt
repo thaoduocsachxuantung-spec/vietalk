@@ -122,6 +122,14 @@ class LiteRtLmLocalLlm(
     }
   }
 
+  /** Frees the model's memory now without shutting down the scheduler. */
+  fun unloadNow() {
+    synchronized(generateLock) {
+      unloadTask?.cancel(false)
+      unload()
+    }
+  }
+
   /** Frees the model's memory now. */
   fun close() {
     try {

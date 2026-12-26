@@ -30,6 +30,7 @@ import com.google.android.accessibility.talkback.Pipeline
 import com.google.android.accessibility.talkback.R
 import com.google.android.accessibility.talkback.TalkBackService
 import com.google.android.accessibility.talkback.TouchInteractionMonitor
+import com.google.android.accessibility.talkback.actor.PassThroughModeActor
 import com.google.android.accessibility.talkback.actor.SystemActionPerformer
 import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.talkback.focusmanagement.AccessibilityFocusMonitor
@@ -53,6 +54,32 @@ object MacroRunner {
 
   private val handler = Handler(Looper.getMainLooper())
   private var activeRunId = 0
+  private var activeTapActor: PassThroughModeActor? = null
+  private var lastFailureReason: String? = null
+
+  private fun closeActiveTapRegion() {
+    val actor = activeTapActor ?: return
+    activeTapActor = null
+    try {
+      actor.closeTapRegion()
+    } catch (e: Exception) {
+      LogUtils.w(TAG, "Failed to close pass-through tap region: %s", e.message)
+    }
+  }
+
+  private fun logMacroAbort(
+    service: TalkBackService,
+    macro: Macro,
+    pkg: CharSequence?,
+    reason: String,
+  ) {
+    val pkgName = pkg?.toString()?.takeIf { it.isNotBlank() } ?: "none"
+    DiagnosticLogger.logEvent(
+      service,
+      "macro",
+      "id=${macro.id} pkg=$pkgName step=0/${macro.steps.size} ok=false reason=$reason",
+    )
+  }
 
   @JvmStatic
   fun run(
@@ -63,14 +90,19 @@ object MacroRunner {
   ) {
     activeRunId++
     val runId = activeRunId
+    closeActiveTapRegion()
+    lastFailureReason = null
     handler.removeCallbacksAndMessages(null)
 
     if (macro.steps.isEmpty()) {
+      logMacroAbort(service, macro, service.rootInActiveWindow?.packageName, "empty_steps")
       speak(pipeline, service.getString(R.string.macro_unavailable))
       return
     }
     val currentPkg = service.rootInActiveWindow?.packageName
     if (!macro.matchesPackage(currentPkg)) {
+      val reason = if (currentPkg == null) "root_null" else "wrong_app"
+      logMacroAbort(service, macro, currentPkg, reason)
       speak(pipeline, service.getString(R.string.macro_wrong_app))
       return
     }
@@ -142,13 +174,16 @@ object MacroRunner {
             step.type != MacroStepType.LONG_CLICK_LABEL_OR_FOCUSED
         val nextAnySucceeded = anyActionableStepSucceeded || (success && isActionableStep)
         if (!success) {
-          val pkg = service.rootInActiveWindow?.packageName?.toString().orEmpty()
+          val pkg = service.rootInActiveWindow?.packageName?.toString()?.takeIf { it.isNotBlank() } ?: "none"
+          val reasonSuffix =
+            if (!lastFailureReason.isNullOrBlank()) " reason=$lastFailureReason" else ""
           DiagnosticLogger.logEvent(
             service,
             "macro",
-            "id=${macro.id} pkg=$pkg step=${index + 1}/${macro.steps.size} type=${step.type} ok=false",
+            "id=${macro.id} pkg=$pkg step=${index + 1}/${macro.steps.size} type=${step.type} ok=false$reasonSuffix",
           )
         }
+        lastFailureReason = null
         if (success) {
           val nextIndex =
             if (step.onSuccess == MacroSuccessAction.SKIP_NEXT) index + 2 else index + 1
@@ -216,6 +251,7 @@ object MacroRunner {
       MacroStepType.LONG_CLICK_FOCUSED -> {
         val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
         if (focused == null) {
+          lastFailureReason = "focused_null"
           onDone(false)
         } else if (performActionClimbing(focused, AccessibilityNodeInfoCompat.ACTION_LONG_CLICK, null)) {
           onDone(true)
@@ -225,6 +261,7 @@ object MacroRunner {
           if (!bounds.isEmpty) {
             dispatchLongPressAt(service, bounds.exactCenterX(), bounds.exactCenterY(), onDone)
           } else {
+            lastFailureReason = "focused_bounds_empty"
             onDone(false)
           }
         }
@@ -277,8 +314,8 @@ object MacroRunner {
         onDone(ok)
       }
       MacroStepType.TRANSLATE_FOCUS -> {
-        val focused = getFocusedNode(service, focusMonitor, useInputFocusIfEmpty = false)
-        FocusTranslator.get(service).translate(focused) { translated -> speak(pipeline, translated) }
+        val lastSpoken = FocusTranslator.extractLastSpokenText(service)
+        FocusTranslator.get(service).translateText(lastSpoken) { translated -> speak(pipeline, translated) }
         onDone(true)
       }
       MacroStepType.SPEAK -> {
@@ -346,12 +383,19 @@ object MacroRunner {
       val actor = service.passThroughModeActor
       val opened =
         actor != null && actor.openTapRegion(Rect(x - half, y - half, x + half, y + half))
+      if (opened) {
+        activeTapActor = actor
+      }
 
       fun finish(completed: Boolean) {
         if (opened) {
           handler.postDelayed(
             {
-              actor?.closeTapRegion()
+              if (activeTapActor === actor) {
+                closeActiveTapRegion()
+              } else {
+                actor?.closeTapRegion()
+              }
               onDone(completed)
             },
             80L,
@@ -377,9 +421,16 @@ object MacroRunner {
 
                 override fun onCancelled(gestureDescription: GestureDescription?) {
                   if (retryLeft > 0) {
-                    if (opened) actor?.closeTapRegion()
+                    if (opened) {
+                      if (activeTapActor === actor) {
+                        closeActiveTapRegion()
+                      } else {
+                        actor?.closeTapRegion()
+                      }
+                    }
                     handler.postDelayed({ attempt(retryLeft - 1) }, 200L)
                   } else {
+                    lastFailureReason = "gesture_cancelled"
                     finish(false)
                   }
                 }
@@ -387,6 +438,7 @@ object MacroRunner {
               handler,
             )
           if (!dispatched) {
+            lastFailureReason = "gesture_not_dispatched"
             finish(false)
           }
         },
@@ -467,6 +519,7 @@ object MacroRunner {
         .map { it.trim() }
         .filter { it.isNotEmpty() }
     if (labels.isEmpty()) {
+      lastFailureReason = "empty_labels"
       onDone(false)
       return
     }
@@ -507,6 +560,15 @@ object MacroRunner {
           handler.postDelayed({ attempt(scrollsDone + 1) }, SCROLL_SETTLE_MS)
           return
         }
+      }
+      if (lastFailureReason == null) {
+        val roots = collectRoots(service)
+        lastFailureReason =
+          if (roots.isEmpty()) {
+            "roots_empty"
+          } else {
+            "switch_not_found roots=${roots.size}"
+          }
       }
       onDone(false)
     }
@@ -599,6 +661,7 @@ object MacroRunner {
           onDone(true)
           return
         }
+        lastFailureReason = "action_rejected"
       }
 
       if (fallbackToFocused && !step.exactMatchOnly) {
@@ -632,6 +695,19 @@ object MacroRunner {
         }
       }
 
+      if (lastFailureReason == null) {
+        val roots = collectRoots(service)
+        lastFailureReason =
+          if (roots.isEmpty()) {
+            "roots_empty elapsedMs=$elapsed"
+          } else {
+            val allNodes = ArrayList<AccessibilityNodeInfoCompat>()
+            for (root in roots) {
+              collectVisibleNodes(root, allNodes)
+            }
+            "not_found roots=${roots.size} nodes=${allNodes.size} elapsedMs=$elapsed"
+          }
+      }
       onDone(false)
     }
 

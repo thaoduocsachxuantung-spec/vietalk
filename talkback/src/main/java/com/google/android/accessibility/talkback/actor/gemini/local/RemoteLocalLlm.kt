@@ -30,6 +30,7 @@ import android.os.Messenger
 import android.os.RemoteException
 import android.util.Log
 import com.google.android.accessibility.talkback.R
+import com.google.android.accessibility.talkback.diagnostics.DiagnosticLogger
 import com.google.android.accessibility.utils.SharedPreferencesUtils
 import java.io.File
 import java.io.IOException
@@ -90,11 +91,13 @@ class RemoteLocalLlm(
         // The process stopped, most likely because Android ran out of memory. Drop the binding,
         // so it is not started again until the next request.
         Log.w(TAG, "The on-device AI process stopped")
+        DiagnosticLogger.logWarning(appContext, "on_device_ai", "service_disconnected")
         stopAll()
       }
 
       override fun onBindingDied(name: ComponentName) {
         Log.w(TAG, "The on-device AI service binding died")
+        DiagnosticLogger.logWarning(appContext, "on_device_ai", "binding_died")
         stopAll()
       }
 

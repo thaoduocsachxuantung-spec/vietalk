@@ -36,6 +36,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
@@ -76,6 +77,7 @@ object Updater {
   private const val DOWNLOAD_READY_NOTIFICATION_ID = 0x0BAC7A1E
   internal const val PREF_LAST_CHECK_TIME = "update_last_check_time"
   internal const val PREF_LAST_NOTIFIED_BUILD = "update_last_notified_build"
+  internal const val PREF_LAST_INSTALL_CHECK_BUILD = "update_last_install_check_build"
   internal const val DEFAULT_CHECK_INTERVAL_DAYS = 7
   private const val APK_FILE_NAME = "VieTalk.apk"
   private const val APK_PART_FILE_NAME = "VieTalk.apk.part"
@@ -109,7 +111,13 @@ object Updater {
   private var retryRunnable: Runnable? = null
   private var networkRetryCallback: ConnectivityManager.NetworkCallback? = null
 
-  private val startupCheck = Runnable { serviceContext?.let { checkAutomatically(it, false) } }
+  private val startupCheck = Runnable {
+    val context = serviceContext ?: return@Runnable
+    val prefs = SharedPreferencesUtils.getSharedPreferences(context)
+    val lastCheckedBuild = prefs.getInt(PREF_LAST_INSTALL_CHECK_BUILD, -1)
+    val isFirstCheckForThisBuild = lastCheckedBuild != BuildConfig.COMMIT_COUNT
+    checkAutomatically(context, ignoreInterval = isFirstCheckForThisBuild, preferDialog = isFirstCheckForThisBuild)
+  }
 
   private val periodicCheck =
     object : Runnable {
@@ -170,7 +178,11 @@ object Updater {
       R.bool.pref_auto_update_check_default,
     )
 
-  private fun checkAutomatically(context: Context, ignoreInterval: Boolean) {
+  private fun checkAutomatically(
+    context: Context,
+    ignoreInterval: Boolean,
+    preferDialog: Boolean = false,
+  ) {
     if (!isAutomaticCheckEnabled(context)) {
       return
     }
@@ -190,10 +202,28 @@ object Updater {
           DiagnosticLogger.logError(context, "updater.auto_check", e)
           return@execute
         }
-      prefs.edit().putLong(PREF_LAST_CHECK_TIME, System.currentTimeMillis()).apply()
+      prefs
+        .edit()
+        .putLong(PREF_LAST_CHECK_TIME, System.currentTimeMillis())
+        .putInt(PREF_LAST_INSTALL_CHECK_BUILD, BuildConfig.COMMIT_COUNT)
+        .apply()
       if (update != null && update.build > prefs.getInt(PREF_LAST_NOTIFIED_BUILD, 0)) {
         val notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
         val service = TalkBackService.getInstance()
+        if (preferDialog && service != null) {
+          mainHandler.post {
+            val shown = showUpdateOverlayDialog(context, update)
+            if (shown) {
+              prefs.edit().putInt(PREF_LAST_NOTIFIED_BUILD, update.build).apply()
+            } else if (notificationsEnabled) {
+              prefs.edit().putInt(PREF_LAST_NOTIFIED_BUILD, update.build).apply()
+              showNotification(context, update)
+            } else {
+              LogUtils.w(TAG, "Build %d is available, overlay failed and notifications are off", update.build)
+            }
+          }
+          return@execute
+        }
         if (!notificationsEnabled && service == null) {
           LogUtils.w(TAG, "Build %d is available, but notifications are off", update.build)
           return@execute
@@ -204,6 +234,35 @@ object Updater {
         }
         if (service != null) {
           showAutoUpdateOverlayDialog(service, update)
+        }
+      }
+    }
+  }
+
+  /** Triggered from a notice dialog button when no Activity is open. */
+  @JvmStatic
+  fun checkFromNotice(context: Context) {
+    val appContext = context.applicationContext
+    toast(appContext, R.string.update_checking)
+    executor.execute {
+      val update =
+        try {
+          UpdateChecker.check(appContext)
+        } catch (e: Exception) {
+          LogUtils.w(TAG, "Notice update check failed: %s", e)
+          DiagnosticLogger.logError(appContext, "updater.notice_check", e)
+          mainHandler.post { toast(appContext, R.string.update_check_failed) }
+          return@execute
+        }
+      SharedPreferencesUtils.getSharedPreferences(appContext)
+        .edit()
+        .putLong(PREF_LAST_CHECK_TIME, System.currentTimeMillis())
+        .putInt(PREF_LAST_INSTALL_CHECK_BUILD, BuildConfig.COMMIT_COUNT)
+        .apply()
+      mainHandler.post {
+        when {
+          update == null -> toast(appContext, R.string.update_up_to_date)
+          !showUpdateOverlayDialog(appContext, update) -> showNotification(appContext, update)
         }
       }
     }
@@ -255,6 +314,44 @@ object Updater {
   private fun isVietnameseLocale(context: Context): Boolean {
     val locale = context.resources.configuration.locales[0]
     return locale.language.equals("vi", ignoreCase = true)
+  }
+
+  private fun showUpdateOverlayDialog(context: Context, update: UpdateInfo): Boolean {
+    val overlayContext = TalkBackService.getInstance() ?: return false
+    val title: String
+    val message: String
+    if (update.move) {
+      title = overlayContext.getString(R.string.update_move_title)
+      message = overlayContext.getString(R.string.update_move_dialog_message)
+    } else {
+      title = overlayContext.getString(R.string.update_dialog_title, update.build)
+      message =
+        if (isVietnameseLocale(overlayContext)) {
+          overlayContext.getString(R.string.update_dialog_localized_message, update.build)
+        } else {
+          update.changes
+            .joinToString("\n")
+            .ifEmpty { overlayContext.getString(R.string.update_notification_text, update.build) }
+        }
+    }
+    return try {
+      val dialog =
+        A11yAlertDialogWrapper.materialDialogBuilder(overlayContext)
+          .setTitle(title)
+          .setMessage(message)
+          .setPositiveButton(R.string.update_dialog_install) { _, _ ->
+            install(context, update.downloadUrl)
+          }
+          .setNegativeButton(android.R.string.cancel) { d, _ -> d.dismiss() }
+          .setCancelable(true)
+          .create()
+      dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
+      dialog.show()
+      true
+    } catch (e: Exception) {
+      LogUtils.w(TAG, "Could not show update overlay dialog: %s", e)
+      false
+    }
   }
 
   private fun showUpdateDialog(activity: Activity, update: UpdateInfo) {

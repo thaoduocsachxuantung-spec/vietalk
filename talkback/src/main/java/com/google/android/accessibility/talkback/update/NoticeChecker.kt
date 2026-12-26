@@ -90,6 +90,7 @@ object NoticeChecker {
             val title = json.optString("title", "").trim()
             val message = json.optString("message", "").trim()
             val url = json.optString("url", "").trim()
+            val action = json.optString("action", "").trim().lowercase(Locale.US)
             if (!active || id.isEmpty() || (title.isEmpty() && message.isEmpty())) {
               return@runCatching
             }
@@ -99,7 +100,7 @@ object NoticeChecker {
               return@runCatching
             }
             prefs.edit().putString(PREF_LAST_SEEN_ID, id).commit()
-            showNotice(uiContext, appContext, pipeline, title, message, url)
+            showNotice(uiContext, appContext, pipeline, title, message, url, action)
           }
         },
         { /* Ignore network errors silently */ },
@@ -116,24 +117,42 @@ object NoticeChecker {
     title: String,
     message: String,
     url: String,
+    action: String,
   ) {
     val displayTitle = title.ifEmpty { appContext.getString(R.string.notice_default_title) }
+    val hasHttpUrl = url.startsWith("http://") || url.startsWith("https://")
+    val isCheckUpdate = action == "check_update"
+    val isInstallAction = action == "install" && hasHttpUrl
 
     // 1. Post status bar notification
     runCatching {
       val intent =
-        if (url.startsWith("http://") || url.startsWith("https://")) {
-          Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        } else {
-          Intent(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        when {
+          isInstallAction ->
+            Intent(appContext, UpdateReceiver::class.java)
+              .setAction(UpdateReceiver.ACTION_INSTALL)
+              .putExtra(UpdateReceiver.EXTRA_DOWNLOAD_URL, url)
+          hasHttpUrl ->
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          else ->
+            Intent(Intent.ACTION_MAIN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
       val pending =
-        PendingIntent.getActivity(
-          appContext,
-          NOTICE_NOTIFICATION_ID,
-          intent,
-          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        if (isInstallAction) {
+          PendingIntent.getBroadcast(
+            appContext,
+            NOTICE_NOTIFICATION_ID,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+          )
+        } else {
+          PendingIntent.getActivity(
+            appContext,
+            NOTICE_NOTIFICATION_ID,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+          )
+        }
       val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
       nm?.notify(
         NOTICE_NOTIFICATION_ID,
@@ -171,14 +190,23 @@ object NoticeChecker {
             .setMessage(message)
             .setPositiveButton(R.string.notice_dismiss, null)
 
-        if (url.startsWith("http://") || url.startsWith("https://")) {
-          builder.setNeutralButton(R.string.notice_open_link) { _, _ ->
-            runCatching {
-              uiContext.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-              )
+        when {
+          isInstallAction ->
+            builder.setNeutralButton(R.string.notice_update_now) { _, _ ->
+              Updater.install(appContext, url)
             }
-          }
+          isCheckUpdate ->
+            builder.setNeutralButton(R.string.notice_check_update) { _, _ ->
+              Updater.checkFromNotice(appContext)
+            }
+          hasHttpUrl ->
+            builder.setNeutralButton(R.string.notice_open_link) { _, _ ->
+              runCatching {
+                uiContext.startActivity(
+                  Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+              }
+            }
         }
         val dialog = builder.create()
         dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)

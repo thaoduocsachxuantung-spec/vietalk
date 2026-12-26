@@ -16,6 +16,8 @@
 
 package com.google.android.accessibility.talkback.diagnostics
 
+import android.app.ApplicationExitInfo
+import android.content.ComponentCallbacks2
 import android.content.Context
 import org.json.JSONObject
 import org.junit.Assert.assertFalse
@@ -104,5 +106,62 @@ class DiagnosticLoggerStallTest {
         now,
       )
     )
+  }
+
+  @Test
+  fun shouldRecordExit_includesLowMemoryAndOemKills_skipsUnknownAndSelf() {
+    assertTrue(DiagnosticLogger.shouldRecordExit(ApplicationExitInfo.REASON_LOW_MEMORY))
+    assertTrue(DiagnosticLogger.shouldRecordExit(ApplicationExitInfo.REASON_SIGNALED))
+    assertTrue(DiagnosticLogger.shouldRecordExit(ApplicationExitInfo.REASON_OTHER))
+    assertTrue(DiagnosticLogger.shouldRecordExit(ApplicationExitInfo.REASON_USER_STOPPED))
+    assertTrue(DiagnosticLogger.shouldRecordExit(ApplicationExitInfo.REASON_FREEZER))
+    assertTrue(DiagnosticLogger.shouldRecordExit(ApplicationExitInfo.REASON_ANR))
+    assertFalse(DiagnosticLogger.shouldRecordExit(ApplicationExitInfo.REASON_EXIT_SELF))
+    assertFalse(DiagnosticLogger.shouldRecordExit(ApplicationExitInfo.REASON_UNKNOWN))
+
+    assertTrue(DiagnosticLogger.exitReasonName(ApplicationExitInfo.REASON_LOW_MEMORY) == "LOW_MEMORY")
+    assertTrue(DiagnosticLogger.exitReasonName(ApplicationExitInfo.REASON_FREEZER) == "FREEZER")
+  }
+
+  @Test
+  fun logTrimMemory_filtersMildLevelsAndThrottlesSevereOnes() {
+    DiagnosticLogger.resetTrimMemoryThrottleForTest()
+    // Mild levels are ignored.
+    assertFalse(
+      DiagnosticLogger.logTrimMemory(context, "main", ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN, 1_000L)
+    )
+    assertFalse(
+      DiagnosticLogger.logTrimMemory(
+        context, "main", ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE, 2_000L
+      )
+    )
+    // Severe level logs once, then throttles within 2 minutes for the same source.
+    assertTrue(
+      DiagnosticLogger.logTrimMemory(
+        context, "main", ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW, 10_000L
+      )
+    )
+    assertFalse(
+      DiagnosticLogger.logTrimMemory(
+        context, "main", ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL, 60_000L
+      )
+    )
+    // Different source is tracked independently.
+    assertTrue(
+      DiagnosticLogger.logTrimMemory(
+        context, ":ondeviceai", ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL, 60_000L
+      )
+    )
+    // Same source logs again after throttle interval.
+    assertTrue(
+      DiagnosticLogger.logTrimMemory(
+        context, "main", ComponentCallbacks2.TRIM_MEMORY_COMPLETE, 10_000L + 120_000L
+      )
+    )
+  }
+
+  @Test
+  fun currentProcessLabel_returnsMainForAppProcess() {
+    assertTrue(DiagnosticLogger.currentProcessLabel(context) == "main")
   }
 }
