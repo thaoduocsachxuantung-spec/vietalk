@@ -184,15 +184,194 @@ object StartupSetupChecker {
         setPadding(pad, pad / 2, pad, pad / 2)
       }
 
-    val introText = context.getString(R.string.startup_setup_message)
+    // Concise, step-by-step permissions checklist (ordered so switching off default TalkBack is
+    // ALWAYS the last step; restricted settings can be done together with App info / overlay).
+    data class ChecklistStep(
+      val isDone: () -> Boolean,
+      val label: () -> String,
+      val open: () -> Unit,
+      val button: Button? = null,
+    )
+
+    val doneStr = context.getString(R.string.startup_perm_status_done)
+    val missingStr = context.getString(R.string.startup_perm_status_missing)
+    val manualStr = context.getString(R.string.startup_perm_status_manual)
+
+    val checklistHeader =
+      TextView(context).apply {
+        textSize = 16f
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+      }
+    container.addView(checklistHeader)
+
+    val checklistHint =
+      TextView(context).apply {
+        text = context.getString(R.string.startup_perm_checklist_hint)
+        setPadding(0, pad / 6, 0, pad / 2)
+        textSize = 14f
+      }
+    container.addView(checklistHint)
+
+    val steps = mutableListOf<ChecklistStep>()
+    val stepButtons = mutableListOf<Pair<Button, ChecklistStep>>()
+
+    fun addStep(isDone: () -> Boolean, label: () -> String, open: () -> Unit) {
+      val step = ChecklistStep(isDone, label, open)
+      steps.add(step)
+      val btn =
+        Button(context).apply {
+          isAllCaps = false
+          text = label()
+          setOnClickListener { open() }
+        }
+      container.addView(
+        btn,
+        LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = pad / 4 },
+      )
+      stepButtons.add(btn to step)
+    }
+
+    // 1. Overlay
+    addStep(
+      isDone = { canDrawOverlays(context) },
+      label = {
+        context.getString(
+          R.string.startup_perm_overlay,
+          if (canDrawOverlays(context)) doneStr else missingStr,
+        )
+      },
+      open = { openOverlaySettings(context, newTask = asOverlay) },
+    )
+    // 2. Restricted settings (Android 13+; cleared once Accessibility can be enabled)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      addStep(
+        isDone = { isVieTalkAccessibilityEnabled(context) },
+        label = {
+          context.getString(
+            R.string.startup_perm_restricted,
+            if (isVieTalkAccessibilityEnabled(context)) doneStr else manualStr,
+          )
+        },
+        open = { openAppInfoSettings(context, newTask = asOverlay) },
+      )
+    }
+    // 3. Unrestricted battery
+    addStep(
+      isDone = { isIgnoringBatteryOptimizations(context) },
+      label = {
+        context.getString(
+          R.string.startup_perm_battery,
+          if (isIgnoringBatteryOptimizations(context)) doneStr else missingStr,
+        )
+      },
+      open = { openBatteryOptimization(context, newTask = asOverlay) },
+    )
+    // 4. Install unknown apps (for self-updates)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      addStep(
+        isDone = { canRequestPackageInstalls(context) },
+        label = {
+          context.getString(
+            R.string.startup_perm_install_unknown,
+            if (canRequestPackageInstalls(context)) doneStr else missingStr,
+          )
+        },
+        open = { openUnknownSourcesSettings(context, newTask = asOverlay) },
+      )
+    }
+    // Optional Xiaomi background popup shortcut
+    if (BackgroundActivityLauncher.isXiaomiDevice()) {
+      container.addView(
+        Button(context).apply {
+          text = context.getString(R.string.startup_open_xiaomi_other_perms)
+          isAllCaps = false
+          setOnClickListener {
+            BackgroundActivityLauncher.openXiaomiOtherPermissions(context, newTask = asOverlay)
+          }
+        },
+        LinearLayout.LayoutParams(
+          LinearLayout.LayoutParams.MATCH_PARENT,
+          LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = pad / 4 },
+      )
+    }
+    // Last step: enable VieTalk & turn off default TalkBack
+    addStep(
+      isDone = { isVieTalkAccessibilityEnabled(context) },
+      label = {
+        context.getString(
+          R.string.startup_perm_accessibility,
+          if (isVieTalkAccessibilityEnabled(context)) doneStr else missingStr,
+        )
+      },
+      open = { openAccessibilitySettings(context, newTask = asOverlay) },
+    )
+
+    val allDoneLabel =
+      TextView(context).apply {
+        text = context.getString(R.string.startup_perm_all_done)
+        setPadding(0, pad / 3, 0, pad / 6)
+        textSize = 14f
+        visibility = View.GONE
+      }
+    container.addView(allDoneLabel)
+
+    val nextStepBtn =
+      Button(context).apply {
+        text = context.getString(R.string.startup_perm_next_step)
+        isAllCaps = false
+        setOnClickListener {
+          steps.firstOrNull { !it.isDone() }?.open?.invoke()
+        }
+      }
     container.addView(
+      nextStepBtn,
+      LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+      ).apply { topMargin = pad / 3 },
+    )
+
+    val utilityRow =
+      LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, pad / 4, 0, 0)
+      }
+    utilityRow.addView(
+      Button(context).apply {
+        text = context.getString(R.string.startup_open_app_info)
+        isAllCaps = false
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        setOnClickListener { openAppInfoSettings(context, newTask = asOverlay) }
+      }
+    )
+    val refreshBtn =
+      Button(context).apply {
+        text = context.getString(R.string.startup_perm_refresh)
+        isAllCaps = false
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+      }
+    utilityRow.addView(refreshBtn)
+    container.addView(utilityRow)
+
+    // Collapsible Intro & Voice section (keeps initial screen short and uncluttered)
+    val introSection =
+      LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        visibility = View.GONE
+        setPadding(0, pad / 2, 0, 0)
+      }
+    val introText = context.getString(R.string.startup_setup_message)
+    introSection.addView(
       TextView(context).apply {
         text = introText
-        textSize = 15f
+        textSize = 14f
       }
     )
 
-    // Speech rate selector (default 270%)
     val initialPercent =
       prefs.getInt(context.getString(R.string.pref_speech_rate_seekbar_key_int), DEFAULT_RATE_PERCENT)
         .coerceIn(MIN_RATE_PERCENT, 400)
@@ -201,36 +380,33 @@ object StartupSetupChecker {
     val rateLabel =
       TextView(context).apply {
         text = context.getString(R.string.startup_speech_rate_label, selectedPercent)
-        setPadding(0, pad, 0, pad / 4)
-        textSize = 15f
+        setPadding(0, pad / 2, 0, pad / 4)
+        textSize = 14f
       }
-    container.addView(rateLabel)
+    introSection.addView(rateLabel)
 
     val rateSeekBar =
       SeekBar(context).apply {
         max = 400 - MIN_RATE_PERCENT
         progress = selectedPercent - MIN_RATE_PERCENT
       }
-    container.addView(rateSeekBar)
+    introSection.addView(rateSeekBar)
 
-    // Voice / TTS engine selector
-    container.addView(
+    introSection.addView(
       TextView(context).apply {
         text = context.getString(R.string.startup_voice_label)
-        setPadding(0, pad, 0, pad / 4)
-        textSize = 15f
+        setPadding(0, pad / 2, 0, pad / 4)
+        textSize = 14f
       }
     )
-
     val voiceSpinner = Spinner(context)
-    container.addView(voiceSpinner)
+    introSection.addView(voiceSpinner)
+
     val voiceChoices = mutableListOf<Voice>()
     var tts: TextToSpeech? = null
     var ttsReady = false
 
     val speakSample: (String) -> Unit = { sampleText ->
-      // Use this dialog's TTS instance for previews so the selected voice is actually heard.
-      // The service pipeline does not accept a temporary voice override from this selector.
       if (ttsReady) {
         tts?.setSpeechRate(selectedPercent / 100f)
         tts?.speak(sampleText, TextToSpeech.QUEUE_FLUSH, null, "startup_sample")
@@ -252,10 +428,8 @@ object StartupSetupChecker {
       TextToSpeech(context.applicationContext) { status ->
         if (status == TextToSpeech.SUCCESS) {
           ttsReady = true
-          val viLocale = Locale.forLanguageTag("vi-VN")
-          tts?.language = viLocale
+          tts?.language = Locale.forLanguageTag("vi-VN")
           tts?.setSpeechRate(selectedPercent / 100f)
-
           val availableVoices =
             runCatching {
                 tts?.voices
@@ -268,38 +442,25 @@ object StartupSetupChecker {
                   .orEmpty()
               }
               .getOrDefault(emptyList())
-
           handler.post {
             voiceChoices.clear()
             voiceChoices.addAll(availableVoices)
             val labels =
               if (voiceChoices.isNotEmpty()) {
-                voiceChoices.mapIndexed { idx, v ->
-                  val lang = v.locale.displayName
-                  "${idx + 1}. ${v.name} ($lang)"
-                }
+                voiceChoices.mapIndexed { idx, v -> "${idx + 1}. ${v.name} (${v.locale.displayName})" }
               } else {
                 listOf(context.getString(R.string.startup_voice_default))
               }
             voiceSpinner.adapter =
               ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, labels)
-            if (pipeline == null) {
-              speakSample(introText)
-            }
           }
         }
       }
 
     voiceSpinner.onItemSelectedListener =
       object : AdapterView.OnItemSelectedListener {
-        override fun onItemSelected(
-          parent: AdapterView<*>?,
-          view: View?,
-          position: Int,
-          id: Long,
-        ) {
-          val voice = voiceChoices.getOrNull(position) ?: return
-          tts?.voice = voice
+        override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+          voiceChoices.getOrNull(position)?.let { tts?.voice = it }
         }
 
         override fun onNothingSelected(parent: AdapterView<*>?) {}
@@ -321,209 +482,89 @@ object StartupSetupChecker {
       }
     )
 
-    val buttonRow =
+    val ttsRow =
       LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
-        setPadding(0, pad / 2, 0, 0)
+        setPadding(0, pad / 3, 0, 0)
       }
-    buttonRow.addView(
+    ttsRow.addView(
       Button(context).apply {
         text = context.getString(R.string.startup_test_voice)
+        isAllCaps = false
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         setOnClickListener {
           speakSample(context.getString(R.string.startup_speech_rate_sample, selectedPercent))
         }
       }
     )
-    buttonRow.addView(
+    ttsRow.addView(
       Button(context).apply {
         text = context.getString(R.string.startup_open_tts_settings)
+        isAllCaps = false
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         setOnClickListener { openTtsSettings(context, newTask = asOverlay) }
       }
     )
-    container.addView(buttonRow)
+    introSection.addView(ttsRow)
 
-    // Shortcut & battery guidance
     container.addView(
-      TextView(context).apply {
-        text = context.getString(R.string.startup_shortcut_hint)
-        setPadding(0, pad, 0, pad / 4)
-        textSize = 14f
-      }
+      Button(context).apply {
+        text = context.getString(R.string.startup_show_intro_voice)
+        isAllCaps = false
+        setOnClickListener {
+          introSection.visibility =
+            if (introSection.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+      },
+      LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+      ).apply { topMargin = pad / 3 },
     )
+    container.addView(introSection)
 
-    if (BackgroundActivityLauncher.isXiaomiDevice()) {
-      container.addView(
-        TextView(context).apply {
-          text = context.getString(R.string.startup_xiaomi_popup_hint)
-          setPadding(0, pad / 2, 0, pad / 4)
-          textSize = 14f
-        }
-      )
-      container.addView(
-        Button(context).apply {
-          text = context.getString(R.string.startup_open_xiaomi_other_perms)
-          setOnClickListener {
-            BackgroundActivityLauncher.openXiaomiOtherPermissions(context, newTask = asOverlay)
-          }
-        }
-      )
-    }
-
-    val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
-    val ignoringBattery = pm?.isIgnoringBatteryOptimizations(context.packageName) ?: true
-
-    // Permission checklist (excludes runtime permissions like notifications/mic/contacts that
-    // Android prompts for automatically when a feature needs them).
-    val checklistHeader =
-      TextView(context).apply {
-        text = context.getString(R.string.startup_perm_checklist_title)
-        setPadding(0, pad, 0, pad / 4)
-        textSize = 15f
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
+    fun refreshChecklist() {
+      var doneCount = 0
+      for ((btn, step) in stepButtons) {
+        btn.text = step.label()
+        if (step.isDone()) doneCount++
       }
-    container.addView(checklistHeader)
-
-    val checklistItems = mutableListOf<Pair<Button, () -> String>>()
-    val allDoneLabel =
-      TextView(context).apply {
-        text = context.getString(R.string.startup_perm_all_done)
-        setPadding(0, pad / 4, 0, pad / 4)
-        textSize = 14f
-        visibility = View.GONE
-      }
-
-    fun markSetupCompletedIfAllDone() {
-      if (areAllCorePermissionsGranted(context)) {
+      checklistHeader.text =
+        context.getString(R.string.startup_perm_checklist_title, doneCount, steps.size)
+      val allDone = areAllCorePermissionsGranted(context)
+      if (allDone) {
         setupPrefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
         prefs.edit().putBoolean(PREF_SETUP_SHOWN, true).commit()
         allDoneLabel.visibility = View.VISIBLE
+        nextStepBtn.visibility = View.GONE
       } else {
         allDoneLabel.visibility = View.GONE
+        nextStepBtn.visibility = View.VISIBLE
       }
     }
+    refreshBtn.setOnClickListener { refreshChecklist() }
+    refreshChecklist()
 
-    fun addChecklistRow(statusTextProvider: () -> String, onClick: () -> Unit) {
-      val btn =
-        Button(context).apply {
-          isAllCaps = false
-          text = statusTextProvider()
-          setOnClickListener { onClick() }
-        }
-      container.addView(
-        btn,
-        LinearLayout.LayoutParams(
-          LinearLayout.LayoutParams.MATCH_PARENT,
-          LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = pad / 4 },
-      )
-      checklistItems.add(btn to statusTextProvider)
-    }
-
-    fun refreshChecklist() {
-      for ((btn, provider) in checklistItems) {
-        btn.text = provider()
+    // Automatically refresh status whenever the dialog regains focus after returning from Settings.
+    container.viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
+      if (hasFocus) {
+        refreshChecklist()
       }
-      markSetupCompletedIfAllDone()
     }
-
-    val doneStr = context.getString(R.string.startup_perm_status_done)
-    val missingStr = context.getString(R.string.startup_perm_status_missing)
-    val manualStr = context.getString(R.string.startup_perm_status_manual)
-
-    addChecklistRow(
-      {
-        val ok = isVieTalkAccessibilityEnabled(context)
-        context.getString(R.string.startup_perm_accessibility, if (ok) doneStr else missingStr)
-      },
-      { openAccessibilitySettings(context, newTask = asOverlay) },
-    )
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-      addChecklistRow(
-        {
-          // Android has no public API to read "Allow restricted settings" directly; once the
-          // accessibility service is enabled, the restriction is definitely cleared.
-          val ok = isVieTalkAccessibilityEnabled(context)
-          context.getString(R.string.startup_perm_restricted, if (ok) doneStr else manualStr)
-        },
-        { openAppInfoSettings(context, newTask = asOverlay) },
-      )
-    }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      addChecklistRow(
-        {
-          val ok = canRequestPackageInstalls(context)
-          context.getString(R.string.startup_perm_install_unknown, if (ok) doneStr else missingStr)
-        },
-        { openUnknownSourcesSettings(context, newTask = asOverlay) },
-      )
-    }
-    addChecklistRow(
-      {
-        val ok = canDrawOverlays(context)
-        context.getString(R.string.startup_perm_overlay, if (ok) doneStr else missingStr)
-      },
-      { openOverlaySettings(context, newTask = asOverlay) },
-    )
-    addChecklistRow(
-      {
-        val ok = isIgnoringBatteryOptimizations(context)
-        context.getString(R.string.startup_perm_battery, if (ok) doneStr else missingStr)
-      },
-      { openBatteryOptimization(context, newTask = asOverlay) },
-    )
-
-    container.addView(allDoneLabel)
-
-    val utilityRow =
-      LinearLayout(context).apply {
-        orientation = LinearLayout.HORIZONTAL
-        setPadding(0, pad / 3, 0, 0)
-      }
-    utilityRow.addView(
-      Button(context).apply {
-        text = context.getString(R.string.startup_open_app_info)
-        isAllCaps = false
-        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        setOnClickListener { openAppInfoSettings(context, newTask = asOverlay) }
-      }
-    )
-    utilityRow.addView(
-      Button(context).apply {
-        text = context.getString(R.string.startup_perm_refresh)
-        isAllCaps = false
-        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        setOnClickListener { refreshChecklist() }
-      }
-    )
-    container.addView(utilityRow)
-    markSetupCompletedIfAllDone()
 
     val scrollView = ScrollView(context).apply { addView(container) }
+    val allGrantedInitially = areAllCorePermissionsGranted(context)
 
-    if (pipeline != null) {
-      speakSample(introText)
-    }
-
-    val builder =
+    val dialog =
       A11yAlertDialogWrapper.materialDialogBuilder(context)
         .setTitle(R.string.startup_setup_title)
         .setView(scrollView)
-        .setPositiveButton(R.string.startup_setup_done) { _, _ ->
+        .setPositiveButton(
+          if (allGrantedInitially) R.string.startup_setup_done else R.string.startup_setup_later
+        ) { _, _ ->
           saveSpeechRate(context, selectedPercent)
         }
-        .setNeutralButton(R.string.startup_open_accessibility) { _, _ ->
-          saveSpeechRate(context, selectedPercent)
-          openAccessibilitySettings(context, newTask = asOverlay)
-        }
-
-    if (!ignoringBattery) {
-      builder.setNegativeButton(R.string.startup_disable_battery_opt) { _, _ ->
-        saveSpeechRate(context, selectedPercent)
-        openBatteryOptimization(context, newTask = asOverlay)
-      }
-    }
-
-    val dialog = builder.create()
+        .create()
     dialog.setOnDismissListener {
       tts?.stop()
       tts?.shutdown()

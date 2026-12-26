@@ -1976,17 +1976,21 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="startup_xiaomi_popup_hint">Trên máy Xiaomi/Redmi/POCO: hãy bật quyền "Hiển thị cửa sổ bật lên khi chạy trong nền" trong mục Quyền khác để mở được Cài đặt VieTalk và Trợ lý AI từ menu chính.</string>
   <string name="startup_open_xiaomi_other_perms">Mở quyền chạy nền (Xiaomi)</string>
   <string name="startup_open_app_info">Mở Thông tin ứng dụng</string>
-  <string name="startup_perm_checklist_title">Danh sách kiểm tra quyền cần thiết:</string>
+  <string name="startup_perm_checklist_title">Thiết lập quyền (%1$d/%2$d đã xong)</string>
+  <string name="startup_perm_checklist_hint">Nhấn từng bước để bật quyền tương ứng.</string>
   <string name="startup_perm_status_done">Đã xong</string>
   <string name="startup_perm_status_missing">Chưa xong</string>
-  <string name="startup_perm_status_manual">Chưa xác nhận</string>
-  <string name="startup_perm_accessibility">Dịch vụ Trợ năng VieTalk: %1$s</string>
-  <string name="startup_perm_restricted">Cài đặt bị hạn chế / không hạn chế (Android 13+, menu 3 chấm trong Thông tin ứng dụng): %1$s</string>
-  <string name="startup_perm_install_unknown">Cho phép cài đặt từ nguồn này (để tự cập nhật): %1$s</string>
-  <string name="startup_perm_overlay">Cửa sổ nổi / Hiển thị trên ứng dụng khác: %1$s</string>
-  <string name="startup_perm_battery">Sử dụng pin không hạn chế (tắt tối ưu hóa pin): %1$s</string>
-  <string name="startup_perm_all_done">Tất cả quyền cần thiết đã được cấp. Hộp thoại này sẽ không tự hiện nữa.</string>
-  <string name="startup_perm_refresh">Kiểm tra lại trạng thái quyền</string>
+  <string name="startup_perm_status_manual">Kiểm tra</string>
+  <string name="startup_perm_overlay">1. Cửa sổ nổi / Hiển thị trên ứng dụng khác: %1$s</string>
+  <string name="startup_perm_restricted">2. Cài đặt không hạn chế (Android 13+, menu 3 chấm): %1$s</string>
+  <string name="startup_perm_battery">3. Pin không hạn chế: %1$s</string>
+  <string name="startup_perm_install_unknown">4. Cho phép cài đặt từ nguồn này: %1$s</string>
+  <string name="startup_perm_accessibility">Cuối cùng — Bật VieTalk &amp; tắt TalkBack cũ: %1$s</string>
+  <string name="startup_perm_next_step">Làm bước tiếp theo</string>
+  <string name="startup_perm_all_done">Đã xong tất cả quyền. Hộp thoại này sẽ không tự hiện nữa.</string>
+  <string name="startup_perm_refresh">Kiểm tra lại</string>
+  <string name="startup_show_intro_voice">Giới thiệu &amp; giọng đọc</string>
+  <string name="startup_setup_later">Để sau</string>
   <string name="startup_setup_done">Hoàn tất</string>
 
   <!-- Kéo thả sắp xếp menu -->
