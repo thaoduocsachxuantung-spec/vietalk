@@ -105,6 +105,21 @@
       display: inline-block;
       text-decoration: none;
     }
+    .btn-secondary {
+      background: transparent;
+      color: var(--accent);
+      border: 2px solid var(--accent);
+    }
+    .btn-secondary:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
     button:hover, .btn:hover {
       background: var(--accent-hover);
     }
@@ -159,11 +174,14 @@
         tối ưu tốc độ phản hồi, giao diện tiếng Việt đầy đủ và dành cho người dùng đã quen sử dụng TalkBack nhưng muốn giữ lại các tính năng đặc biệt như cũ hoặc sử dụng thêm các tính năng chuyên sâu khác.
       </p>
 
-      <p>
+      <p class="action-row">
         <a
           class="btn"
           href="https://github.com/thaoduocsachxuantung-spec/vietalk-web/releases/latest/download/VieTalk.apk"
         >Tải VieTalk APK mới nhất</a>
+        <button id="toggleInstallGuideBtn" type="button" class="btn btn-secondary" aria-expanded="false" aria-controls="installGuideSection">
+          Hướng dẫn cài đặt
+        </button>
       </p>
 
       <h2>Tính năng nổi bật</h2>
@@ -196,6 +214,38 @@
       <p id="statsLine" class="muted" aria-live="polite">
         Lượt truy cập: <strong id="visitCount">...</strong> · Tổng lượt tải APK: <strong id="downloadCount">...</strong>
       </p>
+    </section>
+
+    <section id="installGuideSection" class="card" hidden aria-labelledby="installGuideHeading">
+      <h2 id="installGuideHeading">Hướng dẫn cài đặt VieTalk</h2>
+
+      <h3>Bước 1: Mở tệp VieTalk.apk vừa tải và cài đặt</h3>
+      <ol>
+        <li>Mở thông báo tải xuống (hoặc vào <strong>Tệp của bạn</strong> / <strong>Quản lý tệp</strong> → <strong>Tải xuống</strong>), nhấn đúp vào tệp <strong>VieTalk.apk</strong>.</li>
+        <li>Nếu máy hỏi quyền cài đặt từ nguồn không rõ, vào <strong>Cài đặt</strong> → bật <strong>Cho phép từ nguồn này</strong> → Quay lại.</li>
+        <li>Nhấn đúp <strong>Cài đặt</strong> (nếu Google Play Protect hỏi xác nhận, chọn <strong>Vẫn cài đặt</strong>).</li>
+        <li>Chờ cài xong rồi nhấn đúp <strong>Mở</strong> (hoặc <strong>Xong</strong> rồi mở biểu tượng <strong>VieTalk</strong> trên màn hình chính).</li>
+      </ol>
+
+      <h3>Bước 2: Làm theo danh sách từng bước ngay trong hộp thoại chào mừng</h3>
+      <p>Khi mở VieTalk lần đầu, ứng dụng đã sắp xếp sẵn toàn bộ quyền cần thiết kèm hướng dẫn chi tiết từng bước (chỉ cần nhấn nút <strong>Làm bước tiếp theo</strong> hoặc chạm lần lượt từng mục):</p>
+      <ol>
+        <li>Cửa sổ nổi / Hiển thị trên ứng dụng khác.</li>
+        <li>Cài đặt không hạn chế (Android 13+, trong menu 3 chấm của Thông tin ứng dụng).</li>
+        <li>Pin không hạn chế (tránh bị máy tự tắt ngầm).</li>
+        <li>Cho phép cài đặt từ nguồn này (để tự cập nhật trong VieTalk).</li>
+        <li><em>(Riêng máy Xiaomi/Redmi/POCO)</em> Quyền chạy nền.</li>
+      </ol>
+      <p class="muted">Trạng thái sẽ tự động cập nhật thành <strong>Đã xong</strong> mỗi khi bạn quay lại hộp thoại.</p>
+
+      <h3>Bước 3 (Quan trọng): Bật VieTalk, cài phím tắt giữ 2 phím âm lượng &amp; tắt TalkBack cũ</h3>
+      <ol>
+        <li>Vào <strong>Ứng dụng đã tải xuống</strong> / <strong>Dịch vụ đã cài đặt</strong> → chọn <strong>VieTalk</strong>.</li>
+        <li>Bật công tắc <strong>VieTalk</strong> và nhấn <strong>Cho phép</strong>.</li>
+        <li><strong>ĐẶC BIỆT LƯU Ý — ĐỪNG QUÊN:</strong> Ngay tại màn hình này, hãy bật phím tắt <strong>Giữ 2 phím âm lượng</strong> (hoặc lối tắt VieTalk) để có thể bật/tắt nhanh ứng dụng bất cứ lúc nào khi cần (ví dụ khi dùng ứng dụng ngân hàng hoặc chuyển đổi nhanh).</li>
+        <li>Quay lại danh sách dịch vụ Trợ năng và <strong>TẮT TalkBack mặc định cũ</strong> để hai trình đọc không đọc chồng lên nhau.</li>
+      </ol>
+      <p>Khi tất cả các bước đã báo <strong>Đã xong</strong>, hộp thoại chào mừng sẽ tự ghi nhận hoàn tất và không tự hiện nữa. Chúc bạn sử dụng VieTalk thuận tiện!</p>
     </section>
 
     <section class="card" aria-labelledby="releasesHeading">
@@ -271,6 +321,34 @@
         toggleBtn.setAttribute("aria-expanded", "true");
         if (focusTitle) {
           titleInput.focus();
+        }
+      }
+
+      var guideBtn = document.getElementById("toggleInstallGuideBtn");
+      var guideSection = document.getElementById("installGuideSection");
+      var guideHeading = document.getElementById("installGuideHeading");
+
+      function openGuide(focusHeading) {
+        guideSection.hidden = false;
+        guideBtn.setAttribute("aria-expanded", "true");
+        if (focusHeading && guideHeading) {
+          guideHeading.setAttribute("tabindex", "-1");
+          guideHeading.focus();
+          guideSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      if (guideBtn && guideSection) {
+        guideBtn.addEventListener("click", function () {
+          if (guideSection.hidden) {
+            openGuide(true);
+          } else {
+            guideSection.hidden = true;
+            guideBtn.setAttribute("aria-expanded", "false");
+          }
+        });
+        if (params.get("guide") === "1" || window.location.hash === "#install-guide") {
+          openGuide(true);
         }
       }
 
