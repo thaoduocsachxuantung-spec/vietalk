@@ -215,7 +215,7 @@ object StartupSetupChecker {
     val steps = mutableListOf<ChecklistStep>()
     val stepButtons = mutableListOf<Pair<Button, ChecklistStep>>()
 
-    fun addStep(isDone: () -> Boolean, label: () -> String, open: () -> Unit) {
+    fun addStep(isDone: () -> Boolean, label: () -> String, hint: String, open: () -> Unit) {
       val step = ChecklistStep(isDone, label, open)
       steps.add(step)
       val btn =
@@ -229,7 +229,14 @@ object StartupSetupChecker {
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
           LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = pad / 4 },
+        ).apply { topMargin = pad / 3 },
+      )
+      container.addView(
+        TextView(context).apply {
+          text = hint
+          textSize = 13f
+          setPadding(pad / 3, 2, pad / 3, pad / 6)
+        }
       )
       stepButtons.add(btn to step)
     }
@@ -243,6 +250,7 @@ object StartupSetupChecker {
           if (canDrawOverlays(context)) doneStr else missingStr,
         )
       },
+      hint = context.getString(R.string.startup_perm_overlay_hint),
       open = { openOverlaySettings(context, newTask = asOverlay) },
     )
     // 2. Restricted settings (Android 13+; cleared once Accessibility can be enabled)
@@ -255,6 +263,7 @@ object StartupSetupChecker {
             if (isVieTalkAccessibilityEnabled(context)) doneStr else manualStr,
           )
         },
+        hint = context.getString(R.string.startup_perm_restricted_hint),
         open = { openAppInfoSettings(context, newTask = asOverlay) },
       )
     }
@@ -267,6 +276,7 @@ object StartupSetupChecker {
           if (isIgnoringBatteryOptimizations(context)) doneStr else missingStr,
         )
       },
+      hint = context.getString(R.string.startup_perm_battery_hint),
       open = { openBatteryOptimization(context, newTask = asOverlay) },
     )
     // 4. Install unknown apps (for self-updates)
@@ -279,6 +289,7 @@ object StartupSetupChecker {
             if (canRequestPackageInstalls(context)) doneStr else missingStr,
           )
         },
+        hint = context.getString(R.string.startup_perm_install_unknown_hint),
         open = { openUnknownSourcesSettings(context, newTask = asOverlay) },
       )
     }
@@ -295,10 +306,17 @@ object StartupSetupChecker {
         LinearLayout.LayoutParams(
           LinearLayout.LayoutParams.MATCH_PARENT,
           LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { topMargin = pad / 4 },
+        ).apply { topMargin = pad / 3 },
+      )
+      container.addView(
+        TextView(context).apply {
+          text = context.getString(R.string.startup_xiaomi_popup_hint)
+          textSize = 13f
+          setPadding(pad / 3, 2, pad / 3, pad / 6)
+        }
       )
     }
-    // Last step: enable VieTalk & turn off default TalkBack
+    // Last step: enable VieTalk, configure volume shortcut & turn off default TalkBack
     addStep(
       isDone = { isVieTalkAccessibilityEnabled(context) },
       label = {
@@ -307,6 +325,7 @@ object StartupSetupChecker {
           if (isVieTalkAccessibilityEnabled(context)) doneStr else missingStr,
         )
       },
+      hint = context.getString(R.string.startup_perm_accessibility_hint),
       open = { openAccessibilitySettings(context, newTask = asOverlay) },
     )
 

@@ -1982,10 +1982,15 @@ Không dùng bất kỳ định dạng đánh dấu nào trong câu trả lời.
   <string name="startup_perm_status_missing">Chưa xong</string>
   <string name="startup_perm_status_manual">Kiểm tra</string>
   <string name="startup_perm_overlay">1. Cửa sổ nổi / Hiển thị trên ứng dụng khác: %1$s</string>
+  <string name="startup_perm_overlay_hint">Nhấn vào → tìm VieTalk nếu cần → bật công tắc "Cho phép hiển thị trên ứng dụng khác" / "Cửa sổ nổi".</string>
   <string name="startup_perm_restricted">2. Cài đặt không hạn chế (Android 13+, menu 3 chấm): %1$s</string>
+  <string name="startup_perm_restricted_hint">Nhấn vào để mở Thông tin ứng dụng → nhấn nút 3 chấm góc trên bên phải → chọn "Cho phép cài đặt bị hạn chế" / "không hạn chế" → xác minh vân tay hoặc mật khẩu (không thấy mục này thì bỏ qua).</string>
   <string name="startup_perm_battery">3. Pin không hạn chế: %1$s</string>
+  <string name="startup_perm_battery_hint">Nhấn vào → chọn "Cho phép" / "Không hạn chế" / "Không tối ưu hóa" để máy không tự tắt VieTalk khi chạy nền.</string>
   <string name="startup_perm_install_unknown">4. Cho phép cài đặt từ nguồn này: %1$s</string>
-  <string name="startup_perm_accessibility">Cuối cùng — Bật VieTalk &amp; tắt TalkBack cũ: %1$s</string>
+  <string name="startup_perm_install_unknown_hint">Nhấn vào → bật công tắc "Cho phép từ nguồn này" để những lần sau cập nhật thẳng trong VieTalk không phải bật lại Bước 2.</string>
+  <string name="startup_perm_accessibility">Cuối cùng — Bật VieTalk, phím tắt &amp; tắt TalkBack cũ: %1$s</string>
+  <string name="startup_perm_accessibility_hint">Nhấn vào → vào "Ứng dụng đã tải xuống" / "Dịch vụ đã cài đặt" → chọn "VieTalk" → bật công tắc → chọn "Cho phép". Tại đây, bật thêm phím tắt "Giữ 2 phím âm lượng" để bật/tắt nhanh. Sau đó quay lại danh sách và TẮT TalkBack mặc định cũ để tránh đọc chồng nhau.</string>
   <string name="startup_perm_next_step">Làm bước tiếp theo</string>
   <string name="startup_perm_all_done">Đã xong tất cả quyền. Hộp thoại này sẽ không tự hiện nữa.</string>
   <string name="startup_perm_refresh">Kiểm tra lại</string>
